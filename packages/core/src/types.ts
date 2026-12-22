@@ -84,6 +84,8 @@ export interface ErrorEvent {
   category: string;
   /** Player-specific detail code, e.g. hls.js `fragLoadError`. */
   code: string;
+  /** URL of the failed request, when the player reports one. */
+  url?: string;
 }
 
 export interface SampleEvent {
@@ -133,7 +135,7 @@ export interface SamplePoint {
 export type LogEntry =
   | { kind: 'switch'; t: number; mediaKind: MediaKind; from: number | null; to: number; bitrate: number | null }
   | { kind: 'stall'; t: number; position: number; durationMs: number | null }
-  | { kind: 'error'; t: number; fatal: boolean; category: string; code: string }
+  | { kind: 'error'; t: number; fatal: boolean; category: string; code: string; url?: string }
   | { kind: 'lowHeadroom'; t: number; level: number | null; headroom: number };
 
 export interface Summary {

@@ -50,7 +50,33 @@
     }
   },
   "corsHint": {
-    "message": "If nothing loads, the stream server may not allow requests from extensions (CORS). Per-site permission comes in the next version."
+    "message": "If nothing loads, the stream server may be refusing the request, or the stream may need a sign-in or token."
+  },
+  "allowSite": {
+    "message": "Allow access to $HOSTS$",
+    "placeholders": {
+      "hosts": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowSiteHint": {
+    "message": "This server doesn't allow requests from extensions. If you allow SegVue to access it, SegVue can load the stream directly. SegVue only uses this to load streams."
+  },
+  "allowSiteDenied": {
+    "message": "Access wasn't allowed, so the stream can't be loaded."
+  },
+  "autoOpenLabel": {
+    "message": "Open .m3u8 and .mpd links in SegVue"
+  },
+  "autoOpenHint": {
+    "message": "Chrome will ask for access to all sites, because it only lets extensions redirect addresses on sites they can access. SegVue only redirects stream links and reads nothing else."
+  },
+  "autoOpenDenied": {
+    "message": "Auto-open stays off because access wasn't allowed. You can still right-click a link and choose Open in SegVue."
+  },
+  "contextMenuOpen": {
+    "message": "Open in SegVue"
   },
   "stalled": {
     "message": "Stalled"

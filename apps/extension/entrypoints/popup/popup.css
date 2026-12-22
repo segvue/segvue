@@ -17,3 +17,5 @@ body { width: 380px; }
   font-size: 12px;
 }
 .recent a:hover { color: var(--accent); }
+.toggle { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-weight: 600; }
+.toggle + .hint { margin-top: 4px; }

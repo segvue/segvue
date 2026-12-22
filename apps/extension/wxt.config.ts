@@ -30,7 +30,12 @@ export default defineConfig({
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
     default_locale: 'en',
-    permissions: ['storage'],
+    permissions: ['storage', 'contextMenus', 'declarativeNetRequest'],
+    // Asked for only when needed: all sites when auto-open is turned on,
+    // one site at a time when a stream needs it.
+    optional_host_permissions: ['http://*/*', 'https://*/*'],
+    // The auto-open redirect lands on the player page from a web navigation.
+    web_accessible_resources: [{ resources: ['player.html'], matches: ['http://*/*', 'https://*/*'] }],
     action: {
       default_title: '__MSG_extName__',
     },

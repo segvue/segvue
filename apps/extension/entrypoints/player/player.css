@@ -24,3 +24,5 @@ video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px;
 .badge { font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--accent); color: #fff; white-space: nowrap; }
 .log-wrap { max-height: 320px; overflow: auto; }
 .empty { padding: 40px 0; text-align: center; color: var(--muted); }
+.access { margin-top: 8px; }
+.access button { margin-top: 4px; }
