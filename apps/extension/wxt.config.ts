@@ -18,10 +18,11 @@ function copyHlsWorker(): void {
   copyFileSync(src, dest);
 }
 
+// Copy before WXT scans public/, so every command (prepare, dev, build)
+// sees the file and types `browser.runtime.getURL('/hls.worker.js')`.
+copyHlsWorker();
+
 export default defineConfig({
-  hooks: {
-    'build:before': copyHlsWorker,
-  },
   vite: () => ({
     plugins: [preact()],
   }),
