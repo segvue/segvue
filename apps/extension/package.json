@@ -10,7 +10,8 @@
     "zip": "wxt zip",
     "test": "vitest run",
     "typecheck": "wxt prepare && tsc --noEmit",
-    "postinstall": "wxt prepare"
+    "postinstall": "wxt prepare",
+    "gen:icons": "node scripts/gen-icons.mjs"
   },
   "dependencies": {
     "@segvue/core": "workspace:*",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
+    "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.20.8",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12",

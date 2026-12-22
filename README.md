@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/brand/segvue-icon-dark.svg" width="96" height="96" alt="SegVue logo"></p>
+
 # SegVue
 
 SegVue is a free, open-source Chrome extension that plays HLS (`.m3u8`) and DASH (`.mpd`) streams and shows what the player is doing: segment downloads, buffer, bitrate and stalls, live.
@@ -68,6 +70,8 @@ pnpm zip        # zip for the Chrome Web Store
 ```
 
 To try a build by hand: open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select `apps/extension/.output/chrome-mv3`.
+
+The logo is drawn by `apps/extension/scripts/gen-icons.mjs`, which writes the SVG sources in `assets/brand/` and the PNG icons in `apps/extension/public/icon/` (`pnpm --filter @segvue/extension gen:icons`).
 
 UI text lives in `apps/extension/scripts/gen-locales.py`. Edit the table there, then run `python3 apps/extension/scripts/gen-locales.py`.
 
