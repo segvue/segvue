@@ -90,6 +90,226 @@
   "sectionLog": {
     "message": "イベント記録"
   },
+  "sectionInspect": {
+    "message": "マニフェスト検査"
+  },
+  "inspectHint": {
+    "message": "マスタープレイリストとすべてのバリアントのプレイリストを一度ずつ読み込み、HLS仕様(RFC 8216)に沿っているか確認します。"
+  },
+  "inspectRun": {
+    "message": "マニフェストを検査"
+  },
+  "inspectRerun": {
+    "message": "再検査"
+  },
+  "inspectRunning": {
+    "message": "検査中…"
+  },
+  "inspectNone": {
+    "message": "問題は見つかりませんでした。"
+  },
+  "inspectMaster": {
+    "message": "マスタープレイリスト"
+  },
+  "inspectVariant": {
+    "message": "バリアント"
+  },
+  "inspectVariants": {
+    "message": "バリアントのプレイリスト"
+  },
+  "inspectSegments": {
+    "message": "セグメント"
+  },
+  "inspectLength": {
+    "message": "長さ"
+  },
+  "inspectTarget": {
+    "message": "目標長"
+  },
+  "inspectMaxSegment": {
+    "message": "最長"
+  },
+  "inspectLive": {
+    "message": "ライブ"
+  },
+  "inspectFailed": {
+    "message": "失敗"
+  },
+  "inspectRaw": {
+    "message": "プレイリスト本文"
+  },
+  "inspectTruncated": {
+    "message": "先頭の200KBのみ表示しています。"
+  },
+  "networkError": {
+    "message": "ネットワークエラー"
+  },
+  "severityError": {
+    "message": "エラー"
+  },
+  "severityWarning": {
+    "message": "注意"
+  },
+  "severityInfo": {
+    "message": "参考"
+  },
+  "checkFetchFailed": {
+    "message": "$WHERE$: プレイリストを読み込めませんでした($STATUS$)。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsNotPlaylist": {
+    "message": "$WHERE$: HLSプレイリストではありません(先頭に#EXTM3Uがありません)。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsNoVariants": {
+    "message": "マスタープレイリストにバリアントがありません。"
+  },
+  "checkHlsMissingCodecs": {
+    "message": "$WHERE$: CODECS属性がないため、プレーヤーが形式を推測する必要があるかもしれません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsMissingResolution": {
+    "message": "$WHERE$: RESOLUTION属性がありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsMissingBandwidth": {
+    "message": "$WHERE$: 必須のBANDWIDTH属性がありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsAverageAboveBandwidth": {
+    "message": "$WHERE$: AVERAGE-BANDWIDTHが、最大値であるべきBANDWIDTHより大きくなっています。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsDuplicateBandwidth": {
+    "message": "$COUNT$個のバリアントのBANDWIDTHが同じです($BANDWIDTH$)。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "bandwidth": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsNoIndependentSegments": {
+    "message": "#EXT-X-INDEPENDENT-SEGMENTSタグがないため、切り替え後にキーフレームを待つ場合があります。"
+  },
+  "checkHlsTooManyVariants": {
+    "message": "$TOTAL$個のバリアントのうち、先頭の$CHECKED$個のみ検査しました。",
+    "placeholders": {
+      "checked": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsMissingTargetDuration": {
+    "message": "$WHERE$: 必須の#EXT-X-TARGETDURATIONがありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsEmptyPlaylist": {
+    "message": "$WHERE$: プレイリストにセグメントがありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsSegmentOverTarget": {
+    "message": "$WHERE$: $COUNT$個のセグメントが目標長$TARGET$秒を超えています(最長$MAX$秒)。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      },
+      "target": {
+        "content": "$3"
+      },
+      "max": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkHlsTargetDurationMismatch": {
+    "message": "バリアントごとに目標長が異なります($VALUES$秒)。",
+    "placeholders": {
+      "values": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsSegmentCountMismatch": {
+    "message": "バリアントごとにセグメント数が異なります($MIN$〜$MAX$個)。切り替え時に内容が飛んだり繰り返されたりする可能性があります。",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsDurationMismatch": {
+    "message": "バリアント間の長さが最大$DIFF$秒異なります。",
+    "placeholders": {
+      "diff": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashNotMpd": {
+    "message": "DASHのMPDではないようです。"
+  },
+  "checkDashChecksLater": {
+    "message": "DASHの詳細な検査は今後のバージョンで対応します。下にMPDの本文を表示しています。"
+  },
+  "exportTitle": {
+    "message": "エクスポート"
+  },
+  "exportJson": {
+    "message": "セッション全体(JSON)"
+  },
+  "exportSegments": {
+    "message": "セグメント(CSV)"
+  },
+  "exportSamples": {
+    "message": "バッファ・ビットレート(CSV)"
+  },
   "kindMain": {
     "message": "メイン"
   },

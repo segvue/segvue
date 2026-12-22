@@ -1,0 +1,137 @@
+/**
+ * Minimal HLS playlist parser (RFC 8216) covering what the checks need.
+ * Pure string processing, so it runs in a Web Worker.
+ */
+
+export interface HlsVariant {
+  uri: string;
+  bandwidth: number | null;
+  averageBandwidth: number | null;
+  width: number | null;
+  height: number | null;
+  codecs: string | null;
+  frameRate: number | null;
+}
+
+export interface HlsMasterPlaylist {
+  type: 'master';
+  variants: HlsVariant[];
+  /** Number of #EXT-X-MEDIA renditions (alternate audio, subtitles…). */
+  mediaCount: number;
+  independentSegments: boolean;
+}
+
+export interface HlsSegment {
+  duration: number;
+}
+
+export interface HlsMediaPlaylist {
+  type: 'media';
+  targetDuration: number | null;
+  version: number | null;
+  mediaSequence: number;
+  segments: HlsSegment[];
+  endList: boolean;
+  playlistType: string | null;
+  discontinuities: number;
+  encrypted: boolean;
+}
+
+export type HlsPlaylist = HlsMasterPlaylist | HlsMediaPlaylist;
+
+export class NotHlsError extends Error {
+  constructor() {
+    super('not an HLS playlist');
+  }
+}
+
+/** Parses an attribute list like `BANDWIDTH=1280000,CODECS="avc1.4d401f,mp4a.40.2"`. */
+export function parseAttributes(input: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const re = /([A-Z0-9-]+)=("[^"]*"|[^,]*)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(input)) !== null) {
+    const key = m[1] as string;
+    let value = m[2] ?? '';
+    if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
+    out[key] = value;
+  }
+  return out;
+}
+
+function num(value: string | undefined): number | null {
+  if (value === undefined || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function parseHlsPlaylist(text: string): HlsPlaylist {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map((l) => l.trim());
+  if (lines[0] !== '#EXTM3U') throw new NotHlsError();
+
+  if (lines.some((l) => l.startsWith('#EXT-X-STREAM-INF:'))) {
+    const variants: HlsVariant[] = [];
+    let mediaCount = 0;
+    let independentSegments = false;
+    for (let i = 1; i < lines.length; i += 1) {
+      const line = lines[i] as string;
+      if (line === '#EXT-X-INDEPENDENT-SEGMENTS') independentSegments = true;
+      else if (line.startsWith('#EXT-X-MEDIA:')) mediaCount += 1;
+      else if (line.startsWith('#EXT-X-STREAM-INF:')) {
+        const attrs = parseAttributes(line.slice('#EXT-X-STREAM-INF:'.length));
+        // The URI is the next line that is not blank or a comment/tag.
+        let uri = '';
+        while (i + 1 < lines.length) {
+          i += 1;
+          const next = lines[i] as string;
+          if (next && !next.startsWith('#')) {
+            uri = next;
+            break;
+          }
+        }
+        const [w, h] = (attrs.RESOLUTION ?? '').split('x');
+        variants.push({
+          uri,
+          bandwidth: num(attrs.BANDWIDTH),
+          averageBandwidth: num(attrs['AVERAGE-BANDWIDTH']),
+          width: num(w),
+          height: num(h),
+          codecs: attrs.CODECS || null,
+          frameRate: num(attrs['FRAME-RATE']),
+        });
+      }
+    }
+    return { type: 'master', variants, mediaCount, independentSegments };
+  }
+
+  const playlist: HlsMediaPlaylist = {
+    type: 'media',
+    targetDuration: null,
+    version: null,
+    mediaSequence: 0,
+    segments: [],
+    endList: false,
+    playlistType: null,
+    discontinuities: 0,
+    encrypted: false,
+  };
+  let pendingDuration: number | null = null;
+  for (const line of lines.slice(1)) {
+    if (line.startsWith('#EXT-X-TARGETDURATION:')) playlist.targetDuration = num(line.split(':')[1]);
+    else if (line.startsWith('#EXT-X-VERSION:')) playlist.version = num(line.split(':')[1]);
+    else if (line.startsWith('#EXT-X-MEDIA-SEQUENCE:')) playlist.mediaSequence = num(line.split(':')[1]) ?? 0;
+    else if (line.startsWith('#EXT-X-PLAYLIST-TYPE:')) playlist.playlistType = line.split(':')[1] ?? null;
+    else if (line === '#EXT-X-ENDLIST') playlist.endList = true;
+    else if (line === '#EXT-X-DISCONTINUITY') playlist.discontinuities += 1;
+    else if (line.startsWith('#EXT-X-KEY:')) {
+      const method = parseAttributes(line.slice('#EXT-X-KEY:'.length)).METHOD;
+      if (method && method !== 'NONE') playlist.encrypted = true;
+    } else if (line.startsWith('#EXTINF:')) {
+      pendingDuration = num(line.slice('#EXTINF:'.length).split(',')[0]);
+    } else if (line && !line.startsWith('#') && pendingDuration !== null) {
+      playlist.segments.push({ duration: pendingDuration });
+      pendingDuration = null;
+    }
+  }
+  return playlist;
+}

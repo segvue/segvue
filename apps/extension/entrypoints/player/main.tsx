@@ -1,14 +1,16 @@
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { AlignedData } from 'uplot';
-import { detectProtocol, isStreamUrl, originPatterns, type Snapshot, type StreamProtocol } from '@segvue/core';
+import { detectProtocol, isStreamUrl, originPatterns, type ExportKind, type Inspection, type Snapshot, type StreamProtocol } from '@segvue/core';
 import { Chart } from '@/src/components/Chart';
 import { EventLog } from '@/src/components/EventLog';
+import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { Ladder } from '@/src/components/Ladder';
 import { SummaryCards } from '@/src/components/SummaryCards';
 import { formatBitrate, formatMs, formatRatio, formatSeconds } from '@/src/lib/format';
 import { localizeDocument, t } from '@/src/lib/i18n';
 import { addRecent } from '@/src/lib/recent';
+import { exportFileName, saveFile } from '@/src/lib/download';
 import { Session } from '@/src/player/session';
 import '@/src/styles.css';
 import './player.css';
@@ -41,6 +43,8 @@ function App() {
   // Host patterns SegVue has no access to but this stream seems to need.
   const [missing, setMissing] = useState<string[]>([]);
   const [accessDenied, setAccessDenied] = useState(false);
+  const [inspection, setInspection] = useState<Inspection | null>(null);
+  const [inspecting, setInspecting] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const session = useRef<Session | null>(null);
 
@@ -60,6 +64,8 @@ function App() {
       setFatal(null);
       setMissing([]);
       setAccessDenied(false);
+      setInspection(null);
+      setInspecting(false);
       setLocked(-1);
       setSnapshot(null);
       const params = new URLSearchParams({ url: trimmed });
@@ -74,9 +80,16 @@ function App() {
   // Start a new session whenever the active stream changes.
   useEffect(() => {
     if (!active || !video.current) return;
+    const streamUrl = active.url;
     const s = new Session(video.current, active.url, active.protocol, {
       onSnapshot: setSnapshot,
       onFatal: (code) => setFatal(code),
+      onInspecting: () => setInspecting(true),
+      onInspection: (result) => {
+        setInspecting(false);
+        setInspection(result);
+      },
+      onExport: (file) => saveFile(exportFileName(streamUrl, s.startedAt, file), file),
     });
     session.current = s;
     s.start()
@@ -130,6 +143,8 @@ function App() {
   };
 
   const hosts = missing.map((m) => m.replace(/^https?:\/\//, '').replace(/\/\*$/, '')).join(', ');
+
+  const exportAs = (kind: ExportKind) => session.current?.requestExport(kind);
 
   const onLock = (index: number) => {
     setLocked(index);
@@ -208,12 +223,28 @@ function App() {
             <h2>{t('sectionLadder')}</h2>
             <Ladder ladder={snapshot?.ladder ?? []} currentLevel={snapshot?.currentLevel ?? {}} locked={locked} onLock={onLock} />
           </div>
+          <div class="panel">
+            <InspectionPanel
+              inspection={inspection}
+              running={inspecting}
+              canRun={active !== null}
+              onRun={() => session.current?.inspect()}
+            />
+          </div>
         </div>
 
         <div>
           {snapshot && (
             <div class="panel">
-              <h2>{t('sectionSummary')}</h2>
+              <div class="panel-head">
+                <h2>{t('sectionSummary')}</h2>
+                <div class="export" role="group" aria-label={t('exportTitle')}>
+                  <span class="hint">{t('exportTitle')}</span>
+                  <button type="button" onClick={() => exportAs('json')}>{t('exportJson')}</button>
+                  <button type="button" onClick={() => exportAs('segmentsCsv')}>{t('exportSegments')}</button>
+                  <button type="button" onClick={() => exportAs('samplesCsv')}>{t('exportSamples')}</button>
+                </div>
+              </div>
               <SummaryCards summary={snapshot.summary} />
             </div>
           )}
