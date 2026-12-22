@@ -6,17 +6,17 @@ SegVue is a free, open-source Chrome extension that plays HLS (`.m3u8`) and DASH
 
 ## Status
 
-Stage 1 of 5: the player page.
+Stage 2 of 5: opening stream links.
 
 | Stage | Scope | State |
 | --- | --- | --- |
-| 1 | Player page: play by URL, rendition list, live charts, stall and error log | In progress |
-| 2 | Open `.m3u8` / `.mpd` links automatically, per-site permission | Planned |
+| 1 | Player page: play by URL, rendition list, live charts, stall and error log | Done |
+| 2 | Open `.m3u8` / `.mpd` links automatically, per-site permission | In progress |
 | 3 | Manifest checks, JSON / CSV export | Planned |
 | 4 | DevTools panel for streams playing on other sites | Planned |
 | 5 | Chrome Web Store release, sponsorship links | Planned |
 
-## What stage 1 does
+## What it does
 
 - Paste a stream URL in the popup or on the player page. HLS or DASH is detected from the URL, or you can pick it.
 - Rendition list with resolution, bitrate, frame rate and codecs. Click a row to lock it, or choose Auto.
@@ -24,6 +24,18 @@ Stage 1 of 5: the player page.
 - Summary: startup time, average throughput, median time to first byte, P95 download time, stalls, switches and errors.
 - Event log of rendition switches, stalls, slow segments and player errors.
 - English, Korean and Japanese UI, following the browser language.
+- Right-click a `.m3u8` or `.mpd` link and choose **Open in SegVue**.
+- Optional auto-open: turn it on in the popup and stream links you open go straight to the player.
+
+## Permissions
+
+| Permission | Why | When |
+| --- | --- | --- |
+| `storage` | Settings and recent streams | At install |
+| `contextMenus` | **Open in SegVue** on stream links | At install |
+| `declarativeNetRequest` | Redirect `.m3u8` / `.mpd` navigations to the player (auto-open) | At install; the rule is only added while auto-open is on |
+| Access to one site | Load a stream whose server doesn't allow cross-origin requests | Asked on the player page, only for the hosts that failed |
+| Access to all sites | Chrome only lets extensions redirect addresses on sites they can access | Asked only when you turn auto-open on, and released when you turn it off |
 
 No data leaves your browser: no analytics, no ads, no remote server.
 
@@ -55,10 +67,10 @@ To try a build by hand: open `chrome://extensions`, turn on Developer mode, choo
 
 UI text lives in `apps/extension/scripts/gen-locales.py`. Edit the table there, then run `python3 apps/extension/scripts/gen-locales.py`.
 
-### Known limits of stage 1
+### Known limits
 
-- The stream server must allow cross-origin requests (CORS). Per-site permission comes in stage 2.
 - DASH metrics come from dash.js events and are less detailed than HLS for now.
+- For DASH, failed requests don't report their host, so only the manifest's host is offered for access.
 
 ## License
 
@@ -70,10 +82,10 @@ UI text lives in `apps/extension/scripts/gen-locales.py`. Edit the table there, 
 
 SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세그먼트 다운로드, 버퍼, 비트레이트, 끊김을 실시간으로 보여 주는 무료 오픈 소스 확장입니다. 측정 데이터는 브라우저 밖으로 나가지 않습니다.
 
-지금은 5단계 중 1단계(플레이어 페이지)를 만드는 중입니다. 개발 방법은 위 Development 항목을 보세요.
+지금은 5단계 중 2단계(스트림 링크 열기와 사이트별 권한)를 만드는 중입니다. 개발 방법은 위 Development 항목을 보세요.
 
 ## 日本語
 
 SegVueは、HLS(`.m3u8`)・DASH(`.mpd`)ストリームをChromeで再生し、セグメントのダウンロード、バッファ、ビットレート、停止をリアルタイムで表示する無料のオープンソース拡張機能です。計測データはブラウザの外に送信されません。
 
-現在は全5段階のうち第1段階(プレーヤーページ)を開発中です。開発方法は上のDevelopmentをご覧ください。
+現在は全5段階のうち第2段階(ストリームリンクを開く機能とサイトごとの権限)を開発中です。開発方法は上のDevelopmentをご覧ください。

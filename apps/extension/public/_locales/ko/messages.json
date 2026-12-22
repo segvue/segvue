@@ -50,7 +50,33 @@
     }
   },
   "corsHint": {
-    "message": "아무것도 불러오지 못하면 스트림 서버가 확장의 요청을 허용하지 않는 것일 수 있어요(CORS). 사이트별 권한 요청은 다음 버전에 들어가요."
+    "message": "아무것도 불러오지 못하면 스트림 서버가 요청을 거절하고 있거나, 로그인이나 토큰이 필요한 스트림일 수 있어요."
+  },
+  "allowSite": {
+    "message": "$HOSTS$ 접근 허용",
+    "placeholders": {
+      "hosts": {
+        "content": "$1"
+      }
+    }
+  },
+  "allowSiteHint": {
+    "message": "이 서버는 확장의 요청을 허용하지 않아요. SegVue에 이 사이트 접근을 허용하면 스트림을 직접 불러올 수 있어요. 스트림을 불러오는 데만 써요."
+  },
+  "allowSiteDenied": {
+    "message": "접근이 허용되지 않아 스트림을 불러올 수 없어요."
+  },
+  "autoOpenLabel": {
+    "message": ".m3u8·.mpd 링크를 SegVue로 열기"
+  },
+  "autoOpenHint": {
+    "message": "크롬은 접근 권한이 있는 사이트의 주소만 확장이 바꿀 수 있게 해서, 모든 사이트 접근 권한을 물어봐요. SegVue는 스트림 링크만 넘기고 다른 것은 읽지 않아요."
+  },
+  "autoOpenDenied": {
+    "message": "접근이 허용되지 않아 자동 열기는 꺼 둘게요. 링크를 우클릭해 'SegVue로 열기'를 고를 수는 있어요."
+  },
+  "contextMenuOpen": {
+    "message": "SegVue로 열기"
   },
   "stalled": {
     "message": "끊김"

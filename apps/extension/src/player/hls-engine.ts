@@ -65,6 +65,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       fatal: data.fatal,
       category: String(data.type),
       code: String(data.details),
+      url: data.url ?? data.frag?.url ?? data.context?.url,
     });
     if (!data.fatal) return;
     if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMedia) {

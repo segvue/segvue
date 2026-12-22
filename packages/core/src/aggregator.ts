@@ -112,7 +112,14 @@ export class Aggregator {
       case 'error':
         this.errorCount += 1;
         if (e.fatal) this.fatalErrorCount += 1;
-        this.addLog({ kind: 'error', t: e.t, fatal: e.fatal, category: e.category, code: e.code });
+        this.addLog({
+          kind: 'error',
+          t: e.t,
+          fatal: e.fatal,
+          category: e.category,
+          code: e.code,
+          ...(e.url ? { url: e.url } : {}),
+        });
         return;
       case 'sample':
         this.pushCapped(this.samples, {

@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { AlignedData } from 'uplot';
-import { detectProtocol, isStreamUrl, type Snapshot, type StreamProtocol } from '@segvue/core';
+import { detectProtocol, isStreamUrl, originPatterns, type Snapshot, type StreamProtocol } from '@segvue/core';
 import { Chart } from '@/src/components/Chart';
 import { EventLog } from '@/src/components/EventLog';
 import { Ladder } from '@/src/components/Ladder';
@@ -20,8 +20,10 @@ const mbps = (bps: number | null) => (bps === null ? null : bps / 1_000_000);
 function readParams(): { url: string; type: ProtocolChoice } {
   const params = new URLSearchParams(location.search);
   const type = params.get('type');
+  // Auto-open redirects put the stream URL, unescaped, in the hash.
+  const fromHash = location.hash.length > 1 ? location.hash.slice(1) : '';
   return {
-    url: params.get('url') ?? '',
+    url: params.get('url') ?? fromHash,
     type: type === 'hls' || type === 'dash' ? type : 'auto',
   };
 }
@@ -36,6 +38,9 @@ function App() {
   const [fatal, setFatal] = useState<string | null>(null);
   const [locked, setLocked] = useState(-1);
   const [engineName, setEngineName] = useState('');
+  // Host patterns SegVue has no access to but this stream seems to need.
+  const [missing, setMissing] = useState<string[]>([]);
+  const [accessDenied, setAccessDenied] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const session = useRef<Session | null>(null);
 
@@ -53,6 +58,8 @@ function App() {
       }
       setProblem(null);
       setFatal(null);
+      setMissing([]);
+      setAccessDenied(false);
       setLocked(-1);
       setSnapshot(null);
       const params = new URLSearchParams({ url: trimmed });
@@ -85,6 +92,44 @@ function App() {
     localizeDocument();
     if (initial.url) play(initial.url, initial.type);
   }, [initial, play]);
+
+  // When loading fails, work out which hosts would need access.
+  const failure = useMemo(() => {
+    if (!active || !snapshot) return null;
+    const errors = snapshot.log.filter((e) => e.kind === 'error');
+    const blocked = fatal !== null || (snapshot.summary.segmentCount === 0 && errors.length > 0);
+    if (!blocked) return null;
+    const urls = [active.url, ...errors.flatMap((e) => (e.kind === 'error' && e.url ? [e.url] : []))];
+    return originPatterns(urls).join(' ');
+  }, [active, snapshot, fatal]);
+
+  useEffect(() => {
+    if (!failure) {
+      setMissing([]);
+      return;
+    }
+    let cancelled = false;
+    const patterns = failure.split(' ');
+    void Promise.all(patterns.map((origin) => browser.permissions.contains({ origins: [origin] }))).then((has) => {
+      if (!cancelled) setMissing(patterns.filter((_, i) => !has[i]));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [failure]);
+
+  const allowAccess = () => {
+    // Must run straight from the click so Chrome shows the prompt.
+    void browser.permissions.request({ origins: missing }).then((granted) => {
+      if (!granted || !active) {
+        setAccessDenied(true);
+        return;
+      }
+      play(active.url, choice);
+    });
+  };
+
+  const hosts = missing.map((m) => m.replace(/^https?:\/\//, '').replace(/\/\*$/, '')).join(', ');
 
   const onLock = (index: number) => {
     setLocked(index);
@@ -147,9 +192,16 @@ function App() {
               {engineName && <span class="engine">{engineName}</span>}
             </div>
             {fatal && <p class="error">{t('fatalError', fatal)}</p>}
-            {(fatal || (active && snapshot && snapshot.summary.segmentCount === 0 && snapshot.summary.errorCount > 0)) && (
-              <p class="hint">{t('corsHint')}</p>
+            {failure && missing.length > 0 && (
+              <div class="access">
+                <p class="hint">{t('allowSiteHint')}</p>
+                <button class="primary" type="button" onClick={allowAccess}>
+                  {t('allowSite', hosts)}
+                </button>
+                {accessDenied && <p class="error">{t('allowSiteDenied')}</p>}
+              </div>
             )}
+            {failure && missing.length === 0 && <p class="hint">{t('corsHint')}</p>}
             {!active && <p class="empty">{t('playerEmpty')}</p>}
           </div>
           <div class="panel">
