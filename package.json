@@ -1,0 +1,15 @@
+{
+  "name": "segvue-monorepo",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @segvue/extension dev",
+    "build": "pnpm --filter @segvue/extension build",
+    "zip": "pnpm --filter @segvue/extension zip",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

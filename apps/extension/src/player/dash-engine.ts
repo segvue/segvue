@@ -1,0 +1,110 @@
+import { MediaPlayer, type FragmentLoadingCompletedEvent, type MediaType, type QualityChangeRenderedEvent, type Representation } from 'dashjs';
+import type { MediaKind, Rendition } from '@segvue/core';
+import type { Engine, EngineContext } from './engine';
+
+const TRACK_TYPES = ['video', 'audio'] as const;
+
+function kindOf(type: MediaType | string): MediaKind {
+  if (type === 'video' || type === 'audio') return type;
+  if (type === 'text') return 'subtitle';
+  return 'unknown';
+}
+
+export function createDashEngine(ctx: EngineContext): Engine {
+  const player = MediaPlayer().create();
+  // Representation id -> index in getRepresentationsByType(), per media type.
+  const indexById = new Map<string, number>();
+  const rel = (date: Date | null | undefined) => (date ? date.getTime() - ctx.wallOrigin : null);
+  const key = (type: string, id: string) => `${type}:${id}`;
+
+  const readLadder = () => {
+    const renditions: Rendition[] = [];
+    indexById.clear();
+    for (const type of TRACK_TYPES) {
+      player.getRepresentationsByType(type).forEach((rep: Representation, index: number) => {
+        indexById.set(key(type, rep.id), index);
+        renditions.push({
+          index,
+          kind: type,
+          bitrate: rep.bandwidth,
+          width: rep.width || undefined,
+          height: rep.height || undefined,
+          codecs: rep.codecs ?? undefined,
+          frameRate: rep.frameRate || undefined,
+        });
+      });
+    }
+    ctx.emit({ type: 'ladder', t: ctx.now(), renditions });
+  };
+
+  player.on(MediaPlayer.events.STREAM_INITIALIZED, readLadder);
+
+  player.on(MediaPlayer.events.FRAGMENT_LOADING_COMPLETED, (e: FragmentLoadingCompletedEvent) => {
+    const req = e.request;
+    const tRequest = rel(req.startDate);
+    const tEnd = rel(req.requestEndDate);
+    if (tRequest === null || tEnd === null) return;
+    let kbps = NaN;
+    try {
+      kbps = player.getAverageThroughput(req.mediaType);
+    } catch {
+      // Throughput is not available before the first measurements.
+    }
+    ctx.emit({
+      type: 'segment',
+      t: tEnd,
+      kind: kindOf(req.mediaType),
+      level: indexById.get(key(req.mediaType, req.representationId)) ?? null,
+      duration: req.type === 'MediaSegment' ? req.duration : null,
+      bytes: req.bytesLoaded,
+      tRequest,
+      tFirstByte: rel(req.firstByteDate) ?? tRequest,
+      tEnd,
+      bwEstimate: Number.isFinite(kbps) && kbps > 0 ? kbps * 1000 : null,
+    });
+  });
+
+  player.on(MediaPlayer.events.QUALITY_CHANGE_RENDERED, (e: QualityChangeRenderedEvent) => {
+    const index = indexById.get(key(e.mediaType, e.newRepresentation.id));
+    if (index === undefined) return;
+    ctx.emit({ type: 'levelSwitch', t: ctx.now(), kind: kindOf(e.mediaType), to: index });
+  });
+
+  const onError = (e: unknown) => {
+    const err = (e as { error?: { code?: number | string; message?: string } }).error;
+    const code = String(err?.code ?? 'unknown');
+    ctx.emit({ type: 'error', t: ctx.now(), fatal: true, category: 'dash', code });
+    ctx.onFatal(code);
+  };
+  player.on(MediaPlayer.events.ERROR, onError);
+  player.on(MediaPlayer.events.PLAYBACK_ERROR, onError);
+
+  player.initialize(ctx.video, ctx.url, true);
+
+  return {
+    name: `dash.js ${player.getVersion()}`,
+    currentBitrate() {
+      try {
+        return player.getCurrentRepresentationForType('video')?.bandwidth ?? null;
+      } catch {
+        return null;
+      }
+    },
+    bandwidthEstimate() {
+      try {
+        const kbps = player.getAverageThroughput('video');
+        return Number.isFinite(kbps) && kbps > 0 ? kbps * 1000 : null;
+      } catch {
+        return null;
+      }
+    },
+    setLevel(index) {
+      const auto = index < 0;
+      player.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: auto } } } });
+      if (!auto) player.setRepresentationForTypeByIndex('video', index, true);
+    },
+    destroy() {
+      player.destroy();
+    },
+  };
+}

@@ -1,0 +1,206 @@
+{
+  "extName": {
+    "message": "SegVue"
+  },
+  "extDescription": {
+    "message": "HLS・DASHストリームを再生し、セグメントのダウンロード、バッファ、ビットレート、停止をリアルタイムで表示します。"
+  },
+  "urlPlaceholder": {
+    "message": "HLS(.m3u8)またはDASH(.mpd)のURL"
+  },
+  "invalidUrl": {
+    "message": "http://またはhttps://で始まるURLを入力してください。"
+  },
+  "popupOpen": {
+    "message": "プレーヤーで開く"
+  },
+  "popupRecent": {
+    "message": "最近のURL"
+  },
+  "popupRecentEmpty": {
+    "message": "まだ開いたストリームはありません。"
+  },
+  "remove": {
+    "message": "削除"
+  },
+  "playerPlay": {
+    "message": "再生"
+  },
+  "protocolAuto": {
+    "message": "自動"
+  },
+  "protocolHls": {
+    "message": "HLS"
+  },
+  "protocolDash": {
+    "message": "DASH"
+  },
+  "playerEmpty": {
+    "message": "上にHLS(.m3u8)またはDASH(.mpd)のURLを入力すると開始します。"
+  },
+  "unknownProtocol": {
+    "message": "このURLがHLSかDASHか判別できません。一覧から選んでください。"
+  },
+  "fatalError": {
+    "message": "エラーのため再生が停止しました: $CODE$",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "corsHint": {
+    "message": "何も読み込まれない場合、ストリームのサーバーが拡張機能からのリクエストを許可していない可能性があります(CORS)。サイトごとの権限リクエストは次のバージョンで対応します。"
+  },
+  "stalled": {
+    "message": "停止中"
+  },
+  "sectionLadder": {
+    "message": "画質レベル"
+  },
+  "sectionSummary": {
+    "message": "概要"
+  },
+  "sectionLog": {
+    "message": "イベント記録"
+  },
+  "kindMain": {
+    "message": "メイン"
+  },
+  "kindVideo": {
+    "message": "映像"
+  },
+  "kindAudio": {
+    "message": "音声"
+  },
+  "kindSubtitle": {
+    "message": "字幕"
+  },
+  "kindUnknown": {
+    "message": "その他"
+  },
+  "ladderAuto": {
+    "message": "自動(ABR)"
+  },
+  "ladderResolution": {
+    "message": "解像度"
+  },
+  "ladderBitrate": {
+    "message": "ビットレート"
+  },
+  "ladderCodecs": {
+    "message": "コーデック"
+  },
+  "ladderFrameRate": {
+    "message": "FPS"
+  },
+  "ladderPlaying": {
+    "message": "再生中"
+  },
+  "ladderLockHint": {
+    "message": "行をクリックするとその画質に固定します。自動はプレーヤーに任せます。"
+  },
+  "summarySegments": {
+    "message": "セグメント"
+  },
+  "summaryData": {
+    "message": "受信データ"
+  },
+  "summaryThroughput": {
+    "message": "平均スループット"
+  },
+  "summaryTtfb": {
+    "message": "TTFB中央値"
+  },
+  "summaryP95Download": {
+    "message": "ダウンロード P95"
+  },
+  "summaryMinHeadroom": {
+    "message": "最小ヘッドルーム"
+  },
+  "summaryStartup": {
+    "message": "起動時間"
+  },
+  "summaryStalls": {
+    "message": "停止"
+  },
+  "summaryStallTime": {
+    "message": "停止時間"
+  },
+  "summarySwitches": {
+    "message": "画質切替"
+  },
+  "summaryErrors": {
+    "message": "エラー"
+  },
+  "chartBitrate": {
+    "message": "ビットレート"
+  },
+  "chartLevelBitrate": {
+    "message": "再生中の画質"
+  },
+  "chartBwEstimate": {
+    "message": "帯域推定"
+  },
+  "chartBuffer": {
+    "message": "バッファ長"
+  },
+  "chartSegments": {
+    "message": "セグメントのダウンロード"
+  },
+  "chartDownloadTime": {
+    "message": "ダウンロード時間"
+  },
+  "chartHeadroom": {
+    "message": "ヘッドルーム"
+  },
+  "logEmpty": {
+    "message": "まだイベントはありません。"
+  },
+  "logTime": {
+    "message": "時刻"
+  },
+  "logEvent": {
+    "message": "イベント"
+  },
+  "logDetail": {
+    "message": "詳細"
+  },
+  "logSwitch": {
+    "message": "画質切替"
+  },
+  "logStall": {
+    "message": "停止"
+  },
+  "logError": {
+    "message": "エラー"
+  },
+  "logFatalError": {
+    "message": "致命的エラー"
+  },
+  "logLowHeadroom": {
+    "message": "遅いセグメント"
+  },
+  "logStallOngoing": {
+    "message": "継続中"
+  },
+  "logHeadroomDetail": {
+    "message": "再生速度の$RATIO$倍でダウンロード",
+    "placeholders": {
+      "ratio": {
+        "content": "$1"
+      }
+    }
+  },
+  "logStallDetail": {
+    "message": "$POSITION$の位置で$DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "position": {
+        "content": "$2"
+      }
+    }
+  }
+}
