@@ -1,0 +1,211 @@
+import { render } from 'preact';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { AlignedData } from 'uplot';
+import { detectProtocol, isStreamUrl, type Snapshot, type StreamProtocol } from '@segvue/core';
+import { Chart } from '@/src/components/Chart';
+import { EventLog } from '@/src/components/EventLog';
+import { Ladder } from '@/src/components/Ladder';
+import { SummaryCards } from '@/src/components/SummaryCards';
+import { formatBitrate, formatMs, formatRatio, formatSeconds } from '@/src/lib/format';
+import { localizeDocument, t } from '@/src/lib/i18n';
+import { addRecent } from '@/src/lib/recent';
+import { Session } from '@/src/player/session';
+import '@/src/styles.css';
+import './player.css';
+
+type ProtocolChoice = 'auto' | StreamProtocol;
+
+const mbps = (bps: number | null) => (bps === null ? null : bps / 1_000_000);
+
+function readParams(): { url: string; type: ProtocolChoice } {
+  const params = new URLSearchParams(location.search);
+  const type = params.get('type');
+  return {
+    url: params.get('url') ?? '',
+    type: type === 'hls' || type === 'dash' ? type : 'auto',
+  };
+}
+
+function App() {
+  const initial = useMemo(readParams, []);
+  const [input, setInput] = useState(initial.url);
+  const [choice, setChoice] = useState<ProtocolChoice>(initial.type);
+  const [active, setActive] = useState<{ url: string; protocol: StreamProtocol; id: number } | null>(null);
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [fatal, setFatal] = useState<string | null>(null);
+  const [locked, setLocked] = useState(-1);
+  const [engineName, setEngineName] = useState('');
+  const video = useRef<HTMLVideoElement>(null);
+  const session = useRef<Session | null>(null);
+
+  const play = useCallback(
+    (url: string, type: ProtocolChoice) => {
+      const trimmed = url.trim();
+      if (!isStreamUrl(trimmed)) {
+        setProblem(t('invalidUrl'));
+        return;
+      }
+      const protocol = type === 'auto' ? detectProtocol(trimmed) : type;
+      if (!protocol) {
+        setProblem(t('unknownProtocol'));
+        return;
+      }
+      setProblem(null);
+      setFatal(null);
+      setLocked(-1);
+      setSnapshot(null);
+      const params = new URLSearchParams({ url: trimmed });
+      if (type !== 'auto') params.set('type', type);
+      history.replaceState(null, '', `?${params.toString()}`);
+      void addRecent(trimmed);
+      setActive({ url: trimmed, protocol, id: Date.now() });
+    },
+    [],
+  );
+
+  // Start a new session whenever the active stream changes.
+  useEffect(() => {
+    if (!active || !video.current) return;
+    const s = new Session(video.current, active.url, active.protocol, {
+      onSnapshot: setSnapshot,
+      onFatal: (code) => setFatal(code),
+    });
+    session.current = s;
+    s.start()
+      .then(() => setEngineName(s.engineName))
+      .catch((err: unknown) => setFatal(String(err)));
+    return () => {
+      s.dispose();
+      session.current = null;
+    };
+  }, [active]);
+
+  useEffect(() => {
+    localizeDocument();
+    if (initial.url) play(initial.url, initial.type);
+  }, [initial, play]);
+
+  const onLock = (index: number) => {
+    setLocked(index);
+    session.current?.setLevel(index);
+  };
+
+  const charts = useMemo(() => {
+    const samples = snapshot?.samples ?? [];
+    const segments = (snapshot?.segments ?? []).filter((s) => s.kind !== 'audio' && s.kind !== 'subtitle');
+    const xs = samples.map((s) => s.t / 1000);
+    return {
+      bitrate: [xs, samples.map((s) => mbps(s.levelBitrate)), samples.map((s) => mbps(s.bwEstimate))] as const,
+      buffer: [xs, samples.map((s) => s.bufferAhead)] as const,
+      segments: [
+        segments.map((s) => s.t / 1000),
+        segments.map((s) => s.downloadMs),
+        segments.map((s) => s.headroom),
+      ] as const,
+    };
+  }, [snapshot]);
+
+  const mbpsTick = (v: number) => formatBitrate(v * 1_000_000);
+
+  return (
+    <div class="player">
+      <header class="top">
+        <span class="brand">SegVue</span>
+        <form
+          class="row-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            play(input, choice);
+          }}
+        >
+          <input
+            type="url"
+            value={input}
+            placeholder={t('urlPlaceholder')}
+            onInput={(e) => setInput(e.currentTarget.value)}
+            autoFocus={!initial.url}
+          />
+          <select value={choice} onChange={(e) => setChoice(e.currentTarget.value as ProtocolChoice)}>
+            <option value="auto">{t('protocolAuto')}</option>
+            <option value="hls">{t('protocolHls')}</option>
+            <option value="dash">{t('protocolDash')}</option>
+          </select>
+          <button class="primary" type="submit">
+            {t('playerPlay')}
+          </button>
+        </form>
+      </header>
+      {problem && <p class="error">{problem}</p>}
+
+      <div class="layout">
+        <div>
+          <div class="panel">
+            <video ref={video} controls muted playsInline />
+            <div class="status">
+              {snapshot?.stalled && <span class="pill">{t('stalled')}</span>}
+              {engineName && <span class="engine">{engineName}</span>}
+            </div>
+            {fatal && <p class="error">{t('fatalError', fatal)}</p>}
+            {(fatal || (active && snapshot && snapshot.summary.segmentCount === 0 && snapshot.summary.errorCount > 0)) && (
+              <p class="hint">{t('corsHint')}</p>
+            )}
+            {!active && <p class="empty">{t('playerEmpty')}</p>}
+          </div>
+          <div class="panel">
+            <h2>{t('sectionLadder')}</h2>
+            <Ladder ladder={snapshot?.ladder ?? []} currentLevel={snapshot?.currentLevel ?? {}} locked={locked} onLock={onLock} />
+          </div>
+        </div>
+
+        <div>
+          {snapshot && (
+            <div class="panel">
+              <h2>{t('sectionSummary')}</h2>
+              <SummaryCards summary={snapshot.summary} />
+            </div>
+          )}
+          <div class="panel" key={active?.id ?? 0}>
+            <Chart
+              title={t('chartBitrate')}
+              data={charts.bitrate as unknown as AlignedData}
+              yLabel="Mbps"
+              yTick={mbpsTick}
+              series={[
+                { label: t('chartLevelBitrate'), color: 'var(--series-1)', scale: 'y', format: (v) => formatBitrate(v === null ? null : v * 1e6) },
+                { label: t('chartBwEstimate'), color: 'var(--series-2)', scale: 'y', format: (v) => formatBitrate(v === null ? null : v * 1e6) },
+              ]}
+            />
+            <Chart
+              title={t('chartBuffer')}
+              data={charts.buffer as unknown as AlignedData}
+              yLabel="s"
+              yTick={(v) => formatSeconds(v)}
+              series={[{ label: t('chartBuffer'), color: 'var(--series-1)', scale: 'y', format: (v) => formatSeconds(v) }]}
+            />
+            <Chart
+              title={t('chartSegments')}
+              data={charts.segments as unknown as AlignedData}
+              yLabel="ms"
+              y2Label="×"
+              yTick={(v) => formatMs(v)}
+              y2Tick={(v) => formatRatio(v)}
+              series={[
+                { label: t('chartDownloadTime'), color: 'var(--series-1)', scale: 'y', points: true, format: (v) => formatMs(v) },
+                { label: t('chartHeadroom'), color: 'var(--series-3)', scale: 'y2', points: true, format: (v) => (v === null ? '–' : `${formatRatio(v)}×`) },
+              ]}
+            />
+          </div>
+          <div class="panel">
+            <h2>{t('sectionLog')}</h2>
+            <div class="log-wrap">
+              <EventLog log={snapshot?.log ?? []} ladder={snapshot?.ladder ?? []} stalled={snapshot?.stalled ?? false} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+render(<App />, document.getElementById('app')!);

@@ -1,0 +1,206 @@
+{
+  "extName": {
+    "message": "SegVue"
+  },
+  "extDescription": {
+    "message": "Play HLS and DASH streams and watch segment downloads, buffer, bitrate and stalls live."
+  },
+  "urlPlaceholder": {
+    "message": "HLS (.m3u8) or DASH (.mpd) URL"
+  },
+  "invalidUrl": {
+    "message": "Enter a URL that starts with http:// or https://."
+  },
+  "popupOpen": {
+    "message": "Open in player"
+  },
+  "popupRecent": {
+    "message": "Recent"
+  },
+  "popupRecentEmpty": {
+    "message": "No recent streams yet."
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "playerPlay": {
+    "message": "Play"
+  },
+  "protocolAuto": {
+    "message": "Auto"
+  },
+  "protocolHls": {
+    "message": "HLS"
+  },
+  "protocolDash": {
+    "message": "DASH"
+  },
+  "playerEmpty": {
+    "message": "Paste an HLS (.m3u8) or DASH (.mpd) URL above to start."
+  },
+  "unknownProtocol": {
+    "message": "Couldn't tell whether this URL is HLS or DASH. Pick one from the list."
+  },
+  "fatalError": {
+    "message": "Playback stopped because of an error: $CODE$",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "corsHint": {
+    "message": "If nothing loads, the stream server may not allow requests from extensions (CORS). Per-site permission comes in the next version."
+  },
+  "stalled": {
+    "message": "Stalled"
+  },
+  "sectionLadder": {
+    "message": "Renditions"
+  },
+  "sectionSummary": {
+    "message": "Summary"
+  },
+  "sectionLog": {
+    "message": "Events"
+  },
+  "kindMain": {
+    "message": "Main"
+  },
+  "kindVideo": {
+    "message": "Video"
+  },
+  "kindAudio": {
+    "message": "Audio"
+  },
+  "kindSubtitle": {
+    "message": "Subtitles"
+  },
+  "kindUnknown": {
+    "message": "Other"
+  },
+  "ladderAuto": {
+    "message": "Auto (ABR)"
+  },
+  "ladderResolution": {
+    "message": "Resolution"
+  },
+  "ladderBitrate": {
+    "message": "Bitrate"
+  },
+  "ladderCodecs": {
+    "message": "Codecs"
+  },
+  "ladderFrameRate": {
+    "message": "FPS"
+  },
+  "ladderPlaying": {
+    "message": "Playing"
+  },
+  "ladderLockHint": {
+    "message": "Click a row to lock that rendition. Auto lets the player choose."
+  },
+  "summarySegments": {
+    "message": "Segments"
+  },
+  "summaryData": {
+    "message": "Data received"
+  },
+  "summaryThroughput": {
+    "message": "Avg throughput"
+  },
+  "summaryTtfb": {
+    "message": "Median TTFB"
+  },
+  "summaryP95Download": {
+    "message": "P95 download"
+  },
+  "summaryMinHeadroom": {
+    "message": "Min headroom"
+  },
+  "summaryStartup": {
+    "message": "Startup"
+  },
+  "summaryStalls": {
+    "message": "Stalls"
+  },
+  "summaryStallTime": {
+    "message": "Stall time"
+  },
+  "summarySwitches": {
+    "message": "Switches"
+  },
+  "summaryErrors": {
+    "message": "Errors"
+  },
+  "chartBitrate": {
+    "message": "Bitrate"
+  },
+  "chartLevelBitrate": {
+    "message": "Playing rendition"
+  },
+  "chartBwEstimate": {
+    "message": "Bandwidth estimate"
+  },
+  "chartBuffer": {
+    "message": "Buffer ahead"
+  },
+  "chartSegments": {
+    "message": "Segment downloads"
+  },
+  "chartDownloadTime": {
+    "message": "Download time"
+  },
+  "chartHeadroom": {
+    "message": "Headroom"
+  },
+  "logEmpty": {
+    "message": "No events yet."
+  },
+  "logTime": {
+    "message": "Time"
+  },
+  "logEvent": {
+    "message": "Event"
+  },
+  "logDetail": {
+    "message": "Detail"
+  },
+  "logSwitch": {
+    "message": "Rendition switch"
+  },
+  "logStall": {
+    "message": "Stall"
+  },
+  "logError": {
+    "message": "Error"
+  },
+  "logFatalError": {
+    "message": "Fatal error"
+  },
+  "logLowHeadroom": {
+    "message": "Slow segment"
+  },
+  "logStallOngoing": {
+    "message": "ongoing"
+  },
+  "logHeadroomDetail": {
+    "message": "downloaded at $RATIO$× playback speed",
+    "placeholders": {
+      "ratio": {
+        "content": "$1"
+      }
+    }
+  },
+  "logStallDetail": {
+    "message": "$DURATION$ at $POSITION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "position": {
+        "content": "$2"
+      }
+    }
+  }
+}

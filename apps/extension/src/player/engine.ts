@@ -1,0 +1,38 @@
+import type { RawEvent, StreamProtocol } from '@segvue/core';
+
+export interface EngineContext {
+  video: HTMLVideoElement;
+  url: string;
+  /** Milliseconds since the session started (UI-thread clock). */
+  now(): number;
+  /** performance.now() value at session start. */
+  perfOrigin: number;
+  /** Date.now() value at session start. */
+  wallOrigin: number;
+  emit(event: RawEvent): void;
+  /** Called when the player gives up and playback cannot continue. */
+  onFatal(code: string): void;
+}
+
+/** Thin wrapper around hls.js or dash.js that turns player events into RawEvents. */
+export interface Engine {
+  readonly name: string;
+  /** Bitrate of the video (or main) rendition playing now, bits per second. */
+  currentBitrate(): number | null;
+  /** Player bandwidth estimate, bits per second. */
+  bandwidthEstimate(): number | null;
+  /** Lock the video (or main) rendition; -1 returns to automatic selection. */
+  setLevel(index: number): void;
+  destroy(): void;
+}
+
+export type EngineFactory = (ctx: EngineContext) => Engine;
+
+export async function createEngine(protocol: StreamProtocol, ctx: EngineContext): Promise<Engine> {
+  if (protocol === 'hls') {
+    const { createHlsEngine } = await import('./hls-engine');
+    return createHlsEngine(ctx);
+  }
+  const { createDashEngine } = await import('./dash-engine');
+  return createDashEngine(ctx);
+}

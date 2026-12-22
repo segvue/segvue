@@ -1,0 +1,206 @@
+{
+  "extName": {
+    "message": "SegVue"
+  },
+  "extDescription": {
+    "message": "HLS·DASH 스트림을 재생하며 세그먼트 다운로드, 버퍼, 비트레이트, 끊김을 실시간으로 보여 줍니다."
+  },
+  "urlPlaceholder": {
+    "message": "HLS(.m3u8) 또는 DASH(.mpd) 주소"
+  },
+  "invalidUrl": {
+    "message": "http:// 또는 https://로 시작하는 주소를 넣어 주세요."
+  },
+  "popupOpen": {
+    "message": "플레이어에서 열기"
+  },
+  "popupRecent": {
+    "message": "최근 주소"
+  },
+  "popupRecentEmpty": {
+    "message": "아직 연 스트림이 없어요."
+  },
+  "remove": {
+    "message": "삭제"
+  },
+  "playerPlay": {
+    "message": "재생"
+  },
+  "protocolAuto": {
+    "message": "자동"
+  },
+  "protocolHls": {
+    "message": "HLS"
+  },
+  "protocolDash": {
+    "message": "DASH"
+  },
+  "playerEmpty": {
+    "message": "위에 HLS(.m3u8) 또는 DASH(.mpd) 주소를 넣으면 시작해요."
+  },
+  "unknownProtocol": {
+    "message": "이 주소가 HLS인지 DASH인지 알 수 없어요. 목록에서 골라 주세요."
+  },
+  "fatalError": {
+    "message": "오류로 재생이 멈췄어요: $CODE$",
+    "placeholders": {
+      "code": {
+        "content": "$1"
+      }
+    }
+  },
+  "corsHint": {
+    "message": "아무것도 불러오지 못하면 스트림 서버가 확장의 요청을 허용하지 않는 것일 수 있어요(CORS). 사이트별 권한 요청은 다음 버전에 들어가요."
+  },
+  "stalled": {
+    "message": "끊김"
+  },
+  "sectionLadder": {
+    "message": "화질 단계"
+  },
+  "sectionSummary": {
+    "message": "요약"
+  },
+  "sectionLog": {
+    "message": "이벤트 기록"
+  },
+  "kindMain": {
+    "message": "메인"
+  },
+  "kindVideo": {
+    "message": "영상"
+  },
+  "kindAudio": {
+    "message": "음성"
+  },
+  "kindSubtitle": {
+    "message": "자막"
+  },
+  "kindUnknown": {
+    "message": "기타"
+  },
+  "ladderAuto": {
+    "message": "자동(ABR)"
+  },
+  "ladderResolution": {
+    "message": "해상도"
+  },
+  "ladderBitrate": {
+    "message": "비트레이트"
+  },
+  "ladderCodecs": {
+    "message": "코덱"
+  },
+  "ladderFrameRate": {
+    "message": "FPS"
+  },
+  "ladderPlaying": {
+    "message": "재생 중"
+  },
+  "ladderLockHint": {
+    "message": "행을 누르면 그 화질로 고정해요. 자동은 플레이어가 고르게 둬요."
+  },
+  "summarySegments": {
+    "message": "세그먼트"
+  },
+  "summaryData": {
+    "message": "받은 데이터"
+  },
+  "summaryThroughput": {
+    "message": "평균 처리량"
+  },
+  "summaryTtfb": {
+    "message": "첫 바이트 중앙값"
+  },
+  "summaryP95Download": {
+    "message": "다운로드 95%"
+  },
+  "summaryMinHeadroom": {
+    "message": "최소 다운로드 여유"
+  },
+  "summaryStartup": {
+    "message": "시작 시간"
+  },
+  "summaryStalls": {
+    "message": "끊김"
+  },
+  "summaryStallTime": {
+    "message": "끊김 시간"
+  },
+  "summarySwitches": {
+    "message": "화질 전환"
+  },
+  "summaryErrors": {
+    "message": "오류"
+  },
+  "chartBitrate": {
+    "message": "비트레이트"
+  },
+  "chartLevelBitrate": {
+    "message": "재생 중 화질"
+  },
+  "chartBwEstimate": {
+    "message": "대역폭 추정"
+  },
+  "chartBuffer": {
+    "message": "버퍼 길이"
+  },
+  "chartSegments": {
+    "message": "세그먼트 다운로드"
+  },
+  "chartDownloadTime": {
+    "message": "다운로드 시간"
+  },
+  "chartHeadroom": {
+    "message": "다운로드 여유"
+  },
+  "logEmpty": {
+    "message": "아직 이벤트가 없어요."
+  },
+  "logTime": {
+    "message": "시각"
+  },
+  "logEvent": {
+    "message": "이벤트"
+  },
+  "logDetail": {
+    "message": "내용"
+  },
+  "logSwitch": {
+    "message": "화질 전환"
+  },
+  "logStall": {
+    "message": "끊김"
+  },
+  "logError": {
+    "message": "오류"
+  },
+  "logFatalError": {
+    "message": "치명적 오류"
+  },
+  "logLowHeadroom": {
+    "message": "느린 세그먼트"
+  },
+  "logStallOngoing": {
+    "message": "진행 중"
+  },
+  "logHeadroomDetail": {
+    "message": "재생 속도의 $RATIO$배로 받음",
+    "placeholders": {
+      "ratio": {
+        "content": "$1"
+      }
+    }
+  },
+  "logStallDetail": {
+    "message": "$POSITION$ 지점에서 $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "position": {
+        "content": "$2"
+      }
+    }
+  }
+}

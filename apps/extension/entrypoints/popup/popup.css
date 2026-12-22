@@ -1,0 +1,19 @@
+body { width: 380px; }
+.popup { padding: 12px; }
+.popup h1 { font-size: 15px; margin: 0 0 10px; }
+.popup form { display: flex; flex-direction: column; gap: 8px; }
+.popup h2 { margin-top: 14px; font-size: 13px; color: var(--muted); }
+.recent { list-style: none; margin: 0; padding: 0; }
+.recent li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--grid); }
+.recent a {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  text-decoration: none;
+  padding: 6px 0;
+  font-size: 12px;
+}
+.recent a:hover { color: var(--accent); }

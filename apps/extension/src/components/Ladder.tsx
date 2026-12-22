@@ -1,0 +1,63 @@
+import type { MediaKind, Rendition } from '@segvue/core';
+import { formatBitrate, formatFps, DASH } from '../lib/format';
+import { kindLabel, t } from '../lib/i18n';
+
+interface Props {
+  ladder: Rendition[];
+  currentLevel: Partial<Record<MediaKind, number>>;
+  locked: number;
+  onLock(index: number): void;
+}
+
+/** Kinds whose rendition can be locked from the UI. */
+const LOCKABLE: MediaKind[] = ['main', 'video'];
+
+export function Ladder({ ladder, currentLevel, locked, onLock }: Props) {
+  if (ladder.length === 0) return <p class="muted">{DASH}</p>;
+  const kinds = [...new Set(ladder.map((r) => r.kind))];
+  return (
+    <div class="ladder">
+      <p class="hint">{t('ladderLockHint')}</p>
+      {kinds.map((kind) => {
+        const rows = ladder.filter((r) => r.kind === kind);
+        const lockable = LOCKABLE.includes(kind);
+        return (
+          <table key={kind}>
+            <caption>{kindLabel(kind)}</caption>
+            <thead>
+              <tr>
+                <th>{t('ladderResolution')}</th>
+                <th>{t('ladderBitrate')}</th>
+                <th>{t('ladderFrameRate')}</th>
+                <th>{t('ladderCodecs')}</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {lockable && (
+                <tr class={locked < 0 ? 'row locked' : 'row'} onClick={() => onLock(-1)}>
+                  <td colSpan={5}>{t('ladderAuto')}</td>
+                </tr>
+              )}
+              {rows.map((r) => {
+                const playing = currentLevel[kind] === r.index;
+                const cls = [lockable ? 'row' : '', locked === r.index && lockable ? 'locked' : '', playing ? 'playing' : '']
+                  .filter(Boolean)
+                  .join(' ');
+                return (
+                  <tr key={r.index} class={cls} onClick={lockable ? () => onLock(r.index) : undefined}>
+                    <td>{r.width && r.height ? `${r.width}×${r.height}` : DASH}</td>
+                    <td>{formatBitrate(r.bitrate)}</td>
+                    <td>{formatFps(r.frameRate)}</td>
+                    <td class="codecs">{r.codecs ?? DASH}</td>
+                    <td>{playing ? <span class="badge">{t('ladderPlaying')}</span> : null}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        );
+      })}
+    </div>
+  );
+}

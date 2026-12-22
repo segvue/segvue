@@ -1,0 +1,139 @@
+import type { RawEvent, Snapshot, StreamProtocol } from '@segvue/core';
+import { CoreClient } from './core-client';
+import { createEngine, type Engine } from './engine';
+
+const FLUSH_MS = 250;
+const SAMPLE_MS = 500;
+
+export interface SessionCallbacks {
+  onSnapshot(snapshot: Snapshot): void;
+  onFatal(code: string): void;
+}
+
+function bufferAhead(video: HTMLVideoElement): number {
+  const pos = video.currentTime;
+  const ranges = video.buffered;
+  for (let i = 0; i < ranges.length; i += 1) {
+    if (ranges.start(i) <= pos + 0.1 && pos <= ranges.end(i)) return ranges.end(i) - pos;
+  }
+  return 0;
+}
+
+/**
+ * One playback session. Runs on the UI thread: it only timestamps player and
+ * <video> events and forwards them in small batches to the core worker.
+ */
+export class Session {
+  private readonly core: CoreClient;
+  private readonly perfOrigin = performance.now();
+  private readonly wallOrigin = Date.now();
+  private queue: RawEvent[] = [];
+  private engine: Engine | null = null;
+  private timers: number[] = [];
+  private started = false;
+  private stalled = false;
+  private disposed = false;
+  private readonly listeners: Array<[string, EventListener]> = [];
+
+  constructor(
+    private readonly video: HTMLVideoElement,
+    private readonly url: string,
+    private readonly protocol: StreamProtocol,
+    private readonly callbacks: SessionCallbacks,
+  ) {
+    this.core = new CoreClient(callbacks.onSnapshot);
+  }
+
+  now = (): number => performance.now() - this.perfOrigin;
+
+  async start(): Promise<void> {
+    this.emit({ type: 'session', t: 0, url: this.url, protocol: this.protocol, engine: '' });
+    this.listen('playing', () => {
+      if (!this.started) {
+        this.started = true;
+        this.emit({ type: 'startup', t: this.now() });
+      }
+      if (this.stalled) {
+        this.stalled = false;
+        this.emit({ type: 'stallEnd', t: this.now(), position: this.video.currentTime });
+      }
+    });
+    this.listen('waiting', () => {
+      if (!this.started || this.stalled || this.video.seeking) return;
+      this.stalled = true;
+      this.emit({ type: 'stallStart', t: this.now(), position: this.video.currentTime });
+    });
+    // A seek replaces any stall in progress; seek buffering is not a stall.
+    this.listen('seeking', () => {
+      if (!this.stalled) return;
+      this.stalled = false;
+      this.emit({ type: 'stallEnd', t: this.now(), position: this.video.currentTime });
+    });
+
+    this.timers.push(window.setInterval(() => this.flush(), FLUSH_MS));
+    this.timers.push(window.setInterval(() => this.sample(), SAMPLE_MS));
+
+    const engine = await createEngine(this.protocol, {
+      video: this.video,
+      url: this.url,
+      now: this.now,
+      perfOrigin: this.perfOrigin,
+      wallOrigin: this.wallOrigin,
+      emit: (event) => this.emit(event),
+      onFatal: (code) => this.callbacks.onFatal(code),
+    });
+    if (this.disposed) {
+      engine.destroy();
+      return;
+    }
+    this.engine = engine;
+  }
+
+  setLevel(index: number): void {
+    this.engine?.setLevel(index);
+  }
+
+  get engineName(): string {
+    return this.engine?.name ?? '';
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    for (const id of this.timers) window.clearInterval(id);
+    for (const [type, fn] of this.listeners) this.video.removeEventListener(type, fn);
+    this.engine?.destroy();
+    this.engine = null;
+    this.core.terminate();
+    this.video.removeAttribute('src');
+    this.video.load();
+  }
+
+  private listen(type: string, fn: EventListener): void {
+    this.video.addEventListener(type, fn);
+    this.listeners.push([type, fn]);
+  }
+
+  private emit(event: RawEvent): void {
+    this.queue.push(event);
+  }
+
+  private sample(): void {
+    if (!this.engine) return;
+    this.emit({
+      type: 'sample',
+      t: this.now(),
+      position: this.video.currentTime,
+      bufferAhead: bufferAhead(this.video),
+      playing: !this.video.paused && !this.stalled,
+      levelBitrate: this.engine.currentBitrate(),
+      bwEstimate: this.engine.bandwidthEstimate(),
+    });
+  }
+
+  private flush(): void {
+    if (this.queue.length === 0) return;
+    const batch = this.queue;
+    this.queue = [];
+    this.core.send(batch);
+  }
+}
