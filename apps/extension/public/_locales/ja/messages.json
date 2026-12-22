@@ -310,6 +310,71 @@
   "exportSamples": {
     "message": "バッファ・ビットレート(CSV)"
   },
+  "dtEmpty": {
+    "message": "このページでHLS・DASHストリームを再生すると、マニフェストとセグメントのリクエストがここに表示されます。"
+  },
+  "dtNavigateHint": {
+    "message": "ページを移動すると一覧は最初からになります。DevToolsを開く前のリクエストも、Chromeが記録していれば表示されます。"
+  },
+  "dtClear": {
+    "message": "クリア"
+  },
+  "dtManifests": {
+    "message": "マニフェスト"
+  },
+  "dtRequests": {
+    "message": "セグメントのリクエスト"
+  },
+  "dtShowing": {
+    "message": "新しい$COUNT$件を表示しています。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dtStatus": {
+    "message": "ステータス"
+  },
+  "dtSize": {
+    "message": "サイズ"
+  },
+  "dtTtfb": {
+    "message": "TTFB"
+  },
+  "dtDownload": {
+    "message": "時間"
+  },
+  "dtThroughput": {
+    "message": "スループット"
+  },
+  "dtType": {
+    "message": "種類"
+  },
+  "dtMaster": {
+    "message": "マスター"
+  },
+  "dtMedia": {
+    "message": "メディア"
+  },
+  "dtCheck": {
+    "message": "検査"
+  },
+  "dtRequestsTotal": {
+    "message": "リクエスト"
+  },
+  "dtFailed": {
+    "message": "失敗"
+  },
+  "dtSlow": {
+    "message": "遅いセグメント"
+  },
+  "dtHeadroomHint": {
+    "message": "ヘッドルームは、ページが読み込んだHLSメディアプレイリストからセグメントの長さを読み取って計算します。DASHのセグメントはまだ表示しません。"
+  },
+  "exportRequests": {
+    "message": "リクエスト一覧(CSV)"
+  },
   "kindMain": {
     "message": "メイン"
   },

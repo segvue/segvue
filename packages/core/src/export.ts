@@ -86,3 +86,38 @@ export function buildExport(kind: ExportKind, snapshot: Snapshot, meta: ExportMe
   };
   return { kind, mime: 'application/json', suffix: 'session.json', text: JSON.stringify(doc, null, 2) + '\n' };
 }
+
+/** CSV of the DevTools panel's stream requests. */
+export function networkRequestsCsv(rows: ReadonlyArray<{
+  t: number;
+  kind: string;
+  url: string;
+  status: number;
+  bytes: number;
+  ttfbMs: number;
+  downloadMs: number;
+  throughputBps: number | null;
+  duration: number | null;
+  headroom: number | null;
+}>): ExportFile {
+  return {
+    kind: 'segmentsCsv',
+    mime: 'text/csv',
+    suffix: 'requests.csv',
+    text: toCsv(
+      ['t_ms', 'kind', 'status', 'bytes', 'ttfb_ms', 'download_ms', 'throughput_bps', 'duration_s', 'headroom', 'url'],
+      rows.map((r) => [
+        round(r.t, 1),
+        r.kind,
+        r.status,
+        r.bytes,
+        round(r.ttfbMs, 1),
+        round(r.downloadMs, 1),
+        round(r.throughputBps, 0),
+        r.duration,
+        round(r.headroom),
+        r.url,
+      ]),
+    ),
+  };
+}

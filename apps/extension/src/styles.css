@@ -58,3 +58,20 @@ th { color: var(--muted); font-weight: 600; }
 td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 caption { text-align: left; font-weight: 600; padding: 6px 0 2px; color: var(--muted); }
 tr.warn td { color: var(--warn); }
+
+/* Manifest check (shared by player page and DevTools panel) */
+.findings { list-style: none; margin: 0 0 10px; padding: 0; }
+.finding { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
+.finding .sev { flex: none; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; height: fit-content; }
+.finding.error .sev { background: var(--warn); color: #fff; }
+.finding.warning .sev { background: var(--warn-bg); color: var(--warn); }
+.finding.info .sev { background: var(--grid); color: var(--muted); }
+.ok { color: var(--series-2); margin: 0 0 10px; }
+.variants { margin-bottom: 10px; }
+.raw summary { cursor: pointer; color: var(--muted); font-weight: 600; margin: 6px 0; }
+.raw select { margin-bottom: 6px; font-size: 12px; }
+.raw-url { word-break: break-all; }
+.raw pre { max-height: 320px; overflow: auto; background: var(--bg); padding: 8px; border-radius: 6px; font-size: 12px; white-space: pre; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.panel-head h2 { margin: 0; }
+.panel-head button { font-size: 12px; padding: 4px 8px; }

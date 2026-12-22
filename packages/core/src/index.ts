@@ -27,4 +27,16 @@ export {
   type Severity,
   type VariantReport,
 } from './inspect';
-export { buildExport, toCsv, EXPORT_FORMAT_VERSION, type ExportFile, type ExportKind, type ExportMeta } from './export';
+export { buildExport, networkRequestsCsv, toCsv, EXPORT_FORMAT_VERSION, type ExportFile, type ExportKind, type ExportMeta } from './export';
+export {
+  NetworkModel,
+  classifyRequest,
+  ttfbFromTimings,
+  type ManifestRow,
+  type NetRequest,
+  type NetworkModelOptions,
+  type NetworkSnapshot,
+  type NetworkSummary,
+  type RequestKind,
+  type RequestRow,
+} from './network';

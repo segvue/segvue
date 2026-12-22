@@ -6,14 +6,14 @@ SegVue is a free, open-source Chrome extension that plays HLS (`.m3u8`) and DASH
 
 ## Status
 
-Stage 3 of 5: manifest checks and export.
+Stage 4 of 5: DevTools panel.
 
 | Stage | Scope | State |
 | --- | --- | --- |
 | 1 | Player page: play by URL, rendition list, live charts, stall and error log | Done |
 | 2 | Open `.m3u8` / `.mpd` links automatically, per-site permission | Done |
-| 3 | Manifest checks, JSON / CSV export | In progress |
-| 4 | DevTools panel for streams playing on other sites | Planned |
+| 3 | Manifest checks, JSON / CSV export | Done |
+| 4 | DevTools panel for streams playing on other sites | In progress |
 | 5 | Chrome Web Store release, sponsorship links | Planned |
 
 ## What it does
@@ -28,6 +28,7 @@ Stage 3 of 5: manifest checks and export.
 - Optional auto-open: turn it on in the popup and stream links you open go straight to the player.
 - Manifest check (HLS): loads the master playlist and every variant playlist once and checks them against RFC 8216: missing CODECS / RESOLUTION / BANDWIDTH, AVERAGE-BANDWIDTH above BANDWIDTH, duplicate bandwidths, segments longer than the target duration, empty playlists, and, across variants, different target durations, segment counts or lengths. Shows a variant table and the raw playlist text.
 - Export: the whole session as JSON, segment downloads as CSV, buffer and bitrate samples as CSV.
+- DevTools panel: open DevTools on any page that plays HLS or DASH and pick the **SegVue** tab. It lists the page's manifest and segment requests with status, size, time to first byte, download time and throughput; headroom (segment duration ÷ download time) comes from the HLS media playlists the page loaded. Any manifest can be checked with the same rules as the player page, reusing the text the page already received. Requests can be exported as CSV.
 
 ## Permissions
 
@@ -35,6 +36,7 @@ Stage 3 of 5: manifest checks and export.
 | --- | --- | --- |
 | `storage` | Settings and recent streams | At install |
 | `contextMenus` | **Open in SegVue** on stream links | At install |
+| `devtools_page` | The SegVue tab in DevTools (no permission prompt) | At install |
 | `declarativeNetRequest` | Redirect `.m3u8` / `.mpd` navigations to the player (auto-open) | At install; the rule is only added while auto-open is on |
 | Access to one site | Load a stream whose server doesn't allow cross-origin requests | Asked on the player page, only for the hosts that failed |
 | Access to all sites | Chrome only lets extensions redirect addresses on sites they can access | Asked only when you turn auto-open on, and released when you turn it off |
@@ -45,7 +47,7 @@ No data leaves your browser: no analytics, no ads, no remote server.
 
 ```
 packages/core/      DOM-free TypeScript: metric aggregation, HLS playlist parser and checks, export (runs in a Web Worker)
-apps/extension/     WXT + Preact extension: popup, player page, hls.js / dash.js adapters
+apps/extension/     WXT + Preact extension: popup, player page, DevTools panel, hls.js / dash.js adapters
 ```
 
 The UI thread only drives playback, timestamps player and `<video>` events, and sends them in batches to a Web Worker running `@segvue/core`. The worker returns chart series, a summary and a log. hls.js transmuxing runs in its own bundled worker (`hls.worker.js`), because MV3 extension pages cannot start `blob:` workers.
@@ -74,6 +76,7 @@ UI text lives in `apps/extension/scripts/gen-locales.py`. Edit the table there, 
 - DASH metrics come from dash.js events and are less detailed than HLS for now.
 - For DASH, failed requests don't report their host, so only the manifest's host is offered for access.
 - DASH manifest checks are not done yet; the raw MPD is shown.
+- In the DevTools panel, DASH segments show no headroom yet, because segment durations are only read from HLS playlists.
 
 ## License
 
@@ -85,10 +88,10 @@ UI text lives in `apps/extension/scripts/gen-locales.py`. Edit the table there, 
 
 SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세그먼트 다운로드, 버퍼, 비트레이트, 끊김을 실시간으로 보여 주는 무료 오픈 소스 확장입니다. 측정 데이터는 브라우저 밖으로 나가지 않습니다.
 
-지금은 5단계 중 3단계(매니페스트 검사와 JSON·CSV 내보내기)를 만드는 중입니다. 개발 방법은 위 Development 항목을 보세요.
+지금은 5단계 중 4단계(DevTools 패널)를 만드는 중입니다. 개발 방법은 위 Development 항목을 보세요.
 
 ## 日本語
 
 SegVueは、HLS(`.m3u8`)・DASH(`.mpd`)ストリームをChromeで再生し、セグメントのダウンロード、バッファ、ビットレート、停止をリアルタイムで表示する無料のオープンソース拡張機能です。計測データはブラウザの外に送信されません。
 
-現在は全5段階のうち第3段階(マニフェスト検査とJSON・CSVエクスポート)を開発中です。開発方法は上のDevelopmentをご覧ください。
+現在は全5段階のうち第4段階(DevToolsパネル)を開発中です。開発方法は上のDevelopmentをご覧ください。

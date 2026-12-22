@@ -1,0 +1,290 @@
+import { render } from 'preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { AlignedData } from 'uplot';
+import { classifyRequest, type Inspection, type ManifestRow, type NetRequest, type NetworkSnapshot } from '@segvue/core';
+import type { Browser } from 'wxt/browser';
+import { Chart } from '@/src/components/Chart';
+import { InspectionPanel } from '@/src/components/InspectionPanel';
+import { exportFileName, saveFile } from '@/src/lib/download';
+import { formatBitrate, formatBytes, formatClock, formatInt, formatMs, formatRatio, DASH } from '@/src/lib/format';
+import { localizeDocument, t, type MessageKey } from '@/src/lib/i18n';
+import { CoreClient } from '@/src/player/core-client';
+import '@/src/styles.css';
+import './panel.css';
+
+type HarEntry = Browser.devtools.network.Request;
+
+const SHOW_ROWS = 200;
+
+function getContent(entry: HarEntry): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    entry.getContent((content: string, encoding: string) => {
+      if (!content) return resolve(undefined);
+      if (encoding === 'base64') {
+        try {
+          const bytes = Uint8Array.from(atob(content), (c) => c.charCodeAt(0));
+          return resolve(new TextDecoder().decode(bytes));
+        } catch {
+          return resolve(undefined);
+        }
+      }
+      resolve(content);
+    });
+  });
+}
+
+/** Keeps only stream requests; captures the body of manifests. */
+async function toNetRequest(entry: HarEntry): Promise<NetRequest | null> {
+  const url = entry.request.url;
+  const mimeType = entry.response.content?.mimeType ?? '';
+  const kind = classifyRequest(url, mimeType);
+  if (!kind) return null;
+  const size = entry.response.content?.size ?? -1;
+  return {
+    url,
+    status: entry.response.status,
+    mimeType,
+    startedAt: Date.parse(entry.startedDateTime),
+    time: entry.time,
+    timings: entry.timings,
+    bytes: size > 0 ? size : Math.max(0, entry.response.bodySize),
+    content: kind === 'segment' ? undefined : await getContent(entry),
+  };
+}
+
+function shortUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    const parts = u.pathname.split('/').filter(Boolean);
+    return `${u.hostname}/…/${parts.slice(-2).join('/')}`;
+  } catch {
+    return url;
+  }
+}
+
+function Panel() {
+  const [snap, setSnap] = useState<NetworkSnapshot | null>(null);
+  const [inspection, setInspection] = useState<Inspection | null>(null);
+  const [inspecting, setInspecting] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const core = useRef<CoreClient | null>(null);
+  // Names export files after the first manifest seen.
+  const firstManifest = useRef<string>('');
+
+  useEffect(() => {
+    localizeDocument();
+    const client = new CoreClient({
+      onNetwork: (next) => {
+        firstManifest.current = next.manifests[0]?.url ?? '';
+        setSnap(next);
+      },
+      onInspecting: () => setInspecting(true),
+      onInspection: (result) => {
+        setInspecting(false);
+        setInspection(result);
+      },
+      onExport: (file) => saveFile(exportFileName(firstManifest.current, Date.now(), file), file),
+    });
+    core.current = client;
+
+    const send = async (entries: HarEntry[]) => {
+      const rows = (await Promise.all(entries.map(toNetRequest))).filter((r): r is NetRequest => r !== null);
+      if (rows.length) client.sendNetwork(rows);
+    };
+
+    // Requests made before the panel opened, when Chrome kept them.
+    browser.devtools.network.getHAR((log) => void send((log.entries ?? []) as HarEntry[]));
+    const onFinished = (entry: HarEntry) => void send([entry]);
+    const onNavigated = () => {
+      client.resetNetwork();
+      setInspection(null);
+      setSelected(null);
+    };
+    browser.devtools.network.onRequestFinished.addListener(onFinished);
+    browser.devtools.network.onNavigated.addListener(onNavigated);
+    return () => {
+      browser.devtools.network.onRequestFinished.removeListener(onFinished);
+      browser.devtools.network.onNavigated.removeListener(onNavigated);
+      client.terminate();
+    };
+    // The worker lives for the panel's lifetime.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const clear = () => {
+    core.current?.resetNetwork();
+    setInspection(null);
+    setSelected(null);
+  };
+
+  const check = (m: ManifestRow) => {
+    setSelected(m.url);
+    setInspection(null);
+    core.current?.inspect(m.url, m.kind === 'dashManifest' ? 'dash' : 'hls');
+  };
+
+  const chart = useMemo(() => {
+    const rows = (snap?.requests ?? []).filter((r) => r.status > 0 && r.status < 400);
+    return [rows.map((r) => r.t / 1000), rows.map((r) => r.downloadMs), rows.map((r) => r.headroom)] as unknown as AlignedData;
+  }, [snap]);
+
+  const s = snap?.summary;
+  const manifests = snap?.manifests ?? [];
+  const requests = [...(snap?.requests ?? [])].reverse().slice(0, SHOW_ROWS);
+  const hasData = (s?.requestCount ?? 0) > 0;
+
+  const cards: Array<[MessageKey, string, boolean?]> = s
+    ? [
+        ['dtRequestsTotal', formatInt(s.requestCount)],
+        ['summarySegments', formatInt(s.segmentCount)],
+        ['dtFailed', formatInt(s.failedCount), s.failedCount > 0],
+        ['summaryData', formatBytes(s.totalBytes)],
+        ['summaryThroughput', formatBitrate(s.avgThroughputBps)],
+        ['summaryTtfb', formatMs(s.medianTtfbMs)],
+        ['summaryP95Download', formatMs(s.p95DownloadMs)],
+        ['summaryMinHeadroom', s.minHeadroom === null ? DASH : `${formatRatio(s.minHeadroom)}×`, (s.minHeadroom ?? 2) < 1],
+        ['dtSlow', formatInt(s.slowCount), s.slowCount > 0],
+      ]
+    : [];
+
+  return (
+    <div class="dt">
+      <header>
+        <span class="brand">SegVue</span>
+        <span class="hint">{t('dtNavigateHint')}</span>
+        <span class="spacer" />
+        <button type="button" disabled={!hasData} onClick={() => core.current?.exportNetwork()}>
+          {t('exportRequests')}
+        </button>
+        <button type="button" onClick={clear}>
+          {t('dtClear')}
+        </button>
+      </header>
+
+      {!hasData && <p class="empty">{t('dtEmpty')}</p>}
+
+      {hasData && (
+        <>
+          <div class="panel">
+            <dl class="cards">
+              {cards.map(([key, value, warn]) => (
+                <div key={key} class={warn ? 'card warn' : 'card'}>
+                  <dt>{t(key)}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div class="grid">
+            <div>
+              <div class="panel">
+                <h2>{t('dtManifests')}</h2>
+                <div class="scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>{t('logTime')}</th>
+                        <th>{t('dtType')}</th>
+                        <th>URL</th>
+                        <th>{t('dtStatus')}</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {[...manifests].reverse().map((m, i) => (
+                        <tr key={`${m.url}-${i}`} class={m.url === selected ? 'selected' : m.status >= 400 || m.status === 0 ? 'warn' : ''}>
+                          <td class="num">{formatClock(m.t)}</td>
+                          <td>
+                            {m.kind === 'dashManifest' ? 'DASH' : 'HLS'}
+                            {m.playlistType ? ` · ${t(m.playlistType === 'master' ? 'dtMaster' : 'dtMedia')}` : ''}
+                          </td>
+                          <td class="url" title={m.url}>{shortUrl(m.url)}</td>
+                          <td class="num">{m.status || DASH}</td>
+                          <td>
+                            <button type="button" onClick={() => check(m)} disabled={inspecting}>
+                              {t('dtCheck')}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              {(selected || inspection) && (
+                <div class="panel">
+                  <InspectionPanel
+                    inspection={inspection}
+                    running={inspecting}
+                    canRun={selected !== null}
+                    onRun={() => {
+                      const m = manifests.find((x) => x.url === selected);
+                      if (m) check(m);
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div>
+              <div class="panel">
+                <Chart
+                  title={t('chartSegments')}
+                  data={chart}
+                  yLabel="ms"
+                  y2Label="×"
+                  yTick={(v) => formatMs(v)}
+                  y2Tick={(v) => formatRatio(v)}
+                  series={[
+                    { label: t('chartDownloadTime'), color: 'var(--series-1)', scale: 'y', points: true, format: (v) => formatMs(v) },
+                    { label: t('chartHeadroom'), color: 'var(--series-3)', scale: 'y2', points: true, format: (v) => (v === null ? DASH : `${formatRatio(v)}×`) },
+                  ]}
+                />
+                <p class="hint">{t('dtHeadroomHint')}</p>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <h2>{t('dtRequests')}</h2>
+                  {(snap?.requests.length ?? 0) > SHOW_ROWS && <span class="hint">{t('dtShowing', String(SHOW_ROWS))}</span>}
+                </div>
+                <div class="scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>{t('logTime')}</th>
+                        <th>URL</th>
+                        <th>{t('dtStatus')}</th>
+                        <th>{t('dtSize')}</th>
+                        <th>{t('dtTtfb')}</th>
+                        <th>{t('dtDownload')}</th>
+                        <th>{t('dtThroughput')}</th>
+                        <th>{t('chartHeadroom')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {requests.map((r, i) => (
+                        <tr key={`${r.t}-${i}`} class={r.status === 0 || r.status >= 400 || (r.headroom ?? 2) < 1 ? 'warn' : ''}>
+                          <td class="num">{formatClock(r.t)}</td>
+                          <td class="url" title={r.url}>{shortUrl(r.url)}</td>
+                          <td class="num">{r.status || DASH}</td>
+                          <td class="num">{formatBytes(r.bytes)}</td>
+                          <td class="num">{formatMs(r.ttfbMs)}</td>
+                          <td class="num">{formatMs(r.downloadMs)}</td>
+                          <td class="num">{formatBitrate(r.throughputBps)}</td>
+                          <td class="num">{r.headroom === null ? DASH : `${formatRatio(r.headroom)}×`}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+render(<Panel />, document.getElementById('app')!);

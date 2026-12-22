@@ -4,6 +4,8 @@ import {
   buildExport,
   inspectDash,
   inspectHls,
+  NetworkModel,
+  networkRequestsCsv,
   type Fetcher,
   type FromWorker,
   type Inspection,
@@ -15,10 +17,15 @@ import {
  * here, so the UI thread only drives playback and draws.
  */
 const aggregator = new Aggregator();
+// DevTools panel: requests made by the inspected page.
+const network = new NetworkModel();
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 let inspection: Inspection | null = null;
 
 const fetcher: Fetcher = async (url) => {
+  // In the DevTools panel, reuse manifests the page already loaded.
+  const captured = network.bodyFor(url);
+  if (captured !== undefined) return { ok: true, status: 200, text: captured };
   const res = await fetch(url, { cache: 'no-store', credentials: 'omit' });
   return { ok: res.ok, status: res.status, text: res.ok ? await res.text() : '' };
 };
@@ -47,6 +54,18 @@ scope.onmessage = async (event: MessageEvent<ToWorker>) => {
       return;
     case 'export':
       reply({ type: 'export', file: buildExport(msg.kind, aggregator.snapshot(), msg.meta, inspection) });
+      return;
+    case 'net':
+      network.push(msg.requests);
+      reply({ type: 'net', snapshot: network.snapshot() });
+      return;
+    case 'netReset':
+      network.reset();
+      inspection = null;
+      reply({ type: 'net', snapshot: network.snapshot() });
+      return;
+    case 'netExport':
+      reply({ type: 'export', file: networkRequestsCsv(network.snapshot().requests) });
       return;
   }
 };

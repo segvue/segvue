@@ -1,10 +1,11 @@
-import type { ExportFile, ExportKind, ExportMeta, FromWorker, Inspection, RawEvent, Snapshot, StreamProtocol, ToWorker } from '@segvue/core';
+import type { ExportFile, ExportKind, ExportMeta, FromWorker, Inspection, NetRequest, NetworkSnapshot, RawEvent, Snapshot, StreamProtocol, ToWorker } from '@segvue/core';
 
 export interface CoreHandlers {
-  onSnapshot(snapshot: Snapshot): void;
-  onInspecting(): void;
-  onInspection(inspection: Inspection): void;
-  onExport(file: ExportFile): void;
+  onSnapshot?(snapshot: Snapshot): void;
+  onInspecting?(): void;
+  onInspection?(inspection: Inspection): void;
+  onExport?(file: ExportFile): void;
+  onNetwork?(snapshot: NetworkSnapshot): void;
 }
 
 /** UI-thread handle to the core worker. */
@@ -18,10 +19,11 @@ export class CoreClient {
     });
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => {
       const msg = event.data;
-      if (msg.type === 'snapshot') handlers.onSnapshot(msg.snapshot);
-      else if (msg.type === 'inspecting') handlers.onInspecting();
-      else if (msg.type === 'inspection') handlers.onInspection(msg.inspection);
-      else if (msg.type === 'export') handlers.onExport(msg.file);
+      if (msg.type === 'snapshot') handlers.onSnapshot?.(msg.snapshot);
+      else if (msg.type === 'inspecting') handlers.onInspecting?.();
+      else if (msg.type === 'inspection') handlers.onInspection?.(msg.inspection);
+      else if (msg.type === 'export') handlers.onExport?.(msg.file);
+      else if (msg.type === 'net') handlers.onNetwork?.(msg.snapshot);
     };
   }
 
@@ -39,6 +41,18 @@ export class CoreClient {
 
   requestExport(kind: ExportKind, meta: ExportMeta): void {
     this.post({ type: 'export', kind, meta });
+  }
+
+  sendNetwork(requests: NetRequest[]): void {
+    this.post({ type: 'net', requests });
+  }
+
+  resetNetwork(): void {
+    this.post({ type: 'netReset' });
+  }
+
+  exportNetwork(): void {
+    this.post({ type: 'netExport' });
   }
 
   terminate(): void {
