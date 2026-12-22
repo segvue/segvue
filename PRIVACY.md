@@ -1,0 +1,67 @@
+# SegVue privacy policy
+
+Last updated: 2026-12-22
+
+SegVue is a browser extension that plays HLS and DASH streams and shows how they load. It is built to work without collecting anything about you.
+
+## What SegVue does not do
+
+- It does not send any data to the SegVue developers or to any other server operated for SegVue. There is no SegVue server.
+- It has no analytics, telemetry, tracking or advertising.
+- It does not sell or share data with anyone.
+
+## What stays on your computer
+
+- **Settings and recent streams.** The addresses of the last 10 streams you opened and your settings are kept in the browser's extension storage on your computer. You can remove recent streams in the popup, or all data by removing the extension.
+- **Measurements.** Segment timings, buffer levels and other measurements exist only in the open player page or DevTools panel, and are gone when you close it, unless you export them.
+- **Exports.** JSON and CSV files are saved only when you press an export button, to the place your browser saves downloads.
+
+## Network requests
+
+SegVue requests only the stream addresses you open, and the playlists and segments those streams point to, directly from the servers that host them, just as any video player would. When you run a manifest check, SegVue loads each variant playlist of that stream once.
+
+## Permissions
+
+- **storage:** keeps your settings and recent streams.
+- **contextMenus:** adds "Open in SegVue" to stream links.
+- **declarativeNetRequest:** when you turn on auto-open, sends `.m3u8` and `.mpd` addresses you open to the SegVue player page.
+- **Site access (optional):** asked for one site at a time when a stream server blocks requests from extensions, and for all sites only if you turn on auto-open, because Chrome only lets extensions redirect addresses on sites they can access. SegVue uses this access only to load streams and to redirect stream links. It does not read or change web pages.
+- **DevTools panel:** reads the network requests of the page you are inspecting, only while DevTools is open, and keeps only HLS and DASH requests in memory.
+
+## Contact
+
+Questions about this policy: open an issue at https://github.com/segvue/segvue/issues.
+
+---
+
+# SegVue 개인정보 처리방침
+
+최종 수정: 2026-12-22
+
+SegVue는 HLS·DASH 스트림을 재생하고 불러오는 과정을 보여 주는 브라우저 확장이에요. 사용자에 대한 정보를 모으지 않고 동작하도록 만들었어요.
+
+- SegVue 개발자나 다른 서버로 어떤 데이터도 보내지 않아요. SegVue 서버는 없어요.
+- 사용 통계, 추적, 광고가 없고, 데이터를 팔거나 공유하지 않아요.
+- 최근 연 스트림 주소 10개와 설정은 사용자 컴퓨터의 확장 저장소에만 남아요. 팝업에서 지우거나 확장을 제거하면 사라져요.
+- 측정 결과는 열려 있는 플레이어 페이지나 DevTools 패널 안에만 있고, 닫으면 사라져요. 내보내기를 누를 때만 파일로 저장돼요.
+- 네트워크 요청은 사용자가 연 스트림과 그 스트림이 가리키는 플레이리스트·세그먼트로만 가요.
+- 권한별 용도는 위 영어 본문의 Permissions 항목과 같아요.
+
+문의: https://github.com/segvue/segvue/issues
+
+---
+
+# SegVue プライバシーポリシー
+
+最終更新: 2026-12-22
+
+SegVueは、HLS・DASHストリームを再生し、その読み込みの様子を表示するブラウザ拡張機能です。利用者の情報を収集せずに動作するよう設計しています。
+
+- SegVueの開発者やその他のサーバーにデータを送信しません。SegVueのサーバーはありません。
+- 利用統計、トラッキング、広告はなく、データを販売・共有しません。
+- 最近開いたストリームのアドレス10件と設定は、お使いのコンピューターの拡張機能ストレージにのみ保存されます。ポップアップから削除するか、拡張機能を削除すると消えます。
+- 計測結果は開いているプレーヤーページまたはDevToolsパネル内にのみあり、閉じると消えます。エクスポートしたときだけファイルとして保存されます。
+- ネットワークリクエストは、開いたストリームと、そのストリームが参照するプレイリスト・セグメントにのみ送られます。
+- 各権限の用途は、上の英語本文のPermissionsと同じです。
+
+お問い合わせ: https://github.com/segvue/segvue/issues

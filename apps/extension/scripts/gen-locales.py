@@ -8,7 +8,14 @@ import pathlib
 # key: (en, ko, ja, placeholders)
 # placeholders map a name to its $n index, e.g. {"code": 1}
 MESSAGES = {
-    "extName": ("SegVue", "SegVue", "SegVue", None),
+    # The store takes the listing title from the manifest name.
+    "extName": (
+        "SegVue – HLS & DASH Player and Analyzer",
+        "SegVue – HLS·DASH 플레이어 겸 분석기",
+        "SegVue – HLS・DASH プレーヤー&アナライザー",
+        None,
+    ),
+    "extShortName": ("SegVue", "SegVue", "SegVue", None),
     "extDescription": (
         "Play HLS and DASH streams and watch segment downloads, buffer, bitrate and stalls live.",
         "HLS·DASH 스트림을 재생하며 세그먼트 다운로드, 버퍼, 비트레이트, 끊김을 실시간으로 보여 줍니다.",
@@ -273,6 +280,43 @@ MESSAGES = {
         None,
     ),
     "exportRequests": ("Requests (CSV)", "요청 목록(CSV)", "リクエスト一覧(CSV)", None),
+    "popupAbout": ("About and support", "정보·후원", "情報・支援", None),
+    "close": ("Close", "닫기", "閉じる", None),
+    "aboutVersion": ("Version $VERSION$", "버전 $VERSION$", "バージョン $VERSION$", {"version": 1}),
+    "aboutPrivacy": (
+        "SegVue runs entirely in your browser. It sends no measurements anywhere, has no analytics and shows no ads. Files are saved only when you export them.",
+        "SegVue는 브라우저 안에서만 동작해요. 측정 결과를 어디에도 보내지 않고, 사용 통계도 광고도 없어요. 파일은 내보내기를 누를 때만 저장돼요.",
+        "SegVueはブラウザ内だけで動作します。計測結果はどこにも送信せず、利用統計も広告もありません。ファイルはエクスポートしたときだけ保存されます。",
+        None,
+    ),
+    "aboutSettings": ("Settings", "설정", "設定", None),
+    "aboutSupport": ("Support SegVue", "SegVue 후원", "SegVueを支援", None),
+    "aboutSupportText": (
+        "SegVue is free and open source. If it saves you time, a small sponsorship helps keep it maintained.",
+        "SegVue는 무료 오픈 소스예요. 시간을 아껴 드렸다면 작은 후원이 계속 관리하는 데 큰 힘이 돼요.",
+        "SegVueは無料のオープンソースです。時間の節約に役立ったなら、少しのご支援が開発の継続を支えます。",
+        None,
+    ),
+    "aboutSupportSoon": (
+        "Sponsorship links will appear here soon.",
+        "후원 링크는 곧 여기에 생겨요.",
+        "支援リンクはまもなくここに表示されます。",
+        None,
+    ),
+    "sponsorGithub": ("Sponsor on GitHub", "GitHub Sponsors로 후원", "GitHub Sponsorsで支援", None),
+    "sponsorPaypal": ("Tip with PayPal", "PayPal로 후원", "PayPalで支援", None),
+    "aboutLinks": ("Links", "링크", "リンク", None),
+    "aboutSource": ("Source code (GitHub)", "소스 코드(GitHub)", "ソースコード(GitHub)", None),
+    "aboutIssues": ("Report a problem or suggest a feature", "문제 신고·기능 제안", "問題の報告・機能の提案", None),
+    "aboutPrivacyPolicy": ("Privacy policy", "개인정보 처리방침", "プライバシーポリシー", None),
+    "aboutLicense": ("MIT License", "MIT 라이선스", "MITライセンス", None),
+    "supportNote": (
+        "Export saved. If SegVue helps your work, you can support it.",
+        "내보내기를 저장했어요. SegVue가 도움이 됐다면 후원으로 응원하실 수 있어요.",
+        "エクスポートを保存しました。SegVueが役に立ったら、支援で応援できます。",
+        None,
+    ),
+    "supportNoteLink": ("Support SegVue", "후원하기", "支援する", None),
     "kindMain": ("Main", "메인", "メイン", None),
     "kindVideo": ("Video", "영상", "映像", None),
     "kindAudio": ("Audio", "음성", "音声", None),

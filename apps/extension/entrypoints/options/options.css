@@ -1,0 +1,12 @@
+.about { max-width: 720px; margin: 0 auto; padding: 24px 20px 48px; }
+.about header { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+.about header img { width: 48px; height: 48px; }
+.about header h1 { margin: 0; font-size: 22px; }
+.about header .version { color: var(--muted); font-size: 13px; }
+.about section { background: var(--panel); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.about section p { margin: 6px 0; }
+.about .sponsors { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.about a.button { display: inline-block; text-decoration: none; border-radius: 6px; padding: 6px 12px; }
+.about a.button.primary { background: var(--accent); color: #fff; }
+.about ul.links { margin: 0; padding-left: 18px; }
+.about a { color: var(--accent); }

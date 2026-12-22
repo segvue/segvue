@@ -1,5 +1,8 @@
 {
   "extName": {
+    "message": "SegVue – HLS·DASH 플레이어 겸 분석기"
+  },
+  "extShortName": {
     "message": "SegVue"
   },
   "extDescription": {
@@ -374,6 +377,62 @@
   },
   "exportRequests": {
     "message": "요청 목록(CSV)"
+  },
+  "popupAbout": {
+    "message": "정보·후원"
+  },
+  "close": {
+    "message": "닫기"
+  },
+  "aboutVersion": {
+    "message": "버전 $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "aboutPrivacy": {
+    "message": "SegVue는 브라우저 안에서만 동작해요. 측정 결과를 어디에도 보내지 않고, 사용 통계도 광고도 없어요. 파일은 내보내기를 누를 때만 저장돼요."
+  },
+  "aboutSettings": {
+    "message": "설정"
+  },
+  "aboutSupport": {
+    "message": "SegVue 후원"
+  },
+  "aboutSupportText": {
+    "message": "SegVue는 무료 오픈 소스예요. 시간을 아껴 드렸다면 작은 후원이 계속 관리하는 데 큰 힘이 돼요."
+  },
+  "aboutSupportSoon": {
+    "message": "후원 링크는 곧 여기에 생겨요."
+  },
+  "sponsorGithub": {
+    "message": "GitHub Sponsors로 후원"
+  },
+  "sponsorPaypal": {
+    "message": "PayPal로 후원"
+  },
+  "aboutLinks": {
+    "message": "링크"
+  },
+  "aboutSource": {
+    "message": "소스 코드(GitHub)"
+  },
+  "aboutIssues": {
+    "message": "문제 신고·기능 제안"
+  },
+  "aboutPrivacyPolicy": {
+    "message": "개인정보 처리방침"
+  },
+  "aboutLicense": {
+    "message": "MIT 라이선스"
+  },
+  "supportNote": {
+    "message": "내보내기를 저장했어요. SegVue가 도움이 됐다면 후원으로 응원하실 수 있어요."
+  },
+  "supportNoteLink": {
+    "message": "후원하기"
   },
   "kindMain": {
     "message": "메인"

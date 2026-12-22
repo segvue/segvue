@@ -108,6 +108,18 @@ function Popup() {
           ))}
         </ul>
       )}
+      <footer class="popup-footer">
+        <a
+          href={browser.runtime.getURL('/options.html')}
+          onClick={(e) => {
+            e.preventDefault();
+            void browser.runtime.openOptionsPage();
+            window.close();
+          }}
+        >
+          {t('popupAbout')}
+        </a>
+      </footer>
     </div>
   );
 }
