@@ -12,7 +12,7 @@
 1. Register a Chrome Web Store developer account in the developer dashboard: accept the developer agreement and pay the one-time registration fee shown there. The developer email can't be changed later.
 2. Create a new item, upload the zip from the latest release.
 3. **Store listing:** copy the text from `store/listing.en.md`, then add Korean and Japanese from `listing.ko.md` and `listing.ja.md`. Category: Developer Tools.
-4. **Graphics:** at least one screenshot (1280×800 or 640×400) and the 128×128 icon (`apps/extension/public/icon/128.png`). A 440×280 small promo tile is optional.
+4. **Graphics:** at least one screenshot (1280×800 or 640×400) and the 128×128 icon (`apps/extension/public/icon/128.png`). Logo sources, including light and dark versions and a wordmark, are in `assets/brand/`. A 440×280 small promo tile is optional.
 5. **Privacy practices:** copy the answers in `store/review-notes.md`.
 6. Submit for review.
 
