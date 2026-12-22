@@ -7,6 +7,7 @@ import { EventLog } from '@/src/components/EventLog';
 import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { Ladder } from '@/src/components/Ladder';
 import { SummaryCards } from '@/src/components/SummaryCards';
+import { SupportNote } from '@/src/components/SupportNote';
 import { formatBitrate, formatMs, formatRatio, formatSeconds } from '@/src/lib/format';
 import { localizeDocument, t } from '@/src/lib/i18n';
 import { addRecent } from '@/src/lib/recent';
@@ -45,6 +46,7 @@ function App() {
   const [accessDenied, setAccessDenied] = useState(false);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [inspecting, setInspecting] = useState(false);
+  const [exported, setExported] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const session = useRef<Session | null>(null);
 
@@ -89,7 +91,10 @@ function App() {
         setInspecting(false);
         setInspection(result);
       },
-      onExport: (file) => saveFile(exportFileName(streamUrl, s.startedAt, file), file),
+      onExport: (file) => {
+        saveFile(exportFileName(streamUrl, s.startedAt, file), file);
+        setExported(true);
+      },
     });
     session.current = s;
     s.start()
@@ -246,6 +251,7 @@ function App() {
                 </div>
               </div>
               <SummaryCards summary={snapshot.summary} />
+              <SupportNote visible={exported} />
             </div>
           )}
           <div class="panel" key={active?.id ?? 0}>

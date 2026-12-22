@@ -1,5 +1,8 @@
 {
   "extName": {
+    "message": "SegVue – HLS & DASH Player and Analyzer"
+  },
+  "extShortName": {
     "message": "SegVue"
   },
   "extDescription": {
@@ -374,6 +377,62 @@
   },
   "exportRequests": {
     "message": "Requests (CSV)"
+  },
+  "popupAbout": {
+    "message": "About and support"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "aboutVersion": {
+    "message": "Version $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "aboutPrivacy": {
+    "message": "SegVue runs entirely in your browser. It sends no measurements anywhere, has no analytics and shows no ads. Files are saved only when you export them."
+  },
+  "aboutSettings": {
+    "message": "Settings"
+  },
+  "aboutSupport": {
+    "message": "Support SegVue"
+  },
+  "aboutSupportText": {
+    "message": "SegVue is free and open source. If it saves you time, a small sponsorship helps keep it maintained."
+  },
+  "aboutSupportSoon": {
+    "message": "Sponsorship links will appear here soon."
+  },
+  "sponsorGithub": {
+    "message": "Sponsor on GitHub"
+  },
+  "sponsorPaypal": {
+    "message": "Tip with PayPal"
+  },
+  "aboutLinks": {
+    "message": "Links"
+  },
+  "aboutSource": {
+    "message": "Source code (GitHub)"
+  },
+  "aboutIssues": {
+    "message": "Report a problem or suggest a feature"
+  },
+  "aboutPrivacyPolicy": {
+    "message": "Privacy policy"
+  },
+  "aboutLicense": {
+    "message": "MIT License"
+  },
+  "supportNote": {
+    "message": "Export saved. If SegVue helps your work, you can support it."
+  },
+  "supportNoteLink": {
+    "message": "Support SegVue"
   },
   "kindMain": {
     "message": "Main"

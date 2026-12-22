@@ -23,13 +23,18 @@ function copyHlsWorker(): void {
 copyHlsWorker();
 
 export default defineConfig({
+  zip: {
+    artifactTemplate: 'segvue-{{version}}-{{browser}}.zip',
+  },
   vite: () => ({
     plugins: [preact()],
   }),
   manifest: {
     name: '__MSG_extName__',
+    short_name: '__MSG_extShortName__',
     description: '__MSG_extDescription__',
     default_locale: 'en',
+    homepage_url: 'https://github.com/segvue/segvue',
     permissions: ['storage', 'contextMenus', 'declarativeNetRequest'],
     // Asked for only when needed: all sites when auto-open is turned on,
     // one site at a time when a stream needs it.
@@ -37,7 +42,7 @@ export default defineConfig({
     // The auto-open redirect lands on the player page from a web navigation.
     web_accessible_resources: [{ resources: ['player.html'], matches: ['http://*/*', 'https://*/*'] }],
     action: {
-      default_title: '__MSG_extName__',
+      default_title: '__MSG_extShortName__',
     },
   },
 });

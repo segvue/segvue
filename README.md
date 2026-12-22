@@ -6,15 +6,15 @@ SegVue is a free, open-source Chrome extension that plays HLS (`.m3u8`) and DASH
 
 ## Status
 
-Stage 4 of 5: DevTools panel.
+Stage 5 of 5: Chrome Web Store release and sponsorship.
 
 | Stage | Scope | State |
 | --- | --- | --- |
 | 1 | Player page: play by URL, rendition list, live charts, stall and error log | Done |
 | 2 | Open `.m3u8` / `.mpd` links automatically, per-site permission | Done |
 | 3 | Manifest checks, JSON / CSV export | Done |
-| 4 | DevTools panel for streams playing on other sites | In progress |
-| 5 | Chrome Web Store release, sponsorship links | Planned |
+| 4 | DevTools panel for streams playing on other sites | Done |
+| 5 | Chrome Web Store release, sponsorship links | In progress |
 
 ## What it does
 
@@ -41,7 +41,7 @@ Stage 4 of 5: DevTools panel.
 | Access to one site | Load a stream whose server doesn't allow cross-origin requests | Asked on the player page, only for the hosts that failed |
 | Access to all sites | Chrome only lets extensions redirect addresses on sites they can access | Asked only when you turn auto-open on, and released when you turn it off |
 
-No data leaves your browser: no analytics, no ads, no remote server.
+No data leaves your browser: no analytics, no ads, no remote server. See the [privacy policy](PRIVACY.md).
 
 ## Architecture
 
@@ -78,6 +78,10 @@ UI text lives in `apps/extension/scripts/gen-locales.py`. Edit the table there, 
 - DASH manifest checks are not done yet; the raw MPD is shown.
 - In the DevTools panel, DASH segments show no headroom yet, because segment durations are only read from HLS playlists.
 
+## Releasing
+
+See [store/RELEASING.md](store/RELEASING.md). Store listing text in three languages and the review answers are in [store/](store/).
+
 ## License
 
 [MIT](LICENSE)
@@ -88,10 +92,10 @@ UI text lives in `apps/extension/scripts/gen-locales.py`. Edit the table there, 
 
 SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세그먼트 다운로드, 버퍼, 비트레이트, 끊김을 실시간으로 보여 주는 무료 오픈 소스 확장입니다. 측정 데이터는 브라우저 밖으로 나가지 않습니다.
 
-지금은 5단계 중 4단계(DevTools 패널)를 만드는 중입니다. 개발 방법은 위 Development 항목을 보세요.
+지금은 5단계 중 마지막 5단계(웹스토어 공개와 후원 연결)를 준비하고 있습니다. 개발 방법은 위 Development 항목을 보세요.
 
 ## 日本語
 
 SegVueは、HLS(`.m3u8`)・DASH(`.mpd`)ストリームをChromeで再生し、セグメントのダウンロード、バッファ、ビットレート、停止をリアルタイムで表示する無料のオープンソース拡張機能です。計測データはブラウザの外に送信されません。
 
-現在は全5段階のうち第4段階(DevToolsパネル)を開発中です。開発方法は上のDevelopmentをご覧ください。
+現在は全5段階のうち最後の第5段階(ウェブストア公開と支援リンク)を準備しています。開発方法は上のDevelopmentをご覧ください。
