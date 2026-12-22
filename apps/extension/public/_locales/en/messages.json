@@ -310,6 +310,71 @@
   "exportSamples": {
     "message": "Buffer and bitrate (CSV)"
   },
+  "dtEmpty": {
+    "message": "Play an HLS or DASH stream on this page. Its manifest and segment requests will show up here."
+  },
+  "dtNavigateHint": {
+    "message": "The list starts over when the page navigates. Requests made before DevTools opened are included when Chrome kept them."
+  },
+  "dtClear": {
+    "message": "Clear"
+  },
+  "dtManifests": {
+    "message": "Manifests"
+  },
+  "dtRequests": {
+    "message": "Segment requests"
+  },
+  "dtShowing": {
+    "message": "Newest $COUNT$ shown.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dtStatus": {
+    "message": "Status"
+  },
+  "dtSize": {
+    "message": "Size"
+  },
+  "dtTtfb": {
+    "message": "TTFB"
+  },
+  "dtDownload": {
+    "message": "Time"
+  },
+  "dtThroughput": {
+    "message": "Throughput"
+  },
+  "dtType": {
+    "message": "Type"
+  },
+  "dtMaster": {
+    "message": "master"
+  },
+  "dtMedia": {
+    "message": "media"
+  },
+  "dtCheck": {
+    "message": "Check"
+  },
+  "dtRequestsTotal": {
+    "message": "Requests"
+  },
+  "dtFailed": {
+    "message": "Failed"
+  },
+  "dtSlow": {
+    "message": "Slow segments"
+  },
+  "dtHeadroomHint": {
+    "message": "Headroom needs segment durations, which SegVue reads from HLS media playlists the page loaded. DASH segments show no headroom yet."
+  },
+  "exportRequests": {
+    "message": "Requests (CSV)"
+  },
   "kindMain": {
     "message": "Main"
   },

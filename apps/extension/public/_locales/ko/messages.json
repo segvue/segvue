@@ -310,6 +310,71 @@
   "exportSamples": {
     "message": "버퍼·비트레이트(CSV)"
   },
+  "dtEmpty": {
+    "message": "이 페이지에서 HLS·DASH 스트림을 재생하면 매니페스트와 세그먼트 요청이 여기에 나와요."
+  },
+  "dtNavigateHint": {
+    "message": "페이지를 이동하면 목록이 새로 시작돼요. DevTools를 열기 전의 요청도 크롬이 기록해 두었다면 함께 보여요."
+  },
+  "dtClear": {
+    "message": "지우기"
+  },
+  "dtManifests": {
+    "message": "매니페스트"
+  },
+  "dtRequests": {
+    "message": "세그먼트 요청"
+  },
+  "dtShowing": {
+    "message": "최근 $COUNT$개만 보여요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dtStatus": {
+    "message": "상태"
+  },
+  "dtSize": {
+    "message": "크기"
+  },
+  "dtTtfb": {
+    "message": "첫 바이트"
+  },
+  "dtDownload": {
+    "message": "시간"
+  },
+  "dtThroughput": {
+    "message": "처리량"
+  },
+  "dtType": {
+    "message": "종류"
+  },
+  "dtMaster": {
+    "message": "마스터"
+  },
+  "dtMedia": {
+    "message": "미디어"
+  },
+  "dtCheck": {
+    "message": "검사"
+  },
+  "dtRequestsTotal": {
+    "message": "요청"
+  },
+  "dtFailed": {
+    "message": "실패"
+  },
+  "dtSlow": {
+    "message": "느린 세그먼트"
+  },
+  "dtHeadroomHint": {
+    "message": "다운로드 여유는 페이지가 받은 HLS 미디어 플레이리스트에서 세그먼트 길이를 읽어 계산해요. DASH 세그먼트는 아직 표시하지 않아요."
+  },
+  "exportRequests": {
+    "message": "요청 목록(CSV)"
+  },
   "kindMain": {
     "message": "메인"
   },
