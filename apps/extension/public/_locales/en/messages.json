@@ -90,6 +90,226 @@
   "sectionLog": {
     "message": "Events"
   },
+  "sectionInspect": {
+    "message": "Manifest check"
+  },
+  "inspectHint": {
+    "message": "Loads the master playlist and every variant playlist once, and checks them against the HLS spec (RFC 8216)."
+  },
+  "inspectRun": {
+    "message": "Check manifest"
+  },
+  "inspectRerun": {
+    "message": "Check again"
+  },
+  "inspectRunning": {
+    "message": "Checking…"
+  },
+  "inspectNone": {
+    "message": "No problems found."
+  },
+  "inspectMaster": {
+    "message": "Master playlist"
+  },
+  "inspectVariant": {
+    "message": "Variant"
+  },
+  "inspectVariants": {
+    "message": "Variant playlists"
+  },
+  "inspectSegments": {
+    "message": "Segments"
+  },
+  "inspectLength": {
+    "message": "Length"
+  },
+  "inspectTarget": {
+    "message": "Target"
+  },
+  "inspectMaxSegment": {
+    "message": "Longest"
+  },
+  "inspectLive": {
+    "message": "Live"
+  },
+  "inspectFailed": {
+    "message": "Failed"
+  },
+  "inspectRaw": {
+    "message": "Playlist text"
+  },
+  "inspectTruncated": {
+    "message": "Only the first 200 KB is shown."
+  },
+  "networkError": {
+    "message": "network error"
+  },
+  "severityError": {
+    "message": "Error"
+  },
+  "severityWarning": {
+    "message": "Warning"
+  },
+  "severityInfo": {
+    "message": "Note"
+  },
+  "checkFetchFailed": {
+    "message": "$WHERE$: couldn't load the playlist ($STATUS$).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsNotPlaylist": {
+    "message": "$WHERE$: this isn't an HLS playlist (no #EXTM3U at the top).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsNoVariants": {
+    "message": "The master playlist lists no variants."
+  },
+  "checkHlsMissingCodecs": {
+    "message": "$WHERE$: no CODECS attribute, so players may have to guess the format.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsMissingResolution": {
+    "message": "$WHERE$: no RESOLUTION attribute.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsMissingBandwidth": {
+    "message": "$WHERE$: no BANDWIDTH attribute, which is required.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsAverageAboveBandwidth": {
+    "message": "$WHERE$: AVERAGE-BANDWIDTH is higher than BANDWIDTH, which should be the peak.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsDuplicateBandwidth": {
+    "message": "$COUNT$ variants share the same BANDWIDTH ($BANDWIDTH$).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "bandwidth": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsNoIndependentSegments": {
+    "message": "No #EXT-X-INDEPENDENT-SEGMENTS tag, so players may wait for a keyframe after switching."
+  },
+  "checkHlsTooManyVariants": {
+    "message": "Only the first $CHECKED$ of $TOTAL$ variants were checked.",
+    "placeholders": {
+      "checked": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsMissingTargetDuration": {
+    "message": "$WHERE$: no #EXT-X-TARGETDURATION, which is required.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsEmptyPlaylist": {
+    "message": "$WHERE$: the playlist has no segments.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsSegmentOverTarget": {
+    "message": "$WHERE$: $COUNT$ segments are longer than the target duration of $TARGET$ s (longest $MAX$ s).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      },
+      "target": {
+        "content": "$3"
+      },
+      "max": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkHlsTargetDurationMismatch": {
+    "message": "Variants use different target durations ($VALUES$ s).",
+    "placeholders": {
+      "values": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsSegmentCountMismatch": {
+    "message": "Variants have different segment counts ($MIN$ to $MAX$), so switching may skip or repeat content.",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsDurationMismatch": {
+    "message": "Variant lengths differ by up to $DIFF$ s.",
+    "placeholders": {
+      "diff": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashNotMpd": {
+    "message": "This doesn't look like a DASH MPD."
+  },
+  "checkDashChecksLater": {
+    "message": "Detailed DASH checks come in a later version. The MPD text is shown below."
+  },
+  "exportTitle": {
+    "message": "Export"
+  },
+  "exportJson": {
+    "message": "Session (JSON)"
+  },
+  "exportSegments": {
+    "message": "Segments (CSV)"
+  },
+  "exportSamples": {
+    "message": "Buffer and bitrate (CSV)"
+  },
   "kindMain": {
     "message": "Main"
   },

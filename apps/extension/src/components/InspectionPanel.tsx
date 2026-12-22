@@ -1,0 +1,152 @@
+import { useState } from 'preact/hooks';
+import { sortFindings, type Finding, type Inspection, type VariantReport } from '@segvue/core';
+import { formatBitrate, formatInt, formatSeconds, DASH } from '../lib/format';
+import { t, type MessageKey } from '../lib/i18n';
+
+interface Props {
+  inspection: Inspection | null;
+  running: boolean;
+  canRun: boolean;
+  onRun(): void;
+}
+
+const MESSAGE: Record<string, MessageKey> = {
+  fetchFailed: 'checkFetchFailed',
+  hlsNotPlaylist: 'checkHlsNotPlaylist',
+  hlsNoVariants: 'checkHlsNoVariants',
+  hlsMissingCodecs: 'checkHlsMissingCodecs',
+  hlsMissingResolution: 'checkHlsMissingResolution',
+  hlsMissingBandwidth: 'checkHlsMissingBandwidth',
+  hlsAverageAboveBandwidth: 'checkHlsAverageAboveBandwidth',
+  hlsDuplicateBandwidth: 'checkHlsDuplicateBandwidth',
+  hlsNoIndependentSegments: 'checkHlsNoIndependentSegments',
+  hlsTooManyVariants: 'checkHlsTooManyVariants',
+  hlsMissingTargetDuration: 'checkHlsMissingTargetDuration',
+  hlsEmptyPlaylist: 'checkHlsEmptyPlaylist',
+  hlsSegmentOverTarget: 'checkHlsSegmentOverTarget',
+  hlsTargetDurationMismatch: 'checkHlsTargetDurationMismatch',
+  hlsSegmentCountMismatch: 'checkHlsSegmentCountMismatch',
+  hlsDurationMismatch: 'checkHlsDurationMismatch',
+  dashNotMpd: 'checkDashNotMpd',
+  dashChecksLater: 'checkDashChecksLater',
+};
+
+const SEVERITY: Record<Finding['severity'], MessageKey> = {
+  error: 'severityError',
+  warning: 'severityWarning',
+  info: 'severityInfo',
+};
+
+function variantLabel(v: VariantReport | undefined, index: number): string {
+  const parts = [v?.height ? `${v.height}p` : null, v?.bandwidth ? formatBitrate(v.bandwidth) : null].filter(Boolean);
+  return `${t('inspectVariant')} ${index + 1}${parts.length ? ` (${parts.join(', ')})` : ''}`;
+}
+
+function message(f: Finding, variants: VariantReport[]): string {
+  const key = MESSAGE[f.code];
+  if (!key) return f.code;
+  const where = f.variant === undefined ? t('inspectMaster') : variantLabel(variants[f.variant], f.variant);
+  const v = f.values ?? {};
+  switch (f.code) {
+    case 'fetchFailed':
+      return t(key, [where, v.status ? `HTTP ${v.status}` : t('networkError')]);
+    case 'hlsDuplicateBandwidth':
+      return t(key, [String(v.count), formatBitrate(Number(v.bandwidth))]);
+    case 'hlsTooManyVariants':
+      return t(key, [String(v.checked), String(v.total)]);
+    case 'hlsSegmentOverTarget':
+      return t(key, [where, String(v.count), String(v.target), String(v.max)]);
+    case 'hlsTargetDurationMismatch':
+      return t(key, String(v.values));
+    case 'hlsSegmentCountMismatch':
+      return t(key, [String(v.min), String(v.max)]);
+    case 'hlsDurationMismatch':
+      return t(key, String(v.diff));
+    default:
+      return t(key, where);
+  }
+}
+
+export function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
+  const [rawIndex, setRawIndex] = useState(0);
+  const findings = inspection ? sortFindings(inspection.findings) : [];
+  const raw = inspection?.raw[Math.min(rawIndex, (inspection?.raw.length ?? 1) - 1)];
+
+  return (
+    <div class="inspection">
+      <div class="panel-head">
+        <h2>{t('sectionInspect')}</h2>
+        <button type="button" disabled={!canRun || running} onClick={onRun}>
+          {running ? t('inspectRunning') : inspection ? t('inspectRerun') : t('inspectRun')}
+        </button>
+      </div>
+      {!inspection && <p class="hint">{t('inspectHint')}</p>}
+      {inspection && (
+        <>
+          {findings.length === 0 ? (
+            <p class="ok">{t('inspectNone')}</p>
+          ) : (
+            <ul class="findings">
+              {findings.map((f, i) => (
+                <li key={i} class={`finding ${f.severity}`}>
+                  <span class="sev">{t(SEVERITY[f.severity])}</span>
+                  <span>{message(f, inspection.variants)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {inspection.variants.length > 0 && (
+            <table class="variants">
+              <caption>{t('inspectVariants')}</caption>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>{t('ladderResolution')}</th>
+                  <th>{t('ladderBitrate')}</th>
+                  <th>{t('inspectSegments')}</th>
+                  <th>{t('inspectLength')}</th>
+                  <th>{t('inspectTarget')}</th>
+                  <th>{t('inspectMaxSegment')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {inspection.variants.map((v, i) => (
+                  <tr key={i} class={v.status === 'failed' ? 'warn' : ''}>
+                    <td class="num">{i + 1}</td>
+                    <td>{v.width && v.height ? `${v.width}×${v.height}` : DASH}</td>
+                    <td class="num">{formatBitrate(v.bandwidth)}</td>
+                    <td class="num">
+                      {v.status === 'failed' ? t('inspectFailed') : v.segmentCount === null ? DASH : formatInt(v.segmentCount)}
+                    </td>
+                    <td class="num">{v.live ? t('inspectLive') : formatSeconds(v.totalDuration)}</td>
+                    <td class="num">{formatSeconds(v.targetDuration)}</td>
+                    <td class="num">{formatSeconds(v.maxSegmentDuration)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {inspection.raw.length > 0 && raw && (
+            <details class="raw">
+              <summary>{t('inspectRaw')}</summary>
+              {inspection.raw.length > 1 && (
+                <select value={rawIndex} onChange={(e) => setRawIndex(Number(e.currentTarget.value))}>
+                  {inspection.raw.map((r, i) => (
+                    <option key={i} value={i}>
+                      {r.label === 'master' ? t('inspectMaster') : variantLabel(inspection.variants[r.label], r.label)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <p class="hint raw-url">{raw.url}</p>
+              <pre>{raw.text}</pre>
+              {raw.truncated && <p class="hint">{t('inspectTruncated')}</p>}
+            </details>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

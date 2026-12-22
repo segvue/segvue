@@ -6,13 +6,13 @@ SegVue is a free, open-source Chrome extension that plays HLS (`.m3u8`) and DASH
 
 ## Status
 
-Stage 2 of 5: opening stream links.
+Stage 3 of 5: manifest checks and export.
 
 | Stage | Scope | State |
 | --- | --- | --- |
 | 1 | Player page: play by URL, rendition list, live charts, stall and error log | Done |
-| 2 | Open `.m3u8` / `.mpd` links automatically, per-site permission | In progress |
-| 3 | Manifest checks, JSON / CSV export | Planned |
+| 2 | Open `.m3u8` / `.mpd` links automatically, per-site permission | Done |
+| 3 | Manifest checks, JSON / CSV export | In progress |
 | 4 | DevTools panel for streams playing on other sites | Planned |
 | 5 | Chrome Web Store release, sponsorship links | Planned |
 
@@ -26,6 +26,8 @@ Stage 2 of 5: opening stream links.
 - English, Korean and Japanese UI, following the browser language.
 - Right-click a `.m3u8` or `.mpd` link and choose **Open in SegVue**.
 - Optional auto-open: turn it on in the popup and stream links you open go straight to the player.
+- Manifest check (HLS): loads the master playlist and every variant playlist once and checks them against RFC 8216: missing CODECS / RESOLUTION / BANDWIDTH, AVERAGE-BANDWIDTH above BANDWIDTH, duplicate bandwidths, segments longer than the target duration, empty playlists, and, across variants, different target durations, segment counts or lengths. Shows a variant table and the raw playlist text.
+- Export: the whole session as JSON, segment downloads as CSV, buffer and bitrate samples as CSV.
 
 ## Permissions
 
@@ -42,7 +44,7 @@ No data leaves your browser: no analytics, no ads, no remote server.
 ## Architecture
 
 ```
-packages/core/      DOM-free TypeScript: metric aggregation, stream detection (runs in a Web Worker)
+packages/core/      DOM-free TypeScript: metric aggregation, HLS playlist parser and checks, export (runs in a Web Worker)
 apps/extension/     WXT + Preact extension: popup, player page, hls.js / dash.js adapters
 ```
 
@@ -71,6 +73,7 @@ UI text lives in `apps/extension/scripts/gen-locales.py`. Edit the table there, 
 
 - DASH metrics come from dash.js events and are less detailed than HLS for now.
 - For DASH, failed requests don't report their host, so only the manifest's host is offered for access.
+- DASH manifest checks are not done yet; the raw MPD is shown.
 
 ## License
 
@@ -82,10 +85,10 @@ UI text lives in `apps/extension/scripts/gen-locales.py`. Edit the table there, 
 
 SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세그먼트 다운로드, 버퍼, 비트레이트, 끊김을 실시간으로 보여 주는 무료 오픈 소스 확장입니다. 측정 데이터는 브라우저 밖으로 나가지 않습니다.
 
-지금은 5단계 중 2단계(스트림 링크 열기와 사이트별 권한)를 만드는 중입니다. 개발 방법은 위 Development 항목을 보세요.
+지금은 5단계 중 3단계(매니페스트 검사와 JSON·CSV 내보내기)를 만드는 중입니다. 개발 방법은 위 Development 항목을 보세요.
 
 ## 日本語
 
 SegVueは、HLS(`.m3u8`)・DASH(`.mpd`)ストリームをChromeで再生し、セグメントのダウンロード、バッファ、ビットレート、停止をリアルタイムで表示する無料のオープンソース拡張機能です。計測データはブラウザの外に送信されません。
 
-現在は全5段階のうち第2段階(ストリームリンクを開く機能とサイトごとの権限)を開発中です。開発方法は上のDevelopmentをご覧ください。
+現在は全5段階のうち第3段階(マニフェスト検査とJSON・CSVエクスポート)を開発中です。開発方法は上のDevelopmentをご覧ください。

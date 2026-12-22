@@ -1,4 +1,4 @@
-import type { RawEvent, Snapshot, StreamProtocol } from '@segvue/core';
+import type { ExportFile, ExportKind, Inspection, RawEvent, Snapshot, StreamProtocol } from '@segvue/core';
 import { CoreClient } from './core-client';
 import { createEngine, type Engine } from './engine';
 
@@ -8,6 +8,9 @@ const SAMPLE_MS = 500;
 export interface SessionCallbacks {
   onSnapshot(snapshot: Snapshot): void;
   onFatal(code: string): void;
+  onInspecting(): void;
+  onInspection(inspection: Inspection): void;
+  onExport(file: ExportFile): void;
 }
 
 function bufferAhead(video: HTMLVideoElement): number {
@@ -41,7 +44,12 @@ export class Session {
     private readonly protocol: StreamProtocol,
     private readonly callbacks: SessionCallbacks,
   ) {
-    this.core = new CoreClient(callbacks.onSnapshot);
+    this.core = new CoreClient({
+      onSnapshot: callbacks.onSnapshot,
+      onInspecting: callbacks.onInspecting,
+      onInspection: callbacks.onInspection,
+      onExport: callbacks.onExport,
+    });
   }
 
   now = (): number => performance.now() - this.perfOrigin;
@@ -87,6 +95,25 @@ export class Session {
       return;
     }
     this.engine = engine;
+  }
+
+  inspect(): void {
+    this.core.inspect(this.url, this.protocol);
+  }
+
+  requestExport(kind: ExportKind): void {
+    this.flush();
+    this.core.requestExport(kind, {
+      app: 'SegVue',
+      appVersion: browser.runtime.getManifest().version,
+      engine: this.engineName,
+      startedAt: this.wallOrigin,
+      exportedAt: Date.now(),
+    });
+  }
+
+  get startedAt(): number {
+    return this.wallOrigin;
   }
 
   setLevel(index: number): void {
