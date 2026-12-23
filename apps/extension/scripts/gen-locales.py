@@ -446,9 +446,9 @@ MESSAGES = {
     ),
     "tipBuffer": ("Seconds of media loaded ahead of the playhead.", "재생 위치 앞에 받아 둔 미디어의 길이예요.", "再生位置より先に読み込んだメディアの長さです。", None),
     "tipBufferTrend": (
-        "How the buffer moved over the last 20 seconds of playback. Negative means it is draining; a steady negative trend ends in a stall.",
-        "최근 20초 동안 재생 중 버퍼가 움직인 방향이에요. 음수면 줄고 있다는 뜻이고, 계속 음수면 결국 멈춰요.",
-        "直近20秒の再生中にバッファが動いた方向です。負なら減っており、負が続くといずれ停止します。",
+        "How the buffer moved over the last 20 seconds of playback, in seconds per minute. Negative means it is draining; a steady negative trend ends in a stall.",
+        "최근 20초 동안 재생 중 버퍼가 분당 몇 초씩 움직였는지예요. 음수면 줄고 있다는 뜻이고, 계속 음수면 결국 멈춰요.",
+        "直近20秒の再生中にバッファが毎分何秒動いたかです。負なら減っており、負が続くといずれ停止します。",
         None,
     ),
     "tipDropRate": (
@@ -717,7 +717,6 @@ MESSAGES = {
     "perspectiveVod": ("Smooth VOD", "끊김 없는 VOD", "途切れないVOD", None),
 
     # per
-    "perSecond": ("$VALUE$/s", "$VALUE$/초", "$VALUE$/秒", {"value": 1}),
     "perMinute": ("$VALUE$/min", "$VALUE$/분", "$VALUE$/分", {"value": 1}),
 
     # Diagnosis badges

@@ -17,8 +17,7 @@ function formatValue(v: NoteValue): string {
   if ('times' in v) return formatTimes(v.times);
   if ('count' in v) return formatInt(v.count);
   if ('bytes' in v) return formatBytes(v.bytes);
-  if ('perMinute' in v) return t('perMinute', formatSignedSeconds(v.perMinute));
-  return t('perSecond', formatSignedSeconds(v.perSecond));
+  return t('perMinute', formatSignedSeconds(v.perMinute));
 }
 
 /** Brings a figure into view and outlines it for a moment. */

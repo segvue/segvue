@@ -607,7 +607,7 @@
     "message": "Seconds of media loaded ahead of the playhead."
   },
   "tipBufferTrend": {
-    "message": "How the buffer moved over the last 20 seconds of playback. Negative means it is draining; a steady negative trend ends in a stall."
+    "message": "How the buffer moved over the last 20 seconds of playback, in seconds per minute. Negative means it is draining; a steady negative trend ends in a stall."
   },
   "tipDropRate": {
     "message": "Frames the browser had to skip over the last 10 seconds. The second figure is the total for the session. Above 1% the device may struggle to decode this quality."
@@ -1122,14 +1122,6 @@
   },
   "perspectiveVod": {
     "message": "Smooth VOD"
-  },
-  "perSecond": {
-    "message": "$VALUE$/s",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
   },
   "perMinute": {
     "message": "$VALUE$/min",

@@ -54,8 +54,7 @@ export type NoteValue =
   | { times: number }
   | { count: number }
   | { bytes: number }
-  | { perMinute: number }
-  | { perSecond: number };
+  | { perMinute: number };
 
 export interface Note {
   level: Level | 'info';
@@ -182,7 +181,8 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     limits: { general: { warn: -0.25, bad: -0.5 }, live: { warn: -0.5, bad: -1 }, vod: { warn: -0.25, bad: -0.5 } },
     when: playingNoStall,
     measure: (s) => s.bufferTrend,
-    values: (s) => [{ perSecond: s.bufferTrend ?? 0 }, { seconds: s.bufferAhead ?? 0 }],
+    // Shown per minute so the unit reads once (s/min); the limits stay in seconds per second.
+    values: (s) => [{ perMinute: (s.bufferTrend ?? 0) * 60 }, { seconds: s.bufferAhead ?? 0 }],
     // A small buffer that is also falling is one problem, shown once.
     marks: (s) => (s.bufferAhead !== null && s.bufferAhead < BUFFER_LOW_FOR_MARK ? ['buffer'] : []),
   }),

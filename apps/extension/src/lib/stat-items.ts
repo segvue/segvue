@@ -59,9 +59,6 @@ function startupValue(s: Summary): string {
   }
 }
 
-function perSecond(value: number | null): string {
-  return value === null ? DASH : t('perSecond', formatSignedSeconds(value));
-}
 
 function perMinute(value: number | null): string {
   return value === null ? DASH : t('perMinute', formatSignedSeconds(value));
@@ -126,7 +123,7 @@ export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
       icon: 'database',
       items: [
         { stat: 'buffer', label: t('summaryBuffer'), value: formatSeconds(s.bufferAhead), tip: t('tipBuffer') },
-        { stat: 'bufferTrend', label: t('summaryBufferTrend'), value: perSecond(s.bufferTrend), tip: t('tipBufferTrend') },
+        { stat: 'bufferTrend', label: t('summaryBufferTrend'), value: perMinute(s.bufferTrend === null ? null : s.bufferTrend * 60), tip: t('tipBufferTrend') },
       ],
     },
     stability: {

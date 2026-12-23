@@ -607,7 +607,7 @@
     "message": "재생 위치 앞에 받아 둔 미디어의 길이예요."
   },
   "tipBufferTrend": {
-    "message": "최근 20초 동안 재생 중 버퍼가 움직인 방향이에요. 음수면 줄고 있다는 뜻이고, 계속 음수면 결국 멈춰요."
+    "message": "최근 20초 동안 재생 중 버퍼가 분당 몇 초씩 움직였는지예요. 음수면 줄고 있다는 뜻이고, 계속 음수면 결국 멈춰요."
   },
   "tipDropRate": {
     "message": "최근 10초 동안 브라우저가 건너뛴 프레임 비율이에요. 두 번째 값은 세션 전체 수예요. 1%를 넘으면 기기가 이 화질을 디코딩하기 버거울 수 있어요."
@@ -1122,14 +1122,6 @@
   },
   "perspectiveVod": {
     "message": "끊김 없는 VOD"
-  },
-  "perSecond": {
-    "message": "$VALUE$/초",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
   },
   "perMinute": {
     "message": "$VALUE$/분",

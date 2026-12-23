@@ -77,7 +77,7 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
     case 'seek':
       return t('logSeekDetail', formatDuration(entry.durationMs));
     case 'bufferFalling':
-      return t('logBufferFallingDetail', [formatSeconds(entry.bufferAhead), t('perSecond', formatSignedSeconds(entry.trend))]);
+      return t('logBufferFallingDetail', [formatSeconds(entry.bufferAhead), t('perMinute', formatSignedSeconds(entry.trend * 60))]);
     case 'playlistLate':
       return t('logPlaylistLateDetail', [formatDuration(entry.gapMs), formatDuration(entry.targetMs)]);
   }
