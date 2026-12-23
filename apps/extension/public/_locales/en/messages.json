@@ -2420,5 +2420,73 @@
         "content": "$1"
       }
     }
+  },
+  "sessionSave": {
+    "message": "Save"
+  },
+  "sessionSaved": {
+    "message": "Saved"
+  },
+  "sessionSaveFailed": {
+    "message": "Couldn't save"
+  },
+  "compareOpen": {
+    "message": "Compare"
+  },
+  "compareTitle": {
+    "message": "Compare sessions"
+  },
+  "compareSaved": {
+    "message": "Saved sessions"
+  },
+  "compareImport": {
+    "message": "Open files"
+  },
+  "compareImportFailed": {
+    "message": "$COUNT$ files aren't SegVue session exports (JSON).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareHint": {
+    "message": "Save a session from the player, or open session JSON files exported from SegVue. Pick up to $MAX$ to compare. Sessions stay on this computer.",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareEmpty": {
+    "message": "No saved sessions yet."
+  },
+  "compareImported": {
+    "message": "from file"
+  },
+  "compareBad": {
+    "message": "$COUNT$ over limit",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareWarn": {
+    "message": "$COUNT$ near limit",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareFigures": {
+    "message": "Figures"
+  },
+  "compareBaseline": {
+    "message": "Changes are against the first column. Best and worst of each row are coloured."
+  },
+  "compareLength": {
+    "message": "Session length"
   }
 }

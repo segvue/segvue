@@ -1032,6 +1032,28 @@ MESSAGES = {
     "checkHlsDaterangeBad": ("$WHERE$: EXT-X-DATERANGE $ID$ has a missing or wrong $ATTRIBUTE$.", "$WHERE$: EXT-X-DATERANGE $ID$의 $ATTRIBUTE$가 없거나 잘못됐어요.", "$WHERE$: EXT-X-DATERANGE $ID$の$ATTRIBUTE$がないか、誤っています。", {"where": 1, "id": 2, "attribute": 3}),
     "checkHlsDaterangeConflict": ("$WHERE$: EXT-X-DATERANGE $ID$ appears again with another START-DATE.", "$WHERE$: EXT-X-DATERANGE $ID$가 다른 START-DATE로 다시 나와요.", "$WHERE$: EXT-X-DATERANGE $ID$が別のSTART-DATEで再び出てきます。", {"where": 1, "id": 2}),
     "checkDashEventNoId": ("$COUNT$ SCTE-35 events have no id, so a player can act on the same event twice.", "SCTE-35 이벤트 $COUNT$개에 id가 없어 플레이어가 같은 이벤트를 두 번 처리할 수 있어요.", "SCTE-35イベント$COUNT$個にidがないため、プレーヤーが同じイベントを2回処理することがあります。", {"count": 1}),
+    # Saved sessions and comparison
+    "sessionSave": ("Save", "세션 저장", "セッション保存", None),
+    "sessionSaved": ("Saved", "저장됨", "保存済み", None),
+    "sessionSaveFailed": ("Couldn't save", "저장 실패", "保存失敗", None),
+    "compareOpen": ("Compare", "비교", "比較", None),
+    "compareTitle": ("Compare sessions", "세션 비교", "セッション比較", None),
+    "compareSaved": ("Saved sessions", "저장한 세션", "保存したセッション", None),
+    "compareImport": ("Open files", "파일 열기", "ファイルを開く", None),
+    "compareImportFailed": ("$COUNT$ files aren't SegVue session exports (JSON).", "파일 $COUNT$개는 SegVue 세션 내보내기(JSON)가 아니에요.", "$COUNT$個のファイルはSegVueのセッション書き出し(JSON)ではありません。", {"count": 1}),
+    "compareHint": (
+        "Save a session from the player, or open session JSON files exported from SegVue. Pick up to $MAX$ to compare. Sessions stay on this computer.",
+        "플레이어에서 세션을 저장하거나, SegVue에서 내보낸 세션 JSON 파일을 여세요. 최대 $MAX$개까지 골라 비교할 수 있어요. 세션은 이 컴퓨터에만 저장돼요.",
+        "プレーヤーでセッションを保存するか、SegVueで書き出したセッションのJSONファイルを開いてください。最大$MAX$個まで選んで比較できます。セッションはこのコンピューターにだけ保存されます。",
+        {"max": 1},
+    ),
+    "compareEmpty": ("No saved sessions yet.", "저장한 세션이 아직 없어요.", "保存したセッションはまだありません。", None),
+    "compareImported": ("from file", "파일", "ファイル", None),
+    "compareBad": ("$COUNT$ over limit", "기준 초과 $COUNT$", "基準超え$COUNT$", {"count": 1}),
+    "compareWarn": ("$COUNT$ near limit", "주의 $COUNT$", "注意$COUNT$", {"count": 1}),
+    "compareFigures": ("Figures", "수치 비교", "数値の比較", None),
+    "compareBaseline": ("Changes are against the first column. Best and worst of each row are coloured.", "변화는 첫 번째 열과 비교한 값이에요. 줄마다 가장 좋은 값과 나쁜 값에 색을 칠해요.", "変化は1列目との比較です。行ごとに最良と最悪の値に色を付けます。", None),
+    "compareLength": ("Session length", "세션 길이", "セッションの長さ", None),
 }
 
 LOCALES = ("en", "ko", "ja")

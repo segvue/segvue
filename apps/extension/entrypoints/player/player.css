@@ -53,3 +53,5 @@ video { width: 100%; height: 100%; display: block; background: #0b0f17; }
 .tracks { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-top: var(--sp-2); }
 .tracks label { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
 .tracks select { min-width: 10rem; }
+.head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.head-actions .btn { display: inline-flex; align-items: center; text-decoration: none; }

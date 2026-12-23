@@ -17,6 +17,7 @@ import { currentLanguage, initLanguage, t } from '@/src/lib/i18n';
 import { watchPanel } from '@/src/lib/panel-link';
 import { useHostAccess } from '@/src/player/use-host-access';
 import { usePlayerSession } from '@/src/player/use-player-session';
+import { compareUrl } from '@/src/lib/saved-sessions';
 import '@/src/styles.css';
 import './player.css';
 
@@ -327,6 +328,14 @@ function App() {
             <div class="panel summary-panel">
               <div class="panel-head">
                 <h2>{t('sectionSummary')}</h2>
+                <div class="head-actions">
+                  <button type="button" class="small save-session" disabled={state.saved.value === 'saving'} onClick={player.save}>
+                    <Icon name="database" size={14} />
+                    {state.saved.value === 'saved' ? t('sessionSaved') : state.saved.value === 'failed' ? t('sessionSaveFailed') : t('sessionSave')}
+                  </button>
+                  <a class="btn small" href={compareUrl()} target="_blank" rel="noopener">
+                    {t('compareOpen')}
+                  </a>
                 <ExportMenu
                   items={[
                     { id: 'json', label: 'exportJson', onSelect: () => player.exportAs('json') },
@@ -334,6 +343,7 @@ function App() {
                     { id: 'samples', label: 'exportSamples', onSelect: () => player.exportAs('samplesCsv') },
                   ]}
                 />
+                </div>
               </div>
               <ErrorBoundary>
                 <SummaryCards summary={playback.summary} engine={state.engineName} />

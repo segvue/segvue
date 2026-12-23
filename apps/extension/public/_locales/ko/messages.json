@@ -2420,5 +2420,73 @@
         "content": "$1"
       }
     }
+  },
+  "sessionSave": {
+    "message": "세션 저장"
+  },
+  "sessionSaved": {
+    "message": "저장됨"
+  },
+  "sessionSaveFailed": {
+    "message": "저장 실패"
+  },
+  "compareOpen": {
+    "message": "비교"
+  },
+  "compareTitle": {
+    "message": "세션 비교"
+  },
+  "compareSaved": {
+    "message": "저장한 세션"
+  },
+  "compareImport": {
+    "message": "파일 열기"
+  },
+  "compareImportFailed": {
+    "message": "파일 $COUNT$개는 SegVue 세션 내보내기(JSON)가 아니에요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareHint": {
+    "message": "플레이어에서 세션을 저장하거나, SegVue에서 내보낸 세션 JSON 파일을 여세요. 최대 $MAX$개까지 골라 비교할 수 있어요. 세션은 이 컴퓨터에만 저장돼요.",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareEmpty": {
+    "message": "저장한 세션이 아직 없어요."
+  },
+  "compareImported": {
+    "message": "파일"
+  },
+  "compareBad": {
+    "message": "기준 초과 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareWarn": {
+    "message": "주의 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareFigures": {
+    "message": "수치 비교"
+  },
+  "compareBaseline": {
+    "message": "변화는 첫 번째 열과 비교한 값이에요. 줄마다 가장 좋은 값과 나쁜 값에 색을 칠해요."
+  },
+  "compareLength": {
+    "message": "세션 길이"
   }
 }

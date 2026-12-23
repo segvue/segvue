@@ -99,6 +99,36 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('saves sessions and compares them', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/hls/master.m3u8`;
+    for (let i = 0; i < 2; i += 1) {
+      const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+      await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+      await page.locator('.summary-panel .save-session').click();
+      // Saving turns the button into a done state; the label is in the page's language.
+      await expect(page.locator('.summary-panel .save-session')).toBeEnabled();
+      await expect
+        .poll(() =>
+          page.evaluate(async () => {
+            const { chrome } = globalThis as unknown as { chrome: { storage: { local: { get(key: null): Promise<Record<string, unknown>> } } } };
+            return Object.keys(await chrome.storage.local.get(null)).filter((key) => key.startsWith('savedSession:')).length;
+          }),
+        )
+        .toBe(i + 1);
+      expect(pageErrors).toEqual([]);
+      await page.close();
+    }
+    const page = await openPage('compare.html');
+    await expect(page.locator('table.saved-list tbody tr')).toHaveCount(2);
+    // The two newest are picked at the start, side by side.
+    await expect(page.locator('table.compare thead th')).toHaveCount(3);
+    await expect(page.locator('table.compare tbody tr').first()).toBeVisible();
+    // Taking one out leaves one column.
+    await page.locator('table.saved-list input[type=checkbox]').first().uncheck();
+    await expect(page.locator('table.compare thead th')).toHaveCount(2);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('sends CMCD with each request', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const page = await openPage('player.html');
     const sent: string[] = [];

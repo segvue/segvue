@@ -6,6 +6,7 @@ import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { playerUrl, removeRecent } from '@/src/lib/recent';
 import { recentStreams } from '@/src/lib/settings';
+import { compareUrl } from '@/src/lib/saved-sessions';
 import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
 import '@/src/styles.css';
 import './popup.css';
@@ -84,6 +85,16 @@ function Popup() {
         </ul>
       )}
       <footer class="popup-footer">
+        <a
+          href={compareUrl()}
+          onClick={(e) => {
+            e.preventDefault();
+            void browser.tabs.create({ url: compareUrl() });
+            window.close();
+          }}
+        >
+          {t('compareTitle')}
+        </a>
         <a
           href={browser.runtime.getURL('/options.html')}
           onClick={(e) => {
