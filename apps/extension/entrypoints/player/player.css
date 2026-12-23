@@ -1,4 +1,5 @@
-.player { max-width: 1440px; margin: 0 auto; padding: 0 var(--sp-5) 48px; }
+/* Wide screens get the room: the side column stays a readable width and the figures take the rest. */
+.player { max-width: 2200px; margin: 0 auto; padding: 0 clamp(var(--sp-3), 2vw, var(--sp-6)) 48px; }
 
 header.top { position: sticky; top: 0; z-index: 10; display: flex; gap: var(--sp-4); align-items: center; padding: var(--sp-3) 0; margin-bottom: var(--sp-4); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
 header.top form { flex: 1; min-width: 0; display: flex; }
@@ -7,7 +8,7 @@ header.top form { flex: 1; min-width: 0; display: flex; }
   header.top form { order: 3; flex-basis: 100%; }
 }
 
-.layout { display: grid; grid-template-columns: minmax(340px, 5fr) minmax(360px, 7fr); gap: var(--sp-4); align-items: start; }
+.layout { display: grid; grid-template-columns: minmax(340px, 560px) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
 .layout > div { display: grid; gap: var(--sp-4); min-width: 0; }
 @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
 

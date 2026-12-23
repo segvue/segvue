@@ -248,14 +248,16 @@ select option { color: var(--text); background: var(--surface); }
 .badge::before, .pill.live::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 5px 1px 0; vertical-align: middle; border-radius: 50%; background: currentColor; }
 
 /* Summary figures, in labelled groups */
-.stat-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--sp-3); }
+.stat-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: var(--sp-3); container-type: inline-size; }
+@container (min-width: 840px) { .stat-group.wide { grid-column: span 2; } }
 .stat-group { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px var(--sp-3) var(--sp-3); min-width: 0; }
 .stat-group h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--sp-2); font-size: var(--fs-sm); font-weight: 700; color: var(--text-2); }
 .stat-group h4 .icon { color: var(--accent); }
-.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--sp-2); margin: 0; }
-.metric { background: var(--surface-2); border-radius: var(--radius-sm); padding: var(--sp-2) 10px; min-width: 0; cursor: help; }
-.metric dt { font-size: var(--fs-sm); color: var(--text-2); font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.metric dd { margin: 2px 0 0; display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; min-width: 0; }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: var(--sp-2); margin: 0; }
+/* Each card shares the row's three lines (label, value, note) with its neighbours, so values line up even when a label takes two lines. */
+.metric { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 2px; align-content: start; background: var(--surface-2); border-radius: var(--radius-sm); padding: var(--sp-2) 10px; min-width: 0; cursor: help; }
+.metric dt { font-size: var(--fs-sm); color: var(--text-2); font-weight: 550; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.metric dd { margin: 0; display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; min-width: 0; }
 .metric-value { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
 .metric-unit { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
 .metric.ok .metric-value { color: var(--ok); }
@@ -263,7 +265,7 @@ select option { color: var(--text); background: var(--surface); }
 .metric.warn .metric-value, .metric.warn .metric-unit { color: var(--warn); }
 .metric.danger { background: var(--danger-soft); }
 .metric.danger .metric-value, .metric.danger .metric-unit, .metric.danger dt { color: var(--danger); }
-.metric-sub { margin: 1px 0 0; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.metric-sub { margin: 0; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .metric-flag { display: inline-flex; vertical-align: -2px; margin-right: 3px; }
 /* Outside the guide's limits: a border and an icon as well as colour. */
 .metric.flag-warn { box-shadow: inset 0 0 0 1.5px var(--warn); }
@@ -357,6 +359,9 @@ tr.warn td, tr.warn td.time { color: var(--danger); }
 /* Charts (player page and DevTools panel) */
 .chart { position: relative; min-width: 0; }
 .chart + .chart { margin-top: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--border); }
+/* Charts sit two to a row where each still gets a readable width. */
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: var(--sp-5); }
+.charts > .chart + .chart { margin-top: 0; padding-top: 0; border-top: 0; }
 .chart .u-legend { font-size: var(--fs-sm); text-align: left; color: var(--text-2); margin-top: var(--sp-1); }
 .chart .u-legend th { color: var(--text-2); font-weight: 550; font-size: var(--fs-sm); background: none; position: static; }
 .chart .u-legend th, .chart .u-legend td { border: none; padding: 2px 8px 2px 0; background: none; }
