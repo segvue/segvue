@@ -87,3 +87,4 @@ export * from './segment-check';
 export { CmcdStats, CMCD_HEADERS, formatCmcd, parseCmcd, type CmcdFigures, type CmcdHeader, type CmcdProblem, type CmcdReport, type CmcdValue } from './cmcd';
 export * from './tracks';
 export { adSummary, checkDashAds, checkHlsAds, hlsAdBreaks, hlsAdKinds, parseScte35, type Scte35Info } from './ads';
+export { compareSessions, isSavedSession, savedFromExport, sessionIssues, SAVED_MAX_POINTS, type CompareFormat, type CompareRow, type SavedSession } from './saved';

@@ -2423,5 +2423,73 @@
         "content": "$1"
       }
     }
+  },
+  "sessionSave": {
+    "message": "セッション保存"
+  },
+  "sessionSaved": {
+    "message": "保存済み"
+  },
+  "sessionSaveFailed": {
+    "message": "保存失敗"
+  },
+  "compareOpen": {
+    "message": "比較"
+  },
+  "compareTitle": {
+    "message": "セッション比較"
+  },
+  "compareSaved": {
+    "message": "保存したセッション"
+  },
+  "compareImport": {
+    "message": "ファイルを開く"
+  },
+  "compareImportFailed": {
+    "message": "$COUNT$個のファイルはSegVueのセッション書き出し(JSON)ではありません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareHint": {
+    "message": "プレーヤーでセッションを保存するか、SegVueで書き出したセッションのJSONファイルを開いてください。最大$MAX$個まで選んで比較できます。セッションはこのコンピューターにだけ保存されます。",
+    "placeholders": {
+      "max": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareEmpty": {
+    "message": "保存したセッションはまだありません。"
+  },
+  "compareImported": {
+    "message": "ファイル"
+  },
+  "compareBad": {
+    "message": "基準超え$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareWarn": {
+    "message": "注意$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareFigures": {
+    "message": "数値の比較"
+  },
+  "compareBaseline": {
+    "message": "変化は1列目との比較です。行ごとに最良と最悪の値に色を付けます。"
+  },
+  "compareLength": {
+    "message": "セッションの長さ"
   }
 }

@@ -1,8 +1,9 @@
 import { batch, signal } from '@preact/signals';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
-import type { ExportKind, Finding, Inspection, RequestOptions, StreamProtocol, TrackKind } from '@segvue/core';
+import { savedFromExport, type ExportKind, type Finding, type Inspection, type RequestOptions, type StreamProtocol, type TrackKind } from '@segvue/core';
 import { exportFileName, saveFile } from '../lib/download';
 import { addRecent } from '../lib/recent';
+import { newSessionId, storeSaved } from '../lib/saved-sessions';
 import { NO_TRACKS, type EngineTracks } from './engine';
 import { PlaybackStore } from './playback-store';
 import { Session } from './session';
@@ -30,6 +31,8 @@ function createPlayerState() {
     locked: signal(-1),
     /** Audio and subtitle tracks the player offers, and the ones playing. */
     tracks: signal<EngineTracks>(NO_TRACKS),
+    /** Saving the session for comparison: idle, in progress, done, or failed. */
+    saved: signal<'idle' | 'saving' | 'saved' | 'failed'>('idle'),
     /** Set when the analysis worker failed a step or had to restart; playback goes on. */
     coreError: signal(false),
     playback: new PlaybackStore(),
@@ -46,6 +49,8 @@ export type PlayerState = ReturnType<typeof createPlayerState>;
 export function usePlayerSession() {
   const video = useRef<HTMLVideoElement>(null);
   const session = useRef<Session | null>(null);
+  /** The next JSON export goes to saved sessions instead of a download. */
+  const saveNext = useRef(false);
   const state = useMemo(createPlayerState, []);
   const active = state.active.value;
 
@@ -58,6 +63,7 @@ export function usePlayerSession() {
         state.cors.value = [];
         state.locked.value = -1;
         state.tracks.value = NO_TRACKS;
+        state.saved.value = 'idle';
         state.engineName.value = '';
         state.coreError.value = false;
         state.playback.reset();
@@ -103,6 +109,18 @@ export function usePlayerSession() {
         onCorsFinding: (f) => current() && (state.cors.value = [...state.cors.value, f]),
         onTracks: (tracks) => current() && (state.tracks.value = tracks),
         onExport: (file) => {
+          if (saveNext.current && file.kind === 'json') {
+            saveNext.current = false;
+            const saved = savedFromExport(file.text, { id: newSessionId(), savedAt: Date.now(), source: 'saved' });
+            if (!saved) {
+              state.saved.value = 'failed';
+              return;
+            }
+            storeSaved(saved)
+              .then(() => current() && (state.saved.value = 'saved'))
+              .catch(() => current() && (state.saved.value = 'failed'));
+            return;
+          }
           saveFile(exportFileName(active.url, s.startedAt, file), file);
           state.exported.value = true;
         },
@@ -137,6 +155,12 @@ export function usePlayerSession() {
   const track = useCallback((kind: TrackKind, id: number) => session.current?.setTrack(kind, id), []);
   const exportAs = useCallback((kind: ExportKind) => session.current?.requestExport(kind), []);
   const inspect = useCallback(() => session.current?.inspect(), []);
+  const save = useCallback(() => {
+    if (!session.current) return;
+    saveNext.current = true;
+    state.saved.value = 'saving';
+    session.current.requestExport('json');
+  }, [state]);
 
-  return { video, state, start, lock, track, exportAs, inspect };
+  return { video, state, start, lock, track, exportAs, inspect, save };
 }
