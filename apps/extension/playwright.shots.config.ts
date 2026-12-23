@@ -5,6 +5,8 @@ import { defineConfig } from '@playwright/test';
  * language. Run `pnpm build` first, then `pnpm shots`; files go to
  * store/screenshots/<lang>/.
  */
+process.env.SEGVUE_SHOT_HOST ??= 'streams.example.com';
+
 export default defineConfig({
   testDir: './e2e',
   testMatch: /.*\.shot\.ts/,

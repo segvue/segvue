@@ -173,7 +173,8 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
         y: yLog ? { distr: 3, log: 10 } : { range: (_u, _min, max) => [0, Math.max(max, 0) * 1.1 || 1] },
       },
       axes: [
-        { ...axis, values: (_u, ticks) => ticks.map((v) => formatSeconds(v)) },
+        // Whole seconds only, so a short run doesn't repeat one rounded label.
+        { ...axis, incrs: [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200], values: (_u, ticks) => ticks.map((v) => formatSeconds(v)) },
         {
           ...axis,
           scale: 'y',

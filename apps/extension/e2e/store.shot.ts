@@ -20,7 +20,8 @@ async function shot(page: Page, lang: string, name: string): Promise<void> {
 }
 
 for (const lang of ['en', 'ko', 'ja']) {
-  test(`store screenshots (${lang})`, async ({ openPage, fixtureOrigin }) => {
+  test(`store screenshots (${lang})`, async ({ openPage, fixtureOrigin: local }) => {
+    const fixtureOrigin = local.replace('127.0.0.1', process.env.SEGVUE_SHOT_HOST ?? '127.0.0.1');
     const setup = await openPage('options.html');
     await setLanguage(setup, lang);
     await setup.close();
@@ -36,7 +37,8 @@ for (const lang of ['en', 'ko', 'ja']) {
     });
     await player.locator('.tracks select').first().selectOption({ index: 1 });
     await player.locator('.tracks select').nth(1).selectOption({ index: 1 });
-    await player.waitForTimeout(5_000);
+    // The test stream is 8 seconds long: shoot before its end drains the buffer.
+    await player.waitForTimeout(2_500);
     await player.evaluate(() => window.scrollTo(0, 0));
     await shot(player, lang, '1-player');
 

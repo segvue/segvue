@@ -93,7 +93,13 @@ export const test = base.extend<
   context: async ({}, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
-      args: [`--disable-extensions-except=${EXTENSION}`, `--load-extension=${EXTENSION}`, '--autoplay-policy=no-user-gesture-required'],
+      args: [
+        `--disable-extensions-except=${EXTENSION}`,
+        `--load-extension=${EXTENSION}`,
+        '--autoplay-policy=no-user-gesture-required',
+        // Store screenshots show a readable host name for the local test server.
+        ...(process.env.SEGVUE_SHOT_HOST ? [`--host-resolver-rules=MAP ${process.env.SEGVUE_SHOT_HOST} 127.0.0.1`] : []),
+      ],
     });
     await use(context);
     await context.close();
