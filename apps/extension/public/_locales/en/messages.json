@@ -1081,6 +1081,45 @@
   "guideLimitsNote": {
     "message": "Limits are SegVue's reference values, not a standard. Weigh them against your service's own targets."
   },
+  "requestOptions": {
+    "message": "Request headers"
+  },
+  "requestCookies": {
+    "message": "Send the site's cookies"
+  },
+  "requestHint": {
+    "message": "One per line as Name: value. Used in this tab only, never saved or exported. Browsers don't let pages set Referer or Cookie, so use the cookie option instead."
+  },
+  "requestActive": {
+    "message": "$COUNT$ headers",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "requestActiveCookies": {
+    "message": "cookies"
+  },
+  "headerFormat": {
+    "message": "Line $LINE$: write it as Name: value.",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "headerForbidden": {
+    "message": "Line $LINE$: browsers don't let pages send $NAME$.",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
   "guideTitle": {
     "message": "Stream diagnosis"
   },

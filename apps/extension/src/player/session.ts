@@ -1,4 +1,4 @@
-import { finding, type CheckCode, type ExportFile, type ExportKind, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker } from '@segvue/core';
+import { finding, NO_REQUEST_OPTIONS, type RequestOptions, type CheckCode, type ExportFile, type ExportKind, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker } from '@segvue/core';
 import { CoreClient } from './core-client';
 import { CorsProbe } from './cors-probe';
 import { createEngine, type Engine } from './engine';
@@ -68,6 +68,7 @@ export class Session {
     private readonly url: string,
     private readonly protocol: StreamProtocol,
     private readonly callbacks: SessionCallbacks,
+    private readonly request: RequestOptions = NO_REQUEST_OPTIONS,
   ) {
     this.core = new CoreClient({
       onView: callbacks.onView,
@@ -135,6 +136,7 @@ export class Session {
       perfOrigin: this.perfOrigin,
       wallOrigin: this.wallOrigin,
       emit: (event) => this.emit(event),
+      request: this.request,
       onFatal: (code) => this.callbacks.onFatal(code),
       sawUrl: (kind, url) => this.probeCors(kind, url),
     });
@@ -146,7 +148,7 @@ export class Session {
   }
 
   inspect(): void {
-    this.core.inspect(this.url, this.protocol);
+    this.core.inspect(this.url, this.protocol, this.request);
   }
 
   requestExport(kind: ExportKind): void {
@@ -195,7 +197,7 @@ export class Session {
     this.probed.add(kind);
     this.cors ??= new CorsProbe(browser.runtime.getURL('/cors-probe.html'));
     this.cors
-      .check(url)
+      .check(url, this.request.headers)
       .then((result) => {
         if (!this.disposed && result === 'blocked') this.callbacks.onCorsFinding(finding(CORS_CODE[kind]));
       })

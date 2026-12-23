@@ -1081,6 +1081,45 @@
   "guideLimitsNote": {
     "message": "기준값은 표준이 아니라 SegVue가 정한 참고값이에요. 서비스 목표에 맞춰 판단하세요."
   },
+  "requestOptions": {
+    "message": "요청 헤더"
+  },
+  "requestCookies": {
+    "message": "사이트 쿠키 함께 보내기"
+  },
+  "requestHint": {
+    "message": "한 줄에 이름: 값 형식으로 적어요. 이 탭에서만 쓰고 저장하거나 내보내지 않아요. Referer와 Cookie는 브라우저가 막으니, 쿠키는 위 옵션을 쓰세요."
+  },
+  "requestActive": {
+    "message": "헤더 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "requestActiveCookies": {
+    "message": "쿠키"
+  },
+  "headerFormat": {
+    "message": "$LINE$번째 줄: 이름: 값 형식으로 적어 주세요.",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "headerForbidden": {
+    "message": "$LINE$번째 줄: $NAME$ 헤더는 브라우저가 막아서 보낼 수 없어요.",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
   "guideTitle": {
     "message": "스트림 진단"
   },

@@ -20,7 +20,7 @@ export class CorsProbe {
   constructor(private readonly pageUrl: string) {}
 
   /** 'skipped' for URLs a web page couldn't load at all, where CORS isn't the question. */
-  async check(url: string): Promise<ProbeResult['result'] | 'skipped'> {
+  async check(url: string, headers: Record<string, string> = {}): Promise<ProbeResult['result'] | 'skipped'> {
     if (!probeable(url)) return 'skipped';
     const target = await this.open();
     const id = this.nextId++;
@@ -34,7 +34,7 @@ export class CorsProbe {
         clearTimeout(timer);
         resolve(result);
       });
-      const msg: ProbeRequest = { type: 'segvue-cors-probe', id, url };
+      const msg: ProbeRequest = { type: 'segvue-cors-probe', id, url, headers };
       // The sandbox has an opaque origin, so it can't be named as the target.
       target.postMessage(msg, '*');
     });

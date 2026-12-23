@@ -43,6 +43,18 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('sends request headers the stream needs', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const page = await openPage('player.html');
+    await page.locator('.urlbar .request-toggle').click();
+    await page.locator('.request-headers textarea').fill('X-SegVue-Key: test');
+    await page.locator('.urlbar input[type=url]').fill(`${fixtureOrigin}/auth/hls/master.m3u8`);
+    await page.locator('.urlbar button[type=submit]').click();
+    // Every playlist and segment request carries the header, so playback starts.
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.urlbar .request-toggle .count')).toHaveText('1');
+    expect(pageErrors).toEqual([]);
+  });
+
   test('keeps the chosen language in step across pages', async ({ openPage, pageErrors }) => {
     const about = await openPage('options.html');
     await about.locator('.lang-menu select').selectOption('en');

@@ -1,5 +1,5 @@
 import Hls, { type ErrorData, type FragLoadedData, type Fragment, type Level, type LoaderStats } from 'hls.js';
-import type { MediaKind, Rendition } from '@segvue/core';
+import { hasRequestOptions, type MediaKind, type Rendition } from '@segvue/core';
 import type { Engine, EngineContext } from './engine';
 import { RetryBudget } from './recovery';
 
@@ -40,6 +40,16 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     // MV3 pages cannot start blob: workers; load the bundled worker file instead.
     workerPath: browser.runtime.getURL('/hls.worker.js'),
     backBufferLength: BACK_BUFFER_S,
+    ...(hasRequestOptions(ctx.request)
+      ? {
+          xhrSetup: (xhr: XMLHttpRequest, url: string) => {
+            // Headers can only be set on an opened request; hls.js leaves an opened one as it is.
+            xhr.open('GET', url, true);
+            xhr.withCredentials = ctx.request.cookies;
+            for (const [name, value] of Object.entries(ctx.request.headers)) xhr.setRequestHeader(name, value);
+          },
+        }
+      : {}),
   });
   const rel = (perfTime: number) => perfTime - ctx.perfOrigin;
 

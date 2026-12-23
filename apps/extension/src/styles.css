@@ -231,6 +231,10 @@ select option { color: var(--text); background: var(--surface); }
 .urlbar input[type='url'] { flex: 1; height: auto; border: none; background: transparent; font-family: var(--mono); font-size: var(--fs-sm); padding: 0 var(--sp-3); }
 .urlbar select { height: auto; border: none; border-left: 1px solid var(--border); border-radius: 0; background-color: transparent; box-shadow: none; color: var(--text-2); padding: 0 28px 0 var(--sp-3); }
 .urlbar input:focus-visible, .urlbar select:focus-visible { box-shadow: none; }
+.urlbar button.request-toggle { height: auto; border: none; border-left: 1px solid var(--border); border-radius: 0; background: transparent; box-shadow: none; color: var(--muted); padding: 0 var(--sp-3); gap: 4px; }
+.urlbar button.request-toggle:hover { color: var(--text); background: var(--surface-2); }
+.urlbar button.request-toggle[aria-expanded='true'], .urlbar button.request-toggle.set { color: var(--accent); }
+.urlbar button.request-toggle .count { font-size: var(--fs-xs); font-weight: 700; }
 .urlbar button.primary { height: auto; border-radius: 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0; padding: 0 var(--sp-4); margin: -1px -1px -1px 0; }
 
 /* Language menu */

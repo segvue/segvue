@@ -1,6 +1,6 @@
 import { batch, signal } from '@preact/signals';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
-import type { ExportKind, Finding, Inspection, StreamProtocol } from '@segvue/core';
+import type { ExportKind, Finding, Inspection, RequestOptions, StreamProtocol } from '@segvue/core';
 import { exportFileName, saveFile } from '../lib/download';
 import { addRecent } from '../lib/recent';
 import { PlaybackStore } from './playback-store';
@@ -9,6 +9,8 @@ import { Session } from './session';
 export interface ActiveStream {
   url: string;
   protocol: StreamProtocol;
+  /** Headers and cookies for this stream's requests; kept in memory only. */
+  request: RequestOptions;
   /** Changes on every start, also when the same URL is played again. */
   id: number;
 }
@@ -45,7 +47,7 @@ export function usePlayerSession() {
   const active = state.active.value;
 
   const start = useCallback(
-    (url: string, protocol: StreamProtocol) => {
+    (url: string, protocol: StreamProtocol, request: RequestOptions) => {
       batch(() => {
         state.fatal.value = null;
         state.inspection.value = null;
@@ -55,7 +57,7 @@ export function usePlayerSession() {
         state.engineName.value = '';
         state.coreError.value = false;
         state.playback.reset();
-        state.active.value = { url, protocol, id: Date.now() };
+        state.active.value = { url, protocol, request, id: Date.now() };
       });
       void addRecent(url);
     },
@@ -65,37 +67,43 @@ export function usePlayerSession() {
   useEffect(() => {
     if (!active || !video.current) return;
     const current = () => session.current === s;
-    const s: Session = new Session(video.current, active.url, active.protocol, {
-      onView: (view) => current() && state.playback.apply(view),
-      onCoreError: (during) => {
-        if (!current()) return;
-        batch(() => {
-          state.coreError.value = true;
-          if (during === 'inspect') state.inspecting.value = false;
-        });
+    const s: Session = new Session(
+      video.current,
+      active.url,
+      active.protocol,
+      {
+        onView: (view) => current() && state.playback.apply(view),
+        onCoreError: (during) => {
+          if (!current()) return;
+          batch(() => {
+            state.coreError.value = true;
+            if (during === 'inspect') state.inspecting.value = false;
+          });
+        },
+        onCoreRestart: () => {
+          if (!current()) return;
+          batch(() => {
+            state.playback.reset();
+            state.inspecting.value = false;
+          });
+        },
+        onFatal: (code) => current() && (state.fatal.value = code),
+        onInspecting: () => current() && (state.inspecting.value = true),
+        onInspection: (result) => {
+          if (!current()) return;
+          batch(() => {
+            state.inspecting.value = false;
+            state.inspection.value = result;
+          });
+        },
+        onCorsFinding: (f) => current() && (state.cors.value = [...state.cors.value, f]),
+        onExport: (file) => {
+          saveFile(exportFileName(active.url, s.startedAt, file), file);
+          state.exported.value = true;
+        },
       },
-      onCoreRestart: () => {
-        if (!current()) return;
-        batch(() => {
-          state.playback.reset();
-          state.inspecting.value = false;
-        });
-      },
-      onFatal: (code) => current() && (state.fatal.value = code),
-      onInspecting: () => current() && (state.inspecting.value = true),
-      onInspection: (result) => {
-        if (!current()) return;
-        batch(() => {
-          state.inspecting.value = false;
-          state.inspection.value = result;
-        });
-      },
-      onCorsFinding: (f) => current() && (state.cors.value = [...state.cors.value, f]),
-      onExport: (file) => {
-        saveFile(exportFileName(active.url, s.startedAt, file), file);
-        state.exported.value = true;
-      },
-    });
+      active.request,
+    );
     session.current = s;
     s.start()
       .then(() => current() && (state.engineName.value = s.engineName))

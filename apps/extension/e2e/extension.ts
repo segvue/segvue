@@ -12,13 +12,27 @@ const TYPES: Record<string, string> = {
   '.ts': 'video/mp2t',
 };
 
-/** Serves e2e/fixtures with CORS, like a CDN would; under /nocors/ the same files come without it. */
+/**
+ * Serves e2e/fixtures with CORS, like a CDN would. Under /nocors/ the same files
+ * come without it; under /auth/ they need the header X-SegVue-Key: test.
+ */
 async function serveFixtures(): Promise<{ server: Server; origin: string }> {
   const server = createServer(async (req, res) => {
     let path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)).replace(/^([/\\])+/, '');
     const cors = !path.startsWith('nocors/');
     if (!cors) path = path.slice('nocors/'.length);
+    const auth = path.startsWith('auth/');
+    if (auth) path = path.slice('auth/'.length);
     const allow: Record<string, string> = cors ? { 'access-control-allow-origin': '*' } : {};
+    // A custom header makes the browser ask first (CORS preflight).
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, { ...allow, 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET' }).end();
+      return;
+    }
+    if (auth && req.headers['x-segvue-key'] !== 'test') {
+      res.writeHead(401, allow).end();
+      return;
+    }
     if (path.includes('..')) {
       res.writeHead(400).end();
       return;

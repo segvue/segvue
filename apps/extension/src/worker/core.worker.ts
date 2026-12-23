@@ -10,6 +10,7 @@ import {
   type FromWorker,
   type Inspection,
   type NetworkSent,
+  type RequestOptions,
   type SnapshotVersions,
   type ToWorker,
 } from '@segvue/core';
@@ -75,12 +76,12 @@ const networkView = throttled(() => {
   reply({ type: 'net', view });
 });
 
-function fetcherFor(signal: AbortSignal): Fetcher {
+function fetcherFor(signal: AbortSignal, request?: RequestOptions): Fetcher {
   return async (url) => {
     // In the DevTools panel, reuse manifests the page already loaded.
     const captured = network.bodyFor(url);
     if (captured !== undefined) return { ok: true, status: 200, text: captured };
-    return fetchText(url, { signal });
+    return fetchText(url, { signal, request });
   };
 }
 
@@ -117,7 +118,7 @@ async function handle(msg: ToWorker): Promise<void> {
       generation += 1;
       const mine = generation;
       reply({ type: 'inspecting' });
-      const fetcher = fetcherFor(abort.signal);
+      const fetcher = fetcherFor(abort.signal, msg.request);
       const result = msg.protocol === 'hls' ? await inspectHls(msg.url, fetcher) : await inspectDash(msg.url, fetcher);
       if (inspectAbort === abort) inspectAbort = null;
       if (mine !== generation) return;

@@ -5,6 +5,8 @@ export interface ProbeRequest {
   type: 'segvue-cors-probe';
   id: number;
   url: string;
+  /** The stream's own headers, so the probe asks what a web player sending them would ask. */
+  headers?: Record<string, string>;
 }
 
 export interface ProbeResult {
