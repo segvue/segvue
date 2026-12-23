@@ -9,20 +9,9 @@ import {
 } from './hls-playlist';
 import type { StreamProtocol } from './types';
 
-export type Severity = 'error' | 'warning' | 'info';
+import { finding, type Finding, type Severity } from './checks';
 
-/**
- * One check result. The core returns codes and values only; the UI turns
- * them into text. `variant` is an index into `Inspection.variants`.
- */
-export interface Finding {
-  code: string;
-  severity: Severity;
-  variant?: number;
-  /** Label of the alternate rendition or I-frame playlist the finding is about, e.g. "AUDIO aac English". */
-  rendition?: string;
-  values?: Record<string, number | string>;
-}
+export type { Finding, Severity } from './checks';
 
 /** An alternate rendition (EXT-X-MEDIA) or I-frame playlist that was checked. */
 export interface RenditionReport {
@@ -88,25 +77,16 @@ const round3 = (x: number) => Math.round(x * 1000) / 1000;
 export function checkMediaPlaylist(p: HlsMediaPlaylist, variant?: number): Finding[] {
   const out: Finding[] = [];
   const at = variant === undefined ? {} : { variant };
-  if (p.targetDuration === null) out.push({ code: 'hlsMissingTargetDuration', severity: 'error', ...at });
+  if (p.targetDuration === null) out.push(finding('hlsMissingTargetDuration', { ...at }));
   if (p.segments.length === 0) {
-    out.push({ code: 'hlsEmptyPlaylist', severity: 'error', ...at });
+    out.push(finding('hlsEmptyPlaylist', { ...at }));
     return out;
   }
   if (p.targetDuration !== null) {
     // RFC 8216 4.3.3.1: each EXTINF, rounded to the nearest integer, must not exceed the target duration.
     const over = p.segments.filter((s) => Math.round(s.duration) > (p.targetDuration as number));
     if (over.length > 0) {
-      out.push({
-        code: 'hlsSegmentOverTarget',
-        severity: 'error',
-        ...at,
-        values: {
-          count: over.length,
-          target: p.targetDuration,
-          max: round3(Math.max(...over.map((s) => s.duration))),
-        },
-      });
+      out.push(finding('hlsSegmentOverTarget', { ...at, values: { count: over.length, target: p.targetDuration, max: round3(Math.max(...over.map((s) => s.duration))), } }));
     }
   }
   return out;
@@ -116,32 +96,32 @@ export function checkMediaPlaylist(p: HlsMediaPlaylist, variant?: number): Findi
 export function checkMasterPlaylist(p: HlsMasterPlaylist): Finding[] {
   const out: Finding[] = [];
   if (p.variants.length === 0) {
-    out.push({ code: 'hlsNoVariants', severity: 'error' });
+    out.push(finding('hlsNoVariants'));
     return out;
   }
   p.variants.forEach((v, variant) => {
-    if (!v.codecs) out.push({ code: 'hlsMissingCodecs', severity: 'warning', variant });
+    if (!v.codecs) out.push(finding('hlsMissingCodecs', { variant }));
     const isVideo = !v.codecs || /avc|hvc|hev|av01|vp0?9|dvh/i.test(v.codecs);
     if (isVideo && (v.width === null || v.height === null)) {
-      out.push({ code: 'hlsMissingResolution', severity: 'info', variant });
+      out.push(finding('hlsMissingResolution', { variant }));
     }
-    if (v.bandwidth === null) out.push({ code: 'hlsMissingBandwidth', severity: 'error', variant });
+    if (v.bandwidth === null) out.push(finding('hlsMissingBandwidth', { variant }));
     if (v.bandwidth !== null && v.averageBandwidth !== null && v.averageBandwidth > v.bandwidth) {
-      out.push({ code: 'hlsAverageAboveBandwidth', severity: 'warning', variant });
+      out.push(finding('hlsAverageAboveBandwidth', { variant }));
     }
   });
   // Every AUDIO or SUBTITLES group a variant names must be defined by EXT-X-MEDIA.
   const groups = new Set(p.media.map((m) => `${m.type}:${m.groupId}`));
   p.variants.forEach((v, variant) => {
-    if (v.audio && !groups.has(`AUDIO:${v.audio}`)) out.push({ code: 'hlsMissingMediaGroup', severity: 'error', variant, values: { group: v.audio } });
-    if (v.subtitles && !groups.has(`SUBTITLES:${v.subtitles}`)) out.push({ code: 'hlsMissingMediaGroup', severity: 'error', variant, values: { group: v.subtitles } });
+    if (v.audio && !groups.has(`AUDIO:${v.audio}`)) out.push(finding('hlsMissingMediaGroup', { variant, values: { group: v.audio } }));
+    if (v.subtitles && !groups.has(`SUBTITLES:${v.subtitles}`)) out.push(finding('hlsMissingMediaGroup', { variant, values: { group: v.subtitles } }));
   });
   const seen = new Map<number, number>();
   for (const v of p.variants) if (v.bandwidth !== null) seen.set(v.bandwidth, (seen.get(v.bandwidth) ?? 0) + 1);
   for (const [bandwidth, n] of seen) {
-    if (n > 1) out.push({ code: 'hlsDuplicateBandwidth', severity: 'warning', values: { bandwidth, count: n } });
+    if (n > 1) out.push(finding('hlsDuplicateBandwidth', { values: { bandwidth, count: n } }));
   }
-  if (!p.independentSegments) out.push({ code: 'hlsNoIndependentSegments', severity: 'info' });
+  if (!p.independentSegments) out.push(finding('hlsNoIndependentSegments'));
   return out;
 }
 
@@ -153,11 +133,7 @@ export function checkAcrossVariants(reports: VariantReport[]): Finding[] {
 
   const targets = [...new Set(ok.map((r) => r.targetDuration).filter((t): t is number => t !== null))];
   if (targets.length > 1) {
-    out.push({
-      code: 'hlsTargetDurationMismatch',
-      severity: 'info',
-      values: { values: targets.sort((a, b) => a - b).join(', ') },
-    });
+    out.push(finding('hlsTargetDurationMismatch', { values: { values: targets.sort((a, b) => a - b).join(', ') } }));
   }
 
   const vod = ok.filter((r) => r.live === false);
@@ -165,10 +141,10 @@ export function checkAcrossVariants(reports: VariantReport[]): Finding[] {
     const counts = vod.map((r) => r.segmentCount as number);
     const min = Math.min(...counts);
     const max = Math.max(...counts);
-    if (min !== max) out.push({ code: 'hlsSegmentCountMismatch', severity: 'warning', values: { min, max } });
+    if (min !== max) out.push(finding('hlsSegmentCountMismatch', { values: { min, max } }));
     const durations = vod.map((r) => r.totalDuration as number);
     const diff = Math.max(...durations) - Math.min(...durations);
-    if (diff > 1) out.push({ code: 'hlsDurationMismatch', severity: 'warning', values: { diff: round3(diff) } });
+    if (diff > 1) out.push(finding('hlsDurationMismatch', { values: { diff: round3(diff) } }));
   }
   return out;
 }
@@ -207,11 +183,11 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
   try {
     top = await fetcher(url);
   } catch {
-    result.findings.push({ code: 'fetchFailed', severity: 'error', values: { status: 0 } });
+    result.findings.push(finding('fetchFailed', { values: { status: 0 } }));
     return result;
   }
   if (!top.ok) {
-    result.findings.push({ code: 'fetchFailed', severity: 'error', values: { status: top.status } });
+    result.findings.push(finding('fetchFailed', { values: { status: top.status } }));
     return result;
   }
   result.raw.push(raw('master', url, top.text));
@@ -221,7 +197,7 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
     parsed = parseHlsPlaylist(top.text);
   } catch (err) {
     if (err instanceof NotHlsError) {
-      result.findings.push({ code: 'hlsNotPlaylist', severity: 'error' });
+      result.findings.push(finding('hlsNotPlaylist'));
       return result;
     }
     throw err;
@@ -237,7 +213,7 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
   result.findings.push(...checkMasterPlaylist(parsed));
   const variants = parsed.variants.slice(0, MAX_VARIANTS);
   if (parsed.variants.length > MAX_VARIANTS) {
-    result.findings.push({ code: 'hlsTooManyVariants', severity: 'info', values: { checked: MAX_VARIANTS, total: parsed.variants.length } });
+    result.findings.push(finding('hlsTooManyVariants', { values: { checked: MAX_VARIANTS, total: parsed.variants.length } }));
   }
 
   const reports = await Promise.all(
@@ -246,11 +222,11 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
       try {
         abs = new URL(v.uri, url).toString();
       } catch {
-        return { report: { ...v, url: v.uri, status: 'failed', targetDuration: null, segmentCount: null, totalDuration: null, maxSegmentDuration: null, live: null }, findings: [{ code: 'fetchFailed', severity: 'error', variant: index, values: { status: 0 } }] };
+        return { report: { ...v, url: v.uri, status: 'failed', targetDuration: null, segmentCount: null, totalDuration: null, maxSegmentDuration: null, live: null }, findings: [finding('fetchFailed', { variant: index, values: { status: 0 } })] };
       }
       const failed = (status: number) => ({
         report: { ...v, url: abs, status: 'failed' as const, httpStatus: status, targetDuration: null, segmentCount: null, totalDuration: null, maxSegmentDuration: null, live: null },
-        findings: [{ code: 'fetchFailed', severity: 'error' as const, variant: index, values: { status } }],
+        findings: [finding('fetchFailed', { variant: index, values: { status } })],
       });
       let res: Awaited<ReturnType<Fetcher>>;
       try {
@@ -263,10 +239,10 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
       try {
         media = parseHlsPlaylist(res.text);
       } catch {
-        return { ...failed(res.status), findings: [{ code: 'hlsNotPlaylist', severity: 'error', variant: index }] };
+        return { ...failed(res.status), findings: [finding('hlsNotPlaylist', { variant: index })] };
       }
       if (media.type !== 'media') {
-        return { ...failed(res.status), findings: [{ code: 'hlsNotPlaylist', severity: 'error', variant: index }] };
+        return { ...failed(res.status), findings: [finding('hlsNotPlaylist', { variant: index })] };
       }
       return { report: summarize(v, abs, media), findings: checkMediaPlaylist(media, index), text: res.text };
     }),
@@ -301,25 +277,25 @@ async function checkRenditions(master: HlsMasterPlaylist, url: string, fetcher: 
       try {
         abs = new URL(target.uri, url).toString();
       } catch {
-        return { report: base, findings: [{ code: 'fetchFailed', severity: 'error' as const, rendition: target.label, values: { status: 0 } }] };
+        return { report: base, findings: [finding('fetchFailed', { rendition: target.label, values: { status: 0 } })] };
       }
       base.url = abs;
       let res: Awaited<ReturnType<Fetcher>>;
       try {
         res = await fetcher(abs);
       } catch {
-        return { report: base, findings: [{ code: 'fetchFailed', severity: 'error' as const, rendition: target.label, values: { status: 0 } }] };
+        return { report: base, findings: [finding('fetchFailed', { rendition: target.label, values: { status: 0 } })] };
       }
-      if (!res.ok) return { report: base, findings: [{ code: 'fetchFailed', severity: 'error' as const, rendition: target.label, values: { status: res.status } }] };
+      if (!res.ok) return { report: base, findings: [finding('fetchFailed', { rendition: target.label, values: { status: res.status } })] };
       let media;
       try {
         media = parseHlsPlaylist(res.text);
       } catch {
-        return { report: base, findings: [{ code: 'hlsNotPlaylist', severity: 'error' as const, rendition: target.label }] };
+        return { report: base, findings: [finding('hlsNotPlaylist', { rendition: target.label })] };
       }
-      if (media.type !== 'media') return { report: base, findings: [{ code: 'hlsNotPlaylist', severity: 'error' as const, rendition: target.label }] };
+      if (media.type !== 'media') return { report: base, findings: [finding('hlsNotPlaylist', { rendition: target.label })] };
       for (const f of checkMediaPlaylist(media)) findings.push({ ...f, rendition: target.label });
-      if (target.iframe && !media.iframesOnly) findings.push({ code: 'hlsIframeNotIframesOnly', severity: 'warning', rendition: target.label });
+      if (target.iframe && !media.iframesOnly) findings.push(finding('hlsIframeNotIframesOnly', { rendition: target.label }));
       const durations = media.segments.map((s) => s.duration);
       return {
         report: {
@@ -342,7 +318,7 @@ async function checkRenditions(master: HlsMasterPlaylist, url: string, fetcher: 
     const rep = r.report;
     if (video && rep.status === 'ok' && rep.live === false && rep.type !== 'I-FRAME' && rep.totalDuration !== null) {
       const diff = Math.abs(rep.totalDuration - (video.totalDuration as number));
-      if (diff > 1) result.findings.push({ code: 'hlsRenditionDurationMismatch', severity: 'warning', rendition: rep.label, values: { diff: round3(diff) } });
+      if (diff > 1) result.findings.push(finding('hlsRenditionDurationMismatch', { rendition: rep.label, values: { diff: round3(diff) } }));
     }
   }
 }
@@ -352,28 +328,28 @@ export function checkMpd(mpd: DashManifest): Finding[] {
   const out: Finding[] = [];
   const reps = mpd.representations.filter((r) => r.contentType === 'video' || r.contentType === 'audio' || r.contentType === 'other');
   if (reps.length === 0) {
-    out.push({ code: 'dashNoRepresentations', severity: 'error' });
+    out.push(finding('dashNoRepresentations'));
     return out;
   }
   reps.forEach((r, variant) => {
-    if (!r.codecs) out.push({ code: 'dashMissingCodecs', severity: 'warning', variant });
-    if (r.bandwidth === null) out.push({ code: 'dashMissingBandwidth', severity: 'error', variant });
-    if (r.contentType === 'video' && (r.width === null || r.height === null)) out.push({ code: 'dashMissingResolution', severity: 'info', variant });
-    if (!r.media) out.push({ code: 'dashNoSegmentTemplate', severity: 'info', variant });
+    if (!r.codecs) out.push(finding('dashMissingCodecs', { variant }));
+    if (r.bandwidth === null) out.push(finding('dashMissingBandwidth', { variant }));
+    if (r.contentType === 'video' && (r.width === null || r.height === null)) out.push(finding('dashMissingResolution', { variant }));
+    if (!r.media) out.push(finding('dashNoSegmentTemplate', { variant }));
   });
   for (const type of ['video', 'audio'] as const) {
     const seen = new Map<number, number>();
     for (const r of reps) if (r.contentType === type && r.bandwidth !== null) seen.set(r.bandwidth, (seen.get(r.bandwidth) ?? 0) + 1);
-    for (const [bandwidth, count] of seen) if (count > 1) out.push({ code: 'dashDuplicateBandwidth', severity: 'warning', values: { bandwidth, count } });
+    for (const [bandwidth, count] of seen) if (count > 1) out.push(finding('dashDuplicateBandwidth', { values: { bandwidth, count } }));
   }
   const durations = [...new Set(reps.filter((r) => r.contentType === 'video').map(typicalSegmentDuration).filter((d): d is number => d !== null).map(round3))];
-  if (durations.length > 1) out.push({ code: 'dashSegmentDurationMismatch', severity: 'info', values: { values: durations.sort((a, b) => a - b).join(', ') } });
-  if (mpd.periodCount > 1) out.push({ code: 'dashMultiPeriod', severity: 'info', values: { count: mpd.periodCount } });
+  if (durations.length > 1) out.push(finding('dashSegmentDurationMismatch', { values: { values: durations.sort((a, b) => a - b).join(', ') } }));
+  if (mpd.periodCount > 1) out.push(finding('dashMultiPeriod', { values: { count: mpd.periodCount } }));
   if (mpd.type === 'dynamic') {
-    if (!mpd.availabilityStartTime) out.push({ code: 'dashLiveNoAvailabilityStart', severity: 'error' });
-    if (!mpd.hasUtcTiming) out.push({ code: 'dashLiveNoUtcTiming', severity: 'warning' });
-    if (mpd.minimumUpdatePeriod === null) out.push({ code: 'dashLiveNoUpdatePeriod', severity: 'info' });
-    if (mpd.suggestedPresentationDelay !== null) out.push({ code: 'dashLiveDelay', severity: 'info', values: { delay: round3(mpd.suggestedPresentationDelay) } });
+    if (!mpd.availabilityStartTime) out.push(finding('dashLiveNoAvailabilityStart'));
+    if (!mpd.hasUtcTiming) out.push(finding('dashLiveNoUtcTiming'));
+    if (mpd.minimumUpdatePeriod === null) out.push(finding('dashLiveNoUpdatePeriod'));
+    if (mpd.suggestedPresentationDelay !== null) out.push(finding('dashLiveDelay', { values: { delay: round3(mpd.suggestedPresentationDelay) } }));
   }
   return out;
 }
@@ -385,18 +361,18 @@ export async function inspectDash(url: string, fetcher: Fetcher, now: () => numb
   try {
     const res = await fetcher(url);
     if (!res.ok) {
-      result.findings.push({ code: 'fetchFailed', severity: 'error', values: { status: res.status } });
+      result.findings.push(finding('fetchFailed', { values: { status: res.status } }));
       return result;
     }
     text = res.text;
   } catch {
-    result.findings.push({ code: 'fetchFailed', severity: 'error', values: { status: 0 } });
+    result.findings.push(finding('fetchFailed', { values: { status: 0 } }));
     return result;
   }
   result.raw.push(raw('master', url, text));
   const mpd = /<(?:\w+:)?MPD[\s>]/.test(text) ? parseMpd(text, url) : null;
   if (!mpd) {
-    result.findings.push({ code: 'dashNotMpd', severity: 'error' });
+    result.findings.push(finding('dashNotMpd'));
     return result;
   }
   for (const r of mpd.representations.filter((rep) => rep.contentType === 'video' || rep.contentType === 'audio' || rep.contentType === 'other')) {

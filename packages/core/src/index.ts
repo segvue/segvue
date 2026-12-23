@@ -35,6 +35,7 @@ export {
   type VariantReport,
   type RenditionReport,
 } from './inspect';
+export { CHECKS, finding, type CheckArg, type CheckCode, type CheckSpec } from './checks';
 export { buildExport, networkRequestsCsv, toCsv, EXPORT_FORMAT_VERSION, type ExportFile, type ExportKind, type ExportMeta } from './export';
 export {
   NetworkModel,

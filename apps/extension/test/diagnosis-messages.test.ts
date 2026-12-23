@@ -9,3 +9,11 @@ describe('diagnosis messages', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('check messages', () => {
+  it('has a translation for every manifest check', async () => {
+    const { CHECKS } = await import('@segvue/core');
+    const missing = Object.values(CHECKS).map((c) => c.message).filter((k) => !(k in en));
+    expect(missing).toEqual([]);
+  });
+});
