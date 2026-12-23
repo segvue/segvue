@@ -15,6 +15,7 @@ export type Level = 'warn' | 'bad';
 
 export type StatKey =
   | 'startup'
+  | 'license'
   | 'ttfb'
   | 'ttfbP95'
   | 'p95'
@@ -167,6 +168,47 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     limits: { general: { warn: 3000, bad: 8000 }, live: { warn: 3000, bad: 6000 }, vod: { warn: 2000, bad: 5000 } },
     measure: (s) => s.startupMs,
     values: (s) => [{ duration: s.startupMs ?? 0 }],
+  }),
+  playFixed({
+    key: 'license',
+    message: 'noteLicenseFailed',
+    level: 'bad',
+    when: (s) => s.licenseFailCount > 0,
+    values: (s) => [{ count: s.licenseFailCount }],
+  }),
+  // One message per key status, since what to do differs: HDCP, an expired license, a CDM failure.
+  playFixed({
+    key: 'license',
+    message: 'noteKeyOutputRestricted',
+    level: 'bad',
+    when: (s) => s.keyIssue === 'output-restricted' || s.keyIssue === 'output-downscaled',
+    values: () => [],
+    replaces: ['license'],
+  }),
+  playFixed({
+    key: 'license',
+    message: 'noteKeyExpired',
+    level: 'bad',
+    when: (s) => s.keyIssue === 'expired',
+    values: () => [],
+    replaces: ['license'],
+  }),
+  playFixed({
+    key: 'license',
+    message: 'noteKeyInternal',
+    level: 'bad',
+    when: (s) => s.keyIssue === 'internal-error',
+    values: () => [],
+    replaces: ['license'],
+  }),
+  playLimited({
+    key: 'license',
+    message: 'noteLicenseSlow',
+    direction: 'above',
+    // The first license request holds up the start of a protected stream.
+    limits: { general: { warn: 1000, bad: 3000 }, live: { warn: 800, bad: 2000 }, vod: { warn: 1500, bad: 4000 } },
+    measure: (s) => s.licenseMs,
+    values: (s) => [{ duration: s.licenseMs ?? 0 }],
   }),
   playFixed({
     key: 'stallTime',

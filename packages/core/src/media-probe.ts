@@ -5,6 +5,8 @@
  * worker. It reads structure only and never decodes media.
  */
 
+import { systemOfId, type InitProtection, type KeySystem } from './drm';
+
 export type Container = 'ts' | 'fmp4' | 'unknown';
 
 /** A codec family, comparable with the first part of a CODECS entry. */
@@ -20,6 +22,8 @@ export interface SegmentProbe {
   duration: number | null;
   /** True when the first video sample is a keyframe; null without video or when it can't be told. */
   keyframeStart: boolean | null;
+  /** fMP4 with a protected sample entry: scheme, default KID and pssh systems. */
+  protection?: InitProtection;
 }
 
 /** The first part of a CODECS entry ("avc1.64001f" → "avc"), for comparing with what the segment holds. */
@@ -296,6 +300,13 @@ function probeFmp4(d: Uint8Array, init?: Uint8Array): SegmentProbe | null {
     if (moov) readMoov(src, moov, tracks);
   }
 
+  let protection: InitProtection | undefined;
+  for (const src of [init, d]) {
+    if (!src) continue;
+    const found = readProtection(src);
+    if (found) protection = { scheme: found.scheme ?? protection?.scheme ?? null, kid: found.kid ?? protection?.kid ?? null, pssh: [...new Set([...(protection?.pssh ?? []), ...found.pssh])] };
+  }
+
   const view = new DataView(d.buffer, d.byteOffset, d.byteLength);
   // Per track: first decode time, summed duration, first sample's flags.
   const seen = new Map<number, { start: number; duration: number; firstFlags: number | null }>();
@@ -367,7 +378,7 @@ function probeFmp4(d: Uint8Array, init?: Uint8Array): SegmentProbe | null {
   const codecs = known.map((t) => t.codec).filter((c): c is CodecFamily => !!c);
   if (!main) {
     // A segment without its init can't be timed: no timescale.
-    return { container: 'fmp4', codecs, start: null, duration: null, keyframeStart: null };
+    return { container: 'fmp4', codecs, start: null, duration: null, keyframeStart: null, ...(protection ? { protection } : {}) };
   }
   const facts = seen.get(main.id)!;
   const video = main.handler === 'vide';
@@ -377,6 +388,7 @@ function probeFmp4(d: Uint8Array, init?: Uint8Array): SegmentProbe | null {
     start: facts.start / main.timescale,
     duration: facts.duration / main.timescale,
     keyframeStart: video && facts.firstFlags !== null ? isSync(facts.firstFlags) : null,
+    ...(protection ? { protection } : {}),
   };
 }
 
@@ -428,4 +440,43 @@ function originalFormat(d: Uint8Array, from: number, to: number): string | null 
     }
   }
   return null;
+}
+
+const hex = (d: Uint8Array, from: number, length: number) =>
+  Array.from(d.subarray(from, from + length), (b) => b.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Protection boxes of a segment: schm and tenc from the first sinf in its moov,
+ * and the systems of pssh boxes in moov or moof. Null when it has none of them.
+ */
+function readProtection(d: Uint8Array): InitProtection | null {
+  const top = { type: '', start: 0, end: d.length };
+  const view = new DataView(d.buffer, d.byteOffset, d.byteLength);
+  let scheme: string | null = null;
+  let kid: string | null = null;
+  const pssh: KeySystem[] = [];
+  for (const parent of [...children(d, top, 'moov'), ...children(d, top, 'moof')]) {
+    for (const box of children(d, parent, 'pssh')) {
+      if (box.start + 20 > box.end) continue;
+      const system = systemOfId(hex(d, box.start + 4, 16));
+      if (system && !pssh.includes(system)) pssh.push(system);
+    }
+  }
+  const moov = child(d, top, 'moov');
+  if (moov) {
+    // sinf sits deep inside the sample entry; look for its type and read it as a box.
+    for (let i = moov.start + 4; i + 4 <= moov.end; i++) {
+      if (d[i] !== 0x73 || d[i + 1] !== 0x69 || d[i + 2] !== 0x6e || d[i + 3] !== 0x66) continue;
+      const size = view.getUint32(i - 4);
+      if (size < 8 || i - 4 + size > moov.end) continue;
+      const sinf = { type: 'sinf', start: i + 4, end: i - 4 + size };
+      const schm = child(d, sinf, 'schm');
+      if (schm && schm.start + 8 <= schm.end) scheme = String.fromCharCode(d[schm.start + 4]!, d[schm.start + 5]!, d[schm.start + 6]!, d[schm.start + 7]!);
+      const schi = child(d, sinf, 'schi');
+      const tenc = schi && child(d, schi, 'tenc');
+      if (tenc && tenc.start + 24 <= tenc.end) kid = hex(d, tenc.start + 8, 16);
+      break;
+    }
+  }
+  return scheme || kid || pssh.length ? { scheme, kid, pssh } : null;
 }

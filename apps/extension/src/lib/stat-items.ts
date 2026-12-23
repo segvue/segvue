@@ -1,4 +1,4 @@
-import type { NetworkSummary, Summary } from '@segvue/core';
+import { emeSystemName, type NetworkSummary, type Summary } from '@segvue/core';
 import type { StatGroup, StatItem } from '../components/Metric';
 import { countTone, headroomTone } from '../components/Metric';
 import { DASH, formatBitrate, formatBytes, formatDuration, formatInt, formatNumber1, formatPercent, formatResolution, formatSeconds, formatSignedSeconds, formatTimes } from './format';
@@ -75,6 +75,16 @@ export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
     stat.ttfb(s.medianTtfbMs),
     stat.ttfbP95(s.p95TtfbMs),
   ];
+  if (s.keySystem) {
+    timing.push({
+      stat: 'license',
+      label: t('summaryLicense'),
+      value: s.licenseFailCount > 0 && s.licenseMs === null ? t('startupFailed') : formatDuration(s.licenseMs),
+      tone: s.licenseFailCount > 0 || s.keyIssue ? 'danger' : undefined,
+      sub: [emeSystemName(s.keySystem), s.licenseCount > 1 ? t('summaryLicenseCount', formatInt(s.licenseCount)) : null].filter(Boolean).join(' · '),
+      tip: t('tipLicense'),
+    });
+  }
   if (s.seekCount > 0) {
     timing.push({ stat: 'seek', label: t('summarySeekWait'), value: formatDuration(s.totalSeekMs / s.seekCount), tip: t('tipSeekWait') });
   }

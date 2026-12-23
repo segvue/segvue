@@ -1,5 +1,5 @@
-import Hls, { type ErrorData, type FragLoadedData, type Fragment, type Level, type LoaderStats } from 'hls.js';
-import { hasRequestOptions, type MediaKind, type Rendition } from '@segvue/core';
+import Hls, { type ErrorData, type HlsConfig, type FragLoadedData, type Fragment, type Level, type LoaderStats } from 'hls.js';
+import { EME_KEY_SYSTEM, hasRequestOptions, type MediaKind, type Rendition } from '@segvue/core';
 import type { Engine, EngineContext } from './engine';
 import { RetryBudget } from './recovery';
 
@@ -34,8 +34,41 @@ function toRendition(level: Level, index: number): Rendition {
   };
 }
 
+/** hls.js EME settings for the license server the user gave; each request is timed. */
+function licenseConfig(ctx: EngineContext): Partial<HlsConfig> {
+  const license = ctx.request.license;
+  if (!license) return {};
+  const keySystem = EME_KEY_SYSTEM[license.system];
+  let announced = false;
+  return {
+    emeEnabled: true,
+    drmSystems: { [keySystem]: { licenseUrl: license.url } },
+    licenseXhrSetup(xhr: XMLHttpRequest, url: string, context: { keySystem?: string }) {
+      if (!announced) {
+        announced = true;
+        ctx.emit({ type: 'drm', t: ctx.now(), phase: 'keySystem', system: context.keySystem ?? keySystem });
+      }
+      xhr.open('POST', url, true);
+      for (const [name, value] of Object.entries(license.headers)) xhr.setRequestHeader(name, value);
+      const start = ctx.now();
+      xhr.addEventListener('loadend', () => {
+        const t = ctx.now();
+        if (xhr.status === 200) ctx.emit({ type: 'drm', t, phase: 'license', durationMs: t - start });
+        else ctx.emit({ type: 'drm', t, phase: 'licenseFailed', status: xhr.status });
+      });
+    },
+  };
+}
+
+/** hls.js reports blocking key statuses as errors; they also go to the DRM figures. */
+const KEY_STATUS_ERRORS: Record<string, string> = {
+  keySystemStatusOutputRestricted: 'output-restricted',
+  keySystemStatusInternalError: 'internal-error',
+};
+
 export function createHlsEngine(ctx: EngineContext): Engine {
   const hls = new Hls({
+    ...licenseConfig(ctx),
     enableWorker: true,
     // MV3 pages cannot start blob: workers; load the bundled worker file instead.
     workerPath: browser.runtime.getURL('/hls.worker.js'),
@@ -144,6 +177,8 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     if (data.frag && (data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR || data.details === Hls.ErrorDetails.FRAG_LOAD_TIMEOUT)) {
       abandoned(data.frag, data.stats, 'failed');
     }
+    const keyStatus = KEY_STATUS_ERRORS[String(data.details)];
+    if (keyStatus) ctx.emit({ type: 'drm', t: ctx.now(), phase: 'keyStatus', status: keyStatus });
     const recovering = data.fatal && recover(data);
     ctx.emit({
       type: 'error',

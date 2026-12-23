@@ -1,6 +1,7 @@
 import { sampleColumns, segmentColumns } from './columns';
 import { DEFAULT_OPTIONS, type AggregatorOptions, type MetricContext } from './metrics/context';
 import { DownloadCollector } from './metrics/downloads';
+import { DrmCollector } from './metrics/drm';
 import { PlaybackCollector } from './metrics/playback';
 import { PlaylistCollector } from './metrics/playlists';
 import { QualityCollector } from './metrics/quality';
@@ -28,6 +29,7 @@ export class Aggregator {
   private playlists!: PlaylistCollector;
   private samples!: SampleCollector;
   private downloads!: DownloadCollector;
+  private drm!: DrmCollector;
 
   constructor(options: AggregatorOptions = {}) {
     this.opts = { ...DEFAULT_OPTIONS, ...options };
@@ -49,6 +51,7 @@ export class Aggregator {
     this.playlists = new PlaylistCollector(ctx);
     this.samples = new SampleCollector(ctx, this.quality);
     this.downloads = new DownloadCollector(ctx, this.quality, this.samples);
+    this.drm = new DrmCollector(ctx);
   }
 
   reset(): void {
@@ -83,6 +86,9 @@ export class Aggregator {
       case 'sample':
         this.samples.add(e);
         return;
+      case 'drm':
+        this.drm.apply(e);
+        return;
       case 'playlist':
         this.playlists.loaded(e.t, e.key, e.live, e.targetDuration);
         return;
@@ -104,6 +110,7 @@ export class Aggregator {
       ...this.quality.figures(),
       ...this.samples.figures(),
       ...this.playlists.figures(),
+      ...this.drm.figures(),
     };
   }
 

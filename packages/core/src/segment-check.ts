@@ -1,5 +1,6 @@
 import { finding, type Finding } from './checks';
 import type { ByteRange, HlsMediaPlaylist, HlsSegment } from './hls-playlist';
+import type { InitProtection } from './drm';
 import { codecFamily, probeSegment, type CodecFamily, type Container } from './media-probe';
 
 /** Fetches bytes, optionally a byte range. Injected so tests and other hosts can supply their own. */
@@ -21,6 +22,8 @@ export interface SegmentReport {
   /** EXTINF of the segment. */
   listedDuration: number;
   keyframeStart: boolean | null;
+  /** Protection boxes found in the init segment or the segment (fMP4 only). */
+  protection?: InitProtection;
 }
 
 /**

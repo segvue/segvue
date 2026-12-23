@@ -113,8 +113,22 @@ export interface DashRepresentation {
   list: { init: DashSegmentRef | null; segments: DashSegmentRef[] } | null;
   /** SegmentBase: where the segment index (sidx) and the initialization sit in the one file. */
   base: { indexRange: ByteRange; init: ByteRange | null } | null;
-  /** The representation carries ContentProtection (DRM). */
-  protected: boolean;
+  /** ContentProtection of the adaptation set and the representation (DRM). */
+  protection: DashProtection[];
+}
+
+/** One ContentProtection element. */
+export interface DashProtection {
+  /** urn:mpeg:dash:mp4protection:2011, or urn:uuid:<system id> for a DRM system. */
+  schemeIdUri: string;
+  /** For mp4protection the scheme (cenc, cbcs); for a system often its name. */
+  value: string | null;
+  /** cenc:default_KID, lower-case hex without dashes. */
+  defaultKid: string | null;
+  /** A cenc:pssh (or mspr:pro) is given, so a license request can be built from the MPD alone. */
+  pssh: boolean;
+  /** License server named in the MPD (dashif:laurl, clearkey:Laurl, mspr:la_url). */
+  licenseUrl: string | null;
 }
 
 /** A segment or initialization of a SegmentList: its URL and byte range. */
@@ -177,6 +191,19 @@ function expandTimeline(node: XmlNode | undefined): DashTimelineEntry[] {
   return out;
 }
 
+const kidHex = (v: string | undefined) => (v ? v.replace(/-/g, '').trim().toLowerCase() : null);
+
+function protectionOf(node: XmlNode): DashProtection {
+  const laurl = node.children.find((c) => /^(laurl|la_url)$/i.test(c.name));
+  return {
+    schemeIdUri: (node.attrs.schemeIdUri ?? '').trim().toLowerCase(),
+    value: node.attrs.value ?? null,
+    defaultKid: kidHex(node.attrs.default_KID),
+    pssh: node.children.some((c) => c.name === 'pssh' || c.name === 'pro'),
+    licenseUrl: laurl?.text.trim() || laurl?.attrs.licenseUrl || null,
+  };
+}
+
 function contentTypeOf(rep: XmlNode, set: XmlNode): DashRepresentation['contentType'] {
   const type = set.attrs.contentType ?? (rep.attrs.mimeType ?? set.attrs.mimeType ?? '').split('/')[0];
   if (type === 'video' || type === 'audio' || type === 'text') return type;
@@ -235,7 +262,7 @@ export function parseMpd(text: string, url: string): DashManifest | null {
                 }
               : null,
           base: !templates.length && !listNode && indexRange ? { indexRange, init: parseRange(initNode?.attrs.range) } : null,
-          protected: kids(set, 'ContentProtection').length + kids(rep, 'ContentProtection').length > 0,
+          protection: [...kids(set, 'ContentProtection'), ...kids(rep, 'ContentProtection')].map(protectionOf),
         });
       }
     }

@@ -56,6 +56,26 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('plays a ClearKey stream with a license server', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const page = await openPage('player.html');
+    await page.locator('.urlbar .request-toggle').click();
+    await page.locator('.license-system select').selectOption('clearkey');
+    await page.locator('.request-options input.license-url').fill(`${fixtureOrigin}/license`);
+    await page.locator('.request-options .request-headers textarea').nth(1).fill('X-License-Token: test');
+    await page.locator('.urlbar input[type=url]').fill(`${fixtureOrigin}/drm/manifest.mpd`);
+    await page.locator('.urlbar button[type=submit]').click();
+    // The license answer unlocks the key, so segments decrypt and playback starts.
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.status .pill.accent', { hasText: 'ClearKey' })).toBeVisible();
+    await expect(page.locator('.log .pill', { hasText: /^License$/ }).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.log .pill', { hasText: 'License failed' })).toHaveCount(0);
+    // The manifest check names the DRM and finds the init segment's key ID matching the MPD.
+    await page.locator('.inspection .panel-head button').click();
+    await expect(page.locator('.inspection .finding', { hasText: 'DRM: ClearKey' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.inspection .finding', { hasText: 'key ID' })).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('flags a stream that other sites cannot read', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const url = `${fixtureOrigin}/nocors/hls/master.m3u8`;
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);

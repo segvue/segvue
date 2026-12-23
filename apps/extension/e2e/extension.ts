@@ -1,4 +1,4 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,18 @@ import { test as base, chromium, type BrowserContext, type Page } from '@playwri
 const here = fileURLToPath(new URL('.', import.meta.url));
 const EXTENSION = join(here, '..', '.output', 'chrome-mv3');
 const FIXTURES = join(here, 'fixtures');
+
+/** The drm/ stream's one key, base64url as ClearKey wants it. */
+const CLEARKEY = { kid: Buffer.from('a1b2c3d4e5f60718293a4b5c6d7e8f90', 'hex').toString('base64url'), k: Buffer.from('0123456789abcdef0123456789abcdef', 'hex').toString('base64url') };
+
+/** Answers a ClearKey license request ({ kids, type }) with the keys it asks for that this server has. */
+async function clearKeyLicense(req: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  const ask = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { kids?: string[]; type?: string };
+  const keys = (ask.kids ?? []).filter((kid) => kid === CLEARKEY.kid).map((kid) => ({ kty: 'oct', kid, k: CLEARKEY.k }));
+  return JSON.stringify({ keys, type: ask.type ?? 'temporary' });
+}
 const TYPES: Record<string, string> = {
   '.m3u8': 'application/vnd.apple.mpegurl',
   '.ts': 'video/mp2t',
@@ -17,6 +29,7 @@ const TYPES: Record<string, string> = {
 /**
  * Serves e2e/fixtures with CORS, like a CDN would. Under /nocors/ the same files
  * come without it; under /auth/ they need the header X-SegVue-Key: test.
+ * POST /license is a ClearKey license server for the drm/ stream.
  */
 async function serveFixtures(): Promise<{ server: Server; origin: string }> {
   const server = createServer(async (req, res) => {
@@ -29,6 +42,14 @@ async function serveFixtures(): Promise<{ server: Server; origin: string }> {
     // A custom header makes the browser ask first (CORS preflight).
     if (req.method === 'OPTIONS') {
       res.writeHead(204, { ...allow, 'access-control-allow-headers': '*', 'access-control-allow-methods': 'GET' }).end();
+      return;
+    }
+    if (path === 'license' && req.method === 'POST') {
+      if (req.headers['x-license-token'] !== 'test') {
+        res.writeHead(403, allow).end();
+        return;
+      }
+      res.writeHead(200, { 'content-type': 'application/json', ...allow }).end(await clearKeyLicense(req));
       return;
     }
     if (auth && req.headers['x-segvue-key'] !== 'test') {

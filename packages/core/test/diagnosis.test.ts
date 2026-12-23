@@ -50,6 +50,12 @@ function summary(over: Partial<Summary> = {}): Summary {
     peakBitrateRatio: 0.9,
     videoWidth: 1280,
     videoHeight: 720,
+    keySystem: null,
+    licenseCount: 0,
+    licenseMs: null,
+    maxLicenseMs: null,
+    licenseFailCount: 0,
+    keyIssue: null,
     ...over,
   } as Summary;
 }

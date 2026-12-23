@@ -1,5 +1,6 @@
-import { parseMpd, typicalSegmentDuration, type DashManifest } from './dash-mpd';
+import { parseMpd, typicalSegmentDuration, type DashManifest, type DashRepresentation } from './dash-mpd';
 import { dashSegmentSources } from './dash-segments';
+import { checkDrmSummary, dashDrm, hlsDrm, mpdKid, mpdScheme, systemOfId, type DrmSummary } from './drm';
 import {
   NotHlsError,
   parseHlsPlaylist,
@@ -56,6 +57,8 @@ export interface Inspection {
   raw: RawPlaylist[];
   /** Segments downloaded and read, when the host can fetch bytes. */
   segments?: SegmentReport[];
+  /** DRM the manifest signals, when it signals any. */
+  drm?: DrmSummary;
 }
 
 export type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text: string }>;
@@ -211,7 +214,11 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
     // A single media playlist with no master.
     result.variants.push(summarize(emptyVariant(url), url, parsed));
     result.findings.push(...checkMediaPlaylist(parsed, 0));
-    if (fetchBytes) await sampleSegments([{ variant: 0, url, codecs: null, playlist: parsed }], fetchBytes, result);
+    addDrm(result, hlsDrm(parsed.keys));
+    if (fetchBytes) {
+      await sampleSegments([{ variant: 0, url, codecs: null, playlist: parsed }], fetchBytes, result);
+      checkUnsignalled(result, (variant) => variant === 0 && parsed.keys.length > 0);
+    }
     return result;
   }
 
@@ -259,14 +266,58 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
     if (r.text !== undefined) result.raw.push(raw(index, r.report.url, r.text));
   });
   result.findings.push(...checkAcrossVariants(result.variants));
+  addDrm(result, hlsDrm([...parsed.sessionKeys, ...reports.flatMap((r) => r.media?.keys ?? [])]));
   await checkRenditions(parsed, url, fetcher, result);
   if (fetchBytes) {
     const sources = reports.flatMap((r, index): SegmentSource[] =>
       r.media ? [{ variant: index, url: r.report.url, codecs: r.report.codecs, playlist: r.media }] : [],
     );
     await sampleSegments(sources, fetchBytes, result);
+    checkUnsignalled(result, (variant) => (reports[variant]?.media?.keys.length ?? 0) > 0);
   }
   return result;
+}
+
+function addDrm(result: Inspection, drm: DrmSummary): void {
+  if (!drm.systems.length && !drm.schemes.length) return;
+  result.drm = drm;
+  result.findings.push(...checkDrmSummary(drm));
+}
+
+/** Encrypted segments in a variant whose manifest names no key: players won't set up decryption. */
+function checkUnsignalled(result: Inspection, signalled: (variant: number) => boolean): void {
+  const seen = new Set<number>();
+  for (const r of result.segments ?? []) {
+    if (seen.has(r.variant) || !(r.protection?.scheme || r.protection?.kid) || signalled(r.variant)) continue;
+    seen.add(r.variant);
+    result.findings.push(finding('drmUnsignalled', { variant: r.variant }));
+  }
+}
+
+/** Per representation: the MPD's KID, scheme and pssh against the init segment that was read. */
+function checkDashProtection(result: Inspection, reps: DashRepresentation[]): void {
+  const done = new Set<number>();
+  for (const r of result.segments ?? []) {
+    const rep = reps[r.variant];
+    if (!rep || done.has(r.variant) || r.status !== 'ok' || r.container !== 'fmp4') continue;
+    done.add(r.variant);
+    const where = { variant: r.variant };
+    const found = r.protection;
+    const encrypted = !!(found?.scheme || found?.kid);
+    if (!rep.protection.length) {
+      if (encrypted) result.findings.push(finding('drmUnsignalled', where));
+      continue;
+    }
+    if (!encrypted) continue;
+    const kid = mpdKid(rep);
+    if (kid && found?.kid && kid !== found.kid) result.findings.push(finding('drmKidMismatch', { ...where, values: { listed: kid, found: found.kid } }));
+    const scheme = mpdScheme(rep);
+    if (scheme && found?.scheme && scheme !== found.scheme) result.findings.push(finding('drmSchemeMismatch', { ...where, values: { listed: scheme, found: found.scheme } }));
+    // Widevine and PlayReady build their license request from a pssh: in the MPD or in the init segment.
+    const needs = rep.protection.map((p) => systemOfId(p.schemeIdUri)).filter((sys) => sys === 'widevine' || sys === 'playready');
+    const inMpd = rep.protection.some((p) => p.pssh);
+    if (needs.length && !inMpd && !needs.some((sys) => found?.pssh.includes(sys!))) result.findings.push(finding('drmNoPssh', where));
+  }
 }
 
 async function sampleSegments(sources: SegmentSource[], fetchBytes: ByteFetcher, result: Inspection): Promise<void> {
@@ -413,10 +464,16 @@ export async function inspectDash(url: string, fetcher: Fetcher, now: () => numb
     });
   }
   result.findings.push(...checkMpd(mpd));
+  addDrm(result, dashDrm(shown));
+  // Clear and protected video side by side: a switch between them can stall on the key session.
+  const video = shown.filter((r) => r.contentType !== 'audio');
+  const protectedCount = video.filter((r) => r.protection.length).length;
+  if (protectedCount && protectedCount < video.length) result.findings.push(finding('drmMixedClear', { values: { clear: video.length - protectedCount, protected: protectedCount } }));
   if (fetchBytes) {
     const { sources, findings } = await dashSegmentSources(mpd, shown, result.checkedAt, fetchBytes);
     result.findings.push(...findings);
     await sampleSegments(sources, fetchBytes, result);
+    checkDashProtection(result, shown);
   }
   return result;
 }
