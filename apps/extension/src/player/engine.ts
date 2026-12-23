@@ -1,4 +1,4 @@
-import type { RawEvent, StreamProtocol } from '@segvue/core';
+import type { LatencyBasis, RawEvent, StreamProtocol } from '@segvue/core';
 
 export interface EngineContext {
   video: HTMLVideoElement;
@@ -12,6 +12,8 @@ export interface EngineContext {
   emit(event: RawEvent): void;
   /** Called when the player gives up and playback cannot continue. */
   onFatal(code: string): void;
+  /** Reports a media playlist or media segment URL the player loaded. */
+  sawUrl(kind: 'playlist' | 'segment', url: string): void;
 }
 
 /** Thin wrapper around hls.js or dash.js that turns player events into RawEvents. */
@@ -25,6 +27,10 @@ export interface Engine {
   setLevel(index: number): void;
   /** Live streams: seconds behind the live edge, and the player's target; null for VOD or unknown. */
   liveLatency(): number | null;
+  /** What liveLatency and targetLatency are measured from. */
+  readonly latencyBasis: LatencyBasis;
+  /** Wall-clock latency from the stream's own dates (HLS PROGRAM-DATE-TIME), when it has them. */
+  clockLatency(): number | null;
   targetLatency(): number | null;
   /** True for live streams, false for VOD, null while unknown. */
   isLive(): boolean | null;

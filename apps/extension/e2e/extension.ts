@@ -12,20 +12,23 @@ const TYPES: Record<string, string> = {
   '.ts': 'video/mp2t',
 };
 
-/** Serves e2e/fixtures with CORS, like a CDN would. */
+/** Serves e2e/fixtures with CORS, like a CDN would; under /nocors/ the same files come without it. */
 async function serveFixtures(): Promise<{ server: Server; origin: string }> {
   const server = createServer(async (req, res) => {
-    const path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)).replace(/^([/\\])+/, '');
+    let path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)).replace(/^([/\\])+/, '');
+    const cors = !path.startsWith('nocors/');
+    if (!cors) path = path.slice('nocors/'.length);
+    const allow: Record<string, string> = cors ? { 'access-control-allow-origin': '*' } : {};
     if (path.includes('..')) {
       res.writeHead(400).end();
       return;
     }
     try {
       const body = await readFile(join(FIXTURES, path));
-      res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', 'access-control-allow-origin': '*' });
+      res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream', ...allow });
       res.end(body);
     } catch {
-      res.writeHead(404, { 'access-control-allow-origin': '*' }).end();
+      res.writeHead(404, allow).end();
     }
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));

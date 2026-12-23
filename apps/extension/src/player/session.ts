@@ -1,5 +1,6 @@
-import type { ExportFile, ExportKind, Inspection, PlayerView, RawEvent, StreamProtocol, ToWorker } from '@segvue/core';
+import { finding, type CheckCode, type ExportFile, type ExportKind, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker } from '@segvue/core';
 import { CoreClient } from './core-client';
+import { CorsProbe } from './cors-probe';
 import { createEngine, type Engine } from './engine';
 
 const FLUSH_MS = 250;
@@ -17,7 +18,15 @@ export interface SessionCallbacks {
   onInspecting(): void;
   onInspection(inspection: Inspection): void;
   onExport(file: ExportFile): void;
+  /** A URL the stream needs can't be read by a web page on another site. */
+  onCorsFinding(finding: Finding): void;
 }
+
+const CORS_CODE: Record<'manifest' | 'playlist' | 'segment', CheckCode> = {
+  manifest: 'corsManifest',
+  playlist: 'corsPlaylist',
+  segment: 'corsSegment',
+};
 
 function bufferAhead(video: HTMLVideoElement): number {
   const pos = video.currentTime;
@@ -48,6 +57,9 @@ export class Session {
   private lastMoveT = 0;
   private disposed = false;
   private readonly listeners: Array<[string, EventListener]> = [];
+  private cors: CorsProbe | null = null;
+  /** Which kinds of URL have been probed; one of each is enough. */
+  private readonly probed = new Set<keyof typeof CORS_CODE>();
   /** Events a new worker needs to make sense of what follows: the session, the ladder and the playing renditions. */
   private readonly replay = new Map<string, RawEvent>();
 
@@ -74,6 +86,7 @@ export class Session {
 
   async start(): Promise<void> {
     this.emit({ type: 'session', t: 0, url: this.url, protocol: this.protocol, engine: '' });
+    this.probeCors('manifest', this.url);
     // Startup counts from the first play request (autoplay or the user), not from loading the page.
     this.listen('play', () => {
       if (this.playRequested) return;
@@ -123,6 +136,7 @@ export class Session {
       wallOrigin: this.wallOrigin,
       emit: (event) => this.emit(event),
       onFatal: (code) => this.callbacks.onFatal(code),
+      sawUrl: (kind, url) => this.probeCors(kind, url),
     });
     if (this.disposed) {
       engine.destroy();
@@ -160,6 +174,8 @@ export class Session {
 
   dispose(): void {
     this.disposed = true;
+    this.cors?.dispose();
+    this.cors = null;
     for (const id of this.timers) window.clearInterval(id);
     for (const [type, fn] of this.listeners) this.video.removeEventListener(type, fn);
     this.engine?.destroy();
@@ -167,6 +183,23 @@ export class Session {
     this.core.terminate();
     this.video.removeAttribute('src');
     this.video.load();
+  }
+
+  /**
+   * The extension reads streams with its own site permission, which skips
+   * CORS. A web player on another site gets no such pass, so ask a page
+   * without it whether the manifest, a media playlist and a segment are readable.
+   */
+  private probeCors(kind: keyof typeof CORS_CODE, url: string): void {
+    if (this.disposed || this.probed.has(kind)) return;
+    this.probed.add(kind);
+    this.cors ??= new CorsProbe(browser.runtime.getURL('/cors-probe.html'));
+    this.cors
+      .check(url)
+      .then((result) => {
+        if (!this.disposed && result === 'blocked') this.callbacks.onCorsFinding(finding(CORS_CODE[kind]));
+      })
+      .catch(() => undefined);
   }
 
   private listen(type: string, fn: EventListener): void {
@@ -198,6 +231,8 @@ export class Session {
       totalFrames: quality?.totalVideoFrames,
       liveLatency: this.engine.liveLatency(),
       targetLatency: this.engine.targetLatency(),
+      latencyBasis: this.engine.latencyBasis,
+      clockLatency: this.engine.clockLatency(),
       live: this.engine.isLive(),
       playbackRate: v.playbackRate,
       width: v.videoWidth || undefined,

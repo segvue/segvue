@@ -508,6 +508,15 @@
   "checkDashLiveNoUpdatePeriod": {
     "message": "라이브 MPD에 minimumUpdatePeriod가 없어요. 플레이어가 다시 받지 않아요."
   },
+  "checkCorsManifest": {
+    "message": "매니페스트에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있어요."
+  },
+  "checkCorsPlaylist": {
+    "message": "미디어 재생목록에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있어요."
+  },
+  "checkCorsSegment": {
+    "message": "세그먼트에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있어요."
+  },
   "checkDashLiveDelay": {
     "message": "권장 재생 지연(suggestedPresentationDelay): 라이브보다 $DELAY$초 뒤.",
     "placeholders": {
@@ -630,8 +639,14 @@
   "tipResolution": {
     "message": "지금 디코딩되어 표시되는 영상 크기예요."
   },
+  "tipBehindEdge": {
+    "message": "재생 위치가 재생목록의 가장 새 세그먼트보다 얼마나 뒤에 있는지와 플레이어의 목표값이에요. 카메라부터 화면까지의 지연은 아니에요. 인코딩, 패키징, CDN 시간이 더해져요. 목표 근처에서 유지돼야 하고, 계속 오르면 재생이 밀리고 있다는 뜻이에요."
+  },
+  "tipClockLatency": {
+    "message": "이 컴퓨터 시계에서 지금 화면에 나온 장면의 PROGRAM-DATE-TIME을 뺀 값이에요. 인코더가 촬영 시각을 찍는다면 촬영부터 화면까지의 지연에 가까워요. 두 시계가 어긋나면 그만큼 틀려요."
+  },
   "tipLatency": {
-    "message": "라이브 끝과 지금 보이는 화면 사이의 시간이고, 플레이어의 목표값을 함께 보여요. 목표 근처에서 유지돼야 하고, 계속 오르면 재생이 밀리고 있다는 뜻이에요."
+    "message": "벽시계 시각에서 지금 화면의 미디어 시각을 뺀 값으로, 매니페스트의 제공 시각을 기준으로 해요. 플레이어의 목표값도 함께 보여요. 목표 근처에서 유지돼야 하고, 계속 오르면 재생이 밀리고 있다는 뜻이에요."
   },
   "tipLatencyTrend": {
     "message": "최근 1분 동안 라이브 지연이 움직인 정도예요."
@@ -854,6 +869,9 @@
   "summaryLatency": {
     "message": "라이브 지연"
   },
+  "summaryBehindEdge": {
+    "message": "엣지와 거리"
+  },
   "summaryLatencyTrend": {
     "message": "지연 추세"
   },
@@ -1024,6 +1042,9 @@
       }
     }
   },
+  "fromProgramDate": {
+    "message": "PDT 기준"
+  },
   "withTarget": {
     "message": "목표 $TARGET$",
     "placeholders": {
@@ -1037,6 +1058,28 @@
   },
   "abandonedFailed": {
     "message": "실패"
+  },
+  "guideBasisPlayer": {
+    "message": "SegVue 자체 플레이어($ENGINE$)로 잰 결과예요. 사이트의 플레이어는 다를 수 있어요.",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideBasisNetwork": {
+    "message": "이 탭의 네트워크 요청만 보고 판단해요."
+  },
+  "guideLimit": {
+    "message": "기준 $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideLimitsNote": {
+    "message": "기준값은 표준이 아니라 SegVue가 정한 참고값이에요. 서비스 목표에 맞춰 판단하세요."
   },
   "guideTitle": {
     "message": "스트림 진단"

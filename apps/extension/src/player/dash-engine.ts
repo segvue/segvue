@@ -90,6 +90,7 @@ export function createDashEngine(ctx: EngineContext): Engine {
     } catch {
       // Throughput is not available before the first measurements.
     }
+    if (req.type === 'MediaSegment' && req.url) ctx.sawUrl('segment', req.url);
     ctx.emit({
       type: 'segment',
       t: tEnd,
@@ -158,6 +159,9 @@ export function createDashEngine(ctx: EngineContext): Engine {
         return null;
       }
     },
+    // dash.js measures against the wall clock, from the MPD's availability times (synced by UTCTiming when present).
+    latencyBasis: 'clock',
+    clockLatency: () => null,
     targetLatency() {
       try {
         if (!player.isDynamic()) return null;

@@ -36,6 +36,7 @@ export type StatKey =
   | 'manual'
   | 'resolution'
   | 'latency'
+  | 'clockLatency'
   | 'latencyTrend'
   | 'playbackRate'
   | 'playlistLate'
@@ -62,6 +63,12 @@ export interface Note {
   /** Message key in the app's translations. */
   message: string;
   values: NoteValue[];
+  /**
+   * The limit that was crossed, in the same unit as the first value, so the
+   * reader can see what the verdict rests on. Absent for fixed verdicts and
+   * for notes whose message already names the limit.
+   */
+  limit?: NoteValue;
 }
 
 export interface Assessment {
@@ -86,6 +93,11 @@ export interface Rule<S> {
   measure(s: S): number | null;
   /** Values for the note, given the limit that applied. */
   values(s: S, limit: Limit): NoteValue[];
+  /**
+   * The crossed limit as shown to the reader. By default it takes the unit of
+   * the note's first value; 'named' means the message already shows it.
+   */
+  shownLimit?: 'named' | ((limit: number) => NoteValue);
   /** Further figures to mark at the same level. */
   marks?(s: S): StatKey[];
   /** When the rule applies at all, beyond having a value. */
@@ -183,6 +195,7 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     measure: (s) => s.bufferTrend,
     // Shown per minute so the unit reads once (s/min); the limits stay in seconds per second.
     values: (s) => [{ perMinute: (s.bufferTrend ?? 0) * 60 }, { seconds: s.bufferAhead ?? 0 }],
+    shownLimit: (n) => ({ perMinute: n * 60 }),
     // A small buffer that is also falling is one problem, shown once.
     marks: (s) => (s.bufferAhead !== null && s.bufferAhead < BUFFER_LOW_FOR_MARK ? ['buffer'] : []),
   }),
@@ -195,6 +208,7 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     unless: 'bufferTrend',
     measure: (s) => s.bufferAhead,
     values: (s, limit) => [{ seconds: s.bufferAhead ?? 0 }, { seconds: limit.warn }],
+    shownLimit: 'named',
   }),
   playLimited({
     key: 'latency',
@@ -205,6 +219,8 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     when: (s) => s.live === true && s.targetLatency !== null && s.targetLatency > 0,
     measure: (s) => (s.liveLatency === null || !s.targetLatency ? null : s.liveLatency / s.targetLatency),
     values: (s) => [{ seconds: s.liveLatency ?? 0 }, { seconds: s.targetLatency ?? 0 }],
+    // Judged as a multiple of the player's target.
+    shownLimit: (n) => ({ times: n }),
   }),
   playLimited({
     key: 'latency',
@@ -215,6 +231,7 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     when: (s) => s.live === true && !s.targetLatency,
     measure: (s) => s.liveLatency,
     values: (s, limit) => [{ seconds: s.liveLatency ?? 0 }, { seconds: limit.warn }],
+    shownLimit: 'named',
   }),
   playLimited({
     key: 'latencyTrend',
@@ -399,6 +416,13 @@ function judge(value: number, limit: Limit, direction: Rule<unknown>['direction'
 const RANK: Record<Note['level'], number> = { bad: 0, warn: 1, info: 2 };
 
 /** Runs `rules` for `goal`: the level of each flagged figure, and notes, worst first. */
+/** A limit in the unit of a note value. */
+function sameUnit(v: NoteValue | undefined, n: number): NoteValue | undefined {
+  if (!v || !Number.isFinite(n)) return undefined;
+  const kind = Object.keys(v)[0] as keyof NoteValue | undefined;
+  return kind ? ({ [kind]: n } as unknown as NoteValue) : undefined;
+}
+
 export function assess<S>(s: S, goal: Goal, rules: readonly AnyRule<S>[]): Assessment {
   const levels: Partial<Record<StatKey, Level>> = {};
   const notes: Note[] = [];
@@ -427,7 +451,10 @@ export function assess<S>(s: S, goal: Goal, rules: readonly AnyRule<S>[]): Asses
     if (value === null) continue;
     const level = judge(value, limit, rule.direction);
     if (!level) continue;
-    notes.push({ level, key: rule.key, message: rule.message, values: rule.values(s, limit) });
+    const values = rule.values(s, limit);
+    const crossed = level === 'bad' ? limit.bad : limit.warn;
+    const shown = rule.shownLimit === 'named' ? undefined : rule.shownLimit ? rule.shownLimit(crossed) : sameUnit(values[0], crossed);
+    notes.push({ level, key: rule.key, message: rule.message, values, ...(shown ? { limit: shown } : {}) });
     raised.add(rule.key);
     mark(rule.key, level);
     for (const k of rule.marks?.(s) ?? []) mark(k, level);

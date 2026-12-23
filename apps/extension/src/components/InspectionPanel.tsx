@@ -7,6 +7,8 @@ import { Icon } from './Icon';
 
 interface Props {
   inspection: Inspection | null;
+  /** Findings from the player itself (cross-origin reads), shown with or without a manifest check. */
+  extra?: readonly Finding[];
   running: boolean;
   canRun: boolean;
   onRun(): void;
@@ -25,11 +27,12 @@ function variantLabel(v: VariantReport | undefined, index: number, protocol: Ins
 }
 
 /** A finding's text, from the check table: its message and the values it shows, in order. */
-function message(f: Finding, inspection: Inspection): string {
+function message(f: Finding, inspection: Inspection | null): string {
   const spec = CHECKS[f.code];
   if (!spec) return f.code;
   const where =
-    f.rendition ?? (f.variant === undefined ? t('inspectMaster') : variantLabel(inspection.variants[f.variant], f.variant, inspection.protocol));
+    f.rendition ??
+    (f.variant === undefined || !inspection ? t('inspectMaster') : variantLabel(inspection.variants[f.variant], f.variant, inspection.protocol));
   const v = f.values ?? {};
   const args = spec.args.map((arg: CheckArg) => {
     if (arg.kind === 'where') return where;
@@ -41,9 +44,25 @@ function message(f: Finding, inspection: Inspection): string {
   return t(spec.message as MessageKey, args);
 }
 
+const NONE: readonly Finding[] = [];
+
+function FindingList({ findings, inspection }: { findings: readonly Finding[]; inspection: Inspection | null }) {
+  return (
+    <ul class="findings">
+      {findings.map((f, i) => (
+        // Code and variant name a finding; the index only tells apart the rare repeat.
+        <li key={`${f.code}:${f.variant ?? 'all'}:${i}`} class={`finding ${f.severity}`}>
+          <span class="sev">{t(SEVERITY[f.severity])}</span>
+          <span>{message(f, inspection)}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Pass a stable `onRun` so the panel skips rendering when nothing it shows changed. */
-export const InspectionPanel = memo(function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
-  const findings = inspection ? sortFindings(inspection.findings) : [];
+export const InspectionPanel = memo(function InspectionPanel({ inspection, extra = NONE, running, canRun, onRun }: Props) {
+  const findings = sortFindings([...(inspection?.findings ?? []), ...extra]);
 
   return (
     <div class="inspection">
@@ -55,6 +74,7 @@ export const InspectionPanel = memo(function InspectionPanel({ inspection, runni
         </button>
       </div>
       {!inspection && <p class="hint">{t('inspectHint')}</p>}
+      {!inspection && findings.length > 0 && <FindingList findings={findings} inspection={null} />}
       {inspection && (
         <>
           {findings.length === 0 ? (
@@ -63,15 +83,7 @@ export const InspectionPanel = memo(function InspectionPanel({ inspection, runni
               {t('inspectNone')}
             </p>
           ) : (
-            <ul class="findings">
-              {findings.map((f, i) => (
-                // Code and variant name a finding; the index only tells apart the rare repeat.
-                <li key={`${f.code}:${f.variant ?? 'all'}:${i}`} class={`finding ${f.severity}`}>
-                  <span class="sev">{t(SEVERITY[f.severity])}</span>
-                  <span>{message(f, inspection)}</span>
-                </li>
-              ))}
-            </ul>
+            <FindingList findings={findings} inspection={inspection} />
           )}
 
           {inspection.variants.length > 0 && (

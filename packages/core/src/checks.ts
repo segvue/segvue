@@ -60,6 +60,10 @@ export const CHECKS = {
   dashLiveNoUtcTiming: { severity: 'warning', message: 'checkDashLiveNoUtcTiming', args: [] },
   dashLiveNoUpdatePeriod: { severity: 'info', message: 'checkDashLiveNoUpdatePeriod', args: [] },
   dashLiveDelay: { severity: 'info', message: 'checkDashLiveDelay', args: [num('delay')] },
+  // Cross-origin reads, probed by the player from a page without extension privileges.
+  corsManifest: { severity: 'warning', message: 'checkCorsManifest', args: [] },
+  corsPlaylist: { severity: 'warning', message: 'checkCorsPlaylist', args: [] },
+  corsSegment: { severity: 'warning', message: 'checkCorsSegment', args: [] },
 } satisfies Record<string, CheckSpec>;
 
 export type CheckCode = keyof typeof CHECKS;

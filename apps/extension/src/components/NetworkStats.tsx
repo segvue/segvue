@@ -4,6 +4,7 @@ import { assessNetwork, resolveGoal, WATCH, WATCH_DEVTOOLS } from '@segvue/core'
 import { memo } from '../lib/memo';
 import { goalSetting } from '../lib/settings';
 import { networkGroups } from '../lib/stat-items';
+import { t } from '../lib/i18n';
 import { GuidePanel } from './GuidePanel';
 import { StatGroups } from './Metric';
 
@@ -28,6 +29,7 @@ export const NetworkStats = memo(function NetworkStats({ summary }: { summary: R
         assessment={assessment}
         watch={watch}
         ready={s.segmentCount > 0}
+        basis={t('guideBasisNetwork')}
       />
       <StatGroups groups={networkGroups(s)} levels={assessment.levels} />
     </>

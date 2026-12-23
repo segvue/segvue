@@ -1,6 +1,6 @@
 import { RingBuffer } from '../ring';
 import { slope } from '../trend';
-import type { RawEvent, SamplePoint, Summary } from '../types';
+import type { LatencyBasis, RawEvent, SamplePoint, Summary } from '../types';
 import type { MetricContext } from './context';
 import type { QualityCollector } from './quality';
 
@@ -19,6 +19,8 @@ type SampleFigures = Pick<
   | 'live'
   | 'liveLatency'
   | 'targetLatency'
+  | 'latencyBasis'
+  | 'clockLatency'
   | 'latencyTrend'
   | 'playbackRate'
   | 'bufferAhead'
@@ -33,6 +35,8 @@ export class SampleCollector {
   last: SamplePoint | null = null;
   private live: boolean | null = null;
   private targetLatency: number | null = null;
+  private latencyBasis: LatencyBasis | null = null;
+  private clockLatency: number | null = null;
   private playbackRate: number | null = null;
   private size: { width: number; height: number } | null = null;
   private bufferFalling = false;
@@ -61,6 +65,8 @@ export class SampleCollector {
     this.last = point;
     if (e.live !== undefined) this.live = e.live;
     if (e.targetLatency !== undefined) this.targetLatency = e.targetLatency;
+    if (e.latencyBasis !== undefined) this.latencyBasis = e.latencyBasis;
+    if (e.clockLatency !== undefined) this.clockLatency = e.clockLatency;
     if (e.playbackRate !== undefined) this.playbackRate = e.playbackRate;
     if (e.width && e.height) this.size = { width: e.width, height: e.height };
     this.ctx.changed('samples');
@@ -115,6 +121,8 @@ export class SampleCollector {
       live: this.live,
       liveLatency: last?.liveLatency ?? null,
       targetLatency: this.targetLatency,
+      latencyBasis: this.latencyBasis,
+      clockLatency: this.clockLatency,
       latencyTrend: this.latencyTrend(),
       playbackRate: this.playbackRate,
       bufferAhead: last?.bufferAhead ?? null,

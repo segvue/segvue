@@ -508,6 +508,15 @@
   "checkDashLiveNoUpdatePeriod": {
     "message": "Live MPD without minimumUpdatePeriod: players won't reload it."
   },
+  "checkCorsManifest": {
+    "message": "The manifest has no CORS permission for other sites. A web player on another site may be blocked."
+  },
+  "checkCorsPlaylist": {
+    "message": "A media playlist has no CORS permission for other sites. A web player on another site may be blocked."
+  },
+  "checkCorsSegment": {
+    "message": "Segments have no CORS permission for other sites. A web player on another site may be blocked."
+  },
   "checkDashLiveDelay": {
     "message": "Suggested presentation delay: $DELAY$ s behind live.",
     "placeholders": {
@@ -630,8 +639,14 @@
   "tipResolution": {
     "message": "Size of the video as decoded right now."
   },
+  "tipBehindEdge": {
+    "message": "How far playback is behind the newest segment in the playlist, with the player's target. This is not the delay from camera to screen: encoding, packaging and the CDN come on top. It should stay near the target; a steady rise means playback is falling behind."
+  },
+  "tipClockLatency": {
+    "message": "This computer's clock minus the PROGRAM-DATE-TIME of the frame on screen: close to the delay from capture to screen when the encoder stamps the capture time. If the two clocks disagree, this is off by the same amount."
+  },
   "tipLatency": {
-    "message": "Seconds between the live edge and what you see, with the player's target. It should stay near the target; a steady rise means playback is falling behind."
+    "message": "The wall clock minus the media time on screen, from the manifest's availability times, with the player's target. It should stay near the target; a steady rise means playback is falling behind."
   },
   "tipLatencyTrend": {
     "message": "How the live latency moved over the last minute."
@@ -854,6 +869,9 @@
   "summaryLatency": {
     "message": "Live latency"
   },
+  "summaryBehindEdge": {
+    "message": "Behind edge"
+  },
   "summaryLatencyTrend": {
     "message": "Latency trend"
   },
@@ -1024,6 +1042,9 @@
       }
     }
   },
+  "fromProgramDate": {
+    "message": "from PROGRAM-DATE-TIME"
+  },
   "withTarget": {
     "message": "target $TARGET$",
     "placeholders": {
@@ -1037,6 +1058,28 @@
   },
   "abandonedFailed": {
     "message": "failed"
+  },
+  "guideBasisPlayer": {
+    "message": "Measured in SegVue's own player ($ENGINE$). The site's player may behave differently.",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideBasisNetwork": {
+    "message": "From this tab's network requests only."
+  },
+  "guideLimit": {
+    "message": "limit $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideLimitsNote": {
+    "message": "Limits are SegVue's reference values, not a standard. Weigh them against your service's own targets."
   },
   "guideTitle": {
     "message": "Stream diagnosis"

@@ -333,6 +333,24 @@ MESSAGES = {
         "ライブMPDにminimumUpdatePeriodがありません。プレーヤーが再読み込みしません。",
         None,
     ),
+    "checkCorsManifest": (
+        "The manifest has no CORS permission for other sites. A web player on another site may be blocked.",
+        "매니페스트에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있어요.",
+        "マニフェストに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があります。",
+        None,
+    ),
+    "checkCorsPlaylist": (
+        "A media playlist has no CORS permission for other sites. A web player on another site may be blocked.",
+        "미디어 재생목록에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있어요.",
+        "メディアプレイリストに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があります。",
+        None,
+    ),
+    "checkCorsSegment": (
+        "Segments have no CORS permission for other sites. A web player on another site may be blocked.",
+        "세그먼트에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있어요.",
+        "セグメントに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があります。",
+        None,
+    ),
     "checkDashLiveDelay": (
         "Suggested presentation delay: $DELAY$ s behind live.",
         "권장 재생 지연(suggestedPresentationDelay): 라이브보다 $DELAY$초 뒤.",
@@ -473,10 +491,22 @@ MESSAGES = {
     "tipDownswitches": ("Of the ABR switches, those to a lower bitrate.", "ABR 전환 중 낮은 비트레이트로 바뀐 횟수예요.", "ABR切替のうち、低いビットレートへの切り替え回数です。", None),
     "tipManualSwitches": ("Changes made by locking a quality in the ladder.", "화질 목록에서 직접 고정해서 바뀐 횟수예요.", "画質一覧で固定して切り替えた回数です。", None),
     "tipResolution": ("Size of the video as decoded right now.", "지금 디코딩되어 표시되는 영상 크기예요.", "現在デコードされ表示されている映像のサイズです。", None),
+    "tipBehindEdge": (
+        "How far playback is behind the newest segment in the playlist, with the player's target. This is not the delay from camera to screen: encoding, packaging and the CDN come on top. It should stay near the target; a steady rise means playback is falling behind.",
+        "재생 위치가 재생목록의 가장 새 세그먼트보다 얼마나 뒤에 있는지와 플레이어의 목표값이에요. 카메라부터 화면까지의 지연은 아니에요. 인코딩, 패키징, CDN 시간이 더해져요. 목표 근처에서 유지돼야 하고, 계속 오르면 재생이 밀리고 있다는 뜻이에요.",
+        "再生位置がプレイリストの最新セグメントからどれだけ遅れているかと、プレーヤーの目標値です。カメラから画面までの遅延ではなく、エンコード、パッケージング、CDNの時間が加わります。目標付近を保つべきで、上がり続けると再生が遅れています。",
+        None,
+    ),
+    "tipClockLatency": (
+        "This computer's clock minus the PROGRAM-DATE-TIME of the frame on screen: close to the delay from capture to screen when the encoder stamps the capture time. If the two clocks disagree, this is off by the same amount.",
+        "이 컴퓨터 시계에서 지금 화면에 나온 장면의 PROGRAM-DATE-TIME을 뺀 값이에요. 인코더가 촬영 시각을 찍는다면 촬영부터 화면까지의 지연에 가까워요. 두 시계가 어긋나면 그만큼 틀려요.",
+        "このコンピューターの時計から、画面に出ている場面のPROGRAM-DATE-TIMEを引いた値です。エンコーダーが撮影時刻を記録していれば、撮影から画面までの遅延に近くなります。2つの時計がずれていると、その分だけ誤差が出ます。",
+        None,
+    ),
     "tipLatency": (
-        "Seconds between the live edge and what you see, with the player's target. It should stay near the target; a steady rise means playback is falling behind.",
-        "라이브 끝과 지금 보이는 화면 사이의 시간이고, 플레이어의 목표값을 함께 보여요. 목표 근처에서 유지돼야 하고, 계속 오르면 재생이 밀리고 있다는 뜻이에요.",
-        "ライブの最先端と今見ている映像の間の秒数で、プレーヤーの目標値も示します。目標付近を保つべきで、上がり続けると再生が遅れています。",
+        "The wall clock minus the media time on screen, from the manifest's availability times, with the player's target. It should stay near the target; a steady rise means playback is falling behind.",
+        "벽시계 시각에서 지금 화면의 미디어 시각을 뺀 값으로, 매니페스트의 제공 시각을 기준으로 해요. 플레이어의 목표값도 함께 보여요. 목표 근처에서 유지돼야 하고, 계속 오르면 재생이 밀리고 있다는 뜻이에요.",
+        "壁時計の時刻から画面のメディア時刻を引いた値で、マニフェストの提供時刻を基準にしています。プレーヤーの目標値も示します。目標付近を保つべきで、上がり続けると再生が遅れています。",
         None,
     ),
     "tipLatencyTrend": ("How the live latency moved over the last minute.", "최근 1분 동안 라이브 지연이 움직인 정도예요.", "直近1分でライブ遅延が動いた量です。", None),
@@ -624,6 +654,7 @@ MESSAGES = {
     "summaryPeak": ("peak $RATIO$", "최대 $RATIO$", "最大 $RATIO$", {"ratio": 1}),
     "summaryResolution": ("Showing", "표시 해상도", "表示解像度", None),
     "summaryLatency": ("Live latency", "라이브 지연", "ライブ遅延", None),
+    "summaryBehindEdge": ("Behind edge", "엣지와 거리", "エッジとの差", None),
     "summaryLatencyTrend": ("Latency trend", "지연 추세", "遅延の傾向", None),
     "summaryPlaybackRate": ("Playback rate", "재생 속도", "再生速度", None),
     "summaryPlaylistLate": ("Late playlist reloads", "늦은 재생목록 갱신", "遅れたプレイリスト更新", None),
@@ -681,6 +712,7 @@ MESSAGES = {
     "ofCount": ("$PART$ / $TOTAL$", "$PART$ / $TOTAL$", "$PART$ / $TOTAL$", {"part": 1, "total": 2}),
 
     # with
+    "fromProgramDate": ("from PROGRAM-DATE-TIME", "PDT 기준", "PDT基準", None),
     "withTarget": ("target $TARGET$", "목표 $TARGET$", "目標 $TARGET$", {"target": 1}),
 
     # Abandoned downloads
@@ -688,6 +720,10 @@ MESSAGES = {
     "abandonedFailed": ("failed", "실패", "失敗", None),
 
     # Stream diagnosis
+    "guideBasisPlayer": ("Measured in SegVue's own player ($ENGINE$). The site's player may behave differently.", "SegVue 자체 플레이어($ENGINE$)로 잰 결과예요. 사이트의 플레이어는 다를 수 있어요.", "SegVue自身のプレーヤー($ENGINE$)で測った結果です。サイトのプレーヤーでは異なる場合があります。", {"engine": 1}),
+    "guideBasisNetwork": ("From this tab's network requests only.", "이 탭의 네트워크 요청만 보고 판단해요.", "このタブのネットワーク要求だけで判断しています。", None),
+    "guideLimit": ("limit $VALUE$", "기준 $VALUE$", "基準 $VALUE$", {"value": 1}),
+    "guideLimitsNote": ("Limits are SegVue's reference values, not a standard. Weigh them against your service's own targets.", "기준값은 표준이 아니라 SegVue가 정한 참고값이에요. 서비스 목표에 맞춰 판단하세요.", "基準値は標準ではなく、SegVueが定めた参考値です。サービスの目標に合わせて判断してください。", None),
     "guideTitle": ("Stream diagnosis", "스트림 진단", "ストリーム診断", None),
     "guidePerspective": ("Goal", "목표", "目標", None),
     "guideNow": ("Now", "지금", "現在", None),
