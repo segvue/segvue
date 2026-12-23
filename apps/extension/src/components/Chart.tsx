@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import uPlot, { type AlignedData, type Options } from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { lastFinite } from '../lib/series';
+import { observeWidth } from '../lib/resize';
 
 export interface ChartSeries {
   label: string;
@@ -111,12 +112,12 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
     if (y2Label) opts.scales!.y2 = { range: (_u, _min, max) => [0, Math.max(max, 1) * 1.1] };
     plot.current = new uPlot(opts, data, el);
 
-    const observer = new ResizeObserver(() => {
-      plot.current?.setSize({ width: el.clientWidth, height: 180 });
+    const stopObserving = observeWidth(el, (width) => {
+      const u = plot.current;
+      if (u && u.width !== width) u.setSize({ width, height: 180 });
     });
-    observer.observe(el);
     return () => {
-      observer.disconnect();
+      stopObserving();
       plot.current?.destroy();
       plot.current = null;
     };

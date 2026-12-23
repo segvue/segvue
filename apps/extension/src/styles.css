@@ -80,3 +80,6 @@ tr.warn td { color: var(--warn); }
 .toggle + .hint { margin-top: 4px; }
 .support-note { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 10px 0 0; font-size: 12px; color: var(--muted); }
 .support-note a { color: var(--accent); }
+
+/* Chart legends: fixed-width digits so changing values don't shift the layout. */
+.chart .u-legend .u-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
