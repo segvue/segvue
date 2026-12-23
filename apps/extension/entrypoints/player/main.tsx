@@ -61,7 +61,9 @@ function App() {
   const initial = useMemo(readParams, []);
   const [input, setInput] = useState(initial.url);
   const [choice, setChoice] = useState<ProtocolChoice>(initial.type);
-  const [problem, setProblem] = useState<string | null>(null);
+  // Kept as a function so the text follows a language change.
+  const [problem, setProblemText] = useState<(() => string) | null>(null);
+  const setProblem = (text: (() => string) | null) => setProblemText(() => text);
   // Request headers and cookies: typed here, held in memory, never saved or put in the address.
   const [showRequest, setShowRequest] = useState(false);
   const [headerText, setHeaderText] = useState('');
@@ -89,18 +91,18 @@ function App() {
   const play = useCallback(
     (url: string, type: ProtocolChoice) => {
       const trimmed = url.trim();
-      if (!isStreamUrl(trimmed)) return setProblem(t('invalidUrl'));
+      if (!isStreamUrl(trimmed)) return setProblem(() => t('invalidUrl'));
       const protocol = type === 'auto' ? detectProtocol(trimmed) : type;
-      if (!protocol) return setProblem(t('unknownProtocol'));
+      if (!protocol) return setProblem(() => t('unknownProtocol'));
       const { parsed, cookies: withCookies, licenseSystem: system, licenseUrl: serverUrl, licenseHeaders, cmcd: cmcdMode } = requestInput.current;
       const first = parsed.problems[0] ?? (system ? licenseHeaders.problems[0] : undefined);
       if (first) {
         setShowRequest(true);
-        return setProblem(headerProblemText(first));
+        return setProblem(() => headerProblemText(first));
       }
       if (system && !isStreamUrl(serverUrl.trim())) {
         setShowRequest(true);
-        return setProblem(t('licenseUrlInvalid'));
+        return setProblem(() => t('licenseUrlInvalid'));
       }
       setProblem(null);
       const params = new URLSearchParams({ url: trimmed });
@@ -237,7 +239,7 @@ function App() {
           <p class="hint">{t('cmcdHint')}</p>
         </section>
       )}
-      {problem && <p class="error">{problem}</p>}
+      {problem && <p class="error">{problem()}</p>}
 
       <div class="layout">
         <div>

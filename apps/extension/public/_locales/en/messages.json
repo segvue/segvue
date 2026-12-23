@@ -2039,6 +2039,9 @@
       }
     }
   },
+  "chartElapsed": {
+    "message": "Elapsed"
+  },
   "statGroupDelivery": {
     "message": "CDN · cache"
   },
