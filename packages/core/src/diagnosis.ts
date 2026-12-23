@@ -272,7 +272,7 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     direction: 'below',
     limits: { general: { warn: -0.25, bad: -0.5 }, live: { warn: -0.5, bad: -1 }, vod: { warn: -0.25, bad: -0.5 } },
     // A full buffer drains while the player waits to fetch more; that only matters when it would run dry soon.
-    when: (s) => playingNoStall(s) && emptiesWithin(s, FALLING_HORIZON_S),
+    when: (s) => playingNoStall(s) && !s.bufferedToEnd && emptiesWithin(s, FALLING_HORIZON_S),
     measure: (s) => s.bufferTrend,
     // Shown per minute so the unit reads once (s/min); the limits stay in seconds per second.
     values: (s) => [{ perMinute: (s.bufferTrend ?? 0) * 60 }, { seconds: s.bufferAhead ?? 0 }],
@@ -285,7 +285,7 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     message: 'noteBufferLow',
     direction: 'below',
     limits: { general: { warn: 4, bad: 2 }, live: { warn: 1, bad: 0.5 }, vod: { warn: 10, bad: 4 } },
-    when: playingNoStall,
+    when: (s) => playingNoStall(s) && !s.bufferedToEnd,
     unless: 'bufferTrend',
     measure: (s) => s.bufferAhead,
     values: (s, limit) => [{ seconds: s.bufferAhead ?? 0 }, { seconds: limit.warn }],

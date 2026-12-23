@@ -3,22 +3,45 @@
 **Name** (from the manifest): SegVue – HLS & DASH Player and Analyzer
 
 **Summary** (manifest description, max 132 characters):
-Play HLS and DASH streams and watch segment downloads, buffer, bitrate and stalls live.
+Play and diagnose HLS and DASH streams: segments, buffer, bitrate, stalls, DRM, CMCD, and CDN cache in DevTools.
 
 **Category:** Developer Tools
 
 **Description:**
 
-SegVue plays HLS (.m3u8) and DASH (.mpd) streams in Chrome and shows what the player is doing, live.
+SegVue plays HLS (.m3u8) and DASH (.mpd) streams in Chrome and shows what the player is doing and why, live.
 
-• Player page: paste a stream address, or right-click a link and choose Open in SegVue.
-• Renditions: resolution, bitrate, frame rate and codecs. Click one to lock it, or leave it on Auto.
-• Live charts: playing bitrate against the bandwidth estimate, buffer ahead, and each segment's download time and headroom (segment length ÷ download time; below 1× means downloads are slower than playback).
-• Summary: startup time, average throughput, time to first byte, P95 download time, stalls, quality switches and errors.
-• Manifest check for HLS: loads every variant playlist once and checks it against the HLS specification, such as segments longer than the target duration, missing CODECS or RESOLUTION, and variants with different segment counts.
-• DevTools panel: open DevTools on any page that plays a stream and pick the SegVue tab to see that player's manifest and segment requests, with headroom for HLS.
-• Export a session as JSON, or segments and buffer samples as CSV.
-• Optional auto-open: .m3u8 and .mpd links you open go straight to the player.
+PLAYER
+• Paste a stream address, or right-click a link and choose Open in SegVue.
+• Renditions with resolution, bitrate, frame rate and codecs. Click one to lock it, or leave it on Auto.
+• Live charts: playing bitrate against the bandwidth estimate, buffer ahead, live latency, and each segment's download time and headroom.
+• Audio and subtitle menus, with each switch timed.
+• Request headers and cookies for protected streams, and a license server for Widevine or ClearKey DRM. Kept in the tab's memory only.
+
+STREAM DIAGNOSIS
+• Pick a goal (low-latency live, smooth VOD, or general). The key figures for it come first, and the guide says in plain sentences what is outside its limits right now.
+• Startup, time to first byte, throughput, headroom, stalls, dropped frames, quality switches, latency and errors.
+• Event log of switches, stalls, seeks, slow segments, ad breaks, license requests and errors.
+
+MANIFEST AND SEGMENT CHECKS
+• HLS against RFC 8216 and DASH MPDs: codecs, bandwidth, target durations, segment counts, alternate renditions and I-frame playlists.
+• Reads the first segments (MPEG-TS or fragmented MP4) for keyframes, codecs, lengths and timestamp jumps.
+• Low-Latency HLS (parts, blocking reload, hold-back) and LL-DASH target latency.
+• DRM signalling, audio and subtitle tracks, WebVTT, and ad markers (DATERANGE, CUE-OUT, SCTE-35).
+• Tells you when another website's player would be blocked by CORS.
+
+DEVTOOLS PANEL
+• Open DevTools on any page that plays a stream and pick the SegVue tab.
+• The page's manifest and segment requests with time to first byte, throughput and headroom.
+• CDN name, edge cache hit ratio, cache misses next to hits, and live playlists cached too long.
+• Each request split into DNS, connect, TLS, server wait and receive.
+• The site's own video element: buffer, stalls, picture size and dropped frames.
+• Reads and validates the CMCD the site's player sends.
+
+ALSO
+• Save sessions and compare up to four side by side.
+• Export a session as JSON, or segments and samples as CSV.
+• Optional auto-open: .m3u8 and .mpd links go straight to the player.
 • English, Korean and Japanese.
 
 Private by design: SegVue has no server, no analytics and no ads. Measurements stay in your browser unless you export them.

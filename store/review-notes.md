@@ -4,19 +4,19 @@ Copy these into the **Privacy practices** tab of the developer dashboard.
 
 ## Single purpose
 
-SegVue helps people play and troubleshoot HLS and DASH video streams: it plays a stream and shows how its playlists and segments load (timings, buffer, bitrate, stalls, errors), checks HLS playlists, and exports the measurements.
+SegVue helps people play and troubleshoot HLS and DASH video streams: it plays a stream and shows how its playlists and segments load (timings, buffer, bitrate, stalls, errors), checks HLS playlists and DASH manifests, and, in a DevTools panel, shows how a stream on the inspected page is delivered.
 
 ## Permission justifications
 
 | Permission | Justification |
 | --- | --- |
-| `storage` | Saves the user's settings (auto-open on or off, display language) and the addresses of the last 10 streams they opened, locally. |
+| `storage` | Saves, locally, the user's settings (auto-open, display language, diagnosis goal), the addresses of the last 10 streams they opened, and up to 50 sessions they choose to save for comparison (stream address and measurements; never request headers or license servers). |
 | `contextMenus` | Adds "Open in SegVue" to the right-click menu of `.m3u8` and `.mpd` links. |
 | `declarativeNetRequest` | When the user turns on auto-open, one dynamic rule redirects top-level navigations to `.m3u8` / `.mpd` addresses to the extension's player page. No rule exists while auto-open is off. |
 | Host permissions (optional, `http://*/*`, `https://*/*`) | Requested at runtime only. Per site when a stream server refuses cross-origin requests, so the player can load that stream. All sites only when the user turns on auto-open, because redirect rules apply only on hosts the extension can access; released when auto-open is turned off. Not used to read or modify page content. |
-| `devtools_page` | Adds a DevTools panel that lists the HLS / DASH requests of the inspected page while DevTools is open. |
+| `devtools_page` | Adds a DevTools panel that, while DevTools is open, lists the HLS / DASH requests of the inspected page (keeping only cache and CDN response headers, never cookies) and reads the state of that page's video element once a second (buffer, stalls, picture size, dropped frames). Nothing leaves the browser. |
 
-**Remote code:** No. All code is bundled in the package. hls.js runs its worker from the bundled `hls.worker.js`.
+**Remote code:** No. All code is bundled in the package. hls.js runs its worker from the bundled `hls.worker.js`. The DevTools panel's read of the page's video element is a fixed expression in the package, run with `devtools.inspectedWindow.eval`.
 
 ## Data usage
 

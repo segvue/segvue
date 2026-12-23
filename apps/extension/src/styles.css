@@ -254,9 +254,10 @@ select option { color: var(--text); background: var(--surface); }
 /* Summary figures, in labelled groups */
 /* Key figures large, the rest as a compact list by group. */
 .stat-summary { display: flex; flex-direction: column; gap: var(--sp-3); container-type: inline-size; }
-.stat-hero { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--sp-2); margin: 0; }
-.stat-hero .metric { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--border-strong); border-radius: var(--radius); padding: 10px var(--sp-3); }
+.stat-hero { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; }
+.stat-hero .metric { flex: 1 1 150px; display: flex; flex-direction: column; gap: 2px; background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--border-strong); border-radius: var(--radius); padding: 10px var(--sp-3); }
 .stat-hero .metric .metric-value { font-size: 30px; }
+.metric.metric-text .metric-value, .stat-hero .metric.metric-text .metric-value { font-size: var(--fs-lg); line-height: 1.3; }
 .stat-hero .metric dt { font-size: var(--fs-sm); }
 .stat-hero .metric.ok { border-top-color: var(--ok); }
 .stat-hero .metric.warn { border-top-color: var(--warn); background: var(--warn-bg); }

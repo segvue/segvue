@@ -255,6 +255,7 @@ export class Session {
       t,
       position: v.currentTime,
       bufferAhead: bufferAhead(v),
+      bufferedToEnd: Number.isFinite(v.duration) && v.duration > 0 && v.currentTime + bufferAhead(v) >= v.duration - 0.5,
       playing: !v.paused && !this.stalled,
       levelBitrate: this.engine.currentBitrate(),
       bwEstimate: this.engine.bandwidthEstimate(),

@@ -159,6 +159,8 @@ export interface SampleEvent {
   position: number;
   /** Seconds of media buffered ahead of the playhead. */
   bufferAhead: number;
+  /** The buffer reaches the end of a stream with a known duration: nothing is left to load. */
+  bufferedToEnd?: boolean;
   playing: boolean;
   /** Bitrate of the rendition currently playing (bits per second). */
   levelBitrate: number | null;
@@ -350,6 +352,8 @@ export interface Summary {
   bufferAhead: number | null;
   /** How the buffer moved over the last 20 seconds while playing, seconds per second. */
   bufferTrend: number | null;
+  /** The buffer reaches the end of the stream, so it can only drain from here. */
+  bufferedToEnd: boolean;
   /** Average bitrate of the renditions played, weighted by time. */
   avgPlayedBitrate: number | null;
   renditionTime: RenditionTime[];

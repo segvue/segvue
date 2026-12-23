@@ -1,6 +1,6 @@
 {
   "name": "@segvue/extension",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -13,7 +13,8 @@
     "postinstall": "wxt prepare",
     "gen:icons": "node scripts/gen-icons.mjs",
     "e2e": "playwright test",
-    "analyze": "wxt build --mode analyze"
+    "analyze": "wxt build --mode analyze",
+    "shots": "playwright test -c playwright.shots.config.ts"
   },
   "dependencies": {
     "@preact/signals": "^2.12.0",

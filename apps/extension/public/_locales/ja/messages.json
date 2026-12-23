@@ -6,7 +6,7 @@
     "message": "SegVue"
   },
   "extDescription": {
-    "message": "HLS・DASHストリームを再生し、セグメントのダウンロード、バッファ、ビットレート、停止をリアルタイムで表示します。"
+    "message": "HLS・DASHストリームを再生して診断。セグメント、バッファ、ビットレート、停止、DRM、CMCD、DevToolsでCDNキャッシュまで。"
   },
   "urlPlaceholder": {
     "message": "HLS(.m3u8)またはDASH(.mpd)のURL"
