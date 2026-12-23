@@ -257,7 +257,7 @@
     "message": "아니요"
   },
   "inspectListedLength": {
-    "message": "실제 / 재생목록 값($LENGTH$)",
+    "message": "실제 / 매니페스트 값($LENGTH$)",
     "placeholders": {
       "length": {
         "content": "$1"
@@ -496,14 +496,6 @@
       }
     }
   },
-  "checkDashNoSegmentTemplate": {
-    "message": "$WHERE$는 SegmentBase나 SegmentList를 써요. 이 방식의 세그먼트는 아직 자세히 검사하지 않아요.",
-    "placeholders": {
-      "where": {
-        "content": "$1"
-      }
-    }
-  },
   "checkDashDuplicateBandwidth": {
     "message": "표현 $COUNT$개가 $BANDWIDTH$로 같아요.",
     "placeholders": {
@@ -542,6 +534,70 @@
   },
   "checkSegEncrypted": {
     "message": "세그먼트가 암호화돼 있어 내용은 확인하지 않았어요."
+  },
+  "checkSegIndexFailed": {
+    "message": "$WHERE$: 세그먼트 색인(sidx)을 받지 못했어요($STATUS$).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkSegIndexUnreadable": {
+    "message": "$WHERE$: indexRange가 읽을 수 있는 sidx를 가리키지 않아 세그먼트를 읽지 않았어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkSegCodecMismatchMpd": {
+    "message": "$WHERE$: 세그먼트에 @codecs($LISTED$)에 없는 $FOUND$가 들어 있어요. 플레이어가 재생 못 하는 화질을 고를 수 있어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "found": {
+        "content": "$2"
+      },
+      "listed": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegDurationMismatchMpd": {
+    "message": "$WHERE$: $SEQ$번 세그먼트 실제 길이는 $ACTUAL$초인데 MPD는 $LISTED$초예요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "actual": {
+        "content": "$3"
+      },
+      "listed": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkSegTimestampGapMpd": {
+    "message": "$WHERE$: $SEQ$번 세그먼트가 앞 세그먼트 끝에서 $GAP$초 떨어져 시작해요. 멈춤이나 건너뜀이 생겨요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "gap": {
+        "content": "$3"
+      }
+    }
   },
   "checkSegFetchFailed": {
     "message": "$WHERE$: $SEQ$번 세그먼트를 받지 못했어요($STATUS$).",

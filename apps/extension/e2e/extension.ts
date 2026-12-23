@@ -10,6 +10,8 @@ const FIXTURES = join(here, 'fixtures');
 const TYPES: Record<string, string> = {
   '.m3u8': 'application/vnd.apple.mpegurl',
   '.ts': 'video/mp2t',
+  '.mpd': 'application/dash+xml',
+  '.m4s': 'video/iso.segment',
 };
 
 /**

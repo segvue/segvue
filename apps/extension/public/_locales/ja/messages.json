@@ -257,7 +257,7 @@
     "message": "いいえ"
   },
   "inspectListedLength": {
-    "message": "実際 / プレイリストの値($LENGTH$)",
+    "message": "実際 / マニフェストの値($LENGTH$)",
     "placeholders": {
       "length": {
         "content": "$1"
@@ -496,14 +496,6 @@
       }
     }
   },
-  "checkDashNoSegmentTemplate": {
-    "message": "$WHERE$はSegmentBaseまたはSegmentListを使っています。この方式のセグメントはまだ詳しく検査しません。",
-    "placeholders": {
-      "where": {
-        "content": "$1"
-      }
-    }
-  },
   "checkDashDuplicateBandwidth": {
     "message": "$COUNT$個のRepresentationが$BANDWIDTH$で同じです。",
     "placeholders": {
@@ -542,6 +534,70 @@
   },
   "checkSegEncrypted": {
     "message": "セグメントが暗号化されているため、中身は確認していません。"
+  },
+  "checkSegIndexFailed": {
+    "message": "$WHERE$: セグメントインデックス(sidx)を取得できませんでした($STATUS$)。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkSegIndexUnreadable": {
+    "message": "$WHERE$: indexRangeが読めるsidxを指していないため、セグメントを読んでいません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkSegCodecMismatchMpd": {
+    "message": "$WHERE$: セグメントに@codecs($LISTED$)にない$FOUND$が入っています。プレーヤーが再生できない画質を選ぶ場合があります。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "found": {
+        "content": "$2"
+      },
+      "listed": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegDurationMismatchMpd": {
+    "message": "$WHERE$: セグメント$SEQ$の実際の長さは$ACTUAL$秒ですが、MPDは$LISTED$秒です。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "actual": {
+        "content": "$3"
+      },
+      "listed": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkSegTimestampGapMpd": {
+    "message": "$WHERE$: セグメント$SEQ$が前のセグメントの終わりから$GAP$秒ずれて始まります。停止やスキップが起きます。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "gap": {
+        "content": "$3"
+      }
+    }
   },
   "checkSegFetchFailed": {
     "message": "$WHERE$: セグメント$SEQ$を取得できませんでした($STATUS$)。",

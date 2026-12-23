@@ -23,12 +23,19 @@ export interface SegmentReport {
   keyframeStart: boolean | null;
 }
 
-/** A variant to sample: its index, its declared CODECS and its parsed media playlist. */
+/**
+ * A variant to sample: its index, its declared CODECS and its media playlist
+ * (for DASH, one built from the MPD). Segments are compared across sources of
+ * the same group only: one DASH adaptation set, or all variants of HLS.
+ */
 export interface SegmentSource {
   variant: number;
   url: string;
   codecs: string | null;
   playlist: HlsMediaPlaylist;
+  group?: string;
+  /** The playlist was built from an MPD, so findings name the MPD instead of HLS tags. */
+  dash?: boolean;
 }
 
 /** How many variants and segments a check downloads; enough to compare, small enough to stay quick. */
@@ -74,10 +81,15 @@ export async function checkSegments(sources: SegmentSource[], fetchBytes: ByteFe
   const clear = usable.filter((s) => !s.playlist.encrypted && s.playlist.segments.length > 0);
   if (!clear.length) return { reports: [], findings };
 
-  const firstPick = pick(clear[0]!.playlist, null).map((x) => x.seq);
+  // The first source of each group picks the segments; the others read the same ones.
+  const groupPicks = new Map<string, number[]>();
+  for (const src of clear) {
+    const g = src.group ?? '';
+    if (!groupPicks.has(g)) groupPicks.set(g, pick(src.playlist, null).map((x) => x.seq));
+  }
   const perVariant = await Promise.all(
-    clear.map(async (src, i) => {
-      const picks = pick(src.playlist, i === 0 ? null : firstPick);
+    clear.map(async (src) => {
+      const picks = pick(src.playlist, groupPicks.get(src.group ?? '') ?? null);
       const inits = new Map<string, Uint8Array | null>();
       const out: Array<SegmentReport & { discontinuity: boolean }> = [];
       for (const { seq, seg } of picks) {
@@ -111,9 +123,10 @@ export async function checkSegments(sources: SegmentSource[], fetchBytes: ByteFe
   );
 
   const reports: SegmentReport[] = [];
-  const firsts: SegmentReport[] = [];
+  const firsts = new Map<string, SegmentReport[]>();
   for (const { src, out } of perVariant) {
     const where = { variant: src.variant };
+    const dash = !!src.dash;
     const declared = (src.codecs ?? '')
       .split(',')
       .map(codecFamily)
@@ -131,21 +144,21 @@ export async function checkSegments(sources: SegmentSource[], fetchBytes: ByteFe
         findings.push(finding('segUnreadable', { ...where, values: { sequence: r.sequence } }));
         return;
       }
-      if (i === 0) firsts.push(report);
+      if (i === 0) firsts.set(src.group ?? '', [...(firsts.get(src.group ?? '') ?? []), report]);
       if (r.keyframeStart === false && !reportedKey) {
         findings.push(finding('segNoKeyframe', { ...where, values: { sequence: r.sequence } }));
         reportedKey = true;
       }
       const unexpected = r.codecs.filter((c) => c !== 'encrypted' && !declared.includes(c));
       if (declared.length && unexpected.length && !reportedCodec) {
-        findings.push(finding('segCodecMismatch', { ...where, values: { found: unexpected.join(', '), listed: src.codecs ?? '' } }));
+        findings.push(finding(dash ? 'segCodecMismatchMpd' : 'segCodecMismatch', { ...where, values: { found: unexpected.join(', '), listed: src.codecs ?? '' } }));
         reportedCodec = true;
       }
       if (r.duration !== null) {
         const slack = Math.max(DURATION_SLACK_S, r.listedDuration * DURATION_SLACK_SHARE);
         if (Math.abs(r.duration - r.listedDuration) > slack) {
           findings.push(
-            finding('segDurationMismatch', { ...where, values: { sequence: r.sequence, actual: round3(r.duration), listed: round3(r.listedDuration) } }),
+            finding(dash ? 'segDurationMismatchMpd' : 'segDurationMismatch', { ...where, values: { sequence: r.sequence, actual: round3(r.duration), listed: round3(r.listedDuration) } }),
           );
         }
       }
@@ -153,14 +166,15 @@ export async function checkSegments(sources: SegmentSource[], fetchBytes: ByteFe
       // A discontinuity allows a jump; otherwise this segment should start where the last one ended.
       if (prev && prev.status === 'ok' && !discontinuity && prev.sequence === r.sequence - 1 && prev.start !== null && prev.duration !== null && r.start !== null) {
         const gap = r.start - (prev.start + prev.duration);
-        if (Math.abs(gap) > GAP_SLACK_S) findings.push(finding('segTimestampGap', { ...where, values: { sequence: r.sequence, gap: round3(gap) } }));
+        if (Math.abs(gap) > GAP_SLACK_S) findings.push(finding(dash ? 'segTimestampGapMpd' : 'segTimestampGap', { ...where, values: { sequence: r.sequence, gap: round3(gap) } }));
       }
     });
   }
 
   // Variants switch at segment boundaries, so the same segment should start at the same time everywhere.
-  const comparable = firsts.filter((r) => r.start !== null && r.sequence === firsts[0]?.sequence && r.container === firsts[0]?.container);
-  if (comparable.length >= 2) {
+  for (const group of firsts.values()) {
+    const comparable = group.filter((r) => r.start !== null && r.sequence === group[0]?.sequence && r.container === group[0]?.container);
+    if (comparable.length < 2) continue;
     const starts = comparable.map((r) => r.start as number);
     const spread = Math.max(...starts) - Math.min(...starts);
     if (spread > ALIGN_SLACK_S) findings.push(finding('segMisaligned', { values: { sequence: comparable[0]!.sequence, spread: round3(spread) } }));

@@ -120,7 +120,7 @@ async function handle(msg: ToWorker): Promise<void> {
       reply({ type: 'inspecting' });
       const fetcher = fetcherFor(abort.signal, msg.request);
       const bytes = (url: string, range: { length: number; offset: number } | null) => fetchBytes(url, range, { signal: abort.signal, request: msg.request });
-      const result = msg.protocol === 'hls' ? await inspectHls(msg.url, fetcher, Date.now, bytes) : await inspectDash(msg.url, fetcher);
+      const result = msg.protocol === 'hls' ? await inspectHls(msg.url, fetcher, Date.now, bytes) : await inspectDash(msg.url, fetcher, Date.now, bytes);
       if (inspectAbort === abort) inspectAbort = null;
       if (mine !== generation) return;
       inspection = result;

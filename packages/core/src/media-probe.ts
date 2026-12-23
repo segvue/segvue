@@ -411,9 +411,21 @@ function readMoov(d: Uint8Array, moov: Box, out: Map<number, Mp4Track>): void {
       if (entry + 8 <= stsd.end) {
         const fourcc = String.fromCharCode(d[entry + 4]!, d[entry + 5]!, d[entry + 6]!, d[entry + 7]!);
         codec = codecFamily(fourcc);
+        // An encrypted entry (encv, enca) names the real format in sinf/frma.
+        if (codec === 'encrypted') codec = codecFamily(originalFormat(d, entry + 8, stsd.end) ?? '') ?? 'encrypted';
       }
     }
     const defaults = trex.get(id);
     out.set(id, { id, timescale: timescale || 1, handler, codec, defaultDuration: defaults?.duration ?? 0, defaultFlags: defaults?.flags ?? 0 });
   }
+}
+
+/** The four-character code in a frma box inside a protected sample entry, if there is one. */
+function originalFormat(d: Uint8Array, from: number, to: number): string | null {
+  for (let i = from; i + 8 <= to; i++) {
+    if (d[i] === 0x66 && d[i + 1] === 0x72 && d[i + 2] === 0x6d && d[i + 3] === 0x61) {
+      return String.fromCharCode(d[i + 4]!, d[i + 5]!, d[i + 6]!, d[i + 7]!);
+    }
+  }
+  return null;
 }

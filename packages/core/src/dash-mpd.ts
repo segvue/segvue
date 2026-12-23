@@ -75,6 +75,8 @@ export function isoDuration(value: string | undefined): number | null {
   return Number(m[1] ?? 0) * 86400 + Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0);
 }
 
+import type { ByteRange } from './hls-playlist';
+
 export interface DashTimelineEntry {
   /** Start, in timescale units. */
   t: number;
@@ -97,6 +99,28 @@ export interface DashRepresentation {
   duration: number | null;
   startNumber: number;
   timeline: DashTimelineEntry[];
+  /** Adaptation set the representation belongs to; segments line up only within one set. */
+  group: string;
+  /** Resolved BaseURL of the representation: the media file for SegmentBase. */
+  baseUrl: string;
+  /** Initialization template URL (SegmentTemplate), resolved; null without one. */
+  initialization: string | null;
+  /** @presentationTimeOffset, in timescale units. */
+  presentationTimeOffset: number;
+  /** Period start, seconds from the presentation start. */
+  periodStart: number;
+  /** SegmentList: its initialization and segment URLs with byte ranges. */
+  list: { init: DashSegmentRef | null; segments: DashSegmentRef[] } | null;
+  /** SegmentBase: where the segment index (sidx) and the initialization sit in the one file. */
+  base: { indexRange: ByteRange; init: ByteRange | null } | null;
+  /** The representation carries ContentProtection (DRM). */
+  protected: boolean;
+}
+
+/** A segment or initialization of a SegmentList: its URL and byte range. */
+export interface DashSegmentRef {
+  url: string;
+  range: ByteRange | null;
 }
 
 export interface DashManifest {
@@ -124,6 +148,15 @@ function resolve(base: string, ref: string | undefined): string {
   } catch {
     return base;
   }
+}
+
+/** An inclusive byte range "first-last". */
+export function parseRange(value: string | undefined): ByteRange | null {
+  const m = /^\s*(\d+)\s*-\s*(\d+)\s*$/.exec(value ?? '');
+  if (!m) return null;
+  const first = Number(m[1]);
+  const last = Number(m[2]);
+  return last >= first ? { offset: first, length: last - first + 1 } : null;
 }
 
 function expandTimeline(node: XmlNode | undefined): DashTimelineEntry[] {
@@ -163,10 +196,19 @@ export function parseMpd(text: string, url: string): DashManifest | null {
       const setBase = resolve(periodBase, kid(set, 'BaseURL')?.text);
       for (const rep of kids(set, 'Representation')) {
         const repBase = resolve(setBase, kid(rep, 'BaseURL')?.text);
-        // A template's attributes can be split across levels; the nearest one wins.
-        const templates = [kid(period, 'SegmentTemplate'), kid(set, 'SegmentTemplate'), kid(rep, 'SegmentTemplate')].filter((n): n is XmlNode => !!n);
-        const attrs = Object.assign({}, ...templates.map((n) => n.attrs)) as Record<string, string>;
-        const timelineNode = [...templates].reverse().map((n) => kid(n, 'SegmentTimeline')).find(Boolean);
+        // Segment information can be split across levels; the nearest one wins.
+        const levels = [period, set, rep];
+        const nodes = (name: string) => levels.map((n) => kid(n, name)).filter((n): n is XmlNode => !!n);
+        const templates = nodes('SegmentTemplate');
+        const lists = nodes('SegmentList');
+        const bases = nodes('SegmentBase');
+        const info = templates.length ? templates : lists.length ? lists : bases;
+        const attrs = Object.assign({}, ...info.map((n) => n.attrs)) as Record<string, string>;
+        const timelineNode = [...info].reverse().map((n) => kid(n, 'SegmentTimeline')).find(Boolean);
+        const initNode = [...info].reverse().map((n) => kid(n, 'Initialization')).find(Boolean);
+        const listNode = lists[lists.length - 1];
+        const baseNode = bases[bases.length - 1];
+        const indexRange = parseRange(baseNode?.attrs.indexRange);
         representations.push({
           id: rep.attrs.id ?? '',
           contentType: contentTypeOf(rep, set),
@@ -175,11 +217,25 @@ export function parseMpd(text: string, url: string): DashManifest | null {
           height: num(rep.attrs.height ?? set.attrs.height),
           codecs: rep.attrs.codecs ?? set.attrs.codecs ?? null,
           frameRate: frameRate(rep.attrs.frameRate ?? set.attrs.frameRate),
-          media: attrs.media ? resolve(repBase, attrs.media) : null,
+          media: templates.length && attrs.media ? resolve(repBase, attrs.media) : null,
           timescale: num(attrs.timescale) ?? 1,
           duration: num(attrs.duration),
           startNumber: num(attrs.startNumber) ?? 1,
           timeline: expandTimeline(timelineNode),
+          group: `${periods.indexOf(period)}:${set.attrs.id ?? kids(period, 'AdaptationSet').indexOf(set)}`,
+          baseUrl: repBase,
+          initialization: templates.length && attrs.initialization ? resolve(repBase, attrs.initialization) : null,
+          presentationTimeOffset: num(attrs.presentationTimeOffset) ?? 0,
+          periodStart: isoDuration(period.attrs.start) ?? 0,
+          list:
+            !templates.length && listNode
+              ? {
+                  init: initNode ? { url: resolve(repBase, initNode.attrs.sourceURL), range: parseRange(initNode.attrs.range) } : null,
+                  segments: kids(listNode, 'SegmentURL').map((u) => ({ url: resolve(repBase, u.attrs.media), range: parseRange(u.attrs.mediaRange) })),
+                }
+              : null,
+          base: !templates.length && !listNode && indexRange ? { indexRange, init: parseRange(initNode?.attrs.range) } : null,
+          protected: kids(set, 'ContentProtection').length + kids(rep, 'ContentProtection').length > 0,
         });
       }
     }
