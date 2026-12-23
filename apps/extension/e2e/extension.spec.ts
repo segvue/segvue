@@ -41,8 +41,16 @@ test.describe('SegVue in Chromium', () => {
   test('plays a DASH stream and reads its segments', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const url = `${fixtureOrigin}/dash/manifest.mpd`;
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    const log: string[] = [];
+    page.on('console', (m) => log.push(`console.${m.type()}: ${m.text()}`));
+    page.on('response', (r) => log.push(`${r.status()} ${r.url()}`));
     // Segment downloads have to reach the measurements: the pill shows once the first one is counted.
-    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    try {
+      await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    } catch (err) {
+      const text = await page.locator('body').innerText().catch(() => '');
+      throw new Error(`DEBUG ${String(err)}\n--- page ---\n${text.slice(0, 2500)}\n--- log ---\n${log.slice(0, 80).join('\n')}`);
+    }
     await page.locator('.inspection .panel-head button').click();
     await expect(page.locator('.inspection table').first()).toContainText('160×90', { timeout: 20_000 });
     // The first two segments of the video and the audio representation, fragmented MP4, none flagged.
