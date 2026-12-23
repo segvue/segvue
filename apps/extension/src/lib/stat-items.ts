@@ -95,6 +95,25 @@ export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
     { stat: 'switches', label: t('summarySwitches'), value: formatInt(s.switchCount), tip: t('tipSwitches') },
     { stat: 'downswitches', label: t('summaryDownswitches'), value: formatInt(s.downswitchCount), tip: t('tipDownswitches') },
   ];
+  if (s.audioTrackCount > 1 || s.subtitleTrackCount > 0 || s.trackFailCount > 0) {
+    quality.push({
+      stat: 'tracks',
+      label: t('summaryTracks'),
+      value: s.audioTrack ?? DASH,
+      tone: s.trackFailCount > 0 ? 'danger' : undefined,
+      sub: s.subtitleTrackCount > 0 ? `${t('trackSubtitles')} ${s.subtitleTrack ?? t('subtitlesOff')}` : undefined,
+      tip: t('tipTracks'),
+    });
+  }
+  if (s.trackSwitchCount > 0) {
+    quality.push({
+      stat: 'trackSwitch',
+      label: t('summaryTrackSwitch'),
+      value: formatDuration(s.maxTrackSwitchMs),
+      sub: t('summaryTrackSwitchCount', formatInt(s.trackSwitchCount)),
+      tip: t('tipTrackSwitch'),
+    });
+  }
   if (s.manualSwitchCount > 0) {
     quality.push({ stat: 'manual', label: t('summaryManualSwitches'), value: formatInt(s.manualSwitchCount), tip: t('tipManualSwitches') });
   }
@@ -158,6 +177,18 @@ export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
           sub: s.abandonedCount > 0 ? `${formatBytes(s.abandonedBytes)} · ${formatDuration(s.abandonedMs)}` : undefined,
           tip: t('tipAbandoned'),
         },
+        ...(s.adBreakCount > 0
+          ? [
+              {
+                stat: 'ads' as const,
+                label: t('summaryAdBreaks'),
+                value: formatInt(s.adBreakCount),
+                tone: s.adBoundaryStallCount > 0 ? ('danger' as const) : undefined,
+                sub: s.adBoundaryStallCount > 0 ? t('summaryAdBoundaryStalls', formatInt(s.adBoundaryStallCount)) : undefined,
+                tip: t('tipAdBreaks'),
+              },
+            ]
+          : []),
       ],
     },
     quality: { title: t('statGroupQuality'), icon: 'chart', items: quality },

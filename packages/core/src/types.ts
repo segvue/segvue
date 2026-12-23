@@ -186,6 +186,38 @@ export interface SampleEvent {
   height?: number;
 }
 
+/** Audio and subtitle tracks the player offers (not the video quality ladder). */
+export type TrackKind = 'audio' | 'subtitle';
+
+/** A track as the player lists it, for the track menu. */
+export interface PlayerTrack {
+  /** The player's own index or id for the track. */
+  id: number;
+  kind: TrackKind;
+  label: string;
+  language: string | null;
+}
+
+/**
+ * Track list and switches the player reports. A switch is timed from the
+ * request (switching) to the player loading the new track (switched); the
+ * first switched of each kind is the start-up pick, not a switch.
+ */
+export type TrackEvent =
+  | { type: 'track'; t: number; phase: 'list'; kind: TrackKind; count: number }
+  | { type: 'track'; t: number; phase: 'switching' | 'switched'; kind: TrackKind; label: string | null }
+  | { type: 'track'; t: number; phase: 'failed'; kind: TrackKind; label: string | null; detail: string };
+
+/** An ad break the player saw in the stream: start and length in media seconds, when known. */
+export interface AdBreakEvent {
+  type: 'adBreak';
+  t: number;
+  id: string;
+  start: number | null;
+  duration: number | null;
+  source: 'daterange' | 'cue' | 'event';
+}
+
 export type RawEvent =
   | SessionEvent
   | LadderEvent
@@ -200,6 +232,8 @@ export type RawEvent =
   | StallEndEvent
   | ErrorEvent
   | DrmEvent
+  | TrackEvent
+  | AdBreakEvent
   | SampleEvent;
 
 export interface SegmentPoint {
@@ -239,7 +273,10 @@ export type LogBody =
   | { kind: 'playlistLate'; t: number; gapMs: number; targetMs: number }
   | { kind: 'license'; t: number; durationMs: number; system: string | null }
   | { kind: 'licenseFailed'; t: number; status: number; system: string | null }
-  | { kind: 'keyStatus'; t: number; status: string };
+  | { kind: 'keyStatus'; t: number; status: string }
+  | { kind: 'trackSwitch'; t: number; trackKind: TrackKind; label: string | null; durationMs: number | null }
+  | { kind: 'trackFailed'; t: number; trackKind: TrackKind; label: string | null; detail: string }
+  | { kind: 'adBreak'; t: number; start: number | null; duration: number | null; source: AdBreakEvent['source'] };
 
 /** A log entry with an id that stays the same for the whole session, for list keys. */
 export type LogEntry = LogBody & { id: number };
@@ -333,6 +370,21 @@ export interface Summary {
   licenseFailCount: number;
   /** A key status that stops playback (output-restricted, expired, internal-error), the last one seen. */
   keyIssue: string | null;
+  audioTrackCount: number;
+  subtitleTrackCount: number;
+  /** Label of the audio and subtitle track playing now; subtitles null when off. */
+  audioTrack: string | null;
+  subtitleTrack: string | null;
+  /** Track changes after the start-up pick, and the longest of them. */
+  trackSwitchCount: number;
+  maxTrackSwitchMs: number | null;
+  /** Audio or subtitle playlists and segments that failed to load. */
+  trackFailCount: number;
+  /** Subtitle segments loaded; left out of the download figures, since they're tiny text files. */
+  subtitleSegmentCount: number;
+  adBreakCount: number;
+  /** Stalls that began within a few seconds of an ad break's start or end. */
+  adBoundaryStallCount: number;
 }
 
 export interface Snapshot {

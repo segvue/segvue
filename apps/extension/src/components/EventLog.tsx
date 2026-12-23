@@ -22,7 +22,12 @@ const PILL: Record<LogEntry['kind'], string> = {
   license: '',
   licenseFailed: 'danger',
   keyStatus: 'danger',
+  trackSwitch: 'accent',
+  trackFailed: 'danger',
+  adBreak: '',
 };
+
+const AD_SOURCE: Record<Extract<LogEntry, { kind: 'adBreak' }>['source'], string> = { daterange: 'DATERANGE', cue: 'CUE-OUT', event: 'SCTE-35' };
 
 function pill(entry: LogEntry): string {
   if (entry.kind === 'switch' && entry.direction === 'down' && !entry.manual) return 'warn';
@@ -55,6 +60,12 @@ function label(entry: LogEntry): string {
       return t('logLicenseFailed');
     case 'keyStatus':
       return t('logKeyStatus');
+    case 'trackSwitch':
+      return t('logTrackSwitch');
+    case 'trackFailed':
+      return t('logTrackFailed');
+    case 'adBreak':
+      return t('logAdBreak');
   }
 }
 
@@ -95,6 +106,12 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
       return [entry.system ? emeSystemName(entry.system) : null, entry.status ? `HTTP ${entry.status}` : t('licenseNoAnswer')].filter(Boolean).join(' · ');
     case 'keyStatus':
       return entry.status;
+    case 'trackSwitch':
+      return [kindLabel(entry.trackKind), entry.label ?? t('subtitlesOff'), entry.durationMs === null ? null : formatDuration(entry.durationMs)].filter(Boolean).join(' · ');
+    case 'trackFailed':
+      return [kindLabel(entry.trackKind), entry.label, entry.detail].filter(Boolean).join(' · ');
+    case 'adBreak':
+      return [AD_SOURCE[entry.source], t('logAdBreakDetail', [formatSeconds(entry.start), entry.duration === null ? DASH : formatSeconds(entry.duration)])].join(' · ');
   }
 }
 

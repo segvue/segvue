@@ -6,6 +6,7 @@ import { PlaybackCollector } from './metrics/playback';
 import { PlaylistCollector } from './metrics/playlists';
 import { QualityCollector } from './metrics/quality';
 import { SampleCollector } from './metrics/samples';
+import { TrackCollector } from './metrics/tracks';
 import { RingBuffer } from './ring';
 import type { LogBody, LogEntry, PlayerView, RawEvent, SessionEvent, Snapshot, SnapshotVersions, Summary } from './types';
 
@@ -30,6 +31,7 @@ export class Aggregator {
   private samples!: SampleCollector;
   private downloads!: DownloadCollector;
   private drm!: DrmCollector;
+  private tracks!: TrackCollector;
 
   constructor(options: AggregatorOptions = {}) {
     this.opts = { ...DEFAULT_OPTIONS, ...options };
@@ -52,6 +54,7 @@ export class Aggregator {
     this.samples = new SampleCollector(ctx, this.quality);
     this.downloads = new DownloadCollector(ctx, this.quality, this.samples);
     this.drm = new DrmCollector(ctx);
+    this.tracks = new TrackCollector(ctx);
   }
 
   reset(): void {
@@ -89,6 +92,16 @@ export class Aggregator {
       case 'drm':
         this.drm.apply(e);
         return;
+      case 'track':
+        this.tracks.apply(e);
+        return;
+      case 'adBreak':
+        this.tracks.adBreak(e);
+        return;
+      case 'stallStart':
+        if (!this.playback.stalled) this.tracks.stallAt(e.position);
+        this.playback.apply(e);
+        return;
       case 'playlist':
         this.playlists.loaded(e.t, e.key, e.live, e.targetDuration);
         this.playlists.lowLatency(e.partTarget, e.lowLatencyMode);
@@ -112,6 +125,7 @@ export class Aggregator {
       ...this.samples.figures(),
       ...this.playlists.figures(),
       ...this.drm.figures(),
+      ...this.tracks.figures(),
     };
   }
 

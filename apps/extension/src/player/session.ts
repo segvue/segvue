@@ -1,7 +1,7 @@
-import { finding, NO_REQUEST_OPTIONS, type RequestOptions, type CheckCode, type ExportFile, type ExportKind, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker } from '@segvue/core';
+import { finding, NO_REQUEST_OPTIONS, type RequestOptions, type CheckCode, type ExportFile, type ExportKind, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker, type TrackKind } from '@segvue/core';
 import { CoreClient } from './core-client';
 import { CorsProbe } from './cors-probe';
-import { createEngine, type Engine } from './engine';
+import { createEngine, type Engine, type EngineTracks } from './engine';
 
 const FLUSH_MS = 250;
 const SAMPLE_MS = 500;
@@ -20,6 +20,8 @@ export interface SessionCallbacks {
   onExport(file: ExportFile): void;
   /** A URL the stream needs can't be read by a web page on another site. */
   onCorsFinding(finding: Finding): void;
+  /** The audio and subtitle tracks, or the ones playing, changed. */
+  onTracks(tracks: EngineTracks): void;
 }
 
 const CORS_CODE: Record<'manifest' | 'playlist' | 'segment', CheckCode> = {
@@ -139,6 +141,12 @@ export class Session {
       request: this.request,
       onFatal: (code) => this.callbacks.onFatal(code),
       sawUrl: (kind, url) => this.probeCors(kind, url),
+      onTracks: () => {
+        // The engine calls this while it is being set up, before it is assigned.
+        queueMicrotask(() => {
+          if (!this.disposed && this.engine) this.callbacks.onTracks(this.engine.tracks());
+        });
+      },
     });
     if (this.disposed) {
       engine.destroy();
@@ -168,6 +176,10 @@ export class Session {
 
   setLevel(index: number): void {
     this.engine?.setLevel(index);
+  }
+
+  setTrack(kind: TrackKind, id: number): void {
+    this.engine?.setTrack(kind, id);
   }
 
   get engineName(): string {
@@ -213,6 +225,7 @@ export class Session {
   private emit(event: RawEvent): void {
     if (event.type === 'session' || event.type === 'ladder' || event.type === 'playRequest' || event.type === 'startup') this.replay.set(event.type, event);
     else if (event.type === 'levelSwitch') this.replay.set(`level:${event.kind}`, event);
+    else if (event.type === 'track' && (event.phase === 'list' || event.phase === 'switched')) this.replay.set(`track:${event.phase}:${event.kind}`, event);
     this.queue.push(event);
   }
 

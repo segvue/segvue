@@ -1,4 +1,4 @@
-import type { LatencyBasis, RawEvent, RequestOptions, StreamProtocol } from '@segvue/core';
+import type { LatencyBasis, PlayerTrack, RawEvent, RequestOptions, StreamProtocol, TrackKind } from '@segvue/core';
 
 export interface EngineContext {
   video: HTMLVideoElement;
@@ -16,7 +16,19 @@ export interface EngineContext {
   onFatal(code: string): void;
   /** Reports a media playlist or media segment URL the player loaded. */
   sawUrl(kind: 'playlist' | 'segment', url: string): void;
+  /** The track list or the playing tracks changed; read them again with tracks(). */
+  onTracks(): void;
 }
+
+/** Audio and subtitle tracks the player offers, and the ones playing (subtitle null when off). */
+export interface EngineTracks {
+  audio: PlayerTrack[];
+  subtitle: PlayerTrack[];
+  audioId: number | null;
+  subtitleId: number | null;
+}
+
+export const NO_TRACKS: EngineTracks = { audio: [], subtitle: [], audioId: null, subtitleId: null };
 
 /** Thin wrapper around hls.js or dash.js that turns player events into RawEvents. */
 export interface Engine {
@@ -36,6 +48,9 @@ export interface Engine {
   targetLatency(): number | null;
   /** True for live streams, false for VOD, null while unknown. */
   isLive(): boolean | null;
+  tracks(): EngineTracks;
+  /** Plays another audio track, or shows another subtitle track; -1 turns subtitles off. */
+  setTrack(kind: TrackKind, id: number): void;
   destroy(): void;
 }
 

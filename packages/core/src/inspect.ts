@@ -11,6 +11,8 @@ import {
 } from './hls-playlist';
 import type { StreamProtocol } from './types';
 import { checkSegments, type ByteFetcher, type SegmentReport, type SegmentSource } from './segment-check';
+import { checkDashTracks, checkHlsTracks, checkWebVtt, dashTracks, hlsTracks, isMp4Subtitle, type TrackReport } from './tracks';
+import { adSummary, checkDashAds, checkHlsAds, hlsAdBreaks, hlsAdKinds } from './ads';
 
 import { finding, type Finding, type Severity } from './checks';
 
@@ -59,6 +61,8 @@ export interface Inspection {
   segments?: SegmentReport[];
   /** DRM the manifest signals, when it signals any. */
   drm?: DrmSummary;
+  /** Audio, subtitle and caption tracks the manifest lists. */
+  tracks?: TrackReport[];
 }
 
 export type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text: string }>;
@@ -259,6 +263,7 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
     result.findings.push(...checkMediaPlaylist(parsed, 0));
     if (isLowLatency(parsed)) result.findings.push(lowLatencySummary(parsed));
     result.findings.push(...checkLowLatency(parsed, 0));
+    addHlsAds(result, [parsed]);
     addDrm(result, hlsDrm(parsed.keys));
     if (fetchBytes) {
       await sampleSegments([{ variant: 0, url, codecs: null, playlist: parsed }], fetchBytes, result);
@@ -268,6 +273,9 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
   }
 
   result.findings.push(...checkMasterPlaylist(parsed));
+  result.findings.push(...checkHlsTracks(parsed));
+  const tracks = hlsTracks(parsed);
+  if (tracks.length) result.tracks = tracks;
   const variants = parsed.variants.slice(0, MAX_VARIANTS);
   if (parsed.variants.length > MAX_VARIANTS) {
     result.findings.push(finding('hlsTooManyVariants', { values: { checked: MAX_VARIANTS, total: parsed.variants.length } }));
@@ -316,6 +324,7 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
   reports.forEach((r, index) => {
     if (r.media) result.findings.push(...checkLowLatency(r.media, index, reports.length > 1));
   });
+  addHlsAds(result, reports.map((r) => r.media ?? null));
   addDrm(result, hlsDrm([...parsed.sessionKeys, ...reports.flatMap((r) => r.media?.keys ?? [])]));
   await checkRenditions(parsed, url, fetcher, result);
   if (fetchBytes) {
@@ -326,6 +335,24 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
     checkUnsignalled(result, (variant) => (reports[variant]?.media?.keys.length ?? 0) > 0);
   }
   return result;
+}
+
+/** Ad markers: checked in the first variant that has them, and compared across variants. */
+function addHlsAds(result: Inspection, playlists: Array<HlsMediaPlaylist | null>): void {
+  const index = playlists.findIndex((p) => p !== null && hlsAdKinds(p).length > 0);
+  if (index < 0) return;
+  const first = playlists[index] as HlsMediaPlaylist;
+  const summary = adSummary(hlsAdKinds(first), hlsAdBreaks(first));
+  if (summary) result.findings.push(summary);
+  result.findings.push(...checkHlsAds(first, { variant: index }));
+  // Each variant has to mark the same breaks, or the ad comes and goes as the player switches quality.
+  const vod = playlists.filter((p): p is HlsMediaPlaylist => p !== null && (p.endList || p.playlistType === 'VOD'));
+  if (vod.length > 1) {
+    const counts = vod.map(hlsAdBreaks);
+    const min = Math.min(...counts);
+    const max = Math.max(...counts);
+    if (min !== max) result.findings.push(finding('adVariantMismatch', { values: { min, max } }));
+  }
 }
 
 function addDrm(result: Inspection, drm: DrmSummary): void {
@@ -415,6 +442,8 @@ async function checkRenditions(master: HlsMasterPlaylist, url: string, fetcher: 
       for (const f of checkMediaPlaylist(media)) findings.push({ ...f, rendition: target.label });
       if (!target.iframe) for (const f of checkLowLatency(media, undefined, master.variants.length > 1)) findings.push({ ...f, rendition: target.label });
       if (target.iframe && !media.iframesOnly) findings.push(finding('hlsIframeNotIframesOnly', { rendition: target.label }));
+      const firstSegment = media.segments[0];
+      if (target.type === 'SUBTITLES' && firstSegment && !isMp4Subtitle(firstSegment.uri)) findings.push(...(await checkSubtitleSegment(new URL(firstSegment.uri, abs).toString(), target.label, fetcher)));
       const durations = media.segments.map((s) => s.duration);
       return {
         report: {
@@ -439,6 +468,17 @@ async function checkRenditions(master: HlsMasterPlaylist, url: string, fetcher: 
       const diff = Math.abs(rep.totalDuration - (video.totalDuration as number));
       if (diff > 1) result.findings.push(finding('hlsRenditionDurationMismatch', { rendition: rep.label, values: { diff: round3(diff) } }));
     }
+  }
+}
+
+/** Reads the first WebVTT segment of a subtitle playlist. */
+async function checkSubtitleSegment(url: string, rendition: string, fetcher: Fetcher): Promise<Finding[]> {
+  try {
+    const res = await fetcher(url);
+    if (!res.ok) return [finding('segFetchFailed', { rendition, values: { sequence: 1, status: res.status } })];
+    return checkWebVtt(res.text, rendition);
+  } catch {
+    return [finding('segFetchFailed', { rendition, values: { sequence: 1, status: 0 } })];
   }
 }
 
@@ -521,6 +561,10 @@ export async function inspectDash(url: string, fetcher: Fetcher, now: () => numb
     });
   }
   result.findings.push(...checkMpd(mpd));
+  result.findings.push(...checkDashTracks(mpd));
+  const tracks = dashTracks(mpd);
+  if (tracks.length) result.tracks = tracks;
+  result.findings.push(...checkDashAds(mpd));
   addDrm(result, dashDrm(shown));
   // Clear and protected video side by side: a switch between them can stall on the key session.
   const video = shown.filter((r) => r.contentType !== 'audio');

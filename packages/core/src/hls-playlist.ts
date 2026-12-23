@@ -14,6 +14,8 @@ export interface HlsVariant {
   /** GROUP-ID of the EXT-X-MEDIA audio and subtitle renditions this variant uses. */
   audio?: string | null;
   subtitles?: string | null;
+  /** CLOSED-CAPTIONS group, or "NONE" when the variant says it has none. */
+  closedCaptions?: string | null;
 }
 
 /** An alternate rendition from #EXT-X-MEDIA (audio, subtitles, closed captions). */
@@ -24,6 +26,15 @@ export interface HlsMediaRendition {
   language: string | null;
   /** Null when the media is in the variant itself or, for captions, in the video. */
   uri: string | null;
+  default?: boolean;
+  autoselect?: boolean;
+  forced?: boolean;
+  /** CHANNELS, like "2" or "16/JOC". */
+  channels?: string | null;
+  /** INSTREAM-ID of closed captions, like "CC1" or "SERVICE1". */
+  instreamId?: string | null;
+  /** CHARACTERISTICS, like "public.accessibility.describes-video". */
+  characteristics?: string | null;
 }
 
 /** An I-frame playlist from #EXT-X-I-FRAME-STREAM-INF, for trick play. */
@@ -87,6 +98,40 @@ export interface HlsMediaPlaylist {
   lowLatency: HlsLowLatency;
   /** #EXT-X-I-FRAMES-ONLY: every segment is one I-frame. */
   iframesOnly: boolean;
+  /** At least one #EXT-X-PROGRAM-DATE-TIME, which EXT-X-DATERANGE needs. */
+  programDateTime: boolean;
+  /** Ad markers: EXT-X-DATERANGE and the widely used, non-standard cue tags. */
+  ads: HlsAdMarkers;
+}
+
+/** An #EXT-X-DATERANGE tag (RFC 8216 4.3.2.7), used for ad breaks and other timed metadata. */
+export interface HlsDateRange {
+  id: string | null;
+  class: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  duration: number | null;
+  plannedDuration: number | null;
+  scte35Cmd: string | null;
+  scte35Out: string | null;
+  scte35In: string | null;
+  endOnNext: boolean;
+}
+
+/** A cue tag: EXT-X-CUE-OUT starts an ad break, EXT-X-CUE-IN ends it, EXT-X-CUE-OUT-CONT repeats a running one. */
+export interface HlsCue {
+  kind: 'out' | 'in' | 'cont';
+  /** Break length, seconds, when the tag gives it. */
+  duration: number | null;
+  /** Index of the segment the tag comes before. */
+  segment: number;
+}
+
+export interface HlsAdMarkers {
+  dateRanges: HlsDateRange[];
+  cues: HlsCue[];
+  /** SCTE-35 payloads from EXT-OATCLS-SCTE35, EXT-X-SCTE35 and cue tags, as written (hex or base64). */
+  scte35: string[];
 }
 
 /** Low-Latency HLS: partial segments, blocking reload and the hints that go with them (RFC 8216bis). */
@@ -154,6 +199,12 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
           name: attrs.NAME ?? '',
           language: attrs.LANGUAGE ?? null,
           uri: attrs.URI || null,
+          default: attrs.DEFAULT === 'YES',
+          autoselect: attrs.AUTOSELECT === 'YES',
+          forced: attrs.FORCED === 'YES',
+          channels: attrs.CHANNELS || null,
+          instreamId: attrs['INSTREAM-ID'] || null,
+          characteristics: attrs.CHARACTERISTICS || null,
         });
       } else if (line.startsWith('#EXT-X-I-FRAME-STREAM-INF:')) {
         const attrs = parseAttributes(line.slice('#EXT-X-I-FRAME-STREAM-INF:'.length));
@@ -181,6 +232,7 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
           frameRate: num(attrs['FRAME-RATE']),
           audio: attrs.AUDIO || null,
           subtitles: attrs.SUBTITLES || null,
+          closedCaptions: attrs['CLOSED-CAPTIONS'] || null,
         });
       }
     }
@@ -200,7 +252,10 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
     keys: [],
     lowLatency: { ...NO_LOW_LATENCY, parts: [] },
     iframesOnly: false,
+    programDateTime: false,
+    ads: { dateRanges: [], cues: [], scte35: [] },
   };
+  const ads = playlist.ads;
   const ll = playlist.lowLatency;
   let pendingDuration: number | null = null;
   let pendingRange: { length: number; offset: number | null } | null = null;
@@ -239,6 +294,34 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
       };
     } else if (line.startsWith('#EXT-X-PRELOAD-HINT:')) ll.preloadHint = true;
     else if (line.startsWith('#EXT-X-RENDITION-REPORT:')) ll.renditionReports += 1;
+    else if (line.startsWith('#EXT-X-PROGRAM-DATE-TIME:')) playlist.programDateTime = true;
+    else if (line.startsWith('#EXT-X-DATERANGE:')) {
+      const a = parseAttributes(line.slice('#EXT-X-DATERANGE:'.length));
+      ads.dateRanges.push({
+        id: a.ID ?? null,
+        class: a.CLASS ?? null,
+        startDate: a['START-DATE'] ?? null,
+        endDate: a['END-DATE'] ?? null,
+        duration: num(a.DURATION),
+        plannedDuration: num(a['PLANNED-DURATION']),
+        scte35Cmd: a['SCTE35-CMD'] ?? null,
+        scte35Out: a['SCTE35-OUT'] ?? null,
+        scte35In: a['SCTE35-IN'] ?? null,
+        endOnNext: a['END-ON-NEXT'] === 'YES',
+      });
+      for (const v of [a['SCTE35-CMD'], a['SCTE35-OUT'], a['SCTE35-IN']]) if (v) ads.scte35.push(v);
+    } else if (line === '#EXT-X-CUE-IN' || line.startsWith('#EXT-X-CUE-IN:')) ads.cues.push({ kind: 'in', duration: null, segment: playlist.segments.length });
+    else if (line.startsWith('#EXT-X-CUE-OUT-CONT')) ads.cues.push({ kind: 'cont', duration: null, segment: playlist.segments.length });
+    else if (line === '#EXT-X-CUE-OUT' || line.startsWith('#EXT-X-CUE-OUT:')) {
+      // Written as #EXT-X-CUE-OUT:30, #EXT-X-CUE-OUT:DURATION=30 or with no length.
+      const rest = line.slice('#EXT-X-CUE-OUT'.length).replace(/^:/, '');
+      const duration = /^[\d.]+$/.test(rest) ? num(rest) : num(parseAttributes(rest).DURATION);
+      ads.cues.push({ kind: 'out', duration, segment: playlist.segments.length });
+    } else if (line.startsWith('#EXT-OATCLS-SCTE35:')) ads.scte35.push(line.slice('#EXT-OATCLS-SCTE35:'.length));
+    else if (line.startsWith('#EXT-X-SCTE35:')) {
+      const cue = parseAttributes(line.slice('#EXT-X-SCTE35:'.length)).CUE;
+      if (cue) ads.scte35.push(cue);
+    }
     else if (line.startsWith('#EXT-X-KEY:')) {
       const key = addKey(playlist.keys, line.slice('#EXT-X-KEY:'.length));
       if (key?.method === 'AES-128') playlist.encrypted = true;
