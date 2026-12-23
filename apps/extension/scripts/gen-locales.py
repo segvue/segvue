@@ -1052,7 +1052,7 @@ MESSAGES = {
         None,
     ),
     "summaryTrackSwitch": ("Track change", "트랙 변경 시간", "トラック変更時間", None),
-    "summaryTrackSwitchCount": ("$COUNT$ changes, longest", "$COUNT$회 중 가장 긴 시간", "$COUNT$回中の最長", {"count": 1}),
+    "summaryTrackSwitchCount": ("longest of $COUNT$", "$COUNT$회 중 가장 긴 시간", "$COUNT$回中の最長", {"count": 1}),
     "tipTrackSwitch": (
         "The longest audio or subtitle change, from picking the track to the player loading it.",
         "오디오나 자막을 고른 뒤 플레이어가 그 트랙을 불러오기까지 걸린 가장 긴 시간이에요.",

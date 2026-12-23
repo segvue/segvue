@@ -38,7 +38,9 @@ export function statId(key: StatKey): string {
 export function Metric({ label, value, tone, tip, sub, stat, level }: StatItem & { level?: Level }) {
   const { number, unit } = splitUnit(value);
   const shownTone = level === 'bad' ? 'danger' : level === 'warn' ? 'warn' : tone;
-  const classes = ['metric', shownTone, level && `flag-${level}`].filter(Boolean).join(' ');
+  // A word ("waiting for Play") instead of a number is set smaller, so it doesn't wrap into a tall card.
+  const wordy = /\p{L}{3,}/u.test(number);
+  const classes = ['metric', shownTone, level && `flag-${level}`, wordy && 'metric-text'].filter(Boolean).join(' ');
   const levelText = level === 'bad' ? t('levelBad') : level === 'warn' ? t('levelWarn') : '';
   return (
     <div class={classes} id={stat ? statId(stat) : undefined} title={levelText ? `${levelText}: ${tip}` : tip}>

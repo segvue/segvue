@@ -2342,7 +2342,7 @@
     "message": "Track change"
   },
   "summaryTrackSwitchCount": {
-    "message": "$COUNT$ changes, longest",
+    "message": "longest of $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"
