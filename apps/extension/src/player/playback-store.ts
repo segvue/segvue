@@ -3,7 +3,7 @@ import type { LogEntry, MediaKind, PlayerView, Rendition, SampleColumns, Segment
 import { sameFields } from '../lib/same';
 import { mergePlayerViews } from '../lib/view-merge';
 
-const EMPTY_SAMPLES: SampleColumns = { t: [], levelMbps: [], estimateMbps: [], bufferAhead: [] };
+const EMPTY_SAMPLES: SampleColumns = { t: [], latency: [], levelMbps: [], estimateMbps: [], bufferAhead: [] };
 const EMPTY_SEGMENTS: SegmentColumns = { t: [], downloadMs: [], headroom: [] };
 
 /**

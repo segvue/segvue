@@ -1,35 +1,35 @@
 import type { ReadonlySignal } from '@preact/signals';
-import { memo } from '../lib/memo';
 import type { NetworkSummary } from '@segvue/core';
-import { formatInt } from '../lib/format';
-import { t } from '../lib/i18n';
-import { stat } from '../lib/stat-items';
+import { assessNetwork, resolvePerspective, WATCH, WATCH_DEVTOOLS } from '../lib/guide';
+import { memo } from '../lib/memo';
+import { perspectiveSetting } from '../lib/settings';
+import { networkGroups } from '../lib/stat-items';
+import { GuidePanel } from './GuidePanel';
 import { StatGroups } from './Metric';
 
-/** DevTools panel summary. */
+/**
+ * DevTools panel summary with the reading guide. The panel sees only
+ * requests, so auto means general; a picked perspective sets the limits.
+ */
 export const NetworkStats = memo(function NetworkStats({ summary }: { summary: ReadonlySignal<NetworkSummary | null> }) {
   const s = summary.value;
+  const choice = perspectiveSetting.value.value;
   if (!s) return null;
+  const perspective = resolvePerspective(choice, null);
+  const assessment = assessNetwork(s, perspective);
+  const watch = perspective === 'general' ? WATCH_DEVTOOLS : WATCH[perspective];
   return (
-    <StatGroups
-      groups={[
-        { title: t('statGroupTiming'), icon: 'clock', items: [stat.ttfb(s.medianTtfbMs), stat.p95(s.p95DownloadMs)] },
-        { title: t('statGroupThroughput'), icon: 'gauge', items: [stat.throughput(s.avgThroughputBps), stat.headroom(s.minHeadroom)] },
-        {
-          title: t('statGroupStability'),
-          icon: 'shield',
-          items: [stat.count(t('dtFailed'), s.failedCount, t('tipFailed')), stat.count(t('dtSlow'), s.slowCount, t('tipSlow'))],
-        },
-        {
-          title: t('statGroupData'),
-          icon: 'database',
-          items: [
-            { label: t('dtRequestsTotal'), value: formatInt(s.requestCount), tip: t('tipRequests') },
-            stat.segments(s.segmentCount),
-            stat.data(s.totalBytes),
-          ],
-        },
-      ]}
-    />
+    <>
+      <GuidePanel
+        choice={choice}
+        perspective={perspective}
+        autoPick="general"
+        onChoose={(next) => void perspectiveSetting.save(next)}
+        assessment={assessment}
+        watch={watch}
+        ready={s.segmentCount > 0}
+      />
+      <StatGroups groups={networkGroups(s)} levels={assessment.levels} />
+    </>
   );
 });

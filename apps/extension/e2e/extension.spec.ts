@@ -8,6 +8,7 @@ test.describe('SegVue in Chromium', () => {
     // The status pill shows once segments arrive and playback starts.
     await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.summary-panel')).toBeVisible();
+    await expect(page.locator('.summary-panel .guide')).toBeVisible();
     // The ladder from the master playlist, with its frame rate column.
     await expect(page.locator('.ladder table')).toContainText('320×180');
     await expect(page.locator('.chart canvas').first()).toBeVisible();

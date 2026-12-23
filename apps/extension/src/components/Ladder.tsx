@@ -1,25 +1,33 @@
 import type { ReadonlySignal } from '@preact/signals';
 import { memo } from '../lib/memo';
-import type { MediaKind, Rendition } from '@segvue/core';
-import { formatBitrate, formatFps, DASH } from '../lib/format';
+import type { MediaKind, Rendition, Summary } from '@segvue/core';
+import { formatBitrate, formatFps, formatPercent, DASH } from '../lib/format';
 import { kindLabel, t } from '../lib/i18n';
 
 interface Props {
   ladder: ReadonlySignal<Rendition[]>;
   currentLevel: ReadonlySignal<Partial<Record<MediaKind, number>>>;
   locked: ReadonlySignal<number>;
+  /** For the time each rendition played. */
+  summary: ReadonlySignal<Summary | null>;
   onLock(index: number): void;
 }
 
 /** Kinds whose rendition can be locked from the UI. */
 const LOCKABLE: MediaKind[] = ['main', 'video'];
 
-/** Redraws only when the ladder, the playing rendition or the lock changes. Pass a stable `onLock`. */
+function playedShare(times: { index: number; ms: number }[], index: number, total: number): string {
+  const ms = times.find((p) => p.index === index)?.ms ?? 0;
+  return ms > 0 ? formatPercent(ms / total) : DASH;
+}
+
+/** Redraws when the ladder, the playing rendition, the lock or the played times change. Pass a stable `onLock`. */
 export const Ladder = memo(function Ladder(props: Props) {
   const { onLock } = props;
   const ladder = props.ladder.value;
   const currentLevel = props.currentLevel.value;
   const locked = props.locked.value;
+  const played = props.summary.value?.renditionTime ?? [];
   if (ladder.length === 0) return <p class="muted">{DASH}</p>;
   const kinds = [...new Set(ladder.map((r) => r.kind))];
   return (
@@ -30,7 +38,10 @@ export const Ladder = memo(function Ladder(props: Props) {
         const lockable = LOCKABLE.includes(kind);
         // Many HLS streams leave out FRAME-RATE; hide the column instead of a row of dashes.
         const hasFps = rows.some((r) => r.frameRate);
-        const cols = hasFps ? 5 : 4;
+        const times = played.filter((p) => p.kind === kind);
+        const playedTotal = times.reduce((sum, p) => sum + p.ms, 0);
+        const hasPlayed = playedTotal > 0;
+        const cols = 4 + (hasFps ? 1 : 0) + (hasPlayed ? 1 : 0);
         return (
           <table key={kind}>
             <caption>{kindLabel(kind)}</caption>
@@ -39,6 +50,7 @@ export const Ladder = memo(function Ladder(props: Props) {
                 <th>{t('ladderResolution')}</th>
                 <th class="num">{t('ladderBitrate')}</th>
                 {hasFps && <th class="num">{t('ladderFrameRate')}</th>}
+                {hasPlayed && <th class="num">{t('ladderPlayedTime')}</th>}
                 <th>{t('ladderCodecs')}</th>
                 <th />
               </tr>
@@ -68,8 +80,12 @@ export const Ladder = memo(function Ladder(props: Props) {
                     onKeyDown={lockable ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onLock(r.index)) : undefined}
                   >
                     <td class="res">{r.width && r.height ? `${r.width}×${r.height}` : DASH}</td>
-                    <td class="num">{formatBitrate(r.bitrate)}</td>
+                    <td class="num" title={r.averageBitrate ? t('ladderAverageTip') : undefined}>
+                      {formatBitrate(r.bitrate)}
+                      {r.averageBitrate ? <span class="ladder-avg">{t('ladderAverage', formatBitrate(r.averageBitrate))}</span> : null}
+                    </td>
                     {hasFps && <td class="num">{formatFps(r.frameRate)}</td>}
+                    {hasPlayed && <td class="num">{playedShare(times, r.index, playedTotal)}</td>}
                     <td class="codecs">{r.codecs ?? DASH}</td>
                     <td class="action">{playing ? <span class="badge">{t('ladderPlaying')}</span> : null}</td>
                   </tr>

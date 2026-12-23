@@ -29,8 +29,22 @@ const MESSAGE: Record<string, MessageKey> = {
   hlsTargetDurationMismatch: 'checkHlsTargetDurationMismatch',
   hlsSegmentCountMismatch: 'checkHlsSegmentCountMismatch',
   hlsDurationMismatch: 'checkHlsDurationMismatch',
+  hlsMissingMediaGroup: 'checkHlsMissingMediaGroup',
+  hlsIframeNotIframesOnly: 'checkHlsIframeNotIframesOnly',
+  hlsRenditionDurationMismatch: 'checkHlsRenditionDurationMismatch',
   dashNotMpd: 'checkDashNotMpd',
-  dashChecksLater: 'checkDashChecksLater',
+  dashNoRepresentations: 'checkDashNoRepresentations',
+  dashMissingCodecs: 'checkDashMissingCodecs',
+  dashMissingBandwidth: 'checkDashMissingBandwidth',
+  dashMissingResolution: 'checkDashMissingResolution',
+  dashNoSegmentTemplate: 'checkDashNoSegmentTemplate',
+  dashDuplicateBandwidth: 'checkDashDuplicateBandwidth',
+  dashSegmentDurationMismatch: 'checkDashSegmentDurationMismatch',
+  dashMultiPeriod: 'checkDashMultiPeriod',
+  dashLiveNoAvailabilityStart: 'checkDashLiveNoAvailabilityStart',
+  dashLiveNoUtcTiming: 'checkDashLiveNoUtcTiming',
+  dashLiveNoUpdatePeriod: 'checkDashLiveNoUpdatePeriod',
+  dashLiveDelay: 'checkDashLiveDelay',
 };
 
 const SEVERITY: Record<Finding['severity'], MessageKey> = {
@@ -39,15 +53,17 @@ const SEVERITY: Record<Finding['severity'], MessageKey> = {
   info: 'severityInfo',
 };
 
-function variantLabel(v: VariantReport | undefined, index: number): string {
+function variantLabel(v: VariantReport | undefined, index: number, protocol: Inspection['protocol']): string {
   const parts = [v?.height ? `${v.height}p` : null, v?.bandwidth ? formatBitrate(v.bandwidth) : null].filter(Boolean);
-  return `${t('inspectVariant')} ${index + 1}${parts.length ? ` (${parts.join(', ')})` : ''}`;
+  const noun = protocol === 'dash' ? t('inspectRepresentation') : t('inspectVariant');
+  return `${noun} ${index + 1}${parts.length ? ` (${parts.join(', ')})` : ''}`;
 }
 
-function message(f: Finding, variants: VariantReport[]): string {
+function message(f: Finding, inspection: Inspection): string {
   const key = MESSAGE[f.code];
   if (!key) return f.code;
-  const where = f.variant === undefined ? t('inspectMaster') : variantLabel(variants[f.variant], f.variant);
+  const where =
+    f.rendition ?? (f.variant === undefined ? t('inspectMaster') : variantLabel(inspection.variants[f.variant], f.variant, inspection.protocol));
   const v = f.values ?? {};
   switch (f.code) {
     case 'fetchFailed':
@@ -64,6 +80,18 @@ function message(f: Finding, variants: VariantReport[]): string {
       return t(key, [String(v.min), String(v.max)]);
     case 'hlsDurationMismatch':
       return t(key, String(v.diff));
+    case 'hlsMissingMediaGroup':
+      return t(key, [where, String(v.group)]);
+    case 'hlsRenditionDurationMismatch':
+      return t(key, [where, String(v.diff)]);
+    case 'dashDuplicateBandwidth':
+      return t(key, [String(v.count), formatBitrate(Number(v.bandwidth))]);
+    case 'dashSegmentDurationMismatch':
+      return t(key, String(v.values));
+    case 'dashMultiPeriod':
+      return t(key, String(v.count));
+    case 'dashLiveDelay':
+      return t(key, String(v.delay));
     default:
       return t(key, where);
   }
@@ -96,7 +124,7 @@ export const InspectionPanel = memo(function InspectionPanel({ inspection, runni
                 // Code and variant name a finding; the index only tells apart the rare repeat.
                 <li key={`${f.code}:${f.variant ?? 'all'}:${i}`} class={`finding ${f.severity}`}>
                   <span class="sev">{t(SEVERITY[f.severity])}</span>
-                  <span>{message(f, inspection.variants)}</span>
+                  <span>{message(f, inspection)}</span>
                 </li>
               ))}
             </ul>
@@ -136,6 +164,34 @@ export const InspectionPanel = memo(function InspectionPanel({ inspection, runni
             </div>
           )}
 
+          {inspection.renditions.length > 0 && (
+            <div class="table-wrap">
+              <table class="variants">
+                <caption>{t('inspectRenditions')}</caption>
+                <thead>
+                  <tr>
+                    <th>{t('inspectRenditionType')}</th>
+                    <th>{t('inspectRenditionName')}</th>
+                    <th class="num">{t('inspectSegments')}</th>
+                    <th class="num">{t('inspectLength')}</th>
+                    <th class="num">{t('inspectTarget')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inspection.renditions.map((r) => (
+                    <tr key={r.url} class={r.status === 'failed' ? 'warn' : ''}>
+                      <td>{r.type}</td>
+                      <td>{r.label}</td>
+                      <td class="num">{r.status === 'failed' ? t('inspectFailed') : r.segmentCount === null ? DASH : formatInt(r.segmentCount)}</td>
+                      <td class="num">{r.live ? t('inspectLive') : formatSeconds(r.totalDuration)}</td>
+                      <td class="num">{formatSeconds(r.targetDuration)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           {/* A new check starts the raw view again at the master playlist. */}
           {inspection.raw.length > 0 && <RawPlaylists key={inspection.checkedAt} inspection={inspection} />}
         </>
@@ -156,7 +212,7 @@ function RawPlaylists({ inspection }: { inspection: Inspection }) {
         <select value={rawIndex} onChange={(e) => setRawIndex(Number(e.currentTarget.value))}>
           {inspection.raw.map((r, i) => (
             <option key={i} value={i}>
-              {r.label === 'master' ? t('inspectMaster') : variantLabel(inspection.variants[r.label], r.label)}
+              {r.label === 'master' ? t('inspectMaster') : variantLabel(inspection.variants[r.label], r.label, inspection.protocol)}
             </option>
           ))}
         </select>

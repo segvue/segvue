@@ -8,7 +8,7 @@ import { PlaybackStore } from '../src/player/playback-store';
 
 const summary = (over: Partial<Summary> = {}): Summary => ({ segmentCount: 0, ...over }) as Summary;
 const view = (over: Partial<PlayerView> = {}): PlayerView => ({ summary: summary(), stalled: false, ...over });
-const samples = (t: number[]) => ({ t, levelMbps: t.map(() => 1), estimateMbps: t.map(() => 2), bufferAhead: t.map(() => 5) });
+const samples = (t: number[]) => ({ t, latency: t.map(() => null), levelMbps: t.map(() => 1), estimateMbps: t.map(() => 2), bufferAhead: t.map(() => 5) });
 
 /** Counts how often a signal's subscribers would run. */
 function runs(read: () => unknown): { count: () => number; stop: () => void } {

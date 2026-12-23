@@ -101,9 +101,13 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
               <UrlCell url={r.url} />
               <td>
                 <StatusPill status={r.status} />
+                {r.cached && <span class="pill cache-mark">{t('dtCachedMark')}</span>}
               </td>
               <td class="num">{formatBytes(r.bytes)}</td>
-              <td class="num">{formatMs(r.ttfbMs)}</td>
+              <td class="num" title={r.queuedMs >= 1 ? t('dtTtfbTip', formatMs(r.queuedMs)) : undefined}>
+                {formatMs(r.ttfbMs)}
+                {r.queuedMs >= 50 && <span class="queued-mark">+{formatMs(r.queuedMs)}</span>}
+              </td>
               <td class="num">{formatMs(r.downloadMs)}</td>
               <td class="num">{formatBitrate(r.throughputBps)}</td>
               <td class="num">{formatTimes(r.headroom)}</td>

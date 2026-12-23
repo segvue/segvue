@@ -1,4 +1,4 @@
-import { MediaPlayer, type FragmentLoadingCompletedEvent, type MediaType, type QualityChangeRenderedEvent, type Representation } from 'dashjs';
+import { MediaPlayer, type FragmentLoadingAbandonedEvent, type FragmentLoadingCompletedEvent, type FragmentRequest, type MediaType, type QualityChangeRenderedEvent, type Representation } from 'dashjs';
 import type { MediaKind, Rendition } from '@segvue/core';
 import { isFatalDashError } from './dash-errors';
 import type { Engine, EngineContext } from './engine';
@@ -55,8 +55,32 @@ export function createDashEngine(ctx: EngineContext): Engine {
     readLadder();
   });
 
+  // Downloads that never finished: abandoned for a lower rendition, or failed.
+  const abandoned = (req: FragmentRequest, reason: 'aborted' | 'failed') => {
+    if (req.type !== 'MediaSegment') return;
+    const tRequest = rel(req.startDate);
+    if (tRequest === null) return;
+    const tEnd = rel(req.requestEndDate) ?? ctx.now();
+    ctx.emit({
+      type: 'segmentAbandoned',
+      t: tEnd,
+      kind: kindOf(req.mediaType),
+      level: indexById.get(key(req.mediaType, req.representationId)) ?? null,
+      bytes: req.bytesLoaded ?? 0,
+      tRequest,
+      tEnd,
+      reason,
+    });
+  };
+  player.on(MediaPlayer.events.FRAGMENT_LOADING_ABANDONED, (e: FragmentLoadingAbandonedEvent) => abandoned(e.request as FragmentRequest, 'aborted'));
+
   player.on(MediaPlayer.events.FRAGMENT_LOADING_COMPLETED, (e: FragmentLoadingCompletedEvent) => {
     const req = e.request;
+    // dash.js reports a failed download here too, with an error.
+    if ((e as { error?: unknown }).error) {
+      abandoned(req, 'failed');
+      return;
+    }
     const tRequest = rel(req.startDate);
     const tEnd = rel(req.requestEndDate);
     if (tRequest === null || tEnd === null) return;
@@ -80,10 +104,14 @@ export function createDashEngine(ctx: EngineContext): Engine {
     });
   });
 
+  // A switch to the video rendition the user just locked is manual, not adaptive.
+  let lockedTo: number | null = null;
   player.on(MediaPlayer.events.QUALITY_CHANGE_RENDERED, (e: QualityChangeRenderedEvent) => {
     const index = indexById.get(key(e.mediaType, e.newRepresentation.id));
     if (index === undefined) return;
-    ctx.emit({ type: 'levelSwitch', t: ctx.now(), kind: kindOf(e.mediaType), to: index });
+    const manual = e.mediaType === 'video' && lockedTo !== null && index === lockedTo;
+    if (manual) lockedTo = null;
+    ctx.emit({ type: 'levelSwitch', t: ctx.now(), kind: kindOf(e.mediaType), to: index, manual });
   });
 
   // dash.js retries most failures itself; only some codes mean playback can't go on.
@@ -121,8 +149,34 @@ export function createDashEngine(ctx: EngineContext): Engine {
         return null;
       }
     },
+    liveLatency() {
+      try {
+        if (!player.isDynamic()) return null;
+        const value = player.getCurrentLiveLatency();
+        return Number.isFinite(value) && value > 0 ? value : null;
+      } catch {
+        return null;
+      }
+    },
+    targetLatency() {
+      try {
+        if (!player.isDynamic()) return null;
+        const value = player.getTargetLiveDelay();
+        return Number.isFinite(value) && value > 0 ? value : null;
+      } catch {
+        return null;
+      }
+    },
+    isLive() {
+      try {
+        return started ? player.isDynamic() : null;
+      } catch {
+        return null;
+      }
+    },
     setLevel(index) {
       const auto = index < 0;
+      lockedTo = auto ? null : index;
       player.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: auto } } } });
       if (!auto) player.setRepresentationForTypeByIndex('video', index, true);
     },

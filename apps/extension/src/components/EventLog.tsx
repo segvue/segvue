@@ -1,7 +1,7 @@
 import type { ReadonlySignal } from '@preact/signals';
 import { memo } from '../lib/memo';
 import type { LogEntry, Rendition } from '@segvue/core';
-import { formatBitrate, formatClock, formatMs, formatRatio, formatSeconds, DASH } from '../lib/format';
+import { formatBitrate, formatBytes, formatClock, formatDuration, formatMs, formatRatio, formatSeconds, formatSignedSeconds, DASH } from '../lib/format';
 import { kindLabel, t } from '../lib/i18n';
 
 interface Props {
@@ -15,7 +15,17 @@ const PILL: Record<LogEntry['kind'], string> = {
   stall: 'danger',
   error: 'danger',
   lowHeadroom: 'warn',
+  abandoned: 'warn',
+  seek: '',
+  bufferFalling: 'warn',
+  playlistLate: 'warn',
 };
+
+function pill(entry: LogEntry): string {
+  if (entry.kind === 'switch' && entry.direction === 'down' && !entry.manual) return 'warn';
+  if (entry.kind === 'error' && entry.stallRelated) return 'warn';
+  return PILL[entry.kind];
+}
 
 function label(entry: LogEntry): string {
   switch (entry.kind) {
@@ -24,9 +34,18 @@ function label(entry: LogEntry): string {
     case 'stall':
       return t('logStall');
     case 'error':
-      return entry.fatal ? t('logFatalError') : t('logError');
+      if (entry.fatal) return t('logFatalError');
+      return entry.stallRelated ? t('logStallReport') : t('logError');
     case 'lowHeadroom':
       return t('logLowHeadroom');
+    case 'abandoned':
+      return t('logAbandoned');
+    case 'seek':
+      return t('logSeek');
+    case 'bufferFalling':
+      return t('logBufferFalling');
+    case 'playlistLate':
+      return t('logPlaylistLate');
   }
 }
 
@@ -38,14 +57,29 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
         const r = ladder.find((x) => x.index === index && x.kind === entry.mediaKind);
         return r?.height ? `${r.height}p ${formatBitrate(r.bitrate)}` : formatBitrate(r?.bitrate);
       };
-      return `${kindLabel(entry.mediaKind)} · ${describe(entry.from)} → ${describe(entry.to)}`;
+      const arrow = entry.direction === 'down' ? '↓' : entry.direction === 'up' ? '↑' : '→';
+      const manual = entry.manual ? ` · ${t('logSwitchManual')}` : '';
+      return `${kindLabel(entry.mediaKind)} · ${describe(entry.from)} ${arrow} ${describe(entry.to)}${manual}`;
     }
     case 'stall':
       return t('logStallDetail', [formatMs(entry.durationMs), formatSeconds(entry.position)]);
     case 'error':
       return `${entry.category} · ${entry.code}`;
     case 'lowHeadroom':
-      return t('logHeadroomDetail', formatRatio(entry.headroom));
+      return t('logHeadroomDetail', [formatRatio(entry.headroom), formatSeconds(entry.bufferAhead)]);
+    case 'abandoned':
+      return t('logAbandonedDetail', [
+        kindLabel(entry.mediaKind),
+        entry.reason === 'aborted' ? t('abandonedAborted') : t('abandonedFailed'),
+        formatDuration(entry.durationMs),
+        formatBytes(entry.bytes),
+      ]);
+    case 'seek':
+      return t('logSeekDetail', formatDuration(entry.durationMs));
+    case 'bufferFalling':
+      return t('logBufferFallingDetail', [formatSeconds(entry.bufferAhead), t('perSecond', formatSignedSeconds(entry.trend))]);
+    case 'playlistLate':
+      return t('logPlaylistLateDetail', [formatDuration(entry.gapMs), formatDuration(entry.targetMs)]);
   }
 }
 
@@ -79,7 +113,7 @@ export const EventLog = memo(function EventLog(props: Props) {
           <tr key={entry.id}>
             <td class="time">{formatClock(entry.t)}</td>
             <td>
-              <span class={`pill ${PILL[entry.kind]}`}>{label(entry)}</span>
+              <span class={`pill ${pill(entry)}`}>{label(entry)}</span>
             </td>
             <td>{detail(entry, ladder)}</td>
           </tr>
