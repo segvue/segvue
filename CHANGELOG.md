@@ -12,4 +12,5 @@ First release on the Chrome Web Store.
 - **CMCD:** send CMCD as a query or headers; read and validate a site's CMCD in DevTools.
 - **DevTools panel:** a page's manifest and segment requests, CDN and edge cache hit ratio, connection phases per request, and the site's own video element.
 - **Sessions:** save up to 50 sessions and compare up to four side by side; export JSON and CSV.
+- **Support:** a PayPal tip link on the About page, and once after an export (dismissible).
 - English, Korean and Japanese.
