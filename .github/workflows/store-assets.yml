@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   assets:
@@ -33,3 +33,11 @@ jobs:
         with:
           name: segvue-chrome-zip
           path: apps/extension/.output/*.zip
+      # Keep the screenshots in the branch too, so they can be reviewed in the PR.
+      - name: Commit the screenshots
+        if: github.event_name == 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add store/screenshots
+          git diff --cached --quiet || { git commit -m "Store screenshots" && git push; }
