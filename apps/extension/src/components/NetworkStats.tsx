@@ -1,11 +1,11 @@
 import type { ReadonlySignal } from '@preact/signals';
-import type { CmcdProblem, NetworkSummary } from '@segvue/core';
+import type { CmcdProblem, NetworkSummary, StatKey } from '@segvue/core';
 import { assessNetwork, resolveGoal, WATCH, WATCH_DEVTOOLS } from '@segvue/core';
 import { memo } from '../lib/memo';
 import { goalSetting } from '../lib/settings';
-import { networkGroups } from '../lib/stat-items';
+import { deliveryGroups, networkGroups } from '../lib/stat-items';
 import { t, type MessageKey } from '../lib/i18n';
-import { GuidePanel } from './GuidePanel';
+import { GuidePanel, NoteList } from './GuidePanel';
 import { StatGroups } from './Metric';
 
 const CMCD_PROBLEM: Record<CmcdProblem['code'], MessageKey> = {
@@ -56,6 +56,31 @@ export const NetworkStats = memo(function NetworkStats({ summary }: { summary: R
           </ul>
         </div>
       )}
+    </>
+  );
+});
+
+/** Figures that only the network log has; the rest SegVue's player page already shows. */
+const DELIVERY_KEYS = new Set<StatKey>(['cacheHit', 'missTtfb', 'playlistCache', 'connections', 'http']);
+
+/**
+ * On SegVue's own player tab: only how the stream was delivered (CDN, cache,
+ * connection phases), since the page shows the download figures and diagnosis.
+ */
+export const DeliveryStats = memo(function DeliveryStats({ summary }: { summary: ReadonlySignal<NetworkSummary | null> }) {
+  const s = summary.value;
+  const choice = goalSetting.value.value;
+  if (!s?.delivery) return null;
+  const assessment = assessNetwork(s, resolveGoal(choice, null));
+  const notes = assessment.notes.filter((n) => DELIVERY_KEYS.has(n.key));
+  return (
+    <>
+      <div class="panel-head">
+        <h2>{t('dtDeliveryTitle')}</h2>
+        <span class="hint">{t('dtDeliveryHint')}</span>
+      </div>
+      {notes.length > 0 && <NoteList notes={notes} />}
+      <StatGroups groups={deliveryGroups(s.delivery)} levels={assessment.levels} />
     </>
   );
 });

@@ -50,6 +50,28 @@ interface Props {
   basis: string;
 }
 
+/** The guide's notes, worst first; each brings its figure into view. */
+export function NoteList({ notes }: { notes: readonly Note[] }) {
+  return (
+    <ul class="guide-notes" aria-label={t('guideNow')}>
+      {notes.map((note) => (
+        <li key={`${note.key}-${note.message}`}>
+          <button type="button" class="guide-note" onClick={() => reveal(note)}>
+            <span class={`pill ${LEVEL_PILL[note.level]}`}>
+              {note.level !== 'info' && <Icon name="alert" size={12} />}
+              {t(LEVEL_TEXT[note.level])}
+            </span>
+            <span class="note-text">
+              {t(note.message as MessageKey, note.values.map(formatValue))}
+              {note.limit && <span class="note-limit">{t('guideLimit', formatValue(note.limit))}</span>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * The reading guide: pick what the viewer is after, see what to watch for
  * it, and jump to any figure outside its limits.
@@ -86,22 +108,7 @@ export function GuidePanel({ choice, goal, autoPick, onChoose, assessment, watch
           {t('guideAllClear')}
         </p>
       ) : (
-        <ul class="guide-notes" aria-label={t('guideNow')}>
-          {notes.map((note) => (
-            <li key={`${note.key}-${note.message}`}>
-              <button type="button" class="guide-note" onClick={() => reveal(note)}>
-                <span class={`pill ${LEVEL_PILL[note.level]}`}>
-                  {note.level !== 'info' && <Icon name="alert" size={12} />}
-                  {t(LEVEL_TEXT[note.level])}
-                </span>
-                <span class="note-text">
-                  {t(note.message as MessageKey, note.values.map(formatValue))}
-                  {note.limit && <span class="note-limit">{t('guideLimit', formatValue(note.limit))}</span>}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <NoteList notes={notes} />
       )}
 
       {/* Closed by default: the notes above are what changes; this is the reference. */}

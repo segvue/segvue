@@ -99,13 +99,15 @@ export function networkRequestsCsv(rows: ReadonlyArray<{
   throughputBps: number | null;
   duration: number | null;
   headroom: number | null;
+  cache?: string;
+  http?: string;
 }>): ExportFile {
   return {
     kind: 'segmentsCsv',
     mime: 'text/csv',
     suffix: 'requests.csv',
     text: toCsv(
-      ['t_ms', 'kind', 'status', 'bytes', 'ttfb_ms', 'download_ms', 'throughput_bps', 'duration_s', 'headroom', 'url'],
+      ['t_ms', 'kind', 'status', 'bytes', 'ttfb_ms', 'download_ms', 'throughput_bps', 'duration_s', 'headroom', 'cdn_cache', 'http', 'url'],
       rows.map((r) => [
         round(r.t, 1),
         r.kind,
@@ -116,6 +118,8 @@ export function networkRequestsCsv(rows: ReadonlyArray<{
         round(r.throughputBps, 0),
         r.duration,
         round(r.headroom),
+        r.cache ?? '',
+        r.http ?? '',
         r.url,
       ]),
     ),

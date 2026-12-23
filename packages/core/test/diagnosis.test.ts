@@ -178,6 +178,7 @@ describe('assessNetwork', () => {
     slowCount: 0,
     cachedCount: 0,
     cmcd: null,
+    delivery: null,
   };
 
   it('flags failures, a long queue and a TTFB tail', () => {

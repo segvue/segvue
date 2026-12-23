@@ -119,10 +119,10 @@
     "message": "대기열 중앙값"
   },
   "dtCached": {
-    "message": "캐시 응답"
+    "message": "브라우저 캐시"
   },
   "dtCachedMark": {
-    "message": "캐시"
+    "message": "브라우저"
   },
   "dtTtfbTip": {
     "message": "보내기 전 대기열 $QUEUE$",
@@ -2038,6 +2038,235 @@
         "content": "$1"
       }
     }
+  },
+  "statGroupDelivery": {
+    "message": "CDN · 캐시"
+  },
+  "statGroupConnection": {
+    "message": "연결 단계"
+  },
+  "dtCdn": {
+    "message": "CDN"
+  },
+  "dtCdnUnknown": {
+    "message": "알 수 없음"
+  },
+  "tipCdn": {
+    "message": "응답한 CDN(그 CDN만 보내는 헤더로 판단)과 쓰인 HTTP 버전이에요."
+  },
+  "dtCacheHit": {
+    "message": "엣지 캐시 적중률"
+  },
+  "dtHitMiss": {
+    "message": "적중 $HIT$ · 미스 $MISS$",
+    "placeholders": {
+      "hit": {
+        "content": "$1"
+      },
+      "miss": {
+        "content": "$2"
+      }
+    }
+  },
+  "tipCacheHit": {
+    "message": "CDN이 자기 캐시에서 보낸 세그먼트 비율이에요(X-Cache, CF-Cache-Status, Age 헤더 기준). 미스는 원본 서버까지 가서 느려요."
+  },
+  "tipCacheHitNone": {
+    "message": "응답에 읽을 수 있는 캐시 헤더가 없어요. 서버가 이 페이지에 보내지 않을 수도 있어요."
+  },
+  "dtMissTtfb": {
+    "message": "미스 응답 시간"
+  },
+  "dtHitTtfb": {
+    "message": "적중 $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipMissTtfb": {
+    "message": "캐시 미스의 첫 바이트까지 시간 중앙값이에요. 적중과 차이가 크면 엣지가 아니라 원본 서버가 느린 거예요."
+  },
+  "dtPlaylistCache": {
+    "message": "라이브 재생목록 캐시"
+  },
+  "dtTargetDuration": {
+    "message": "목표 길이 $SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipPlaylistCache": {
+    "message": "라이브 미디어 재생목록의 Cache-Control max-age 중 가장 긴 값이에요. 목표 길이의 절반을 넘으면 플레이어가 새 세그먼트를 늦게 봐요."
+  },
+  "dtNewConnections": {
+    "message": "새 연결"
+  },
+  "tipNewConnections": {
+    "message": "새 연결을 연 요청 수예요(연결 시간 0 초과). 많으면 연결을 유지·재사용하지 못하는 거예요."
+  },
+  "dtPhaseConnect": {
+    "message": "연결"
+  },
+  "dtPhaseSend": {
+    "message": "전송"
+  },
+  "dtPhaseWait": {
+    "message": "서버 대기"
+  },
+  "dtPhaseReceive": {
+    "message": "수신"
+  },
+  "tipPhaseDns": {
+    "message": "이름 조회를 한 요청의 조회 시간 중앙값이에요."
+  },
+  "tipPhaseConnect": {
+    "message": "새 연결의 TCP·QUIC 연결 시간 중앙값이에요(TLS 제외)."
+  },
+  "tipPhaseTls": {
+    "message": "새 연결의 TLS 핸드셰이크 시간 중앙값이에요."
+  },
+  "tipPhaseWait": {
+    "message": "요청을 보낸 뒤 서버가 응답을 시작하기까지 걸린 시간 중앙값이에요."
+  },
+  "tipPhaseReceive": {
+    "message": "첫 바이트부터 마지막 바이트까지 걸린 시간 중앙값이에요."
+  },
+  "dtPhases": {
+    "message": "단계"
+  },
+  "dtPhasesTip": {
+    "message": "요청의 단계별 시간 비율이에요: DNS, 연결, TLS, 전송, 서버 대기, 수신. 마우스를 올리면 숫자가 보여요."
+  },
+  "dtCdnCacheTip": {
+    "message": "CDN 캐시에 이 세그먼트가 있었는지"
+  },
+  "dtDeliveryTitle": {
+    "message": "전송 경로"
+  },
+  "dtDeliveryHint": {
+    "message": "네트워크 기록에만 있는 정보예요. 나머지는 플레이어 화면에 있어요."
+  },
+  "notePlaylistCached": {
+    "message": "라이브 재생목록 캐시 $MAXAGE$, 목표 길이 $TARGET$",
+    "placeholders": {
+      "maxage": {
+        "content": "$1"
+      },
+      "target": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteCacheHitLow": {
+    "message": "엣지 캐시 적중률 $SHARE$",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteMissSlow": {
+    "message": "캐시 미스 응답 $MISS$, 적중 $HIT$: 원본 서버가 느려요",
+    "placeholders": {
+      "miss": {
+        "content": "$1"
+      },
+      "hit": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteNewConnections": {
+    "message": "요청의 $SHARE$가 새 연결을 열어요",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteHttp1": {
+    "message": "대부분 HTTP/1.1이라 요청이 적은 연결 뒤에서 기다려요"
+  },
+  "statGroupPageVideo": {
+    "message": "사이트 플레이어"
+  },
+  "pvState": {
+    "message": "상태"
+  },
+  "pvNone": {
+    "message": "영상 없음"
+  },
+  "pvError": {
+    "message": "오류"
+  },
+  "pvEnded": {
+    "message": "끝남"
+  },
+  "pvStalled": {
+    "message": "버퍼링"
+  },
+  "pvPaused": {
+    "message": "일시정지"
+  },
+  "pvPlaying": {
+    "message": "재생 중"
+  },
+  "pvLoading": {
+    "message": "불러오는 중"
+  },
+  "pvLive": {
+    "message": "라이브"
+  },
+  "tipPvState": {
+    "message": "페이지 video 요소의 지금 상태와 재생 위치예요."
+  },
+  "pvBuffer": {
+    "message": "앞 버퍼"
+  },
+  "tipPvBuffer": {
+    "message": "페이지 video 요소에서 재생 위치 앞으로 받아 둔 시간이에요."
+  },
+  "pvStalls": {
+    "message": "끊김"
+  },
+  "tipPvStalls": {
+    "message": "패널이 영상을 처음 읽은 뒤 버퍼링으로 멈춘 횟수와 총 시간이에요(탐색 제외)."
+  },
+  "pvResolution": {
+    "message": "해상도"
+  },
+  "pvOnScreen": {
+    "message": "화면 $SIZE$ ($TIMES$)",
+    "placeholders": {
+      "size": {
+        "content": "$1"
+      },
+      "times": {
+        "content": "$2"
+      }
+    }
+  },
+  "tipPvResolution": {
+    "message": "디코딩된 영상 크기와 화면에 보이는 크기(기기 픽셀)예요. 1.5배 넘게 늘리면 흐려 보여요."
+  },
+  "pvDropped": {
+    "message": "누락 프레임"
+  },
+  "tipPvDropped": {
+    "message": "브라우저가 늦게 디코딩해 못 보여 준 프레임이에요(getVideoPlaybackQuality). 1%를 넘으면 끊겨 보여요."
+  },
+  "pvNotFound": {
+    "message": "이 페이지에 아직 video 요소가 없어요. 영상이 재생되면 사이트 플레이어 수치가 나와요."
+  },
+  "pvHint": {
+    "message": "사이트가 어떤 플레이어를 쓰든, 페이지의 video 요소를 1초마다 읽은 값이에요."
+  },
+  "pvHintFile": {
+    "message": "페이지의 video 요소를 1초마다 읽은 값이에요. 스트림이 아니라 파일을 재생해서 세그먼트는 안 보여요."
   },
   "trackAudio": {
     "message": "오디오"

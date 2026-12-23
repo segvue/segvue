@@ -1,12 +1,41 @@
 import { useComputed, type ReadonlySignal } from '@preact/signals';
 import { memo } from '../lib/memo';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { RequestRow } from '@segvue/core';
+import type { RequestPhases, RequestRow } from '@segvue/core';
 import { formatBitrate, formatBytes, formatClock, formatMs, formatTimes } from '../lib/format';
 import { t } from '../lib/i18n';
 import { visibleRange } from '../lib/virtual';
 import { StatusPill } from './StatusPill';
 import { UrlCell } from './UrlCell';
+
+const PHASES: Array<{ key: keyof RequestPhases; label: () => string }> = [
+  { key: 'dns', label: () => 'DNS' },
+  { key: 'connect', label: () => t('dtPhaseConnect') },
+  { key: 'tls', label: () => 'TLS' },
+  { key: 'send', label: () => t('dtPhaseSend') },
+  { key: 'wait', label: () => t('dtPhaseWait') },
+  { key: 'receive', label: () => t('dtPhaseReceive') },
+];
+
+/** The request's phases as one bar, each phase its share of the request; the numbers on hover. */
+function PhaseBar({ phases }: { phases: RequestPhases | undefined }) {
+  if (!phases) return <td class="phases" />;
+  const shown = PHASES.filter((p) => phases[p.key] > 0);
+  const total = shown.reduce((sum, p) => sum + phases[p.key], 0);
+  if (total <= 0) return <td class="phases" />;
+  const tip = shown.map((p) => `${p.label()} ${formatMs(phases[p.key])}`).join(' · ');
+  return (
+    <td class="phases" title={tip}>
+      <span class="phase-bar" aria-label={tip}>
+        {shown.map((p) => (
+          <span key={p.key} class={`phase ph-${p.key}`} style={{ width: `${(phases[p.key] / total) * 100}%` }} />
+        ))}
+      </span>
+    </td>
+  );
+}
+
+const CACHE_PILL: Record<NonNullable<RequestRow['cache']>, string> = { hit: 'HIT', miss: 'MISS', stale: 'STALE' };
 
 /** Must match `.requests tbody tr.row` in panel.css. */
 const ROW_HEIGHT = 36;
@@ -76,6 +105,7 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
           <col class="c-ms" />
           <col class="c-rate" />
           <col class="c-ratio" />
+          <col class="c-phase" />
         </colgroup>
         <thead ref={head}>
           <tr>
@@ -87,12 +117,13 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
             <th class="num">{t('dtDownload')}</th>
             <th class="num">{t('dtThroughput')}</th>
             <th class="num" title={t('chartHeadroom')}>{t('dtHeadroom')}</th>
+            <th title={t('dtPhasesTip')}>{t('dtPhases')}</th>
           </tr>
         </thead>
         <tbody>
           {range.padTop > 0 && (
             <tr class="spacer" aria-hidden="true">
-              <td colSpan={8} style={{ height: `${range.padTop}px` }} />
+              <td colSpan={9} style={{ height: `${range.padTop}px` }} />
             </tr>
           )}
           {rows.slice(range.start, range.end).map((r) => (
@@ -101,7 +132,12 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
               <UrlCell url={r.url} />
               <td>
                 <StatusPill status={r.status} />
-                {r.cached && <span class="pill cache-mark">{t('dtCachedMark')}</span>}
+                {r.cached && <span class="pill cache-mark" title={t('dtCached')}>{t('dtCachedMark')}</span>}
+                {!r.cached && r.cache && (
+                  <span class={`pill cdn-mark ${r.cache}`} title={t('dtCdnCacheTip')}>
+                    {CACHE_PILL[r.cache]}
+                  </span>
+                )}
                 {r.cmcd && (
                   <span class={`pill cmcd-mark${r.cmcd.problems ? ' warn' : ''}`} title={r.cmcd.text}>
                     CMCD
@@ -116,11 +152,12 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
               <td class="num">{formatMs(r.downloadMs)}</td>
               <td class="num">{formatBitrate(r.throughputBps)}</td>
               <td class="num">{formatTimes(r.headroom)}</td>
+              <PhaseBar phases={r.phases} />
             </tr>
           ))}
           {range.padBottom > 0 && (
             <tr class="spacer" aria-hidden="true">
-              <td colSpan={8} style={{ height: `${range.padBottom}px` }} />
+              <td colSpan={9} style={{ height: `${range.padBottom}px` }} />
             </tr>
           )}
         </tbody>

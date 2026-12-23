@@ -57,7 +57,11 @@ All five planned stages are built. The Chrome Web Store submission is next.
 - Open DevTools on any page that plays HLS or DASH and pick the **SegVue** tab. It lists the page's manifest and segment requests with status, size, time to first byte (the browser's own queue is shown apart), download time and throughput.
 - Headroom comes from the HLS media playlists or DASH manifests the page loaded. Responses from the browser cache are marked and left out of timing figures; byte-range segments are measured one by one.
 - The same stream diagnosis, with limits for downloads: failed requests, long browser queues, a slow tail of first bytes, and slow segments.
-- Any manifest can be checked with the same rules as the player page, reusing the text the page already received. Requests can be exported as CSV.
+- **CDN and cache:** names the CDN from its own headers, shows the edge cache hit ratio (`X-Cache`, `CF-Cache-Status`, `Age`), time to first byte of misses next to hits (a wide gap points to a slow origin), and flags a live playlist cached longer than half its target duration. Each segment row is marked HIT or MISS.
+- **Connection phases:** each request is drawn as DNS, connect, TLS, send, server wait and receive, with the medians, how many requests opened a new connection, and the HTTP version.
+- **The site's own player:** reads the page's `<video>` element every second, whatever player the site uses: state, buffer ahead, stalls, decoded size against the size on screen, and dropped frames.
+- On SegVue's own player tab, the panel shows only what the network log adds (CDN, cache, connection phases), since the page already shows the rest.
+- Any manifest can be checked with the same rules as the player page, reusing the text the page already received. Requests can be exported as CSV, with the cache status and HTTP version.
 
 ### Everywhere
 
@@ -166,7 +170,7 @@ SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세�
 - **세션 저장·비교:** 플레이어의 세션 저장으로 세션 수치를 이 컴퓨터에 남기고, 비교 페이지(팝업이나 플레이어의 비교)에서 최대 4개를 나란히 놓고 수치마다 가장 좋은 값과 나쁜 값, 첫 세션 대비 변화를 보여 줍니다. SegVue에서 내보낸 세션 JSON 파일도 열 수 있어 동료나 다른 네트워크에서 잰 결과와도 비교할 수 있습니다.
 - **다른 사이트 재생 확인(CORS):** SegVue는 자체 사이트 권한으로 읽어 CORS를 건너뜁니다. 권한 없는 샌드박스 페이지로 매니페스트·재생목록·세그먼트를 읽어 보고, 다른 사이트의 웹 플레이어에서 막힐지 알려 줍니다.
 - **매니페스트 검사:** HLS(변형, 대체 렌디션, I-frame 재생목록)와 DASH MPD를 검사합니다.
-- **DevTools 패널:** 다른 사이트에서 재생 중인 스트림의 요청을 보고, 브라우저 대기열·캐시 응답을 구분해 측정합니다.
+- **DevTools 패널:** 다른 사이트에서 재생 중인 스트림의 요청을 보고, 브라우저 대기열·캐시 응답을 구분해 측정합니다. CDN 이름과 엣지 캐시 적중률, 미스 응답 시간, 라이브 재생목록 캐시 시간, 요청별 DNS·연결·TLS·서버 대기·수신 단계, 사이트 플레이어의 video 요소 상태(버퍼, 끊김, 해상도, 누락 프레임)도 보여 줍니다.
 
 5단계 개발은 모두 끝났고, 크롬 웹스토어 등록을 앞두고 있습니다. 개발 방법은 위 Development 항목을 보세요.
 
@@ -187,6 +191,6 @@ SegVueは、HLS(`.m3u8`)・DASH(`.mpd`)ストリームをChromeで再生し、�
 - **セッションの保存・比較:** プレーヤーのセッション保存で数値をこのコンピューターに残し、比較ページ(ポップアップまたはプレーヤーの比較)で最大4件を並べて、数値ごとの最良・最悪と1件目からの変化を示します。SegVueで書き出したセッションJSONファイルも開けるので、同僚や別のネットワークで測った結果とも比べられます。
 - **他サイトでの再生確認(CORS):** SegVueは自身のサイト権限で読み込むためCORSを通りません。権限のないサンドボックスページでマニフェスト・プレイリスト・セグメントを読み、他サイトのWebプレーヤーでブロックされるかを知らせます。
 - **マニフェスト検査:** HLS(バリアント、代替レンディション、Iフレームプレイリスト)とDASH MPDを検査します。
-- **DevToolsパネル:** 他のサイトで再生中のストリームのリクエストを表示し、ブラウザのキューとキャッシュ応答を分けて計測します。
+- **DevToolsパネル:** 他のサイトで再生中のストリームのリクエストを表示し、ブラウザのキューとキャッシュ応答を分けて計測します。CDN名とエッジキャッシュヒット率、ミスの応答時間、ライブプレイリストのキャッシュ時間、リクエストごとのDNS・接続・TLS・サーバー待ち・受信のフェーズ、サイトのプレーヤーのvideo要素の状態(バッファー、途切れ、解像度、ドロップフレーム)も表示します。
 
 全5段階の開発は完了し、Chromeウェブストアへの登録を控えています。開発方法は上のDevelopmentをご覧ください。

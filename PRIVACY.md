@@ -27,7 +27,7 @@ SegVue requests only the stream addresses you open, and the playlists and segmen
 - **contextMenus:** adds "Open in SegVue" to stream links.
 - **declarativeNetRequest:** when you turn on auto-open, sends `.m3u8` and `.mpd` addresses you open to the SegVue player page.
 - **Site access (optional):** asked for one site at a time when a stream server blocks requests from extensions, and for all sites only if you turn on auto-open, because Chrome only lets extensions redirect addresses on sites they can access. SegVue uses this access only to load streams and to redirect stream links. It does not read or change web pages.
-- **DevTools panel:** reads the network requests of the page you are inspecting, only while DevTools is open, and keeps only HLS and DASH requests in memory.
+- **DevTools panel:** reads the network requests of the page you are inspecting, only while DevTools is open, and keeps only HLS and DASH requests in memory. Of their response headers it keeps only those about caching and the CDN (such as `X-Cache`, `Age`, `Cache-Control`), never cookies. It also reads the state of the page's video element (buffer, stalls, picture size, dropped frames) once a second, and adds a few listeners to that element to count stalls; it reads nothing else on the page and sends nothing anywhere.
 
 ## Contact
 
@@ -48,6 +48,7 @@ SegVue는 HLS·DASH 스트림을 재생하고 불러오는 과정을 보여 주�
 - 플레이어에서 세션 저장을 누르거나 비교 페이지에서 세션 파일을 열면, 스트림 주소와 수치, 간추린 버퍼·비트레이트 기록이 사용자 컴퓨터의 확장 저장소에 남아요(최대 50개). 요청 헤더와 라이선스 서버는 들어가지 않아요. 비교 페이지에서 하나씩 지울 수 있어요.
 - 네트워크 요청은 사용자가 연 스트림과 그 스트림이 가리키는 플레이리스트·세그먼트로만 가요. DRM 라이선스 서버를 입력하면 그 서버로 라이선스 요청도 보내요.
 - 입력한 요청 헤더와 라이선스 서버는 열려 있는 플레이어 페이지에만 있고 저장하거나 내보내지 않아요.
+- DevTools 패널은 응답 헤더 중 캐시·CDN 관련 헤더(X-Cache, Age, Cache-Control 등)만 메모리에 두고 쿠키는 읽지 않아요. 검사 중인 페이지의 video 요소 상태(버퍼, 끊김, 영상 크기, 누락 프레임)를 1초마다 읽고, 끊김을 세려고 그 요소에 이벤트 리스너 몇 개를 붙여요. 페이지의 다른 내용은 읽지 않고 어디로도 보내지 않아요.
 - 권한별 용도는 위 영어 본문의 Permissions 항목과 같아요.
 
 문의: https://github.com/segvue/segvue/issues
@@ -67,6 +68,7 @@ SegVueは、HLS・DASHストリームを再生し、その読み込みの様子�
 - プレーヤーでセッション保存を押すか、比較ページでセッションファイルを開くと、ストリームのアドレス、数値、間引いたバッファー・ビットレートの記録がお使いのコンピューターの拡張機能ストレージに保存されます(最大50件)。リクエストヘッダーとライセンスサーバーは含まれません。比較ページで1件ずつ削除できます。
 - ネットワークリクエストは、開いたストリームと、そのストリームが参照するプレイリスト・セグメントにのみ送られます。DRMライセンスサーバーを入力した場合は、そのサーバーにライセンス要求も送ります。
 - 入力したリクエストヘッダーとライセンスサーバーは開いているプレーヤーページにのみあり、保存やエクスポートはしません。
+- DevToolsパネルはレスポンスヘッダーのうちキャッシュ・CDN関連(X-Cache、Age、Cache-Controlなど)だけをメモリに保持し、Cookieは読みません。検査中のページのvideo要素の状態(バッファー、途切れ、映像サイズ、ドロップフレーム)を1秒ごとに読み、途切れを数えるためにその要素にイベントリスナーをいくつか追加します。ページのほかの内容は読まず、どこにも送信しません。
 - 各権限の用途は、上の英語本文のPermissionsと同じです。
 
 お問い合わせ: https://github.com/segvue/segvue/issues

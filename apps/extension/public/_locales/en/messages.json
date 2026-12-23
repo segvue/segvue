@@ -119,10 +119,10 @@
     "message": "Median queue"
   },
   "dtCached": {
-    "message": "From cache"
+    "message": "Browser cache"
   },
   "dtCachedMark": {
-    "message": "cache"
+    "message": "browser"
   },
   "dtTtfbTip": {
     "message": "Queue $QUEUE$ before sending",
@@ -2038,6 +2038,235 @@
         "content": "$1"
       }
     }
+  },
+  "statGroupDelivery": {
+    "message": "CDN · cache"
+  },
+  "statGroupConnection": {
+    "message": "Connection"
+  },
+  "dtCdn": {
+    "message": "CDN"
+  },
+  "dtCdnUnknown": {
+    "message": "Unknown"
+  },
+  "tipCdn": {
+    "message": "Which CDN answered, from headers only it sends, and the HTTP versions used."
+  },
+  "dtCacheHit": {
+    "message": "Edge cache hits"
+  },
+  "dtHitMiss": {
+    "message": "$HIT$ hit · $MISS$ miss",
+    "placeholders": {
+      "hit": {
+        "content": "$1"
+      },
+      "miss": {
+        "content": "$2"
+      }
+    }
+  },
+  "tipCacheHit": {
+    "message": "Share of segments the CDN served from its cache, from X-Cache, CF-Cache-Status and Age. Misses go to the origin and are slower."
+  },
+  "tipCacheHitNone": {
+    "message": "The responses carry no cache header the panel can read, or the server sends none to this page."
+  },
+  "dtMissTtfb": {
+    "message": "Miss TTFB"
+  },
+  "dtHitTtfb": {
+    "message": "hit $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipMissTtfb": {
+    "message": "Median time to first byte of cache misses, next to hits. A wide gap points to a slow origin, not the edge."
+  },
+  "dtPlaylistCache": {
+    "message": "Live playlist cache"
+  },
+  "dtTargetDuration": {
+    "message": "target $SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipPlaylistCache": {
+    "message": "Longest Cache-Control max-age on a live media playlist. Above half the target duration, players see new segments late."
+  },
+  "dtNewConnections": {
+    "message": "New connections"
+  },
+  "tipNewConnections": {
+    "message": "Requests that opened a new connection (connect time above 0). Many means connections aren't kept and reused."
+  },
+  "dtPhaseConnect": {
+    "message": "Connect"
+  },
+  "dtPhaseSend": {
+    "message": "Send"
+  },
+  "dtPhaseWait": {
+    "message": "Server wait"
+  },
+  "dtPhaseReceive": {
+    "message": "Receive"
+  },
+  "tipPhaseDns": {
+    "message": "Median name lookup time, over requests that did one."
+  },
+  "tipPhaseConnect": {
+    "message": "Median TCP or QUIC connection time, TLS left out, over new connections."
+  },
+  "tipPhaseTls": {
+    "message": "Median TLS handshake time, over new connections."
+  },
+  "tipPhaseWait": {
+    "message": "Median time the server took to start answering after the request was sent."
+  },
+  "tipPhaseReceive": {
+    "message": "Median time from the first byte to the last."
+  },
+  "dtPhases": {
+    "message": "Phases"
+  },
+  "dtPhasesTip": {
+    "message": "The request's phases, each its share of the time: DNS, connect, TLS, send, server wait, receive. Hover for the numbers."
+  },
+  "dtCdnCacheTip": {
+    "message": "Whether the CDN's cache had this segment"
+  },
+  "dtDeliveryTitle": {
+    "message": "Delivery"
+  },
+  "dtDeliveryHint": {
+    "message": "What only the network log shows; the player page has the rest."
+  },
+  "notePlaylistCached": {
+    "message": "Live playlist cached $MAXAGE$, target duration $TARGET$",
+    "placeholders": {
+      "maxage": {
+        "content": "$1"
+      },
+      "target": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteCacheHitLow": {
+    "message": "Edge cache hits $SHARE$",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteMissSlow": {
+    "message": "Cache misses take $MISS$ to first byte, hits $HIT$: the origin is slow",
+    "placeholders": {
+      "miss": {
+        "content": "$1"
+      },
+      "hit": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteNewConnections": {
+    "message": "$SHARE$ of requests open a new connection",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteHttp1": {
+    "message": "Mostly HTTP/1.1: requests queue behind a few connections"
+  },
+  "statGroupPageVideo": {
+    "message": "Site player"
+  },
+  "pvState": {
+    "message": "State"
+  },
+  "pvNone": {
+    "message": "No video"
+  },
+  "pvError": {
+    "message": "Error"
+  },
+  "pvEnded": {
+    "message": "Ended"
+  },
+  "pvStalled": {
+    "message": "Buffering"
+  },
+  "pvPaused": {
+    "message": "Paused"
+  },
+  "pvPlaying": {
+    "message": "Playing"
+  },
+  "pvLoading": {
+    "message": "Loading"
+  },
+  "pvLive": {
+    "message": "Live"
+  },
+  "tipPvState": {
+    "message": "What the page's video element is doing now, and where it is."
+  },
+  "pvBuffer": {
+    "message": "Buffer ahead"
+  },
+  "tipPvBuffer": {
+    "message": "Seconds buffered ahead of the playhead in the page's video element."
+  },
+  "pvStalls": {
+    "message": "Stalls"
+  },
+  "tipPvStalls": {
+    "message": "Times playback stopped to buffer since the panel first read the video, seeks left out, and how long in all."
+  },
+  "pvResolution": {
+    "message": "Resolution"
+  },
+  "pvOnScreen": {
+    "message": "on screen $SIZE$ ($TIMES$)",
+    "placeholders": {
+      "size": {
+        "content": "$1"
+      },
+      "times": {
+        "content": "$2"
+      }
+    }
+  },
+  "tipPvResolution": {
+    "message": "Decoded picture size, next to its size on screen in device pixels. Scaled up more than 1.5 times, it looks soft."
+  },
+  "pvDropped": {
+    "message": "Dropped frames"
+  },
+  "tipPvDropped": {
+    "message": "Frames the browser decoded too late to show, from getVideoPlaybackQuality. Above 1% playback looks uneven."
+  },
+  "pvNotFound": {
+    "message": "No video element on this page yet. Figures for the site's player show once one plays."
+  },
+  "pvHint": {
+    "message": "Read from the page's own video element every second, whatever player the site uses."
+  },
+  "pvHintFile": {
+    "message": "Read from the page's own video element every second. It plays a file, not a stream, so the panel sees no segments."
   },
   "trackAudio": {
     "message": "Audio"

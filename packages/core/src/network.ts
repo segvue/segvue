@@ -3,6 +3,7 @@ import { parseHlsPlaylist } from './hls-playlist';
 import { parseMpd, segmentMatchers, type DashSegmentMatcher } from './dash-mpd';
 import { RingBuffer, setCapped } from './ring';
 import { SegmentStats } from './metrics/segment-stats';
+import { cacheStatus, cdnOf, DeliveryStats, httpVersionOf, maxAgeOf, phasesOf, type CacheStatus, type DeliveryFigures, type RequestPhases } from './delivery';
 
 /**
  * Model for the DevTools panel: requests that another page's player made,
@@ -32,6 +33,10 @@ export interface NetRequest {
   range?: { start: number; end: number | null };
   /** The request's CMCD-* headers, when it had any. */
   cmcdHeaders?: Record<string, string>;
+  /** Response headers about caching and the CDN, lower-case names (see DELIVERY_HEADERS). */
+  responseHeaders?: Record<string, string>;
+  /** HAR httpVersion, such as "h2". */
+  httpVersion?: string;
 }
 
 export interface RequestRow {
@@ -57,6 +62,12 @@ export interface RequestRow {
   cached: boolean;
   /** CMCD the request carried, as text, and how many problems it has. */
   cmcd?: { text: string; problems: number; mode: 'query' | 'header' };
+  /** Whether the CDN's cache had it, from the response headers. */
+  cache?: CacheStatus;
+  /** HTTP version, such as HTTP/2. */
+  http?: string;
+  /** The request's phases, in ms. */
+  phases?: RequestPhases;
 }
 
 export interface ManifestRow {
@@ -91,6 +102,8 @@ export interface NetworkSummary {
   cachedCount: number;
   /** CMCD the page's player sends, over manifest and segment requests; null when none does. */
   cmcd: CmcdFigures | null;
+  /** CDN, cache and connection figures; null before any request. */
+  delivery: DeliveryFigures | null;
 }
 
 export interface NetworkSnapshot {
@@ -201,6 +214,7 @@ export class NetworkModel {
   private stats = new SegmentStats();
   private cachedCount = 0;
   private cmcd = new CmcdStats();
+  private delivery = new DeliveryStats();
   /** Ids for manifest and request rows, stable for list keys. */
   private seq = 0;
 
@@ -247,20 +261,36 @@ export class NetworkModel {
     this.totalBytes += bytes;
     const cmcd = parseCmcd(e.url, e.cmcdHeaders);
     this.cmcd.add(cmcd);
+    const headers = e.responseHeaders ?? {};
+    const cache = cacheStatus(headers);
+    const http = httpVersionOf(e.httpVersion);
+    const phases = phasesOf(e.timings);
+    const fromCache = e.fromCache === true;
 
     if (kind !== 'segment') {
       let playlistType: ManifestRow['playlistType'] = null;
+      let live: { targetDuration: number | null } | null = null;
       if (e.content !== undefined) {
         setCapped(this.bodies, e.url, e.content, MAX_BODIES);
-        if (kind === 'hlsManifest') playlistType = this.indexPlaylist(e.url, e.content);
+        if (kind === 'hlsManifest') ({ playlistType, live } = this.indexPlaylist(e.url, e.content));
         else this.indexMpd(e.url, e.content);
       }
+      this.delivery.add({
+        segment: false,
+        cache,
+        cdn: cdnOf(headers),
+        http,
+        phases,
+        ttfbMs: ttfbFromTimings(e.timings),
+        fromCache,
+        ...(live && !failed ? { livePlaylist: { maxAge: maxAgeOf(headers), targetDuration: live.targetDuration } } : {}),
+      });
       this.manifests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, bytes, playlistType });
       this.manifestVersion += 1;
       return;
     }
 
-    const cached = e.fromCache === true;
+    const cached = fromCache;
     const queuedMs = queuedFromTimings(e.timings);
     const downloadMs = Math.max(0, e.time - queuedMs);
     const ttfbMs = Math.min(downloadMs, ttfbFromTimings(e.timings));
@@ -271,6 +301,7 @@ export class NetworkModel {
 
     if (!failed) this.segmentCount += 1;
     if (cached) this.cachedCount += 1;
+    if (!failed) this.delivery.add({ segment: true, cache, cdn: cdnOf(headers), http, phases, ttfbMs, fromCache });
     const headroom = timed ? this.stats.add({ startMs: e.startedAt + queuedMs, ttfbMs, downloadMs, bytes, duration, queuedMs }) : null;
 
     this.requests.push({
@@ -288,6 +319,9 @@ export class NetworkModel {
       headroom,
       cached,
       ...(cmcd ? { cmcd: { text: formatCmcd(cmcd.data), problems: cmcd.problems.length, mode: cmcd.mode } } : {}),
+      ...(cache ? { cache } : {}),
+      ...(http ? { http } : {}),
+      ...(cached ? {} : { phases }),
     });
   }
 
@@ -318,16 +352,17 @@ export class NetworkModel {
     }
   }
 
-  /** Records segment durations from an HLS media playlist; returns its type. */
-  private indexPlaylist(url: string, text: string): ManifestRow['playlistType'] {
+  /** Records segment durations from an HLS media playlist; returns its type, and its target duration when it is live. */
+  private indexPlaylist(url: string, text: string): { playlistType: ManifestRow['playlistType']; live: { targetDuration: number | null } | null } {
     let parsed;
     try {
       parsed = parseHlsPlaylist(text);
     } catch {
       // Not a playlist, or one we can't read: keep the row without durations.
-      return null;
+      return { playlistType: null, live: null };
     }
-    if (parsed.type === 'master') return 'master';
+    if (parsed.type === 'master') return { playlistType: 'master', live: null };
+    const live = !parsed.endList && parsed.playlistType?.toUpperCase() !== 'VOD' ? { targetDuration: parsed.targetDuration } : null;
     // Walk the text again for URIs, pairing each with its EXTINF duration.
     // Byte-range segments share a URI, so they are keyed by URI and offset.
     let pending: number | null = null;
@@ -359,7 +394,7 @@ export class NetworkModel {
         range = null;
       }
     }
-    return 'media';
+    return { playlistType: 'media', live };
   }
 
   summary(): NetworkSummary {
@@ -371,6 +406,7 @@ export class NetworkModel {
       ...this.stats.figures(),
       cachedCount: this.cachedCount,
       cmcd: this.cmcd.figures(),
+      delivery: this.delivery.figures(),
     };
   }
 
