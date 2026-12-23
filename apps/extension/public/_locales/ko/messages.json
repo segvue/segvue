@@ -331,8 +331,65 @@
   "dtEmpty": {
     "message": "이 페이지에서 HLS·DASH 스트림을 재생하면 매니페스트와 세그먼트 요청이 여기에 나와요."
   },
-  "dtOwnPlayer": {
-    "message": "이 탭은 SegVue 플레이어예요. 플레이어 화면에 같은 세그먼트 다운로드 그래프가 있어서 여기서는 숨겼어요. 이 패널은 다른 사이트의 영상 페이지에서 쓰세요."
+  "statGroupTiming": {
+    "message": "시작·응답"
+  },
+  "statGroupThroughput": {
+    "message": "처리량"
+  },
+  "statGroupStability": {
+    "message": "안정성"
+  },
+  "statGroupData": {
+    "message": "데이터"
+  },
+  "tipStartup": {
+    "message": "재생을 누른 뒤 첫 화면이 나오기까지 걸린 시간이에요."
+  },
+  "tipThroughput": {
+    "message": "세그먼트를 받은 평균 속도예요(크기 ÷ 다운로드 시간)."
+  },
+  "tipTtfb": {
+    "message": "각 세그먼트의 첫 바이트가 오기까지 걸린 시간의 중앙값이에요."
+  },
+  "tipP95": {
+    "message": "세그먼트의 95%가 이 시간 안에 다운로드를 마쳤어요."
+  },
+  "tipHeadroom": {
+    "message": "세그먼트 길이를 다운로드 시간으로 나눈 값 중 가장 낮은 값이에요. 1×보다 작으면 재생보다 다운로드가 느려요."
+  },
+  "tipHeadroomNone": {
+    "message": "계산할 수 없어요. HLS 미디어 플레이리스트의 세그먼트 길이가 필요한데 보지 못했어요. DASH 세그먼트는 아직 계산하지 않아요."
+  },
+  "tipStalls": {
+    "message": "데이터를 기다리느라 재생이 멈춘 횟수예요."
+  },
+  "tipStallTime": {
+    "message": "재생이 멈춰 있던 시간의 합이에요."
+  },
+  "tipErrors": {
+    "message": "플레이어 오류 수예요. 괄호 안은 재생을 멈춘 치명적 오류예요."
+  },
+  "tipSwitches": {
+    "message": "화질이 바뀐 횟수예요."
+  },
+  "tipSegments": {
+    "message": "받은 미디어 세그먼트 수예요."
+  },
+  "tipData": {
+    "message": "스트림을 위해 받은 데이터의 총량이에요."
+  },
+  "tipRequests": {
+    "message": "이 페이지에서 본 스트림 요청 수예요(매니페스트, 플레이리스트, 세그먼트)."
+  },
+  "tipFailed": {
+    "message": "실패했거나 HTTP 오류(4xx·5xx)가 난 요청 수예요."
+  },
+  "tipSlow": {
+    "message": "재생 시간보다 다운로드가 오래 걸린(1× 미만) 세그먼트 수예요."
+  },
+  "playerChartInPanel": {
+    "message": "세그먼트 다운로드 그래프는 개발자 도구의 SegVue 패널에 표시하고 있어요. 개발자 도구를 닫으면 여기에 다시 나와요."
   },
   "dtNavigateHint": {
     "message": "페이지를 이동하면 목록이 새로 시작돼요. DevTools를 열기 전의 요청도 크롬이 기록해 두었다면 함께 보여요."

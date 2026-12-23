@@ -7,7 +7,6 @@
 .dt .grid > div { display: grid; gap: var(--sp-3); min-width: 0; }
 @media (max-width: 900px) { .dt .grid { grid-template-columns: 1fr; } }
 .dt .panel { padding: var(--sp-3) var(--sp-4); }
-.dt .metrics { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
 .dt td.url { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dt tr.selected td { background: var(--accent-soft); }
 .dt tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }

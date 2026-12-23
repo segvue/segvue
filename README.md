@@ -90,6 +90,8 @@ See [store/RELEASING.md](store/RELEASING.md). Store listing text in three langua
 
 [MIT](LICENSE)
 
+The UI font is a subset of [Pretendard](https://github.com/orioncactus/pretendard) by Kil Hyung-jin, renamed "SegVue Sans" as the SIL Open Font License 1.1 asks for modified copies. Its licence is in [apps/extension/public/fonts/Pretendard-OFL.txt](apps/extension/public/fonts/Pretendard-OFL.txt); `apps/extension/scripts/subset-font.py` rebuilds it.
+
 ---
 
 ## 한국어

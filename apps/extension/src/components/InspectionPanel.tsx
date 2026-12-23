@@ -86,7 +86,7 @@ export function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
       {inspection && (
         <>
           {findings.length === 0 ? (
-            <p class="ok">
+            <p class="check-ok">
               <Icon name="check" />
               {t('inspectNone')}
             </p>

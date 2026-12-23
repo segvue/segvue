@@ -35,7 +35,7 @@ export interface ChartProps {
 }
 
 const HEIGHT = 220;
-const FONT_FAMILY = "system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', 'Noto Sans JP', sans-serif";
+const FONT_FAMILY = "'SegVue Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Hiragino Sans', 'Yu Gothic UI', system-ui, sans-serif";
 const AXIS_FONT = `13px ${FONT_FAMILY}`;
 const AXIS_LABEL_FONT = `600 13px ${FONT_FAMILY}`;
 

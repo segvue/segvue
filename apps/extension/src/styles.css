@@ -1,4 +1,17 @@
 /*
+ * UI font: a subset of Pretendard (SIL OFL 1.1), renamed "SegVue Sans" as the
+ * licence asks for modified copies. Latin and common Hangul only; Japanese
+ * and rare Hangul fall back to the system's CJK fonts.
+ */
+@font-face {
+  font-family: 'SegVue Sans';
+  src: url('/fonts/SegVueSans-Variable.woff2') format('woff2-variations'), url('/fonts/SegVueSans-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
  * SegVue design tokens and shared components.
  * Colours come from the logo: navy #0F172A and cyan #22D3EE / #0891B2.
  * Light and dark follow the system setting; dark is tuned to sit next to
@@ -25,7 +38,7 @@
   --accent-soft: #e0f6fb;
   --accent-text: #0e7490;
   --on-accent: #ffffff;
-  --danger: #dc2626;
+  --danger: #b91c1c;
   --danger-soft: #fdecec;
   --warn: #b45309;
   --warn-bg: #fff4e0;
@@ -41,7 +54,7 @@
   --table-head-text: #2b3648;
 
   /* Type */
-  --font: system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', 'Noto Sans JP', sans-serif;
+  --font: 'SegVue Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
   --fs-xs: 12px;
   --fs-sm: 13px;
@@ -105,7 +118,11 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+/* Korean reads better slightly tighter; Japanese needs Japanese glyph forms for kanji, so Japanese fonts come before Korean ones. */
+:root:lang(ko) body { letter-spacing: -0.01em; }
+:root:lang(ja) { --font: 'SegVue Sans', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo UI', 'Noto Sans JP', system-ui, sans-serif; }
+input, select, button, textarea { font-family: var(--font); }
 h1, h2, h3 { color: var(--text); }
 h2 { font-size: var(--fs-lg); font-weight: 650; margin: 0 0 var(--sp-3); letter-spacing: -0.01em; }
 h3 { font-size: var(--fs-md); font-weight: 600; margin: 0 0 var(--sp-2); }
@@ -195,22 +212,30 @@ button.link { border: none; background: none; color: var(--muted); height: auto;
 .lang-menu select { height: 32px; padding: 0 var(--sp-2) 0 30px; font-size: var(--fs-sm); color: var(--text-2); background: var(--surface); }
 
 /* Pills */
-.pill, .badge { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); font-weight: 600; line-height: 1; padding: 4px 8px; border-radius: 999px; white-space: nowrap; background: var(--surface-2); color: var(--text-2); font-variant-numeric: tabular-nums; }
+/* Inline blocks (not flex) so a pill's baseline is its text's baseline and it lines up with text beside it. */
+.pill, .badge { display: inline-block; vertical-align: baseline; font-size: var(--fs-xs); font-weight: 600; line-height: 16px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--surface-2); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .pill.accent, .badge { background: var(--accent-soft); color: var(--accent-text); }
 .pill.ok { background: var(--ok-soft); color: var(--ok); }
 .pill.warn { background: var(--warn-bg); color: var(--warn); }
 .pill.danger { background: var(--danger-soft); color: var(--danger); }
-.badge::before, .pill.live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge::before, .pill.live::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 5px 1px 0; vertical-align: middle; border-radius: 50%; background: currentColor; }
 
-/* Metrics (summary row) */
-.metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: var(--sp-2); margin: 0; }
-.metric { background: var(--surface-2); border-radius: var(--radius); padding: 10px var(--sp-3); min-width: 0; }
-.metric dt { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Summary figures, in labelled groups */
+.stat-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--sp-3); }
+.stat-group { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px var(--sp-3) var(--sp-3); min-width: 0; }
+.stat-group h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--sp-2); font-size: var(--fs-sm); font-weight: 700; color: var(--text-2); }
+.stat-group h4 .icon { color: var(--accent); }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--sp-2); margin: 0; }
+.metric { background: var(--surface-2); border-radius: var(--radius-sm); padding: var(--sp-2) 10px; min-width: 0; cursor: help; }
+.metric dt { font-size: var(--fs-sm); color: var(--text-2); font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .metric dd { margin: 2px 0 0; display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; min-width: 0; }
-.metric-value { font-size: var(--fs-xl); font-weight: 650; letter-spacing: -0.02em; color: var(--text); }
+.metric-value { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
 .metric-unit { font-size: var(--fs-sm); color: var(--muted); white-space: nowrap; }
-.metric.warn { background: var(--danger-soft); }
-.metric.warn dt, .metric.warn .metric-value, .metric.warn .metric-unit { color: var(--danger); }
+.metric.ok .metric-value { color: var(--ok); }
+.metric.warn { background: var(--warn-bg); }
+.metric.warn .metric-value, .metric.warn .metric-unit { color: var(--warn); }
+.metric.danger { background: var(--danger-soft); }
+.metric.danger .metric-value, .metric.danger .metric-unit, .metric.danger dt { color: var(--danger); }
 
 /* Tables */
 table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--fs-md); }
@@ -246,14 +271,14 @@ tr.warn td, tr.warn td.time { color: var(--danger); }
 
 /* Manifest check (shared by player page and DevTools panel) */
 .findings { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: grid; gap: 6px; }
-.finding { display: flex; gap: 10px; align-items: flex-start; padding: 10px var(--sp-3); border-radius: var(--radius); background: var(--surface-2); font-size: var(--fs-md); }
-.finding .sev { flex: none; font-size: var(--fs-xs); font-weight: 650; padding: 3px 8px; border-radius: 999px; line-height: 1.2; margin-top: 1px; }
+.finding { display: flex; gap: 10px; align-items: baseline; padding: 10px var(--sp-3); border-radius: var(--radius); background: var(--surface-2); font-size: var(--fs-md); }
+.finding .sev { flex: none; display: inline-block; font-size: var(--fs-xs); font-weight: 650; padding: 2px 8px; border-radius: 999px; line-height: 16px; }
 .finding.error { background: var(--danger-soft); }
 .finding.error .sev { background: var(--danger); color: var(--on-accent); }
 .finding.warning { background: var(--warn-bg); }
 .finding.warning .sev { background: var(--warn); color: var(--on-accent); }
 .finding.info .sev { background: var(--border); color: var(--text-2); }
-.ok { display: flex; align-items: center; gap: 6px; color: var(--ok); margin: 0 0 var(--sp-3); font-weight: 550; }
+.check-ok { display: flex; align-items: center; gap: 6px; color: var(--ok); margin: 0 0 var(--sp-3); font-weight: 550; }
 .variants { margin-bottom: var(--sp-3); }
 .raw summary { cursor: pointer; color: var(--text-2); font-weight: 600; margin: var(--sp-2) 0; border-radius: var(--radius-sm); }
 .raw select { margin-bottom: var(--sp-2); font-size: var(--fs-sm); height: 30px; }
