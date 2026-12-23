@@ -136,7 +136,8 @@ test.describe('SegVue in Chromium', () => {
     await page.locator('.cmcd-mode select').selectOption('header');
     await page.locator('.urlbar input[type=url]').fill(`${fixtureOrigin}/nocmcd/hls/master.m3u8`);
     await page.locator('.urlbar button[type=submit]').click();
-    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    // The player page has no site access here, so it is held to CORS too and the CMCD headers stop it;
+    // the manifest is probed at the start all the same.
     // This server allows the stream to other sites but not the CMCD headers: one finding that says so, no CORS block.
     await expect(page.locator('.inspection .finding', { hasText: 'CMCD-Session' })).toHaveCount(1, { timeout: 20_000 });
     await expect(page.locator('.inspection .finding', { hasText: 'CORS' })).toHaveCount(0);
