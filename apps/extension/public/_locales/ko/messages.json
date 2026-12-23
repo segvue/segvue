@@ -464,6 +464,9 @@
   "ladderFrameRate": {
     "message": "FPS"
   },
+  "ladderNoFrameRate": {
+    "message": "이 스트림의 매니페스트에 프레임 수(FRAME-RATE)가 없어 FPS를 표시하지 않아요."
+  },
   "ladderPlaying": {
     "message": "재생 중"
   },

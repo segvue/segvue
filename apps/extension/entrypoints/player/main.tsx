@@ -11,6 +11,7 @@ import { SupportNote } from '@/src/components/SupportNote';
 import { formatBitrate, formatMs, formatRatio, formatSeconds } from '@/src/lib/format';
 import { localizeDocument, t } from '@/src/lib/i18n';
 import { addRecent } from '@/src/lib/recent';
+import { positiveOrNull } from '@/src/lib/series';
 import { exportFileName, saveFile } from '@/src/lib/download';
 import { Session } from '@/src/player/session';
 import '@/src/styles.css';
@@ -161,7 +162,12 @@ function App() {
     const segments = (snapshot?.segments ?? []).filter((s) => s.kind !== 'audio' && s.kind !== 'subtitle');
     const xs = samples.map((s) => s.t / 1000);
     return {
-      bitrate: [xs, samples.map((s) => mbps(s.levelBitrate)), samples.map((s) => mbps(s.bwEstimate))] as const,
+      // Log scale: the estimate can be many times the rendition bitrate.
+      bitrate: [
+        xs,
+        samples.map((s) => positiveOrNull(mbps(s.levelBitrate))),
+        samples.map((s) => positiveOrNull(mbps(s.bwEstimate))),
+      ] as const,
       buffer: [xs, samples.map((s) => s.bufferAhead)] as const,
       segments: [
         segments.map((s) => s.t / 1000),
@@ -259,6 +265,7 @@ function App() {
               title={t('chartBitrate')}
               data={charts.bitrate as unknown as AlignedData}
               yLabel="Mbps"
+              yLog
               yTick={mbpsTick}
               series={[
                 { label: t('chartLevelBitrate'), color: 'var(--series-1)', scale: 'y', format: (v) => formatBitrate(v === null ? null : v * 1e6) },

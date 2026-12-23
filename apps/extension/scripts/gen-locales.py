@@ -327,6 +327,12 @@ MESSAGES = {
     "ladderBitrate": ("Bitrate", "비트레이트", "ビットレート", None),
     "ladderCodecs": ("Codecs", "코덱", "コーデック", None),
     "ladderFrameRate": ("FPS", "FPS", "FPS", None),
+    "ladderNoFrameRate": (
+        "This stream's manifest doesn't list a frame rate (FRAME-RATE), so FPS isn't shown.",
+        "이 스트림의 매니페스트에 프레임 수(FRAME-RATE)가 없어 FPS를 표시하지 않아요.",
+        "このストリームのマニフェストにフレームレート(FRAME-RATE)がないため、FPSは表示しません。",
+        None,
+    ),
     "ladderPlaying": ("Playing", "재생 중", "再生中", None),
     "ladderLockHint": (
         "Click a row to lock that rendition. Auto lets the player choose.",

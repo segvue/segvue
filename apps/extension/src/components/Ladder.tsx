@@ -21,6 +21,9 @@ export function Ladder({ ladder, currentLevel, locked, onLock }: Props) {
       {kinds.map((kind) => {
         const rows = ladder.filter((r) => r.kind === kind);
         const lockable = LOCKABLE.includes(kind);
+        // Many HLS streams leave out FRAME-RATE; hide the column instead of a row of dashes.
+        const hasFps = rows.some((r) => r.frameRate);
+        const cols = hasFps ? 5 : 4;
         return (
           <table key={kind}>
             <caption>{kindLabel(kind)}</caption>
@@ -28,7 +31,7 @@ export function Ladder({ ladder, currentLevel, locked, onLock }: Props) {
               <tr>
                 <th>{t('ladderResolution')}</th>
                 <th>{t('ladderBitrate')}</th>
-                <th>{t('ladderFrameRate')}</th>
+                {hasFps && <th>{t('ladderFrameRate')}</th>}
                 <th>{t('ladderCodecs')}</th>
                 <th />
               </tr>
@@ -36,7 +39,7 @@ export function Ladder({ ladder, currentLevel, locked, onLock }: Props) {
             <tbody>
               {lockable && (
                 <tr class={locked < 0 ? 'row locked' : 'row'} onClick={() => onLock(-1)}>
-                  <td colSpan={5}>{t('ladderAuto')}</td>
+                  <td colSpan={cols}>{t('ladderAuto')}</td>
                 </tr>
               )}
               {rows.map((r) => {
@@ -48,13 +51,22 @@ export function Ladder({ ladder, currentLevel, locked, onLock }: Props) {
                   <tr key={r.index} class={cls} onClick={lockable ? () => onLock(r.index) : undefined}>
                     <td>{r.width && r.height ? `${r.width}×${r.height}` : DASH}</td>
                     <td>{formatBitrate(r.bitrate)}</td>
-                    <td>{formatFps(r.frameRate)}</td>
+                    {hasFps && <td>{formatFps(r.frameRate)}</td>}
                     <td class="codecs">{r.codecs ?? DASH}</td>
                     <td>{playing ? <span class="badge">{t('ladderPlaying')}</span> : null}</td>
                   </tr>
                 );
               })}
             </tbody>
+            {!hasFps && kind !== 'audio' && (
+              <tfoot>
+                <tr>
+                  <td colSpan={cols} class="hint">
+                    {t('ladderNoFrameRate')}
+                  </td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         );
       })}
