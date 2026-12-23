@@ -27,6 +27,12 @@ test.describe('SegVue in Chromium', () => {
     await page.locator('.inspection .panel-head button').click();
     // The variant table lists the one rendition from the master playlist.
     await expect(page.locator('.inspection table').first()).toContainText('320×180', { timeout: 20_000 });
+    // The first two segments were downloaded and read: MPEG-TS, H.264 and AAC, each opening on a keyframe.
+    const segments = page.locator('.inspection table.segments tbody tr');
+    await expect(segments).toHaveCount(2);
+    await expect(segments.first()).toContainText('TS');
+    await expect(segments.first()).toContainText('avc, mp4a');
+    await expect(page.locator('.inspection table.segments tr.warn')).toHaveCount(0);
     // The fixtures allow other sites, so the cross-origin probe finds nothing.
     await expect(page.locator('.inspection .finding', { hasText: 'CORS' })).toHaveCount(0);
     expect(pageErrors).toEqual([]);

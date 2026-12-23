@@ -42,8 +42,21 @@ export interface HlsMasterPlaylist {
   independentSegments: boolean;
 }
 
+/** A byte range within a resource: `length` bytes from `offset`. */
+export interface ByteRange {
+  length: number;
+  offset: number;
+}
+
 export interface HlsSegment {
   duration: number;
+  /** Segment URI as written (relative to the playlist). */
+  uri: string;
+  byteRange: ByteRange | null;
+  /** An #EXT-X-DISCONTINUITY comes right before this segment. */
+  discontinuity: boolean;
+  /** The #EXT-X-MAP initialization section that applies (fMP4). */
+  map: { uri: string; byteRange: ByteRange | null } | null;
 }
 
 export interface HlsMediaPlaylist {
@@ -154,6 +167,11 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
     iframesOnly: false,
   };
   let pendingDuration: number | null = null;
+  let pendingRange: { length: number; offset: number | null } | null = null;
+  let pendingDiscontinuity = false;
+  let map: HlsSegment['map'] = null;
+  // Where the last byte range of each URI ended, for ranges that leave out their offset.
+  const rangeEnd = new Map<string, number>();
   for (const line of lines.slice(1)) {
     if (line.startsWith('#EXT-X-TARGETDURATION:')) playlist.targetDuration = num(line.split(':')[1]);
     else if (line.startsWith('#EXT-X-VERSION:')) playlist.version = num(line.split(':')[1]);
@@ -161,16 +179,41 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
     else if (line.startsWith('#EXT-X-PLAYLIST-TYPE:')) playlist.playlistType = line.split(':')[1] ?? null;
     else if (line === '#EXT-X-ENDLIST') playlist.endList = true;
     else if (line === '#EXT-X-I-FRAMES-ONLY') playlist.iframesOnly = true;
-    else if (line === '#EXT-X-DISCONTINUITY') playlist.discontinuities += 1;
+    else if (line === '#EXT-X-DISCONTINUITY') {
+      playlist.discontinuities += 1;
+      pendingDiscontinuity = true;
+    } else if (line.startsWith('#EXT-X-BYTERANGE:')) pendingRange = parseByteRange(line.slice('#EXT-X-BYTERANGE:'.length));
+    else if (line.startsWith('#EXT-X-MAP:')) {
+      const attrs = parseAttributes(line.slice('#EXT-X-MAP:'.length));
+      const range = attrs.BYTERANGE ? parseByteRange(attrs.BYTERANGE) : null;
+      map = attrs.URI ? { uri: attrs.URI, byteRange: range ? { length: range.length, offset: range.offset ?? 0 } : null } : null;
+    }
     else if (line.startsWith('#EXT-X-KEY:')) {
       const method = parseAttributes(line.slice('#EXT-X-KEY:'.length)).METHOD;
       if (method && method !== 'NONE') playlist.encrypted = true;
     } else if (line.startsWith('#EXTINF:')) {
       pendingDuration = num(line.slice('#EXTINF:'.length).split(',')[0]);
     } else if (line && !line.startsWith('#') && pendingDuration !== null) {
-      playlist.segments.push({ duration: pendingDuration });
+      let byteRange: ByteRange | null = null;
+      if (pendingRange) {
+        const offset = pendingRange.offset ?? rangeEnd.get(line) ?? 0;
+        byteRange = { length: pendingRange.length, offset };
+        rangeEnd.set(line, offset + pendingRange.length);
+      }
+      playlist.segments.push({ duration: pendingDuration, uri: line, byteRange, discontinuity: pendingDiscontinuity, map });
       pendingDuration = null;
+      pendingRange = null;
+      pendingDiscontinuity = false;
     }
   }
   return playlist;
+}
+
+/** "length[@offset]" from EXT-X-BYTERANGE or a BYTERANGE attribute. */
+function parseByteRange(text: string): { length: number; offset: number | null } | null {
+  const [len, off] = text.trim().split('@');
+  const length = Number(len);
+  const offset = off === undefined ? null : Number(off);
+  if (!Number.isFinite(length) || length <= 0 || (offset !== null && !Number.isFinite(offset))) return null;
+  return { length, offset };
 }

@@ -60,6 +60,15 @@ export const CHECKS = {
   dashLiveNoUtcTiming: { severity: 'warning', message: 'checkDashLiveNoUtcTiming', args: [] },
   dashLiveNoUpdatePeriod: { severity: 'info', message: 'checkDashLiveNoUpdatePeriod', args: [] },
   dashLiveDelay: { severity: 'info', message: 'checkDashLiveDelay', args: [num('delay')] },
+  // Segments: what is really inside a few downloaded segments.
+  segEncrypted: { severity: 'info', message: 'checkSegEncrypted', args: [] },
+  segFetchFailed: { severity: 'warning', message: 'checkSegFetchFailed', args: [where, num('sequence'), { kind: 'httpStatus', value: 'status' }] },
+  segUnreadable: { severity: 'info', message: 'checkSegUnreadable', args: [where, num('sequence')] },
+  segNoKeyframe: { severity: 'warning', message: 'checkSegNoKeyframe', args: [where, num('sequence')] },
+  segCodecMismatch: { severity: 'warning', message: 'checkSegCodecMismatch', args: [where, text('found'), text('listed')] },
+  segDurationMismatch: { severity: 'warning', message: 'checkSegDurationMismatch', args: [where, num('sequence'), num('actual'), num('listed')] },
+  segTimestampGap: { severity: 'warning', message: 'checkSegTimestampGap', args: [where, num('sequence'), num('gap')] },
+  segMisaligned: { severity: 'warning', message: 'checkSegMisaligned', args: [num('sequence'), num('spread')] },
   // Cross-origin reads, probed by the player from a page without extension privileges.
   corsManifest: { severity: 'warning', message: 'checkCorsManifest', args: [] },
   corsPlaylist: { severity: 'warning', message: 'checkCorsPlaylist', args: [] },
