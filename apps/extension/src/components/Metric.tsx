@@ -74,7 +74,8 @@ export function StatGroups({ groups, levels = {} }: { groups: StatGroup[]; level
         const counts = countLevels(levels, g.items.flatMap((i) => (i.stat ? [i.stat] : [])));
         const flag = counts.bad > 0 ? ' flag-bad' : counts.warn > 0 ? ' flag-warn' : '';
         return (
-          <section key={g.title} class={`stat-group${flag}`}>
+          // A group with many figures takes two columns where there is room, so it doesn't stand tall and narrow.
+          <section key={g.title} class={`stat-group${flag}${g.items.length >= 5 ? ' wide' : ''}`}>
             <h4>
               <Icon name={g.icon} size={15} />
               {g.title}

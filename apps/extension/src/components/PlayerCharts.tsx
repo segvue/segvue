@@ -39,7 +39,7 @@ export const PlayerCharts = memo(function PlayerCharts({ samples, segments, pane
   });
 
   return (
-    <>
+    <div class="charts">
       <Chart
         title={t('chartBitrate')}
         data={series.bitrate}
@@ -69,6 +69,6 @@ export const PlayerCharts = memo(function PlayerCharts({ samples, segments, pane
       )}
       {/* While the DevTools panel is open it shows this chart, so the page leaves it out. */}
       {!panelOpen && <SegmentChart data={segmentData.value} />}
-    </>
+    </div>
   );
 });
