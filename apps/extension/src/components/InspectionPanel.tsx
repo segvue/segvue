@@ -10,8 +10,6 @@ interface Props {
   running: boolean;
   canRun: boolean;
   onRun(): void;
-  /** Re-render on language change. */
-  lang: string;
 }
 
 const MESSAGE: Record<string, MessageKey> = {

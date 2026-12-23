@@ -1,7 +1,6 @@
 import { render } from 'preact';
-import { useEffect } from 'preact/hooks';
-import { initLanguage, localizeDocument, t, type MessageKey } from '@/src/lib/i18n';
-import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
+import { initLanguage, t, type MessageKey } from '@/src/lib/i18n';
+import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { ISSUES_URL, PRIVACY_URL, REPO_URL, activeSponsorLinks, type SponsorLink } from '@/src/lib/links';
 import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
 import '@/src/styles.css';
@@ -13,12 +12,7 @@ const SPONSOR_LABEL: Record<SponsorLink['id'], MessageKey> = {
 };
 
 function About() {
-  useLanguage();
   const sponsors = activeSponsorLinks();
-
-  useEffect(() => {
-    localizeDocument();
-  }, []);
 
   return (
     <div class="about">

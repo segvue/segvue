@@ -1,23 +1,27 @@
-import { useMemo, useState, useEffect } from 'preact/hooks';
-import { originPatterns, type Snapshot } from '@segvue/core';
+import { useComputed } from '@preact/signals';
+import { useEffect, useState } from 'preact/hooks';
+import { originPatterns } from '@segvue/core';
+import type { PlayerState } from './use-player-session';
 
 /**
  * When a stream fails to load, works out which hosts SegVue would need
  * access to, and asks for it. `retry` runs once access is granted.
  */
-export function useHostAccess(url: string | null, snapshot: Snapshot | null, fatal: string | null, retry: () => void) {
+export function useHostAccess(state: PlayerState, retry: () => void) {
   const [missing, setMissing] = useState<string[]>([]);
   const [denied, setDenied] = useState(false);
 
   // A string, so the effect below runs only when the set of hosts changes.
-  const failure = useMemo(() => {
-    if (!url || !snapshot) return null;
-    const errors = snapshot.log.filter((e) => e.kind === 'error');
-    const blocked = fatal !== null || (snapshot.summary.segmentCount === 0 && errors.length > 0);
+  const failure = useComputed(() => {
+    const url = state.active.value?.url;
+    const { summary, log } = state.playback;
+    if (!url || !summary.value) return null;
+    const errors = log.value.filter((e) => e.kind === 'error');
+    const blocked = state.fatal.value !== null || (summary.value.segmentCount === 0 && errors.length > 0);
     if (!blocked) return null;
     const urls = [url, ...errors.flatMap((e) => (e.kind === 'error' && e.url ? [e.url] : []))];
     return originPatterns(urls).join(' ');
-  }, [url, snapshot, fatal]);
+  }).value;
 
   useEffect(() => {
     setDenied(false);

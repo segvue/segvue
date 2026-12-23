@@ -1,37 +1,33 @@
-import { useEffect, useState } from 'preact/hooks';
-import { ALL_SITES, getAutoOpen, hasAllSitesAccess, setAutoOpen } from '../lib/auto-open';
+import { useState } from 'preact/hooks';
+import { ALL_SITES } from '../lib/auto-open';
 import { t } from '../lib/i18n';
+import { allSitesAccess, autoOpenSetting } from '../lib/settings';
 
-/** The auto-open setting with its hint, shared by the popup and the about page. */
+/**
+ * The auto-open setting with its hint, shared by the popup and the about
+ * page. It follows the saved setting and the site access, so a change on one
+ * page shows on the other.
+ */
 export function AutoOpenToggle() {
-  const [on, setOn] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [denied, setDenied] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    void Promise.all([getAutoOpen(), hasAllSitesAccess()]).then(([enabled, access]) => {
-      if (!cancelled) setOn(enabled && access);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const on = asking || (autoOpenSetting.value.value && allSitesAccess().value);
 
   const toggle = (next: boolean) => {
     setDenied(false);
     if (!next) {
-      setOn(false);
-      void setAutoOpen(false).then(() => browser.permissions.remove({ origins: ALL_SITES }));
+      void autoOpenSetting.save(false).then(() => browser.permissions.remove({ origins: ALL_SITES }));
       return;
     }
     // Save first: Chrome may close the popup while it shows the prompt,
     // and the background turns the rule on once access is granted.
-    void setAutoOpen(true);
+    setAsking(true);
+    void autoOpenSetting.save(true);
     void browser.permissions.request({ origins: ALL_SITES }).then((granted) => {
-      setOn(granted);
+      setAsking(false);
       if (!granted) {
         setDenied(true);
-        void setAutoOpen(false);
+        void autoOpenSetting.save(false);
       }
     });
   };

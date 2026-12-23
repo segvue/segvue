@@ -1,3 +1,4 @@
+import { useComputed, type ReadonlySignal } from '@preact/signals';
 import { memo } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { RequestRow } from '@segvue/core';
@@ -11,9 +12,7 @@ import { UrlCell } from './UrlCell';
 const ROW_HEIGHT = 36;
 
 interface Props {
-  requests: RequestRow[];
-  /** Re-render on language change. */
-  lang: string;
+  requests: ReadonlySignal<RequestRow[]>;
 }
 
 /**
@@ -24,7 +23,7 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLTableSectionElement>(null);
   const [view, setView] = useState({ top: 0, height: 420 });
-  const rows = requests.slice().reverse();
+  const rows = useComputed(() => requests.value.slice().reverse()).value;
 
   // Redraw on scroll and resize, at most once per frame.
   useEffect(() => {

@@ -1,3 +1,4 @@
+import type { ReadonlySignal } from '@preact/signals';
 import { memo } from 'preact/compat';
 import type { NetworkSummary } from '@segvue/core';
 import { formatInt } from '../lib/format';
@@ -6,7 +7,9 @@ import { stat } from '../lib/stat-items';
 import { StatGroups } from './Metric';
 
 /** DevTools panel summary. */
-export const NetworkStats = memo(function NetworkStats({ summary: s }: { summary: NetworkSummary; /** Re-render on language change. */ lang: string }) {
+export const NetworkStats = memo(function NetworkStats({ summary }: { summary: ReadonlySignal<NetworkSummary | null> }) {
+  const s = summary.value;
+  if (!s) return null;
   return (
     <StatGroups
       groups={[
@@ -29,4 +32,4 @@ export const NetworkStats = memo(function NetworkStats({ summary: s }: { summary
       ]}
     />
   );
-}, (a, b) => a.lang === b.lang && (Object.keys(a.summary) as Array<keyof NetworkSummary>).every((k) => a.summary[k] === b.summary[k]));
+});

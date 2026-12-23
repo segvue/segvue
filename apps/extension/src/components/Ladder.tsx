@@ -1,22 +1,25 @@
+import type { ReadonlySignal } from '@preact/signals';
 import { memo } from 'preact/compat';
 import type { MediaKind, Rendition } from '@segvue/core';
 import { formatBitrate, formatFps, DASH } from '../lib/format';
 import { kindLabel, t } from '../lib/i18n';
 
 interface Props {
-  ladder: Rendition[];
-  currentLevel: Partial<Record<MediaKind, number>>;
-  locked: number;
+  ladder: ReadonlySignal<Rendition[]>;
+  currentLevel: ReadonlySignal<Partial<Record<MediaKind, number>>>;
+  locked: ReadonlySignal<number>;
   onLock(index: number): void;
-  /** Re-render on language change. */
-  lang: string;
 }
 
 /** Kinds whose rendition can be locked from the UI. */
 const LOCKABLE: MediaKind[] = ['main', 'video'];
 
-/** Pass `ladder` and `currentLevel` through useVersioned and a stable `onLock` so unchanged snapshots skip rendering. */
-export const Ladder = memo(function Ladder({ ladder, currentLevel, locked, onLock }: Props) {
+/** Redraws only when the ladder, the playing rendition or the lock changes. Pass a stable `onLock`. */
+export const Ladder = memo(function Ladder(props: Props) {
+  const { onLock } = props;
+  const ladder = props.ladder.value;
+  const currentLevel = props.currentLevel.value;
+  const locked = props.locked.value;
   if (ladder.length === 0) return <p class="muted">{DASH}</p>;
   const kinds = [...new Set(ladder.map((r) => r.kind))];
   return (

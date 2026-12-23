@@ -1,3 +1,4 @@
+import type { ReadonlySignal } from '@preact/signals';
 import { memo } from 'preact/compat';
 import type { Summary } from '@segvue/core';
 import { formatDuration, formatInt } from '../lib/format';
@@ -6,7 +7,9 @@ import { stat } from '../lib/stat-items';
 import { countTone, StatGroups } from './Metric';
 
 /** Player page summary. */
-export const SummaryCards = memo(function SummaryCards({ summary: s }: { summary: Summary; /** Re-render on language change. */ lang: string }) {
+export const SummaryCards = memo(function SummaryCards({ summary }: { summary: ReadonlySignal<Summary | null> }) {
+  const s = summary.value;
+  if (!s) return null;
   return (
     <StatGroups
       groups={[
@@ -31,11 +34,4 @@ export const SummaryCards = memo(function SummaryCards({ summary: s }: { summary
       ]}
     />
   );
-}, sameSummary);
-
-function sameSummary(a: { summary: Summary; lang: string }, b: { summary: Summary; lang: string }): boolean {
-  if (a.lang !== b.lang) return false;
-  const x = a.summary;
-  const y = b.summary;
-  return (Object.keys(x) as Array<keyof Summary>).every((k) => x[k] === y[k]);
-}
+});

@@ -1,39 +1,47 @@
+import { useComputed, type ReadonlySignal } from '@preact/signals';
 import { render } from 'preact';
-import { useCallback, useEffect, useMemo } from 'preact/hooks';
+import { memo } from 'preact/compat';
+import { useCallback, useEffect } from 'preact/hooks';
 import type { AlignedData } from 'uplot';
+import type { RequestRow } from '@segvue/core';
 import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { Brand, Icon } from '@/src/components/Icon';
-import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
+import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { ManifestTable } from '@/src/components/ManifestTable';
 import { NetworkStats } from '@/src/components/NetworkStats';
 import { RequestTable } from '@/src/components/RequestTable';
 import { SegmentChart } from '@/src/components/SegmentChart';
 import { useNetworkCapture } from '@/src/devtools/use-network-capture';
 import { formatInt } from '@/src/lib/format';
-import { currentLanguage, initLanguage, localizeDocument, t } from '@/src/lib/i18n';
+import { currentLanguage, initLanguage, t } from '@/src/lib/i18n';
 import { announcePanel } from '@/src/lib/panel-link';
 import '@/src/styles.css';
 import './panel.css';
 
-function Panel() {
-  useLanguage();
-  const lang = currentLanguage();
-  const net = useNetworkCapture();
-  const { snap, selected } = net;
+/** Segment download chart; redraws only when requests change. */
+const RequestChart = memo(function RequestChart({ requests }: { requests: ReadonlySignal<RequestRow[]> }) {
+  const data = useComputed(() => {
+    const rows = requests.value.filter((r) => r.status > 0 && r.status < 400);
+    return [rows.map((r) => r.t / 1000), rows.map((r) => r.downloadMs), rows.map((r) => r.headroom)] as AlignedData;
+  });
+  return <SegmentChart data={data.value} />;
+});
 
-  useEffect(() => localizeDocument(), []);
+function RequestCount({ requests }: { requests: ReadonlySignal<RequestRow[]> }) {
+  return <span class="hint">{t('dtRequestCount', formatInt(requests.value.length))}</span>;
+}
+
+function Panel() {
+  const net = useNetworkCapture();
+  const { network, selected, inspection, inspecting } = net.state;
+  // Read here only what the panel itself shows; each part below reads its own signals.
+  const hasData = network.hasData.value;
+  const selectedUrl = selected.value;
+
   // Lets a SegVue player page on this tab hide its segment chart while the panel shows it.
   useEffect(() => announcePanel(browser.devtools.inspectedWindow.tabId), []);
 
-  const requests = snap?.requests;
-  const chart = useMemo(() => {
-    const rows = (requests ?? []).filter((r) => r.status > 0 && r.status < 400);
-    return [rows.map((r) => r.t / 1000), rows.map((r) => r.downloadMs), rows.map((r) => r.headroom)] as AlignedData;
-  }, [requests]);
-
-  const manifests = snap?.manifests ?? [];
-  const selectedManifest = manifests.find((m) => m.url === selected);
-  const hasData = (snap?.summary.requestCount ?? 0) > 0;
+  const selectedManifest = useComputed(() => network.manifests.value.find((m) => m.url === selected.value)).value;
   const { check } = net;
   const rerun = useCallback(() => selectedManifest && check(selectedManifest), [selectedManifest, check]);
 
@@ -64,26 +72,25 @@ function Panel() {
         </div>
       )}
 
-      {hasData && snap && (
+      {hasData && (
         <div class="stack">
           <div class="panel">
-            <NetworkStats summary={snap.summary} lang={lang} />
+            <NetworkStats summary={network.summary} />
           </div>
 
           <div class="grid">
             <div>
               <div class="panel">
                 <h2>{t('dtManifests')}</h2>
-                <ManifestTable manifests={snap.manifests} selected={selected} busy={net.inspecting} onCheck={net.check} lang={lang} />
+                <ManifestTable manifests={network.manifests} selected={selectedUrl} busy={inspecting.value} onCheck={check} />
               </div>
-              {(selected || net.inspection) && (
+              {(selectedUrl || inspection.value) && (
                 <div class="panel">
                   <InspectionPanel
-                    inspection={net.inspection}
-                    running={net.inspecting}
+                    inspection={inspection.value}
+                    running={inspecting.value}
                     canRun={selectedManifest !== undefined}
                     onRun={rerun}
-                    lang={lang}
                   />
                 </div>
               )}
@@ -91,16 +98,16 @@ function Panel() {
 
             <div>
               {/* Rebuilt on language change, since chart labels are set when it is created. */}
-              <div class="panel" key={lang}>
-                <SegmentChart data={chart} />
+              <div class="panel" key={currentLanguage()}>
+                <RequestChart requests={network.requests} />
                 <p class="hint">{t('dtHeadroomHint')}</p>
               </div>
               <div class="panel">
                 <div class="panel-head">
                   <h2>{t('dtRequests')}</h2>
-                  <span class="hint">{t('dtRequestCount', formatInt(snap.requests.length))}</span>
+                  <RequestCount requests={network.requests} />
                 </div>
-                <RequestTable requests={snap.requests} lang={lang} />
+                <RequestTable requests={network.requests} />
               </div>
             </div>
           </div>
