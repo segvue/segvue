@@ -83,9 +83,26 @@ export interface HlsMediaPlaylist {
   encrypted: boolean;
   /** Distinct keys the playlist uses, METHOD=NONE left out. */
   keys: HlsKey[];
+  /** Low-Latency HLS tags; all empty or null for a regular playlist. */
+  lowLatency: HlsLowLatency;
   /** #EXT-X-I-FRAMES-ONLY: every segment is one I-frame. */
   iframesOnly: boolean;
 }
+
+/** Low-Latency HLS: partial segments, blocking reload and the hints that go with them (RFC 8216bis). */
+export interface HlsLowLatency {
+  /** EXT-X-PART-INF PART-TARGET, seconds. */
+  partTarget: number | null;
+  /** EXT-X-SERVER-CONTROL, when present. */
+  serverControl: { canBlockReload: boolean; partHoldBack: number | null; holdBack: number | null; canSkipUntil: number | null } | null;
+  /** Every EXT-X-PART in the playlist. */
+  parts: Array<{ duration: number; independent: boolean }>;
+  preloadHint: boolean;
+  /** EXT-X-RENDITION-REPORT tags. */
+  renditionReports: number;
+}
+
+export const NO_LOW_LATENCY: HlsLowLatency = { partTarget: null, serverControl: null, parts: [], preloadHint: false, renditionReports: 0 };
 
 export type HlsPlaylist = HlsMasterPlaylist | HlsMediaPlaylist;
 
@@ -181,8 +198,10 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
     discontinuities: 0,
     encrypted: false,
     keys: [],
+    lowLatency: { ...NO_LOW_LATENCY, parts: [] },
     iframesOnly: false,
   };
+  const ll = playlist.lowLatency;
   let pendingDuration: number | null = null;
   let pendingRange: { length: number; offset: number | null } | null = null;
   let pendingDiscontinuity = false;
@@ -205,6 +224,21 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
       const range = attrs.BYTERANGE ? parseByteRange(attrs.BYTERANGE) : null;
       map = attrs.URI ? { uri: attrs.URI, byteRange: range ? { length: range.length, offset: range.offset ?? 0 } : null } : null;
     }
+    else if (line.startsWith('#EXT-X-PART-INF:')) ll.partTarget = num(parseAttributes(line.slice('#EXT-X-PART-INF:'.length))['PART-TARGET']);
+    else if (line.startsWith('#EXT-X-PART:')) {
+      const attrs = parseAttributes(line.slice('#EXT-X-PART:'.length));
+      const duration = num(attrs.DURATION);
+      if (duration !== null) ll.parts.push({ duration, independent: attrs.INDEPENDENT === 'YES' });
+    } else if (line.startsWith('#EXT-X-SERVER-CONTROL:')) {
+      const attrs = parseAttributes(line.slice('#EXT-X-SERVER-CONTROL:'.length));
+      ll.serverControl = {
+        canBlockReload: attrs['CAN-BLOCK-RELOAD'] === 'YES',
+        partHoldBack: num(attrs['PART-HOLD-BACK']),
+        holdBack: num(attrs['HOLD-BACK']),
+        canSkipUntil: num(attrs['CAN-SKIP-UNTIL']),
+      };
+    } else if (line.startsWith('#EXT-X-PRELOAD-HINT:')) ll.preloadHint = true;
+    else if (line.startsWith('#EXT-X-RENDITION-REPORT:')) ll.renditionReports += 1;
     else if (line.startsWith('#EXT-X-KEY:')) {
       const key = addKey(playlist.keys, line.slice('#EXT-X-KEY:'.length));
       if (key?.method === 'AES-128') playlist.encrypted = true;

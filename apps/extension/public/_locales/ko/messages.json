@@ -1188,6 +1188,286 @@
       }
     }
   },
+  "cmcdQuery": {
+    "message": "쿼리"
+  },
+  "cmcdHeader": {
+    "message": "헤더"
+  },
+  "cmcdMixed": {
+    "message": "쿼리·헤더"
+  },
+  "cmcdHint": {
+    "message": "요청마다 CMCD(CTA-5004)를 함께 보내 CDN이 받아들이는지 확인해요. 헤더 방식은 브라우저가 서버에 먼저 허락을 구해요(CORS 사전 요청)."
+  },
+  "cmcdSent": {
+    "message": "CMCD 보낸 요청"
+  },
+  "cmcdStarvation": {
+    "message": "버퍼 고갈"
+  },
+  "cmcdInvalid": {
+    "message": "잘못된 CMCD"
+  },
+  "cmcdSessions": {
+    "message": "세션"
+  },
+  "cmcdProblems": {
+    "message": "CMCD 문제"
+  },
+  "tipCmcdSent": {
+    "message": "페이지의 스트림 요청 중 CMCD를 보낸 비율이에요. 본 키: $KEYS$.",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipCmcdStarvation": {
+    "message": "페이지의 플레이어가 버퍼가 바닥났다고 알린(bs) 요청 수예요. 플레이어가 본 멈춤이에요."
+  },
+  "tipCmcdInvalid": {
+    "message": "CTA-5004에 맞지 않는 CMCD를 보낸 요청 수예요. 모르는 키, 잘못된 값, 다른 헤더에 든 키 등이에요."
+  },
+  "tipCmcdSessions": {
+    "message": "서로 다른 세션 ID(sid) 수예요. 한 번의 재생은 하나를 유지해야 해요."
+  },
+  "cmcdProblemMalformed": {
+    "message": "$KEY$: “$DETAIL$”를 읽을 수 없어요.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemUnknownKey": {
+    "message": "$KEY$는 CMCD 키가 아니에요. 사용자 정의 키는 하이픈이 있어야 해요.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "cmcdProblemBadValue": {
+    "message": "$KEY$ 값의 형식이 잘못됐어요: $DETAIL$.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemBadToken": {
+    "message": "$KEY$=$DETAIL$는 허용된 값이 아니에요.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemTooLong": {
+    "message": "$KEY$가 64자보다 길어요.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "cmcdProblemWrongHeader": {
+    "message": "$KEY$는 $DETAIL$ 헤더에 들어가야 해요.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemDuplicate": {
+    "message": "$KEY$가 두 번 들어 있어요.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdStarvation": {
+    "message": "페이지의 플레이어가 요청 $COUNT$개에서 버퍼 고갈을 알렸어요(CMCD bs).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdInvalid": {
+    "message": "요청 $COUNT$개의 CMCD가 CTA-5004에 맞지 않아요. CDN이 무시할 수 있어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryLowLatency": {
+    "message": "저지연"
+  },
+  "summaryParts": {
+    "message": "파트 $TARGET$초 · $COUNT$개",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "llOff": {
+    "message": "꺼짐"
+  },
+  "tipLowLatency": {
+    "message": "LL-HLS: 스트림이 세그먼트보다 짧은 파트를 주고, 플레이어가 그 파트를 받아 라이브에 가깝게 재생해요. 파트는 만들어지기 전에 요청하므로 처리량·여유율에서는 빼고 개수만 세요."
+  },
+  "checkLlFound": {
+    "message": "LL-HLS: 파트 목표 $PART$초, 파트 홀드백 $HOLDBACK$초.",
+    "placeholders": {
+      "part": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkLlNoPartInf": {
+    "message": "$WHERE$에 EXT-X-PART는 있는데 EXT-X-PART-INF가 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlPartOverTarget": {
+    "message": "$WHERE$: 파트 $COUNT$개가 PART-TARGET $TARGET$초보다 길어요(최장 $MAX$초).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      },
+      "max": {
+        "content": "$3"
+      },
+      "target": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkLlNoBlockingReload": {
+    "message": "$WHERE$에 파트는 있는데 LL-HLS에 필요한 CAN-BLOCK-RELOAD=YES가 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlNoPartHoldBack": {
+    "message": "$WHERE$에 파트는 있는데 EXT-X-SERVER-CONTROL에 PART-HOLD-BACK이 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlPartHoldBackLow": {
+    "message": "$WHERE$: PART-HOLD-BACK $HOLDBACK$초가 파트 목표의 두 배($MIN$초)보다 작아요. 플레이어가 멈춰요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      },
+      "min": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkLlPartHoldBackTight": {
+    "message": "$WHERE$: PART-HOLD-BACK $HOLDBACK$초가 권장값인 파트 목표 세 배($RECOMMENDED$초)보다 작아요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      },
+      "recommended": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkLlNoPreloadHint": {
+    "message": "$WHERE$에 EXT-X-PRELOAD-HINT가 없어 플레이어가 파트를 한 번 늦게 알아요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlNoIndependentParts": {
+    "message": "$WHERE$: INDEPENDENT=YES인 파트가 없어 플레이어가 세그먼트 경계에서만 시작·전환할 수 있어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlNoRenditionReport": {
+    "message": "$WHERE$에 EXT-X-RENDITION-REPORT가 없어 화질 전환 때 재생목록을 한 번 더 받아야 해요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsHoldBackLow": {
+    "message": "$WHERE$: HOLD-BACK $HOLDBACK$초가 목표 길이 세 배($MIN$초)보다 작아요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      },
+      "min": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkDashLowLatency": {
+    "message": "저지연 DASH: 목표 지연 $TARGET$초, availabilityTimeOffset $OFFSET$초.",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      },
+      "offset": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDashLlNoTarget": {
+    "message": "저지연 MPD에 ServiceDescription의 목표 지연이 없어 플레이어마다 다르게 정해요."
+  },
   "logLicense": {
     "message": "라이선스"
   },

@@ -5,7 +5,7 @@
  */
 import { finding, type Finding } from './checks';
 import type { DashManifest, DashRepresentation } from './dash-mpd';
-import type { ByteRange, HlsMediaPlaylist, HlsSegment } from './hls-playlist';
+import { NO_LOW_LATENCY, type ByteRange, type HlsMediaPlaylist, type HlsSegment } from './hls-playlist';
 import type { ByteFetcher, SegmentSource } from './segment-check';
 
 /** Segments listed per representation: enough for the check to pick from, VOD or live. */
@@ -43,6 +43,7 @@ const playlist = (mediaSequence: number, segments: HlsSegment[], live: boolean):
   // CENC encrypts sample data only; boxes, timing and keyframe flags stay readable.
   encrypted: false,
   keys: [],
+  lowLatency: NO_LOW_LATENCY,
   iframesOnly: false,
 });
 

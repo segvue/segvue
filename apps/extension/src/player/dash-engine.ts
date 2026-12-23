@@ -144,6 +144,7 @@ export function createDashEngine(ctx: EngineContext): Engine {
       return req;
     });
   }
+  if (ctx.request.cmcd) player.updateSettings({ streaming: { cmcd: { enabled: true, mode: ctx.request.cmcd } } });
   const license = ctx.request.license;
   if (license) {
     player.setProtectionData({ [EME_KEY_SYSTEM[license.system]]: { serverURL: license.url, httpRequestHeaders: license.headers } });

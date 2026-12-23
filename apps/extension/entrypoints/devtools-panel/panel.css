@@ -53,3 +53,7 @@
   .dt table.manifests col.c-action { width: 40px; }
   .dt table.manifests td.action .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+
+.cmcd-problems { margin-top: var(--sp-3); font-size: var(--fs-sm); }
+.cmcd-problems h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); color: var(--text-2); }
+.cmcd-problems ul { margin: 0; padding-left: 1.2em; color: var(--warn, var(--text)); }

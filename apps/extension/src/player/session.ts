@@ -197,7 +197,8 @@ export class Session {
     this.probed.add(kind);
     this.cors ??= new CorsProbe(browser.runtime.getURL('/cors-probe.html'));
     this.cors
-      .check(url, this.request.headers)
+      // CMCD headers make the browser ask the server first (preflight), like any custom header.
+      .check(url, this.request.cmcd === 'header' ? { ...this.request.headers, 'CMCD-Session': 'sf=h' } : this.request.headers)
       .then((result) => {
         if (!this.disposed && result === 'blocked') this.callbacks.onCorsFinding(finding(CORS_CODE[kind]));
       })

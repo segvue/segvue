@@ -19,6 +19,7 @@ export {
   type HlsMediaRendition,
   type HlsIframeStream,
   type HlsKey,
+  type HlsLowLatency,
 } from './hls-playlist';
 export {
   inspectHls,
@@ -27,6 +28,8 @@ export {
   checkMediaPlaylist,
   checkAcrossVariants,
   checkMpd,
+  checkLowLatency,
+  isLowLatency,
   sortFindings,
   type Fetcher,
   type Finding,
@@ -81,3 +84,4 @@ export * from './request';
 export { EME_KEY_SYSTEM, KEY_SYSTEM_NAME, emeSystemName, dashDrm, hlsDrm, systemOfId, systemOfKeyFormat, type DrmSummary, type InitProtection, type KeySystem } from './drm';
 export * from './media-probe';
 export * from './segment-check';
+export { CmcdStats, CMCD_HEADERS, formatCmcd, parseCmcd, type CmcdFigures, type CmcdHeader, type CmcdProblem, type CmcdReport, type CmcdValue } from './cmcd';

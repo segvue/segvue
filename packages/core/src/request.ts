@@ -10,6 +10,8 @@ export interface RequestOptions {
   cookies: boolean;
   /** License server for a DRM-protected stream; its headers go to the license server only. */
   license?: LicenseOptions;
+  /** Send Common Media Client Data (CTA-5004) with each request, as a query parameter or as CMCD-* headers. */
+  cmcd?: 'query' | 'header';
 }
 
 /** DRM systems a license server can be set for. */

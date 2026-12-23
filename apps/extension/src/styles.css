@@ -395,6 +395,6 @@ td.nowrap { white-space: nowrap; }
 .section-error p { margin: 0; }
 
 .ladder-avg { display: block; font-size: var(--fs-xs); color: var(--muted); font-weight: 400; }
-.cache-mark { margin-left: 4px; }
-td:has(> .cache-mark) { white-space: nowrap; overflow: hidden; }
+.cache-mark, .cmcd-mark { margin-left: 4px; }
+td:has(> .cache-mark), td:has(> .cmcd-mark) { white-space: nowrap; overflow: hidden; }
 .queued-mark { margin-left: 3px; font-size: var(--fs-xs); color: var(--warn); white-space: nowrap; }

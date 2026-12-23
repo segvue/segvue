@@ -69,6 +69,7 @@ const KEY_STATUS_ERRORS: Record<string, string> = {
 export function createHlsEngine(ctx: EngineContext): Engine {
   const hls = new Hls({
     ...licenseConfig(ctx),
+    ...(ctx.request.cmcd ? { cmcd: { useHeaders: ctx.request.cmcd === 'header' } } : {}),
     enableWorker: true,
     // MV3 pages cannot start blob: workers; load the bundled worker file instead.
     workerPath: browser.runtime.getURL('/hls.worker.js'),
@@ -110,6 +111,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       tFirstByte: rel(loading.first || loading.start),
       tEnd: rel(loading.end),
       bwEstimate: Number.isFinite(hls.bandwidthEstimate) ? hls.bandwidthEstimate : null,
+      ...(part ? { part: true } : {}),
     });
   });
 
@@ -143,7 +145,15 @@ export function createHlsEngine(ctx: EngineContext): Engine {
   // Playlist reloads, so late live updates show up.
   hls.on(Hls.Events.LEVEL_LOADED, (_e, data) => {
     if (data.details.url && data.details.url !== ctx.url) ctx.sawUrl('playlist', data.details.url);
-    ctx.emit({ type: 'playlist', t: ctx.now(), key: `level:${data.level}`, live: data.details.live, targetDuration: finite(data.details.targetduration) });
+    ctx.emit({
+      type: 'playlist',
+      t: ctx.now(),
+      key: `level:${data.level}`,
+      live: data.details.live,
+      targetDuration: finite(data.details.targetduration),
+      partTarget: finite(data.details.partTarget),
+      lowLatencyMode: hls.lowLatencyMode,
+    });
   });
   hls.on(Hls.Events.AUDIO_TRACK_LOADED, (_e, data) => {
     ctx.emit({ type: 'playlist', t: ctx.now(), key: `audio:${data.id}`, live: data.details.live, targetDuration: finite(data.details.targetduration) });

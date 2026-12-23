@@ -1,3 +1,4 @@
+import { CmcdStats, formatCmcd, parseCmcd, type CmcdFigures } from './cmcd';
 import { parseHlsPlaylist } from './hls-playlist';
 import { parseMpd, segmentMatchers, type DashSegmentMatcher } from './dash-mpd';
 import { RingBuffer, setCapped } from './ring';
@@ -29,6 +30,8 @@ export interface NetRequest {
   fromCache?: boolean;
   /** Byte range asked for with a Range header, when there was one. */
   range?: { start: number; end: number | null };
+  /** The request's CMCD-* headers, when it had any. */
+  cmcdHeaders?: Record<string, string>;
 }
 
 export interface RequestRow {
@@ -52,6 +55,8 @@ export interface RequestRow {
   headroom: number | null;
   /** Served from the browser cache; left out of the timing figures. */
   cached: boolean;
+  /** CMCD the request carried, as text, and how many problems it has. */
+  cmcd?: { text: string; problems: number; mode: 'query' | 'header' };
 }
 
 export interface ManifestRow {
@@ -84,6 +89,8 @@ export interface NetworkSummary {
   slowCount: number;
   /** Segment responses served from the browser cache. */
   cachedCount: number;
+  /** CMCD the page's player sends, over manifest and segment requests; null when none does. */
+  cmcd: CmcdFigures | null;
 }
 
 export interface NetworkSnapshot {
@@ -193,6 +200,7 @@ export class NetworkModel {
   /** Download figures, computed the same way as on the player page. */
   private stats = new SegmentStats();
   private cachedCount = 0;
+  private cmcd = new CmcdStats();
   /** Ids for manifest and request rows, stable for list keys. */
   private seq = 0;
 
@@ -237,6 +245,8 @@ export class NetworkModel {
     if (failed) this.failedCount += 1;
     const bytes = Math.max(0, e.bytes);
     this.totalBytes += bytes;
+    const cmcd = parseCmcd(e.url, e.cmcdHeaders);
+    this.cmcd.add(cmcd);
 
     if (kind !== 'segment') {
       let playlistType: ManifestRow['playlistType'] = null;
@@ -263,7 +273,22 @@ export class NetworkModel {
     if (cached) this.cachedCount += 1;
     const headroom = timed ? this.stats.add({ startMs: e.startedAt + queuedMs, ttfbMs, downloadMs, bytes, duration, queuedMs }) : null;
 
-    this.requests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, bytes, ttfbMs, queuedMs, downloadMs, throughputBps, duration, headroom, cached });
+    this.requests.push({
+      id: ++this.seq,
+      t,
+      kind,
+      url: e.url,
+      status: e.status,
+      bytes,
+      ttfbMs,
+      queuedMs,
+      downloadMs,
+      throughputBps,
+      duration,
+      headroom,
+      cached,
+      ...(cmcd ? { cmcd: { text: formatCmcd(cmcd.data), problems: cmcd.problems.length, mode: cmcd.mode } } : {}),
+    });
   }
 
   private durationOf(e: NetRequest): number | null {
@@ -345,6 +370,7 @@ export class NetworkModel {
       totalBytes: this.totalBytes,
       ...this.stats.figures(),
       cachedCount: this.cachedCount,
+      cmcd: this.cmcd.figures(),
     };
   }
 

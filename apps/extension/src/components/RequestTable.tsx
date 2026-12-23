@@ -102,6 +102,11 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
               <td>
                 <StatusPill status={r.status} />
                 {r.cached && <span class="pill cache-mark">{t('dtCachedMark')}</span>}
+                {r.cmcd && (
+                  <span class={`pill cmcd-mark${r.cmcd.problems ? ' warn' : ''}`} title={r.cmcd.text}>
+                    CMCD
+                  </span>
+                )}
               </td>
               <td class="num">{formatBytes(r.bytes)}</td>
               <td class="num" title={r.queuedMs >= 1 ? t('dtTtfbTip', formatMs(r.queuedMs)) : undefined}>

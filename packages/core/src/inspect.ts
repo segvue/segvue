@@ -80,6 +80,49 @@ function raw(label: RawPlaylist['label'], url: string, text: string): RawPlaylis
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const round3 = (x: number) => Math.round(x * 1000) / 1000;
 
+const EPSILON = 0.005;
+
+/** True when a media playlist uses Low-Latency HLS. */
+export const isLowLatency = (p: HlsMediaPlaylist) => p.lowLatency.partTarget !== null || p.lowLatency.parts.length > 0;
+
+/**
+ * Low-Latency HLS rules from RFC 8216bis: parts within PART-TARGET, blocking
+ * reload, PART-HOLD-BACK of at least twice the part target (three times
+ * recommended), and the hints that let players start and switch quickly.
+ */
+export function checkLowLatency(p: HlsMediaPlaylist, variant?: number, multiVariant = false): Finding[] {
+  const out: Finding[] = [];
+  const at = variant === undefined ? {} : { variant };
+  const ll = p.lowLatency;
+  const control = ll.serverControl;
+  // HOLD-BACK applies to every live playlist: at least three target durations.
+  if (control?.holdBack != null && p.targetDuration !== null && control.holdBack < 3 * p.targetDuration) {
+    out.push(finding('hlsHoldBackLow', { ...at, values: { holdBack: control.holdBack, min: 3 * p.targetDuration } }));
+  }
+  if (!isLowLatency(p)) return out;
+  const target = ll.partTarget;
+  if (target === null) out.push(finding('llNoPartInf', at));
+  else {
+    const over = ll.parts.filter((part) => part.duration > target + EPSILON);
+    if (over.length) out.push(finding('llPartOverTarget', { ...at, values: { count: over.length, max: round3(Math.max(...over.map((x) => x.duration))), target } }));
+  }
+  if (!control?.canBlockReload) out.push(finding('llNoBlockingReload', at));
+  if (control?.partHoldBack == null) out.push(finding('llNoPartHoldBack', at));
+  // Part targets like 0.33334 make "three times" a hair over a round hold-back of 1.0; allow for that.
+  else if (target !== null && control.partHoldBack < 2 * target - EPSILON) out.push(finding('llPartHoldBackLow', { ...at, values: { holdBack: control.partHoldBack, min: round3(2 * target) } }));
+  else if (target !== null && control.partHoldBack < 3 * target - EPSILON) out.push(finding('llPartHoldBackTight', { ...at, values: { holdBack: control.partHoldBack, recommended: round3(3 * target) } }));
+  if (!ll.preloadHint) out.push(finding('llNoPreloadHint', at));
+  // Only variants: audio renditions often leave INDEPENDENT out, since every audio part is independent.
+  if (variant !== undefined && ll.parts.length >= 2 && !ll.parts.some((part) => part.independent)) out.push(finding('llNoIndependentParts', at));
+  if (multiVariant && ll.renditionReports === 0) out.push(finding('llNoRenditionReport', at));
+  return out;
+}
+
+function lowLatencySummary(p: HlsMediaPlaylist): Finding {
+  const holdBack = p.lowLatency.serverControl?.partHoldBack;
+  return finding('llFound', { values: { part: p.lowLatency.partTarget === null ? '–' : String(p.lowLatency.partTarget), holdBack: holdBack == null ? '–' : String(holdBack) } });
+}
+
 /** Checks on one media playlist. */
 export function checkMediaPlaylist(p: HlsMediaPlaylist, variant?: number): Finding[] {
   const out: Finding[] = [];
@@ -214,6 +257,8 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
     // A single media playlist with no master.
     result.variants.push(summarize(emptyVariant(url), url, parsed));
     result.findings.push(...checkMediaPlaylist(parsed, 0));
+    if (isLowLatency(parsed)) result.findings.push(lowLatencySummary(parsed));
+    result.findings.push(...checkLowLatency(parsed, 0));
     addDrm(result, hlsDrm(parsed.keys));
     if (fetchBytes) {
       await sampleSegments([{ variant: 0, url, codecs: null, playlist: parsed }], fetchBytes, result);
@@ -266,6 +311,11 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
     if (r.text !== undefined) result.raw.push(raw(index, r.report.url, r.text));
   });
   result.findings.push(...checkAcrossVariants(result.variants));
+  const firstLl = reports.find((r) => r.media && isLowLatency(r.media))?.media;
+  if (firstLl) result.findings.push(lowLatencySummary(firstLl));
+  reports.forEach((r, index) => {
+    if (r.media) result.findings.push(...checkLowLatency(r.media, index, reports.length > 1));
+  });
   addDrm(result, hlsDrm([...parsed.sessionKeys, ...reports.flatMap((r) => r.media?.keys ?? [])]));
   await checkRenditions(parsed, url, fetcher, result);
   if (fetchBytes) {
@@ -363,6 +413,7 @@ async function checkRenditions(master: HlsMasterPlaylist, url: string, fetcher: 
       }
       if (media.type !== 'media') return { report: base, findings: [finding('hlsNotPlaylist', { rendition: target.label })] };
       for (const f of checkMediaPlaylist(media)) findings.push({ ...f, rendition: target.label });
+      if (!target.iframe) for (const f of checkLowLatency(media, undefined, master.variants.length > 1)) findings.push({ ...f, rendition: target.label });
       if (target.iframe && !media.iframesOnly) findings.push(finding('hlsIframeNotIframesOnly', { rendition: target.label }));
       const durations = media.segments.map((s) => s.duration);
       return {
@@ -413,6 +464,12 @@ export function checkMpd(mpd: DashManifest): Finding[] {
   if (durations.length > 1) out.push(finding('dashSegmentDurationMismatch', { values: { values: durations.sort((a, b) => a - b).join(', ') } }));
   if (mpd.periodCount > 1) out.push(finding('dashMultiPeriod', { values: { count: mpd.periodCount } }));
   if (mpd.type === 'dynamic') {
+    const { targetLatency, availabilityTimeOffset } = mpd.lowLatency;
+    if (targetLatency !== null || (availabilityTimeOffset ?? 0) > 0) {
+      out.push(finding('dashLowLatency', { values: { target: targetLatency === null ? '–' : String(round3(targetLatency)), offset: availabilityTimeOffset === null ? '–' : String(round3(availabilityTimeOffset)) } }));
+      // Without a target in ServiceDescription, each player picks its own and latency differs between them.
+      if (targetLatency === null) out.push(finding('dashLlNoTarget'));
+    }
     if (!mpd.availabilityStartTime) out.push(finding('dashLiveNoAvailabilityStart'));
     if (!mpd.hasUtcTiming) out.push(finding('dashLiveNoUtcTiming'));
     if (mpd.minimumUpdatePeriod === null) out.push(finding('dashLiveNoUpdatePeriod'));

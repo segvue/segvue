@@ -30,7 +30,10 @@ export async function toNetRequest(entry: HarEntry, readBody = true): Promise<Ne
   const kind = classifyRequest(url, mimeType);
   if (!kind) return null;
   const size = entry.response.content?.size ?? -1;
+  // CMCD sent as headers: keep only those, the rest of the request headers aren't needed.
+  const cmcdHeaders = Object.fromEntries((entry.request.headers ?? []).filter((h) => /^cmcd-/i.test(h.name)).map((h) => [h.name, h.value]));
   return {
+    ...(Object.keys(cmcdHeaders).length ? { cmcdHeaders } : {}),
     url,
     status: entry.response.status,
     mimeType,
