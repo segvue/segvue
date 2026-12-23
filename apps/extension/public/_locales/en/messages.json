@@ -403,8 +403,8 @@
   "dtRequests": {
     "message": "Segment requests"
   },
-  "dtShowing": {
-    "message": "Newest $COUNT$ shown.",
+  "dtRequestCount": {
+    "message": "$COUNT$ requests, newest first",
     "placeholders": {
       "count": {
         "content": "$1"
