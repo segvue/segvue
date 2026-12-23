@@ -109,6 +109,9 @@
   "dtFailed": {
     "message": "Failed"
   },
+  "dtPlayerHistory": {
+    "message": "From SegVue's player on this tab, including segments loaded before DevTools opened. The request list starts when DevTools opens."
+  },
   "dtHeadroomHint": {
     "message": "Headroom needs segment durations, which SegVue reads from HLS media playlists the page loaded. DASH segments show no headroom yet."
   },

@@ -98,6 +98,14 @@ describe('assessPlayback', () => {
     expect(a.notes.map((n) => n.message)).toEqual(['noteBufferFalling']);
   });
 
+  it('leaves a large buffer that drains while the player waits', () => {
+    // 560 s ahead, falling at playback speed: nine minutes from running dry.
+    const a = assessPlayback(summary({ bufferAhead: 560, bufferTrend: -1 }), 'vod');
+    expect(a.levels.bufferTrend).toBeUndefined();
+    // The same fall with 20 s left is a problem.
+    expect(assessPlayback(summary({ bufferAhead: 20, bufferTrend: -1 }), 'vod').levels.bufferTrend).toBe('bad');
+  });
+
   it('shows the crossed limit in the unit of the note', () => {
     const falling = assessPlayback(summary({ bufferAhead: 6, bufferTrend: -0.6 }), 'vod').notes[0];
     // The trend is judged in s/s but read per minute, so the limit is too.

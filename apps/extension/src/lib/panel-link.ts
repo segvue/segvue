@@ -12,12 +12,19 @@
 
 const CHANNEL = 'segvue-panel-link';
 
-type LinkMessage = { type: 'open'; tabId: number } | { type: 'player'; tabId: number; present: boolean };
+/** Segment chart columns: time (s), download time (ms), headroom (×). Plain or typed arrays. */
+export type ChartColumns = ReadonlyArray<ArrayLike<number | null>>;
+
+type LinkMessage =
+  | { type: 'open'; tabId: number }
+  | { type: 'player'; tabId: number; present: boolean }
+  // The player's own segment history, so the panel can draw it whole, also what loaded before DevTools opened.
+  | { type: 'segments'; tabId: number; data: ChartColumns };
 
 function isLinkMessage(value: unknown): value is LinkMessage {
   const m = value as { type?: unknown; tabId?: unknown; present?: unknown } | null;
   if (!m || typeof m.tabId !== 'number') return false;
-  return m.type === 'open' || (m.type === 'player' && typeof m.present === 'boolean');
+  return m.type === 'open' || (m.type === 'player' && typeof m.present === 'boolean') || (m.type === 'segments' && Array.isArray((m as { data?: unknown }).data));
 }
 
 export const panelLockName = (tabId: number) => `segvue-panel-${tabId}`;
@@ -26,11 +33,18 @@ export const panelLockName = (tabId: number) => `segvue-panel-${tabId}`;
  * Called from the DevTools panel for the tab it inspects. `onPlayer` learns
  * whether that tab is a SegVue player page. Returns a stop function.
  */
-export function announcePanel(tabId: number, locks: LockManager = navigator.locks, onPlayer?: (present: boolean) => void): () => void {
+export function announcePanel(
+  tabId: number,
+  locks: LockManager = navigator.locks,
+  onPlayer?: (present: boolean) => void,
+  onSegments?: (data: ChartColumns) => void,
+): () => void {
   const channel = new BroadcastChannel(CHANNEL);
   channel.onmessage = (event) => {
     const m: unknown = event.data;
-    if (isLinkMessage(m) && m.type === 'player' && m.tabId === tabId) onPlayer?.(m.present);
+    if (!isLinkMessage(m) || m.tabId !== tabId) return;
+    if (m.type === 'player') onPlayer?.(m.present);
+    else if (m.type === 'segments') onSegments?.(m.data);
   };
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => (release = resolve));
@@ -92,5 +106,27 @@ export async function watchPanel(onChange: (open: boolean) => void, locks: LockM
     globalThis.removeEventListener?.('pagehide', leave);
     leave();
     channel.close();
+  };
+}
+
+/**
+ * Called from the player page: sends its segment chart columns to the panel
+ * on this tab. Returns a send function and a stop function.
+ */
+export function segmentFeed(): { send: (data: ChartColumns) => void; stop: () => void } {
+  const channel = new BroadcastChannel(CHANNEL);
+  let tabId: number | null = null;
+  let pending: ChartColumns | null = null;
+  void browser.tabs.getCurrent().then((tab) => {
+    tabId = tab?.id ?? null;
+    if (tabId !== null && pending) channel.postMessage({ type: 'segments', tabId, data: pending } satisfies LinkMessage);
+    pending = null;
+  });
+  return {
+    send(data) {
+      if (tabId === null) pending = data;
+      else channel.postMessage({ type: 'segments', tabId, data } satisfies LinkMessage);
+    },
+    stop: () => channel.close(),
   };
 }

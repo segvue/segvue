@@ -79,6 +79,12 @@ MESSAGES = {
     "dtCheck": ("Check", "검사", "検査", None),
     "dtRequestsTotal": ("Requests", "요청", "リクエスト", None),
     "dtFailed": ("Failed", "실패", "失敗", None),
+    "dtPlayerHistory": (
+        "From SegVue's player on this tab, including segments loaded before DevTools opened. The request list starts when DevTools opens.",
+        "이 탭의 SegVue 플레이어가 받은 세그먼트로, DevTools를 열기 전 것도 포함해요. 요청 목록은 DevTools를 연 뒤부터 쌓여요.",
+        "このタブのSegVueプレーヤーが取得したセグメントで、DevToolsを開く前のものも含みます。リクエスト一覧はDevToolsを開いてから記録されます。",
+        None,
+    ),
     "dtHeadroomHint": (
         "Headroom needs segment durations, which SegVue reads from HLS media playlists the page loaded. DASH segments show no headroom yet.",
         "다운로드 여유는 페이지가 받은 HLS 미디어 플레이리스트에서 세그먼트 길이를 읽어 계산해요. DASH 세그먼트는 아직 표시하지 않아요.",

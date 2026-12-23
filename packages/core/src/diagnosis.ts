@@ -191,7 +191,8 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     message: 'noteBufferFalling',
     direction: 'below',
     limits: { general: { warn: -0.25, bad: -0.5 }, live: { warn: -0.5, bad: -1 }, vod: { warn: -0.25, bad: -0.5 } },
-    when: playingNoStall,
+    // A full buffer drains while the player waits to fetch more; that only matters when it would run dry soon.
+    when: (s) => playingNoStall(s) && emptiesWithin(s, FALLING_HORIZON_S),
     measure: (s) => s.bufferTrend,
     // Shown per minute so the unit reads once (s/min); the limits stay in seconds per second.
     values: (s) => [{ perMinute: (s.bufferTrend ?? 0) * 60 }, { seconds: s.bufferAhead ?? 0 }],
@@ -343,6 +344,13 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
 
 /** The buffer card is marked with a falling trend only while the buffer is also small. */
 const BUFFER_LOW_FOR_MARK = 10;
+/** A falling buffer is worth a note when, at this rate, it runs dry within this many seconds. */
+const FALLING_HORIZON_S = 60;
+
+function emptiesWithin(s: Summary, seconds: number): boolean {
+  if (s.bufferAhead === null || s.bufferTrend === null || s.bufferTrend >= 0) return true;
+  return s.bufferAhead / -s.bufferTrend <= seconds;
+}
 
 /** DevTools panel rules: only network figures. */
 export const NETWORK_RULES: AnyRule<NetworkSummary>[] = [

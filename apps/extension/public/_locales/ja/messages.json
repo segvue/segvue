@@ -109,6 +109,9 @@
   "dtFailed": {
     "message": "失敗"
   },
+  "dtPlayerHistory": {
+    "message": "このタブのSegVueプレーヤーが取得したセグメントで、DevToolsを開く前のものも含みます。リクエスト一覧はDevToolsを開いてから記録されます。"
+  },
   "dtHeadroomHint": {
     "message": "ヘッドルームは、ページが読み込んだHLSメディアプレイリストからセグメントの長さを読み取って計算します。DASHのセグメントはまだ表示しません。"
   },
