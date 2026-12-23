@@ -6,6 +6,7 @@ export { median, percentile, RollingValues } from './stats';
 export { RingBuffer, setCapped } from './ring';
 export { sampleColumns, segmentColumns } from './columns';
 export { slope, BusyTime } from './trend';
+export { parseMpd, parseXml, isoDuration, segmentMatchers, typicalSegmentDuration, type DashManifest, type DashRepresentation, type DashSegmentMatcher } from './dash-mpd';
 export {
   parseHlsPlaylist,
   parseAttributes,
@@ -15,6 +16,8 @@ export {
   type HlsPlaylist,
   type HlsSegment,
   type HlsVariant,
+  type HlsMediaRendition,
+  type HlsIframeStream,
 } from './hls-playlist';
 export {
   inspectHls,
@@ -22,6 +25,7 @@ export {
   checkMasterPlaylist,
   checkMediaPlaylist,
   checkAcrossVariants,
+  checkMpd,
   sortFindings,
   type Fetcher,
   type Finding,
@@ -29,12 +33,14 @@ export {
   type RawPlaylist,
   type Severity,
   type VariantReport,
+  type RenditionReport,
 } from './inspect';
 export { buildExport, networkRequestsCsv, toCsv, EXPORT_FORMAT_VERSION, type ExportFile, type ExportKind, type ExportMeta } from './export';
 export {
   NetworkModel,
   classifyRequest,
   ttfbFromTimings,
+  queuedFromTimings,
   type ManifestRow,
   type NetRequest,
   type NetworkModelOptions,

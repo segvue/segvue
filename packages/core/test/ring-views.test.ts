@@ -48,7 +48,7 @@ describe('Aggregator.view', () => {
     const next = agg.view(sent);
     expect(next.ladder).toBeUndefined();
     expect(next.segments).toBeUndefined();
-    expect(next.samples).toEqual({ t: [2.5], levelMbps: [1], estimateMbps: [null], bufferAhead: [8] });
+    expect(next.samples).toEqual({ t: [2.5], latency: [null], levelMbps: [1], estimateMbps: [null], bufferAhead: [8] });
   });
 
   it('charts video and muxed segments only', () => {

@@ -123,10 +123,46 @@ describe('inspectHls', () => {
 });
 
 describe('inspectDash', () => {
-  it('keeps the raw MPD', async () => {
+  it('keeps the raw MPD and reports an empty one', async () => {
     const url = 'https://x.example/a.mpd';
     const result = await inspectDash(url, fakeFetcher({ [url]: '<?xml version="1.0"?><MPD xmlns="urn:mpeg:dash:schema:mpd:2011"></MPD>' }));
-    expect(result.findings[0]?.code).toBe('dashChecksLater');
+    expect(result.findings[0]?.code).toBe('dashNoRepresentations');
     expect(result.raw[0]?.label).toBe('master');
+  });
+
+  it('checks representations and live settings', async () => {
+    const url = 'https://x.example/live.mpd';
+    const mpd = `<MPD type="dynamic" suggestedPresentationDelay="PT6S"><Period><AdaptationSet contentType="video">
+      <SegmentTemplate media="$RepresentationID$-$Number$.m4s" timescale="90000" duration="180000"/>
+      <Representation id="hd" bandwidth="3000000" width="1280" height="720" codecs="avc1.64001f"/>
+      <Representation id="sd" bandwidth="3000000"/>
+    </AdaptationSet></Period></MPD>`;
+    const result = await inspectDash(url, fakeFetcher({ [url]: mpd }));
+    const codes = result.findings.map((f) => f.code);
+    expect(codes).toEqual(expect.arrayContaining(['dashMissingCodecs', 'dashMissingResolution', 'dashDuplicateBandwidth', 'dashLiveNoAvailabilityStart', 'dashLiveNoUtcTiming', 'dashLiveDelay']));
+    expect(result.variants).toHaveLength(2);
+    expect(result.variants[0]).toMatchObject({ uri: 'hd', targetDuration: 2, live: true, height: 720 });
+  });
+});
+
+describe('HLS alternate renditions and I-frame playlists', () => {
+  it('checks EXT-X-MEDIA playlists, missing groups and I-frame playlists', async () => {
+    const base = 'https://x.example/';
+    const master = [
+      '#EXTM3U',
+      '#EXT-X-INDEPENDENT-SEGMENTS',
+      '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aac",NAME="English",LANGUAGE="en",URI="audio.m3u8"',
+      '#EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=640x360,CODECS="avc1.4d401e,mp4a.40.2",AUDIO="aac",SUBTITLES="subs"',
+      'v.m3u8',
+      '#EXT-X-I-FRAME-STREAM-INF:BANDWIDTH=100000,URI="iframe.m3u8"',
+    ].join('\n');
+    const media = (n: number, extra = '') => ['#EXTM3U', '#EXT-X-TARGETDURATION:4', extra, ...Array.from({ length: n }, () => '#EXTINF:4.0,\ns.ts'), '#EXT-X-ENDLIST'].filter(Boolean).join('\n');
+    const result = await inspectHls(
+      `${base}master.m3u8`,
+      fakeFetcher({ [`${base}master.m3u8`]: master, [`${base}v.m3u8`]: media(5), [`${base}audio.m3u8`]: media(3), [`${base}iframe.m3u8`]: media(5) }),
+    );
+    const codes = result.findings.map((f) => `${f.code}${f.rendition ? `@${f.rendition}` : ''}`);
+    expect(codes).toEqual(expect.arrayContaining(['hlsMissingMediaGroup', 'hlsRenditionDurationMismatch@AUDIO English en', 'hlsIframeNotIframesOnly@I-FRAME 1']));
+    expect(result.renditions.map((r) => r.label)).toEqual(['AUDIO English en', 'I-FRAME 1']);
   });
 });

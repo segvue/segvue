@@ -11,6 +11,25 @@ export interface HlsVariant {
   height: number | null;
   codecs: string | null;
   frameRate: number | null;
+  /** GROUP-ID of the EXT-X-MEDIA audio and subtitle renditions this variant uses. */
+  audio?: string | null;
+  subtitles?: string | null;
+}
+
+/** An alternate rendition from #EXT-X-MEDIA (audio, subtitles, closed captions). */
+export interface HlsMediaRendition {
+  type: string;
+  groupId: string;
+  name: string;
+  language: string | null;
+  /** Null when the media is in the variant itself or, for captions, in the video. */
+  uri: string | null;
+}
+
+/** An I-frame playlist from #EXT-X-I-FRAME-STREAM-INF, for trick play. */
+export interface HlsIframeStream {
+  uri: string;
+  bandwidth: number | null;
 }
 
 export interface HlsMasterPlaylist {
@@ -18,6 +37,8 @@ export interface HlsMasterPlaylist {
   variants: HlsVariant[];
   /** Number of #EXT-X-MEDIA renditions (alternate audio, subtitles…). */
   mediaCount: number;
+  media: HlsMediaRendition[];
+  iframes: HlsIframeStream[];
   independentSegments: boolean;
 }
 
@@ -35,6 +56,8 @@ export interface HlsMediaPlaylist {
   playlistType: string | null;
   discontinuities: number;
   encrypted: boolean;
+  /** #EXT-X-I-FRAMES-ONLY: every segment is one I-frame. */
+  iframesOnly: boolean;
 }
 
 export type HlsPlaylist = HlsMasterPlaylist | HlsMediaPlaylist;
@@ -71,13 +94,25 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
 
   if (lines.some((l) => l.startsWith('#EXT-X-STREAM-INF:'))) {
     const variants: HlsVariant[] = [];
-    let mediaCount = 0;
+    const media: HlsMediaRendition[] = [];
+    const iframes: HlsIframeStream[] = [];
     let independentSegments = false;
     for (let i = 1; i < lines.length; i += 1) {
       const line = lines[i] as string;
       if (line === '#EXT-X-INDEPENDENT-SEGMENTS') independentSegments = true;
-      else if (line.startsWith('#EXT-X-MEDIA:')) mediaCount += 1;
-      else if (line.startsWith('#EXT-X-STREAM-INF:')) {
+      else if (line.startsWith('#EXT-X-MEDIA:')) {
+        const attrs = parseAttributes(line.slice('#EXT-X-MEDIA:'.length));
+        media.push({
+          type: attrs.TYPE ?? '',
+          groupId: attrs['GROUP-ID'] ?? '',
+          name: attrs.NAME ?? '',
+          language: attrs.LANGUAGE ?? null,
+          uri: attrs.URI || null,
+        });
+      } else if (line.startsWith('#EXT-X-I-FRAME-STREAM-INF:')) {
+        const attrs = parseAttributes(line.slice('#EXT-X-I-FRAME-STREAM-INF:'.length));
+        if (attrs.URI) iframes.push({ uri: attrs.URI, bandwidth: num(attrs.BANDWIDTH) });
+      } else if (line.startsWith('#EXT-X-STREAM-INF:')) {
         const attrs = parseAttributes(line.slice('#EXT-X-STREAM-INF:'.length));
         // The URI is the next line that is not blank or a comment/tag.
         let uri = '';
@@ -98,10 +133,12 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
           height: num(h),
           codecs: attrs.CODECS || null,
           frameRate: num(attrs['FRAME-RATE']),
+          audio: attrs.AUDIO || null,
+          subtitles: attrs.SUBTITLES || null,
         });
       }
     }
-    return { type: 'master', variants, mediaCount, independentSegments };
+    return { type: 'master', variants, mediaCount: media.length, media, iframes, independentSegments };
   }
 
   const playlist: HlsMediaPlaylist = {
@@ -114,6 +151,7 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
     playlistType: null,
     discontinuities: 0,
     encrypted: false,
+    iframesOnly: false,
   };
   let pendingDuration: number | null = null;
   for (const line of lines.slice(1)) {
@@ -122,6 +160,7 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
     else if (line.startsWith('#EXT-X-MEDIA-SEQUENCE:')) playlist.mediaSequence = num(line.split(':')[1]) ?? 0;
     else if (line.startsWith('#EXT-X-PLAYLIST-TYPE:')) playlist.playlistType = line.split(':')[1] ?? null;
     else if (line === '#EXT-X-ENDLIST') playlist.endList = true;
+    else if (line === '#EXT-X-I-FRAMES-ONLY') playlist.iframesOnly = true;
     else if (line === '#EXT-X-DISCONTINUITY') playlist.discontinuities += 1;
     else if (line.startsWith('#EXT-X-KEY:')) {
       const method = parseAttributes(line.slice('#EXT-X-KEY:'.length)).METHOD;

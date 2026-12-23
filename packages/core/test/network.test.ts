@@ -25,8 +25,8 @@ describe('classifyRequest', () => {
 });
 
 describe('ttfbFromTimings', () => {
-  it('sums the phases before receive and ignores -1', () => {
-    expect(ttfbFromTimings({ blocked: 2, dns: -1, connect: 10, send: 1, wait: 40, receive: 100 })).toBe(53);
+  it('sums connection, send and wait, leaving out the browser queue and -1', () => {
+    expect(ttfbFromTimings({ blocked: 2, dns: -1, connect: 10, send: 1, wait: 40, receive: 100 })).toBe(51);
   });
 });
 
