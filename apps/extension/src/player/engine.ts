@@ -1,4 +1,4 @@
-import type { LatencyBasis, RawEvent, StreamProtocol } from '@segvue/core';
+import type { LatencyBasis, RawEvent, RequestOptions, StreamProtocol } from '@segvue/core';
 
 export interface EngineContext {
   video: HTMLVideoElement;
@@ -10,6 +10,8 @@ export interface EngineContext {
   /** Date.now() value at session start. */
   wallOrigin: number;
   emit(event: RawEvent): void;
+  /** Headers and cookies the stream's requests need. */
+  request: RequestOptions;
   /** Called when the player gives up and playback cannot continue. */
   onFatal(code: string): void;
   /** Reports a media playlist or media segment URL the player loaded. */

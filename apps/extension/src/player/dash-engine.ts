@@ -1,5 +1,5 @@
 import { MediaPlayer, type FragmentLoadingAbandonedEvent, type FragmentLoadingCompletedEvent, type FragmentRequest, type MediaType, type QualityChangeRenderedEvent, type Representation } from 'dashjs';
-import type { MediaKind, Rendition } from '@segvue/core';
+import { hasRequestOptions, type MediaKind, type Rendition } from '@segvue/core';
 import { isFatalDashError } from './dash-errors';
 import type { Engine, EngineContext } from './engine';
 
@@ -131,6 +131,14 @@ export function createDashEngine(ctx: EngineContext): Engine {
     ctx.onFatal(code);
   });
 
+  if (hasRequestOptions(ctx.request)) {
+    // Every request dash.js makes (MPD, segments, time sync) gets the stream's headers and cookies.
+    player.addRequestInterceptor(async (req) => {
+      req.headers = { ...req.headers, ...ctx.request.headers };
+      if (ctx.request.cookies) req.credentials = 'include';
+      return req;
+    });
+  }
   player.initialize(ctx.video, ctx.url, true);
 
   return {

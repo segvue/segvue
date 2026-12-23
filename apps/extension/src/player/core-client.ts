@@ -1,4 +1,4 @@
-import type { ExportFile, ExportKind, ExportMeta, FromWorker, Inspection, NetRequest, NetworkView, PlayerView, RawEvent, StreamProtocol, ToWorker } from '@segvue/core';
+import type { ExportFile, ExportKind, ExportMeta, FromWorker, Inspection, NetRequest, NetworkView, PlayerView, RawEvent, RequestOptions, StreamProtocol, ToWorker } from '@segvue/core';
 
 export interface CoreHandlers {
   onView?(view: PlayerView): void;
@@ -75,8 +75,8 @@ export class CoreClient {
     this.post({ type: 'reset' });
   }
 
-  inspect(url: string, protocol: StreamProtocol): void {
-    this.post({ type: 'inspect', url, protocol });
+  inspect(url: string, protocol: StreamProtocol, request?: RequestOptions): void {
+    this.post({ type: 'inspect', url, protocol, request });
   }
 
   requestExport(kind: ExportKind, meta: ExportMeta): void {

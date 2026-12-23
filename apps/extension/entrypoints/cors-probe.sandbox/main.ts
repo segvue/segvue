@@ -6,10 +6,16 @@
  */
 import { CORS_PROBE_TIMEOUT_MS, isProbeRequest, type ProbeResult } from '@/src/player/cors-protocol';
 
+/** Only plain string pairs pass; anything else in the message is dropped. */
+function safeHeaders(h: unknown): Record<string, string> {
+  if (!h || typeof h !== 'object') return {};
+  return Object.fromEntries(Object.entries(h).filter((e): e is [string, string] => typeof e[1] === 'string'));
+}
+
 window.addEventListener('message', async (event) => {
   // Only the page that embeds this one may ask; other frames can't reach it.
   if (event.source !== window.parent || !isProbeRequest(event.data)) return;
-  const { id, url } = event.data;
+  const { id, url, headers } = event.data;
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -18,7 +24,7 @@ window.addEventListener('message', async (event) => {
   }, CORS_PROBE_TIMEOUT_MS);
   let result: ProbeResult['result'];
   try {
-    await fetch(url, { mode: 'cors', credentials: 'omit', cache: 'no-store', signal: controller.signal });
+    await fetch(url, { mode: 'cors', credentials: 'omit', cache: 'no-store', headers: safeHeaders(headers), signal: controller.signal });
     result = 'open';
   } catch {
     result = timedOut ? 'unknown' : 'blocked';

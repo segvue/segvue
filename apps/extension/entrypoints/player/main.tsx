@@ -1,7 +1,7 @@
 import { useComputed } from '@preact/signals';
 import { render } from 'preact';
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
-import { detectProtocol, isStreamUrl, type StreamProtocol } from '@segvue/core';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { detectProtocol, hasRequestOptions, isStreamUrl, parseHeaderLines, type HeaderProblem, type RequestOptions, type StreamProtocol } from '@segvue/core';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { EventLog } from '@/src/components/EventLog';
 import { ExportMenu } from '@/src/components/ExportMenu';
@@ -49,11 +49,24 @@ function usePanelOpen(): boolean {
   return open;
 }
 
+function headerProblemText(p: HeaderProblem): string {
+  return p.reason === 'forbidden' ? t('headerForbidden', [String(p.line), p.name]) : t('headerFormat', String(p.line));
+}
+
 function App() {
   const initial = useMemo(readParams, []);
   const [input, setInput] = useState(initial.url);
   const [choice, setChoice] = useState<ProtocolChoice>(initial.type);
   const [problem, setProblem] = useState<string | null>(null);
+  // Request headers and cookies: typed here, held in memory, never saved or put in the address.
+  const [showRequest, setShowRequest] = useState(false);
+  const [headerText, setHeaderText] = useState('');
+  const [cookies, setCookies] = useState(false);
+  const parsedHeaders = useMemo(() => parseHeaderLines(headerText), [headerText]);
+  const requestCount = Object.keys(parsedHeaders.headers).length + (cookies ? 1 : 0);
+  // Read at Play time, so typing a header doesn't restart the stream that is playing.
+  const requestInput = useRef({ parsed: parsedHeaders, cookies });
+  requestInput.current = { parsed: parsedHeaders, cookies };
   const player = usePlayerSession();
   const { state } = player;
   const { playback } = state;
@@ -69,11 +82,18 @@ function App() {
       if (!isStreamUrl(trimmed)) return setProblem(t('invalidUrl'));
       const protocol = type === 'auto' ? detectProtocol(trimmed) : type;
       if (!protocol) return setProblem(t('unknownProtocol'));
+      const { parsed, cookies: withCookies } = requestInput.current;
+      const first = parsed.problems[0];
+      if (first) {
+        setShowRequest(true);
+        return setProblem(headerProblemText(first));
+      }
       setProblem(null);
       const params = new URLSearchParams({ url: trimmed });
       if (type !== 'auto') params.set('type', type);
       history.replaceState(null, '', `?${params.toString()}`);
-      player.start(trimmed, protocol);
+      const request: RequestOptions = { headers: parsed.headers, cookies: withCookies };
+      player.start(trimmed, protocol, request);
     },
     [player.start],
   );
@@ -110,6 +130,17 @@ function App() {
             <option value="hls">{t('protocolHls')}</option>
             <option value="dash">{t('protocolDash')}</option>
           </select>
+          <button
+            type="button"
+            class={`request-toggle${requestCount > 0 ? ' set' : ''}`}
+            aria-expanded={showRequest}
+            aria-controls="request-options"
+            title={t('requestOptions')}
+            onClick={() => setShowRequest((v) => !v)}
+          >
+            <Icon name="key" size={14} />
+            {requestCount > 0 && <span class="count">{requestCount}</span>}
+          </button>
           <button class="primary" type="submit">
             <Icon name="play" size={14} />
             {t('playerPlay')}
@@ -117,6 +148,33 @@ function App() {
         </form>
         <LanguageMenu />
       </header>
+
+      {showRequest && (
+        <section class="panel request-options" id="request-options" aria-label={t('requestOptions')}>
+          <label class="request-headers">
+            <span>{t('requestOptions')}</span>
+            <textarea
+              rows={3}
+              spellcheck={false}
+              placeholder={'Authorization: Bearer …\nX-Api-Key: …'}
+              value={headerText}
+              onInput={(e) => setHeaderText(e.currentTarget.value)}
+            />
+          </label>
+          {parsedHeaders.problems.length > 0 && (
+            <ul class="request-problems">
+              {parsedHeaders.problems.map((p) => (
+                <li key={p.line}>{headerProblemText(p)}</li>
+              ))}
+            </ul>
+          )}
+          <label class="request-cookies">
+            <input type="checkbox" checked={cookies} onChange={(e) => setCookies(e.currentTarget.checked)} />
+            {t('requestCookies')}
+          </label>
+          <p class="hint">{t('requestHint')}</p>
+        </section>
+      )}
       {problem && <p class="error">{problem}</p>}
 
       <div class="layout">
@@ -152,6 +210,16 @@ function App() {
               {active && (
                 <span class="stream-url" title={active.url}>
                   {active.url}
+                </span>
+              )}
+              {active && hasRequestOptions(active.request) && (
+                <span class="pill accent" title={t('requestOptions')}>
+                  {[
+                    Object.keys(active.request.headers).length > 0 ? t('requestActive', String(Object.keys(active.request.headers).length)) : null,
+                    active.request.cookies ? t('requestActiveCookies') : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </span>
               )}
               {state.engineName.value && <span class="engine">{state.engineName.value}</span>}

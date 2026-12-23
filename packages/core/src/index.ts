@@ -76,3 +76,4 @@ export {
   type Rule,
   type StatKey,
 } from './diagnosis';
+export * from './request';

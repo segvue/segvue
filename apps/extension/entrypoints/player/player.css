@@ -8,6 +8,14 @@ header.top form { flex: 1; min-width: 0; display: flex; }
   header.top form { order: 3; flex-basis: 100%; }
 }
 
+.request-options { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-4); }
+.request-headers { display: grid; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.request-headers textarea { font-family: var(--mono); font-size: var(--fs-sm); font-weight: 400; resize: vertical; min-height: 64px; padding: var(--sp-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); caret-color: auto; }
+.request-headers textarea:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--ring); }
+.request-problems { margin: 0; padding-left: 1.1em; color: var(--danger); font-size: var(--fs-sm); }
+.request-cookies { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text); }
+.request-options .hint { margin: 0; }
+
 .layout { display: grid; grid-template-columns: minmax(340px, 560px) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
 .layout > div { display: grid; gap: var(--sp-4); min-width: 0; }
 @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }

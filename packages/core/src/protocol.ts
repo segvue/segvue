@@ -1,5 +1,6 @@
 import type { ExportFile, ExportKind, ExportMeta } from './export';
 import type { Inspection } from './inspect';
+import type { RequestOptions } from './request';
 import type { NetRequest, NetworkView } from './network';
 import type { PlayerView, RawEvent, StreamProtocol } from './types';
 
@@ -7,7 +8,7 @@ import type { PlayerView, RawEvent, StreamProtocol } from './types';
 export type ToWorker =
   | { type: 'events'; events: RawEvent[] }
   | { type: 'reset' }
-  | { type: 'inspect'; url: string; protocol: StreamProtocol }
+  | { type: 'inspect'; url: string; protocol: StreamProtocol; request?: RequestOptions }
   | { type: 'export'; kind: ExportKind; meta: ExportMeta }
   // DevTools panel
   | { type: 'net'; requests: NetRequest[] }

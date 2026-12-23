@@ -1081,6 +1081,45 @@
   "guideLimitsNote": {
     "message": "基準値は標準ではなく、SegVueが定めた参考値です。サービスの目標に合わせて判断してください。"
   },
+  "requestOptions": {
+    "message": "リクエストヘッダー"
+  },
+  "requestCookies": {
+    "message": "サイトのCookieも送る"
+  },
+  "requestHint": {
+    "message": "1行に名前: 値の形式で書きます。このタブでのみ使い、保存やエクスポートはしません。RefererとCookieはブラウザーが禁止しているため、Cookieは上のオプションを使ってください。"
+  },
+  "requestActive": {
+    "message": "ヘッダー$COUNT$件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "requestActiveCookies": {
+    "message": "Cookie"
+  },
+  "headerFormat": {
+    "message": "$LINE$行目: 名前: 値の形式で書いてください。",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      }
+    }
+  },
+  "headerForbidden": {
+    "message": "$LINE$行目: $NAME$ ヘッダーはブラウザーが禁止しているため送れません。",
+    "placeholders": {
+      "line": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
   "guideTitle": {
     "message": "ストリーム診断"
   },

@@ -1,5 +1,6 @@
 /** Small line icons (24×24 grid, 2px stroke), drawn in the current text colour. */
 const PATHS = {
+  key: 'M15 5a4 4 0 1 1 0 8a4 4 0 0 1 0-8zM12.2 11.8L4 20M7 17l2 2M5 19l1.5 1.5',
   play: 'M7 4.5v15l12-7.5z',
   download: 'M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14',
   refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
