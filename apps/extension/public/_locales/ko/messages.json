@@ -397,6 +397,15 @@
   "dtClear": {
     "message": "지우기"
   },
+  "coreError": {
+    "message": "분석 엔진에 문제가 생겨 다시 시작했어요. 재생은 계속되지만 앞의 측정값 일부가 빠졌을 수 있어요."
+  },
+  "panelError": {
+    "message": "이 영역에 문제가 생겨 표시를 멈췄어요. 페이지의 나머지 부분은 그대로 동작해요."
+  },
+  "panelRetry": {
+    "message": "다시 표시"
+  },
   "dtManifests": {
     "message": "매니페스트"
   },

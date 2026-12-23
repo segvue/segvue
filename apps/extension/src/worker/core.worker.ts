@@ -9,8 +9,11 @@ import {
   type Fetcher,
   type FromWorker,
   type Inspection,
+  type NetworkSent,
+  type SnapshotVersions,
   type ToWorker,
 } from '@segvue/core';
+import { fetchText } from './fetch-text';
 
 /**
  * Core worker: metric computation, manifest checks and export files all run
@@ -26,11 +29,14 @@ let inspection: Inspection | null = null;
  * the number moved on belongs to an older page or stream and is dropped.
  */
 let generation = 0;
+/** What the last views carried; null sends everything next time. */
+let playerSent: SnapshotVersions | null = null;
+let networkSent: NetworkSent | null = null;
 
-/** Snapshots copy whole series to the UI, so send at most this often. */
-const SNAPSHOT_MS = 500;
+/** Views copy chart data to the UI, so send at most this often. */
+const VIEW_MS = 500;
 
-/** Sends one snapshot after a burst of updates instead of one per message. */
+/** Sends one view after a burst of updates instead of one per message. */
 function throttled(send: () => void): { mark(): void; now(): void } {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let last = 0;
@@ -42,7 +48,7 @@ function throttled(send: () => void): { mark(): void; now(): void } {
   return {
     mark() {
       if (timer !== null) return;
-      timer = setTimeout(fire, Math.max(0, SNAPSHOT_MS - (Date.now() - last)));
+      timer = setTimeout(fire, Math.max(0, VIEW_MS - (Date.now() - last)));
     },
     now() {
       if (timer !== null) clearTimeout(timer);
@@ -51,38 +57,46 @@ function throttled(send: () => void): { mark(): void; now(): void } {
   };
 }
 
-const playerSnapshot = throttled(() => reply({ type: 'snapshot', snapshot: aggregator.snapshot() }));
-const networkSnapshot = throttled(() => reply({ type: 'net', snapshot: network.snapshot() }));
+const playerView = throttled(() => {
+  const view = aggregator.view(playerSent);
+  playerSent = aggregator.partVersions;
+  reply({ type: 'view', view });
+});
+const networkView = throttled(() => {
+  const view = network.view(networkSent);
+  networkSent = network.sent;
+  reply({ type: 'net', view });
+});
 
 const fetcher: Fetcher = async (url) => {
   // In the DevTools panel, reuse manifests the page already loaded.
   const captured = network.bodyFor(url);
   if (captured !== undefined) return { ok: true, status: 200, text: captured };
-  const res = await fetch(url, { cache: 'no-store', credentials: 'omit' });
-  return { ok: res.ok, status: res.status, text: res.ok ? await res.text() : '' };
+  return fetchText(url);
 };
 
 function reply(msg: FromWorker): void {
   scope.postMessage(msg);
 }
 
-scope.onmessage = async (event: MessageEvent<ToWorker>) => {
-  const msg = event.data;
+async function handle(msg: ToWorker): Promise<void> {
   switch (msg.type) {
     case 'reset':
       aggregator.reset();
       inspection = null;
       generation += 1;
-      playerSnapshot.now();
+      playerSent = null;
+      playerView.now();
       return;
     case 'events':
       aggregator.push(msg.events);
       if (msg.events.some((e) => e.type === 'session')) {
         inspection = null;
         generation += 1;
-        playerSnapshot.now();
+        playerSent = null;
+        playerView.now();
       } else {
-        playerSnapshot.mark();
+        playerView.mark();
       }
       return;
     case 'inspect': {
@@ -100,16 +114,25 @@ scope.onmessage = async (event: MessageEvent<ToWorker>) => {
       return;
     case 'net':
       network.push(msg.requests);
-      networkSnapshot.mark();
+      networkView.mark();
       return;
     case 'netReset':
       network.reset();
       inspection = null;
       generation += 1;
-      networkSnapshot.now();
+      networkSent = null;
+      networkView.now();
       return;
     case 'netExport':
       reply({ type: 'export', file: networkRequestsCsv(network.snapshot().requests) });
       return;
   }
+}
+
+// One failed message is reported, and the worker carries on with the next.
+scope.onmessage = (event: MessageEvent<ToWorker>) => {
+  const msg = event.data;
+  handle(msg).catch((err: unknown) => {
+    reply({ type: 'error', during: msg.type, message: err instanceof Error ? err.message : String(err) });
+  });
 };

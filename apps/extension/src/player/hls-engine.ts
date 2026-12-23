@@ -1,6 +1,10 @@
 import Hls, { type ErrorData, type FragLoadedData, type Level } from 'hls.js';
 import type { MediaKind, Rendition } from '@segvue/core';
 import type { Engine, EngineContext } from './engine';
+import { RetryBudget } from './recovery';
+
+/** Media kept behind the playhead, in seconds; older media is freed so long sessions don't fill memory. */
+const BACK_BUFFER_S = 60;
 
 function kindOf(type: string): MediaKind {
   if (type === 'main' || type === 'audio') return type;
@@ -26,10 +30,13 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     enableWorker: true,
     // MV3 pages cannot start blob: workers; load the bundled worker file instead.
     workerPath: browser.runtime.getURL('/hls.worker.js'),
+    backBufferLength: BACK_BUFFER_S,
   });
   const rel = (perfTime: number) => perfTime - ctx.perfOrigin;
 
+  let parsed = false;
   hls.on(Hls.Events.MANIFEST_PARSED, (_e, data) => {
+    parsed = true;
     ctx.emit({ type: 'ladder', t: ctx.now(), renditions: data.levels.map(toRendition) });
   });
 
@@ -57,23 +64,41 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     ctx.emit({ type: 'levelSwitch', t: ctx.now(), kind: 'main', to: data.level });
   });
 
-  let recoveredMedia = false;
+  // hls.js retries single requests itself; these budgets cover errors it reports as fatal.
+  const networkRetries = new RetryBudget(3, 30_000);
+  const mediaRetries = new RetryBudget(3, 60_000);
+  let lastMediaRecovery = -Infinity;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** What to do about a fatal error: retry loading, recover the decoder, or give up. */
+  const recover = (data: ErrorData): boolean => {
+    // Before the manifest is read, a failure is usually access or a wrong URL: report it at once.
+    if (data.type === Hls.ErrorTypes.NETWORK_ERROR && parsed && networkRetries.take()) {
+      const delay = 1000 * 2 ** (networkRetries.used - 1);
+      retryTimer = setTimeout(() => hls.startLoad(), delay);
+      return true;
+    }
+    if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries.take()) {
+      // A second media error soon after the first is often an audio codec mismatch.
+      if (ctx.now() - lastMediaRecovery < 3000) hls.swapAudioCodec();
+      lastMediaRecovery = ctx.now();
+      hls.recoverMediaError();
+      return true;
+    }
+    return false;
+  };
+
   hls.on(Hls.Events.ERROR, (_e, data: ErrorData) => {
+    const recovering = data.fatal && recover(data);
     ctx.emit({
       type: 'error',
       t: ctx.now(),
-      fatal: data.fatal,
+      fatal: data.fatal && !recovering,
       category: String(data.type),
       code: String(data.details),
       url: data.url ?? data.frag?.url ?? data.context?.url,
     });
-    if (!data.fatal) return;
-    if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recoveredMedia) {
-      recoveredMedia = true;
-      hls.recoverMediaError();
-      return;
-    }
-    ctx.onFatal(String(data.details));
+    if (data.fatal && !recovering) ctx.onFatal(String(data.details));
   });
 
   hls.loadSource(ctx.url);
@@ -94,6 +119,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       hls.currentLevel = index;
     },
     destroy() {
+      if (retryTimer !== null) clearTimeout(retryTimer);
       hls.destroy();
     },
   };

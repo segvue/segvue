@@ -397,6 +397,15 @@
   "dtClear": {
     "message": "Clear"
   },
+  "coreError": {
+    "message": "The analysis engine hit a problem and was restarted. Playback goes on, but some earlier measurements may be missing."
+  },
+  "panelError": {
+    "message": "This section ran into a problem and stopped showing. The rest of the page still works."
+  },
+  "panelRetry": {
+    "message": "Show again"
+  },
   "dtManifests": {
     "message": "Manifests"
   },

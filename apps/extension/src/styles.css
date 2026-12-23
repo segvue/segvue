@@ -318,3 +318,7 @@ td.nowrap { white-space: nowrap; }
 /* A note at the top of a page, e.g. when the DevTools panel inspects SegVue's own player. */
 .notice { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0 0 var(--sp-3); padding: 10px var(--sp-3); border-radius: var(--radius); background: var(--accent-soft); color: var(--text); font-size: var(--fs-sm); }
 .notice .icon { color: var(--accent-text); margin-top: 1px; }
+
+/* A section that failed to render. */
+.section-error { display: flex; gap: var(--sp-3); align-items: center; justify-content: space-between; padding: var(--sp-3); border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); }
+.section-error p { margin: 0; }

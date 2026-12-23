@@ -180,3 +180,36 @@ export interface SnapshotVersions {
   samples: number;
   log: number;
 }
+
+/** Player bitrate and buffer chart data, one array per column, ready to draw. */
+export interface SampleColumns {
+  /** Seconds since the session started. */
+  t: number[];
+  /** Bitrate of the rendition playing, Mb/s; null when unknown or not positive. */
+  levelMbps: Array<number | null>;
+  /** Player bandwidth estimate, Mb/s; null when unknown or not positive. */
+  estimateMbps: Array<number | null>;
+  /** Seconds of media buffered ahead of the playhead. */
+  bufferAhead: number[];
+}
+
+/** Segment download chart data for video (or muxed) segments. */
+export interface SegmentColumns {
+  t: number[];
+  downloadMs: number[];
+  headroom: Array<number | null>;
+}
+
+/**
+ * What the player page draws, sent by the worker. Parts that did not change
+ * since the last view are left out; the first view after a reset has them all.
+ */
+export interface PlayerView {
+  ladder?: Rendition[];
+  currentLevel?: Partial<Record<MediaKind, number>>;
+  log?: LogEntry[];
+  samples?: SampleColumns;
+  segments?: SegmentColumns;
+  summary: Summary;
+  stalled: boolean;
+}

@@ -1,3 +1,5 @@
+import { RingBuffer } from './ring';
+
 /** Small numeric helpers. All return null for empty input. */
 
 export function median(values: readonly number[]): number | null {
@@ -18,14 +20,15 @@ export function percentile(values: readonly number[], p: number): number | null 
  * in long sessions; the sorted copy is reused until a value is added.
  */
 export class RollingValues {
-  private values: number[] = [];
+  private readonly values: RingBuffer<number>;
   private sorted: number[] | null = null;
 
-  constructor(private readonly max: number) {}
+  constructor(max: number) {
+    this.values = new RingBuffer(max);
+  }
 
   push(value: number): void {
     this.values.push(value);
-    if (this.values.length > this.max) this.values.splice(0, this.values.length - this.max);
     this.sorted = null;
   }
 
@@ -35,7 +38,7 @@ export class RollingValues {
 
   percentile(p: number): number | null {
     if (this.values.length === 0) return null;
-    this.sorted ??= [...this.values].sort((a, b) => a - b);
+    this.sorted ??= this.values.toArray().sort((a, b) => a - b);
     const rank = Math.ceil((p / 100) * this.sorted.length);
     return this.sorted[Math.min(this.sorted.length - 1, Math.max(0, rank - 1))] ?? null;
   }

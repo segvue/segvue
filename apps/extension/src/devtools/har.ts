@@ -20,8 +20,11 @@ function getContent(entry: HarEntry): Promise<string | undefined> {
   });
 }
 
-/** Keeps only stream requests; reads the body of manifests (segments are skipped). */
-export async function toNetRequest(entry: HarEntry): Promise<NetRequest | null> {
+/**
+ * Keeps only stream requests; reads the body of manifests (segments are
+ * skipped). `readBody` false skips the body too, for older copies of a playlist.
+ */
+export async function toNetRequest(entry: HarEntry, readBody = true): Promise<NetRequest | null> {
   const url = entry.request.url;
   const mimeType = entry.response.content?.mimeType ?? '';
   const kind = classifyRequest(url, mimeType);
@@ -35,6 +38,17 @@ export async function toNetRequest(entry: HarEntry): Promise<NetRequest | null> 
     time: entry.time,
     timings: entry.timings,
     bytes: size > 0 ? size : Math.max(0, entry.response.bodySize),
-    content: kind === 'segment' ? undefined : await getContent(entry),
+    content: kind === 'segment' || !readBody ? undefined : await getContent(entry),
   };
+}
+
+/**
+ * For the requests made before the panel opened: the index of the newest entry
+ * for each URL. Live playlists reload every few seconds, and only the newest
+ * copy of each is worth reading.
+ */
+export function newestPerUrl(entries: readonly HarEntry[]): Set<number> {
+  const newest = new Map<string, number>();
+  entries.forEach((entry, i) => newest.set(entry.request.url, i));
+  return new Set(newest.values());
 }

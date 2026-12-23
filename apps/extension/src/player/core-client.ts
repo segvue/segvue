@@ -1,30 +1,70 @@
-import type { ExportFile, ExportKind, ExportMeta, FromWorker, Inspection, NetRequest, NetworkSnapshot, RawEvent, Snapshot, StreamProtocol, ToWorker } from '@segvue/core';
+import type { ExportFile, ExportKind, ExportMeta, FromWorker, Inspection, NetRequest, NetworkView, PlayerView, RawEvent, StreamProtocol, ToWorker } from '@segvue/core';
 
 export interface CoreHandlers {
-  onSnapshot?(snapshot: Snapshot): void;
+  onView?(view: PlayerView): void;
   onInspecting?(): void;
   onInspection?(inspection: Inspection): void;
   onExport?(file: ExportFile): void;
-  onNetwork?(snapshot: NetworkSnapshot): void;
+  onNetwork?(view: NetworkView): void;
+  /** A message failed in the worker; the worker carries on. */
+  onError?(during: ToWorker['type'], message: string): void;
+  /** The worker stopped and a new one took its place, empty. Send it what it needs again. */
+  onRestart?(): void;
 }
 
-/** UI-thread handle to the core worker. */
-export class CoreClient {
-  private readonly worker: Worker;
+/** A worker that keeps crashing is not restarted more than this. */
+const MAX_RESTARTS = 3;
 
-  constructor(handlers: CoreHandlers) {
-    this.worker = new Worker(new URL('../worker/core.worker.ts', import.meta.url), {
+/** UI-thread handle to the core worker. Restarts the worker if it crashes. */
+export class CoreClient {
+  private worker: Worker;
+  private restarts = 0;
+  private terminated = false;
+
+  constructor(private readonly handlers: CoreHandlers) {
+    this.worker = this.spawn();
+  }
+
+  private spawn(): Worker {
+    const worker = new Worker(new URL('../worker/core.worker.ts', import.meta.url), {
       type: 'module',
       name: 'segvue-core',
     });
-    this.worker.onmessage = (event: MessageEvent<FromWorker>) => {
-      const msg = event.data;
-      if (msg.type === 'snapshot') handlers.onSnapshot?.(msg.snapshot);
-      else if (msg.type === 'inspecting') handlers.onInspecting?.();
-      else if (msg.type === 'inspection') handlers.onInspection?.(msg.inspection);
-      else if (msg.type === 'export') handlers.onExport?.(msg.file);
-      else if (msg.type === 'net') handlers.onNetwork?.(msg.snapshot);
+    worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
+    worker.onerror = (event) => {
+      event.preventDefault();
+      this.crashed(event.message || 'worker error');
     };
+    worker.onmessageerror = () => this.handlers.onError?.('events', 'message could not be read');
+    return worker;
+  }
+
+  private receive(msg: FromWorker): void {
+    const h = this.handlers;
+    switch (msg.type) {
+      case 'view':
+        return h.onView?.(msg.view);
+      case 'inspecting':
+        return h.onInspecting?.();
+      case 'inspection':
+        return h.onInspection?.(msg.inspection);
+      case 'export':
+        return h.onExport?.(msg.file);
+      case 'net':
+        return h.onNetwork?.(msg.view);
+      case 'error':
+        return h.onError?.(msg.during, msg.message);
+    }
+  }
+
+  private crashed(message: string): void {
+    if (this.terminated) return;
+    this.worker.terminate();
+    this.handlers.onError?.('events', message);
+    if (this.restarts >= MAX_RESTARTS) return;
+    this.restarts += 1;
+    this.worker = this.spawn();
+    this.handlers.onRestart?.();
   }
 
   send(events: RawEvent[]): void {
@@ -56,6 +96,7 @@ export class CoreClient {
   }
 
   terminate(): void {
+    this.terminated = true;
     this.worker.terminate();
   }
 

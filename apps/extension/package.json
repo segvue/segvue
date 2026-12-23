@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "wxt prepare && tsc --noEmit",
     "postinstall": "wxt prepare",
-    "gen:icons": "node scripts/gen-icons.mjs"
+    "gen:icons": "node scripts/gen-icons.mjs",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@preact/signals": "^2.12.0",
@@ -22,6 +23,7 @@
     "uplot": "^1.6.32"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@preact/preset-vite": "^2.10.6",
     "@resvg/resvg-js": "^2.6.2",
     "@types/node": "^22.20.8",

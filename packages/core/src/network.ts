@@ -1,4 +1,5 @@
-import { NotHlsError, parseHlsPlaylist } from './hls-playlist';
+import { parseHlsPlaylist } from './hls-playlist';
+import { RingBuffer, setCapped } from './ring';
 import { RollingValues } from './stats';
 
 /**
@@ -73,6 +74,31 @@ export interface NetworkSnapshot {
   summary: NetworkSummary;
 }
 
+/**
+ * What the DevTools panel draws, sent by the worker: the requests added since
+ * the last view, the manifests when they changed, and the summary.
+ */
+export interface NetworkView {
+  /** True when `added` replaces the panel's list instead of extending it. */
+  replace: boolean;
+  added: RequestRow[];
+  /** Id of the oldest request still kept; the panel drops older rows. */
+  firstRequestId: number | null;
+  manifests?: ManifestRow[];
+  summary: NetworkSummary;
+}
+
+/** What the last view carried, passed back to view(). */
+export interface NetworkSent {
+  requestId: number;
+  manifestVersion: number;
+}
+
+/** Limits that keep a long live session's memory bounded. */
+const MAX_MANIFESTS = 500;
+const MAX_BODIES = 50;
+const MAX_DURATIONS = 20_000;
+
 const MANIFEST_MIME = /mpegurl|dash\+xml/i;
 const SEGMENT_MIME = /^(video|audio)\/|iso\.segment|mp2t|octet-stream/i;
 const SEGMENT_EXT = /\.(ts|m4s|mp4|m4v|m4a|aac|mp3|cmfv|cmfa|webm|vtt|webvtt)$/i;
@@ -116,8 +142,9 @@ export interface NetworkModelOptions {
 
 export class NetworkModel {
   private origin: number | null = null;
-  private manifests: ManifestRow[] = [];
-  private requests: RequestRow[] = [];
+  private manifests = new RingBuffer<ManifestRow>(MAX_MANIFESTS);
+  private requests: RingBuffer<RequestRow>;
+  private manifestVersion = 0;
   /** Segment URL (without query) -> media duration, from captured HLS media playlists. */
   private durations = new Map<string, number>();
   /** Captured manifest bodies by URL, for checks without refetching. */
@@ -140,21 +167,33 @@ export class NetworkModel {
 
   constructor(options: NetworkModelOptions = {}) {
     this.maxRequests = options.maxRequests ?? 2000;
+    this.requests = new RingBuffer(this.maxRequests);
   }
 
   reset(): void {
     // Ids keep counting up so rows from before and after a reset never share a key.
     const seq = this.seq;
+    const manifestVersion = this.manifestVersion;
     Object.assign(this, new NetworkModel({ maxRequests: this.maxRequests }));
     this.seq = seq;
+    this.manifestVersion = manifestVersion + 1;
   }
 
   bodyFor(url: string): string | undefined {
     return this.bodies.get(url);
   }
 
-  push(entries: readonly NetRequest[]): void {
-    for (const e of entries) this.add(e);
+  /** Adds requests; one malformed entry is skipped without losing the rest. Returns how many were skipped. */
+  push(entries: readonly NetRequest[]): number {
+    let skipped = 0;
+    for (const e of entries) {
+      try {
+        this.add(e);
+      } catch {
+        skipped += 1;
+      }
+    }
+    return skipped;
   }
 
   private add(e: NetRequest): void {
@@ -171,11 +210,11 @@ export class NetworkModel {
     if (kind !== 'segment') {
       let playlistType: ManifestRow['playlistType'] = null;
       if (e.content !== undefined) {
-        this.bodies.set(e.url, e.content);
+        setCapped(this.bodies, e.url, e.content, MAX_BODIES);
         if (kind === 'hlsManifest') playlistType = this.indexPlaylist(e.url, e.content);
       }
       this.manifests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, bytes, playlistType });
-      if (this.manifests.length > 500) this.manifests.splice(0, this.manifests.length - 500);
+      this.manifestVersion += 1;
       return;
     }
 
@@ -200,7 +239,6 @@ export class NetworkModel {
     }
 
     this.requests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, bytes, ttfbMs, downloadMs, throughputBps, duration, headroom });
-    if (this.requests.length > this.maxRequests) this.requests.splice(0, this.requests.length - this.maxRequests);
   }
 
   /** Records segment durations from an HLS media playlist; returns its type. */
@@ -208,9 +246,9 @@ export class NetworkModel {
     let parsed;
     try {
       parsed = parseHlsPlaylist(text);
-    } catch (err) {
-      if (err instanceof NotHlsError) return null;
-      throw err;
+    } catch {
+      // Not a playlist, or one we can't read: keep the row without durations.
+      return null;
     }
     if (parsed.type === 'master') return 'master';
     // Walk the text again for URIs, pairing each with its EXTINF duration.
@@ -222,7 +260,7 @@ export class NetworkModel {
         pending = Number.isFinite(d) ? d : null;
       } else if (line && !line.startsWith('#') && pending !== null) {
         try {
-          this.durations.set(stripQuery(new URL(line, url).toString()), pending);
+          setCapped(this.durations, stripQuery(new URL(line, url).toString()), pending, MAX_DURATIONS);
         } catch {
           // skip bad URI
         }
@@ -249,9 +287,33 @@ export class NetworkModel {
   snapshot(): NetworkSnapshot {
     return {
       origin: this.origin,
-      manifests: [...this.manifests],
-      requests: [...this.requests],
+      manifests: this.manifests.toArray(),
+      requests: this.requests.toArray(),
       summary: this.summary(),
     };
+  }
+
+  /** Counters to pass back to view() as what was sent. */
+  get sent(): NetworkSent {
+    return { requestId: this.requests.last()?.id ?? 0, manifestVersion: this.manifestVersion };
+  }
+
+  /** The changes since `sent`; with `sent` null, everything, replacing the panel's list. */
+  view(sent: NetworkSent | null): NetworkView {
+    const added: RequestRow[] = [];
+    for (let i = this.requests.length - 1; i >= 0; i -= 1) {
+      const row = this.requests.at(i) as RequestRow;
+      if (sent && row.id <= sent.requestId) break;
+      added.push(row);
+    }
+    added.reverse();
+    const view: NetworkView = {
+      replace: sent === null,
+      added,
+      firstRequestId: this.requests.first()?.id ?? null,
+      summary: this.summary(),
+    };
+    if (!sent || sent.manifestVersion !== this.manifestVersion) view.manifests = this.manifests.toArray();
+    return view;
   }
 }
