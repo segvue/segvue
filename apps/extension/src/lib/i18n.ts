@@ -1,8 +1,10 @@
+import { computed, effect, signal } from '@preact/signals';
 import type { MediaKind } from '@segvue/core';
 import en from '../../public/_locales/en/messages.json';
 import ja from '../../public/_locales/ja/messages.json';
 import ko from '../../public/_locales/ko/messages.json';
 import { formatMessage, type MessageBundle } from './messages';
+import { bindStored, type StoredBinding } from './stored';
 
 /** Message keys from public/_locales/en/messages.json. */
 export type MessageKey = keyof typeof en;
@@ -20,72 +22,62 @@ export const LANGUAGE_NAMES: Record<Exclude<LanguageChoice, 'auto'>, string> = {
 const BUNDLES: Record<Exclude<LanguageChoice, 'auto'>, MessageBundle> = { en, ko, ja };
 const STORAGE_KEY = 'uiLanguage';
 
-let choice: LanguageChoice = 'auto';
-const listeners = new Set<() => void>();
+/**
+ * The chosen language. Components that call t() during render read this
+ * signal, so they re-render by themselves when the language changes.
+ */
+const choice = signal<LanguageChoice>('auto');
+let stored: StoredBinding<LanguageChoice> | null = null;
 
 function chromeLanguage(): Exclude<LanguageChoice, 'auto'> {
   const base = browser.i18n.getUILanguage().toLowerCase().split('-')[0];
   return base === 'ko' || base === 'ja' ? base : 'en';
 }
 
-function isChoice(value: unknown): value is LanguageChoice {
-  return value === 'auto' || value === 'ko' || value === 'en' || value === 'ja';
+function parseChoice(value: unknown): LanguageChoice {
+  return value === 'ko' || value === 'en' || value === 'ja' ? value : 'auto';
 }
+
+const language = computed(() => (choice.value === 'auto' ? chromeLanguage() : choice.value));
 
 /** The language pages show now. */
 export function currentLanguage(): Exclude<LanguageChoice, 'auto'> {
-  return choice === 'auto' ? chromeLanguage() : choice;
+  return language.value;
 }
 
 export function languageChoice(): LanguageChoice {
-  return choice;
+  return choice.value;
 }
 
 /** UI language for Intl formatting, e.g. "ko". */
 export function uiLocale(): string {
-  return choice === 'auto' ? browser.i18n.getUILanguage() : choice;
+  return choice.value === 'auto' ? browser.i18n.getUILanguage() : choice.value;
 }
 
 export function t(key: MessageKey, substitutions?: string | string[]): string {
-  if (choice === 'auto') return browser.i18n.getMessage(key, substitutions) || key;
-  const entry = BUNDLES[choice][key];
+  const value = choice.value;
+  if (value === 'auto') return browser.i18n.getMessage(key, substitutions) || key;
+  const entry = BUNDLES[value][key];
   return entry ? formatMessage(entry, substitutions) : key;
 }
 
-function apply(next: LanguageChoice): void {
-  if (next === choice) return;
-  choice = next;
-  localizeDocument();
-  for (const fn of listeners) fn();
-}
-
 /**
- * Reads the saved language before the first render, and follows changes made
- * on any other SegVue page.
+ * Reads the saved language before the first render, follows changes made on
+ * any other SegVue page, and keeps the static page text in step.
  */
 export async function initLanguage(): Promise<void> {
   try {
-    const stored = await browser.storage.local.get(STORAGE_KEY);
-    const value = stored[STORAGE_KEY];
-    if (isChoice(value)) choice = value;
+    stored = bindStored(choice, STORAGE_KEY, parseChoice);
+    await stored.ready;
   } catch {
     // Storage unavailable: stay on Chrome's language.
   }
-  browser.storage.onChanged.addListener((changes, area) => {
-    const change = changes[STORAGE_KEY];
-    if (area === 'local' && change) apply(isChoice(change.newValue) ? change.newValue : 'auto');
-  });
+  effect(localizeDocument);
 }
 
 export async function setLanguage(next: LanguageChoice): Promise<void> {
-  apply(next);
-  await browser.storage.local.set({ [STORAGE_KEY]: next });
-}
-
-/** Calls `fn` after the language changes; returns an unsubscribe function. */
-export function onLanguageChange(fn: () => void): () => void {
-  listeners.add(fn);
-  return () => listeners.delete(fn);
+  if (stored) await stored.save(next);
+  else choice.value = next;
 }
 
 export function kindLabel(kind: MediaKind): string {

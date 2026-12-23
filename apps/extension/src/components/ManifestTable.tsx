@@ -1,3 +1,4 @@
+import type { ReadonlySignal } from '@preact/signals';
 import { memo } from 'preact/compat';
 import type { ManifestRow } from '@segvue/core';
 import { formatClock } from '../lib/format';
@@ -7,17 +8,15 @@ import { StatusPill } from './StatusPill';
 import { UrlCell } from './UrlCell';
 
 interface Props {
-  manifests: ManifestRow[];
+  manifests: ReadonlySignal<ManifestRow[]>;
   selected: string | null;
   busy: boolean;
   onCheck(m: ManifestRow): void;
-  /** Re-render on language change. */
-  lang: string;
 }
 
 /** Manifests and playlists the page loaded, newest first, each with a Check button. */
 export const ManifestTable = memo(function ManifestTable({ manifests, selected, busy, onCheck }: Props) {
-  const rows = [...manifests].reverse();
+  const rows = [...manifests.value].reverse();
   return (
     <div class="scroll">
       <table>

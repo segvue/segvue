@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import type { ExportKind, Inspection, Snapshot, StreamProtocol } from '@segvue/core';
+import { batch, signal } from '@preact/signals';
+import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
+import type { ExportKind, Inspection, StreamProtocol } from '@segvue/core';
 import { exportFileName, saveFile } from '../lib/download';
 import { addRecent } from '../lib/recent';
+import { PlaybackStore } from './playback-store';
 import { Session } from './session';
 
 export interface ActiveStream {
@@ -11,6 +13,22 @@ export interface ActiveStream {
   id: number;
 }
 
+/** What the player page shows about the current stream, as signals. */
+function createPlayerState() {
+  return {
+    active: signal<ActiveStream | null>(null),
+    fatal: signal<string | null>(null),
+    engineName: signal(''),
+    inspection: signal<Inspection | null>(null),
+    inspecting: signal(false),
+    exported: signal(false),
+    locked: signal(-1),
+    playback: new PlaybackStore(),
+  };
+}
+
+export type PlayerState = ReturnType<typeof createPlayerState>;
+
 /**
  * The playback session of the player page: starts and stops Session, and
  * holds what it reports. Callbacks from a session that has been replaced are
@@ -19,59 +37,63 @@ export interface ActiveStream {
 export function usePlayerSession() {
   const video = useRef<HTMLVideoElement>(null);
   const session = useRef<Session | null>(null);
-  const [active, setActive] = useState<ActiveStream | null>(null);
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [fatal, setFatal] = useState<string | null>(null);
-  const [engineName, setEngineName] = useState('');
-  const [inspection, setInspection] = useState<Inspection | null>(null);
-  const [inspecting, setInspecting] = useState(false);
-  const [exported, setExported] = useState(false);
-  const [locked, setLocked] = useState(-1);
+  const state = useMemo(createPlayerState, []);
+  const active = state.active.value;
 
-  const start = useCallback((url: string, protocol: StreamProtocol) => {
-    setFatal(null);
-    setInspection(null);
-    setInspecting(false);
-    setLocked(-1);
-    setSnapshot(null);
-    setEngineName('');
-    void addRecent(url);
-    setActive({ url, protocol, id: Date.now() });
-  }, []);
+  const start = useCallback(
+    (url: string, protocol: StreamProtocol) => {
+      batch(() => {
+        state.fatal.value = null;
+        state.inspection.value = null;
+        state.inspecting.value = false;
+        state.locked.value = -1;
+        state.engineName.value = '';
+        state.playback.reset();
+        state.active.value = { url, protocol, id: Date.now() };
+      });
+      void addRecent(url);
+    },
+    [state],
+  );
 
   useEffect(() => {
     if (!active || !video.current) return;
     const current = () => session.current === s;
     const s: Session = new Session(video.current, active.url, active.protocol, {
-      onSnapshot: (next) => current() && setSnapshot(next),
-      onFatal: (code) => current() && setFatal(code),
-      onInspecting: () => current() && setInspecting(true),
+      onSnapshot: (next) => current() && state.playback.apply(next),
+      onFatal: (code) => current() && (state.fatal.value = code),
+      onInspecting: () => current() && (state.inspecting.value = true),
       onInspection: (result) => {
         if (!current()) return;
-        setInspecting(false);
-        setInspection(result);
+        batch(() => {
+          state.inspecting.value = false;
+          state.inspection.value = result;
+        });
       },
       onExport: (file) => {
         saveFile(exportFileName(active.url, s.startedAt, file), file);
-        setExported(true);
+        state.exported.value = true;
       },
     });
     session.current = s;
     s.start()
-      .then(() => current() && setEngineName(s.engineName))
-      .catch((err: unknown) => current() && setFatal(String(err)));
+      .then(() => current() && (state.engineName.value = s.engineName))
+      .catch((err: unknown) => current() && (state.fatal.value = String(err)));
     return () => {
       s.dispose();
       if (current()) session.current = null;
     };
-  }, [active]);
+  }, [active, state]);
 
-  const lock = useCallback((index: number) => {
-    setLocked(index);
-    session.current?.setLevel(index);
-  }, []);
+  const lock = useCallback(
+    (index: number) => {
+      state.locked.value = index;
+      session.current?.setLevel(index);
+    },
+    [state],
+  );
   const exportAs = useCallback((kind: ExportKind) => session.current?.requestExport(kind), []);
   const inspect = useCallback(() => session.current?.inspect(), []);
 
-  return { video, active, snapshot, fatal, engineName, inspection, inspecting, exported, locked, start, lock, exportAs, inspect };
+  return { video, state, start, lock, exportAs, inspect };
 }

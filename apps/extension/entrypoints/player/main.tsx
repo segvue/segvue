@@ -1,3 +1,4 @@
+import { useComputed } from '@preact/signals';
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { detectProtocol, isStreamUrl, type StreamProtocol } from '@segvue/core';
@@ -8,18 +9,15 @@ import { PlayerCharts } from '@/src/components/PlayerCharts';
 import { SummaryCards } from '@/src/components/SummaryCards';
 import { SupportNote } from '@/src/components/SupportNote';
 import { Brand, Icon } from '@/src/components/Icon';
-import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
-import { currentLanguage, initLanguage, localizeDocument, t } from '@/src/lib/i18n';
+import { LanguageMenu } from '@/src/components/LanguageMenu';
+import { currentLanguage, initLanguage, t } from '@/src/lib/i18n';
 import { watchPanel } from '@/src/lib/panel-link';
-import { useVersioned } from '@/src/lib/use-versioned';
 import { useHostAccess } from '@/src/player/use-host-access';
 import { usePlayerSession } from '@/src/player/use-player-session';
 import '@/src/styles.css';
 import './player.css';
 
 type ProtocolChoice = 'auto' | StreamProtocol;
-
-const EMPTY: never[] = [];
 
 function readParams(): { url: string; type: ProtocolChoice } {
   const params = new URLSearchParams(location.search);
@@ -50,14 +48,17 @@ function usePanelOpen(): boolean {
 }
 
 function App() {
-  useLanguage();
-  const lang = currentLanguage();
   const initial = useMemo(readParams, []);
   const [input, setInput] = useState(initial.url);
   const [choice, setChoice] = useState<ProtocolChoice>(initial.type);
   const [problem, setProblem] = useState<string | null>(null);
   const player = usePlayerSession();
-  const { active, snapshot, fatal } = player;
+  const { state } = player;
+  const { playback } = state;
+  // Read here only what the page itself shows; each part below reads its own signals.
+  const active = state.active.value;
+  const fatal = state.fatal.value;
+  const started = useComputed(() => playback.segmentCount.value > 0).value;
   const panelOpen = usePanelOpen();
 
   const play = useCallback(
@@ -76,20 +77,11 @@ function App() {
   );
 
   useEffect(() => {
-    localizeDocument();
     if (initial.url) play(initial.url, initial.type);
   }, [initial, play]);
 
-  const access = useHostAccess(active?.url ?? null, snapshot, fatal, () => active && play(active.url, choice));
-
-  // Snapshots arrive as fresh copies; keep a part's old object while it hasn't changed so memoised parts skip rendering.
-  const versions = snapshot?.versions;
-  const ladder = useVersioned(snapshot?.ladder ?? EMPTY, versions?.ladder);
-  const currentLevel = useVersioned(snapshot?.currentLevel ?? {}, versions?.ladder);
-  const log = useVersioned(snapshot?.log ?? EMPTY, versions?.log);
-  const samples = useVersioned(snapshot?.samples ?? EMPTY, versions?.samples);
-  const segments = useVersioned(snapshot?.segments ?? EMPTY, versions?.segments);
-  const segmentCount = snapshot?.summary.segmentCount ?? 0;
+  const access = useHostAccess(state, () => active && play(active.url, choice));
+  const stalled = playback.stalled.value;
 
   return (
     <div class="player">
@@ -139,7 +131,7 @@ function App() {
                   </div>
                 </div>
               )}
-              {active && !fatal && segmentCount === 0 && !access.failed && (
+              {active && !fatal && !started && !access.failed && (
                 <div class="overlay">
                   <span class="loading">
                     <span class="spinner" />
@@ -149,18 +141,18 @@ function App() {
               )}
             </div>
             <div class="status">
-              {active && !snapshot?.stalled && !fatal && segmentCount > 0 && (
+              {active && !stalled && !fatal && started && (
                 <span class="pill ok live">
                   {t('ladderPlaying')} · {active.protocol.toUpperCase()}
                 </span>
               )}
-              {snapshot?.stalled && <span class="pill danger live">{t('stalled')}</span>}
+              {stalled && <span class="pill danger live">{t('stalled')}</span>}
               {active && (
                 <span class="stream-url" title={active.url}>
                   {active.url}
                 </span>
               )}
-              {player.engineName && <span class="engine">{player.engineName}</span>}
+              {state.engineName.value && <span class="engine">{state.engineName.value}</span>}
             </div>
             {fatal && <p class="error">{t('fatalError', fatal)}</p>}
             {access.failed && access.missing.length > 0 && (
@@ -176,15 +168,15 @@ function App() {
           </div>
           <div class="panel">
             <h2>{t('sectionLadder')}</h2>
-            <Ladder ladder={ladder} currentLevel={currentLevel} locked={player.locked} onLock={player.lock} lang={lang} />
+            <Ladder ladder={playback.ladder} currentLevel={playback.currentLevel} locked={state.locked} onLock={player.lock} />
           </div>
           <div class="panel">
-            <InspectionPanel inspection={player.inspection} running={player.inspecting} canRun={active !== null} onRun={player.inspect} lang={lang} />
+            <InspectionPanel inspection={state.inspection.value} running={state.inspecting.value} canRun={active !== null} onRun={player.inspect} />
           </div>
         </div>
 
         <div>
-          {snapshot && (
+          {playback.hasData.value && (
             <div class="panel summary-panel">
               <div class="panel-head">
                 <h2>{t('sectionSummary')}</h2>
@@ -203,18 +195,18 @@ function App() {
                   </button>
                 </div>
               </div>
-              <SummaryCards summary={snapshot.summary} lang={lang} />
-              <SupportNote visible={player.exported} />
+              <SummaryCards summary={playback.summary} />
+              <SupportNote visible={state.exported.value} />
             </div>
           )}
           {/* Charts are rebuilt for a new stream or language, since their labels are set when they are created. */}
-          <div class="panel" key={`${active?.id ?? 0}-${lang}`}>
-            <PlayerCharts samples={samples} segments={segments} panelOpen={panelOpen} />
+          <div class="panel" key={`${active?.id ?? 0}-${currentLanguage()}`}>
+            <PlayerCharts samples={playback.samples} segments={playback.segments} panelOpen={panelOpen} />
           </div>
           <div class="panel">
             <h2>{t('sectionLog')}</h2>
             <div class="log-wrap">
-              <EventLog log={log} ladder={ladder} stalled={snapshot?.stalled ?? false} lang={lang} />
+              <EventLog log={playback.log} ladder={playback.ladder} stalled={playback.stalled} />
             </div>
           </div>
         </div>

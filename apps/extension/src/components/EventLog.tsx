@@ -1,14 +1,13 @@
+import type { ReadonlySignal } from '@preact/signals';
 import { memo } from 'preact/compat';
 import type { LogEntry, Rendition } from '@segvue/core';
 import { formatBitrate, formatClock, formatMs, formatRatio, formatSeconds, DASH } from '../lib/format';
 import { kindLabel, t } from '../lib/i18n';
 
 interface Props {
-  log: LogEntry[];
-  ladder: Rendition[];
-  stalled: boolean;
-  /** Re-render on language change. */
-  lang: string;
+  log: ReadonlySignal<LogEntry[]>;
+  ladder: ReadonlySignal<Rendition[]>;
+  stalled: ReadonlySignal<boolean>;
 }
 
 const PILL: Record<LogEntry['kind'], string> = {
@@ -50,8 +49,11 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
   }
 }
 
-/** Newest first. Pass `log` and `ladder` through useVersioned so unchanged snapshots skip rendering. */
-export const EventLog = memo(function EventLog({ log, ladder, stalled }: Props) {
+/** Newest first. Redraws only when the log, the ladder or the stall state changes. */
+export const EventLog = memo(function EventLog(props: Props) {
+  const log = props.log.value;
+  const ladder = props.ladder.value;
+  const stalled = props.stalled.value;
   if (log.length === 0 && !stalled) return <p class="hint">{t('logEmpty')}</p>;
   const rows = [...log].reverse();
   return (

@@ -1,0 +1,69 @@
+import { signal } from '@preact/signals';
+import { describe, expect, it } from 'vitest';
+import { bindStored, type StorageAreaLike, type StorageChangesLike } from '../src/lib/stored';
+
+type Listener = Parameters<StorageChangesLike['addListener']>[0];
+
+/** A storage area shared by several fake pages, firing change events like Chrome. */
+function fakeStorage(initial: Record<string, unknown> = {}) {
+  const data = { ...initial };
+  const listeners: Listener[] = [];
+  const area: StorageAreaLike = {
+    get: async (key) => ({ [key]: data[key] }),
+    set: async (items) => {
+      Object.assign(data, items);
+      const changes = Object.fromEntries(Object.entries(items).map(([k, v]) => [k, { newValue: v }]));
+      for (const fn of listeners) fn(changes, 'local');
+    },
+  };
+  const changes: StorageChangesLike = { addListener: (fn) => listeners.push(fn) };
+  return { area, changes, data, emit: (key: string, value: unknown, areaName = 'local') => listeners.forEach((fn) => fn({ [key]: { newValue: value } }, areaName)) };
+}
+
+const asBool = (raw: unknown) => raw === true;
+
+describe('bindStored', () => {
+  it('reads the saved value', async () => {
+    const store = fakeStorage({ autoOpen: true });
+    const value = signal(false);
+    await bindStored(value, 'autoOpen', asBool, store.area, store.changes).ready;
+    expect(value.value).toBe(true);
+  });
+
+  it('keeps two pages in step', async () => {
+    const store = fakeStorage();
+    const popup = signal(false);
+    const about = signal(false);
+    const a = bindStored(popup, 'autoOpen', asBool, store.area, store.changes);
+    bindStored(about, 'autoOpen', asBool, store.area, store.changes);
+    await a.save(true);
+    expect(popup.value).toBe(true);
+    expect(about.value).toBe(true);
+    expect(store.data.autoOpen).toBe(true);
+  });
+
+  it('ignores other keys and other storage areas', async () => {
+    const store = fakeStorage();
+    const value = signal(false);
+    await bindStored(value, 'autoOpen', asBool, store.area, store.changes).ready;
+    store.emit('other', true);
+    store.emit('autoOpen', true, 'sync');
+    expect(value.value).toBe(false);
+  });
+
+  it('keeps a change that arrives before the first read finishes', async () => {
+    const store = fakeStorage({ autoOpen: false });
+    const value = signal(false);
+    const binding = bindStored(value, 'autoOpen', asBool, store.area, store.changes);
+    store.emit('autoOpen', true);
+    await binding.ready;
+    expect(value.value).toBe(true);
+  });
+
+  it('falls back when the value is removed or malformed', async () => {
+    const store = fakeStorage({ autoOpen: 'yes' });
+    const value = signal(true);
+    await bindStored(value, 'autoOpen', asBool, store.area, store.changes).ready;
+    expect(value.value).toBe(false);
+  });
+});

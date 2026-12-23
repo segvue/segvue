@@ -1,10 +1,11 @@
 import { render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { isStreamUrl } from '@segvue/core';
-import { initLanguage, localizeDocument, t } from '@/src/lib/i18n';
+import { initLanguage, t } from '@/src/lib/i18n';
 import { Brand, Icon } from '@/src/components/Icon';
-import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
-import { getRecent, playerUrl, removeRecent, type RecentStream } from '@/src/lib/recent';
+import { LanguageMenu } from '@/src/components/LanguageMenu';
+import { playerUrl, removeRecent } from '@/src/lib/recent';
+import { recentStreams } from '@/src/lib/settings';
 import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
 import '@/src/styles.css';
 import './popup.css';
@@ -15,15 +16,9 @@ async function openPlayer(url: string): Promise<void> {
 }
 
 function Popup() {
-  useLanguage();
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [recent, setRecent] = useState<RecentStream[]>([]);
-
-  useEffect(() => {
-    localizeDocument();
-    void getRecent().then(setRecent);
-  }, []);
+  const recent = recentStreams.value.value;
 
   return (
     <div class="popup">
@@ -80,7 +75,7 @@ function Popup() {
                 type="button"
                 aria-label={t('remove')}
                 title={t('remove')}
-                onClick={() => void removeRecent(item.url).then(setRecent)}
+                onClick={() => void removeRecent(item.url)}
               >
                 ×
               </button>
@@ -104,4 +99,5 @@ function Popup() {
   );
 }
 
-void initLanguage().then(() => render(<Popup />, document.getElementById('app')!));
+// The recent list is read before the first render, so the popup doesn't open empty and then fill in.
+void Promise.all([initLanguage(), recentStreams.load()]).then(() => render(<Popup />, document.getElementById('app')!));

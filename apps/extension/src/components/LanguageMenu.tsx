@@ -1,15 +1,7 @@
-import { useEffect, useState } from 'preact/hooks';
-import { LANGUAGE_NAMES, LANGUAGES, languageChoice, onLanguageChange, setLanguage, t, type LanguageChoice } from '../lib/i18n';
-
-/** Re-renders the calling component when the language changes. Returns the language choice. */
-export function useLanguage(): LanguageChoice {
-  const [value, setValue] = useState(languageChoice());
-  useEffect(() => onLanguageChange(() => setValue(languageChoice())), []);
-  return value;
-}
+import { LANGUAGE_NAMES, LANGUAGES, languageChoice, setLanguage, t, type LanguageChoice } from '../lib/i18n';
 
 export function LanguageMenu() {
-  const value = useLanguage();
+  const value = languageChoice();
   return (
     <label class="lang-menu" title={t('languageLabel')}>
       <span class="sr-only">{t('languageLabel')}</span>

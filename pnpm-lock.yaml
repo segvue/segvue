@@ -10,6 +10,9 @@ importers:
 
   apps/extension:
     dependencies:
+      '@preact/signals':
+        specifier: ^2.12.0
+        version: 2.12.0(preact@10.29.8)
       '@segvue/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -189,6 +192,14 @@ packages:
     peerDependencies:
       '@babel/core': 7.x
       vite: 2.x || 3.x || 4.x || 5.x || 6.x || 7.x || 8.x
+
+  '@preact/signals-core@1.15.0':
+    resolution: {integrity: sha512-iYhZ8rLdxFjzrBhQol4fKeSgYUJzjVEqeYeIJdT6EbcFSOpbMtA6org/SdJ2mBxVqvRJVdRD67SH+kKGpNTlMg==}
+
+  '@preact/signals@2.12.0':
+    resolution: {integrity: sha512-7WhK67IFwHdzpKZftNpzRZWMXq27+sJoP7MtlepdZAMB6UW2U2hQc7mJ5RbtbJem5zzd5EM4+MA/S7Nmu8iQig==}
+    peerDependencies:
+      preact: '>= 10.25.0 || >=11.0.0-0'
 
   '@prefresh/babel-plugin@0.5.4':
     resolution: {integrity: sha512-GSwqHGVem7AjnOKAkmLNbAExqZZFddf9S3ySOwowGEsJR8vwNKJ7Z/262fov5wra8LkDVSmFw3CjMGRdLoCmRA==}
@@ -1516,6 +1527,13 @@ snapshots:
       - preact
       - rollup
       - supports-color
+
+  '@preact/signals-core@1.15.0': {}
+
+  '@preact/signals@2.12.0(preact@10.29.8)':
+    dependencies:
+      '@preact/signals-core': 1.15.0
+      preact: 10.29.8
 
   '@prefresh/babel-plugin@0.5.4(@babel/core@7.29.21)':
     dependencies:
