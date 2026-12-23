@@ -232,6 +232,35 @@
   "inspectLive": {
     "message": "ライブ"
   },
+  "inspectSegmentsRead": {
+    "message": "読み込んだセグメント"
+  },
+  "inspectSequence": {
+    "message": "番号"
+  },
+  "inspectContainer": {
+    "message": "形式"
+  },
+  "inspectStart": {
+    "message": "開始"
+  },
+  "inspectKeyframe": {
+    "message": "キーフレーム"
+  },
+  "inspectYes": {
+    "message": "はい"
+  },
+  "inspectNo": {
+    "message": "いいえ"
+  },
+  "inspectListedLength": {
+    "message": "実際 / プレイリストの値($LENGTH$)",
+    "placeholders": {
+      "length": {
+        "content": "$1"
+      }
+    }
+  },
   "inspectFailed": {
     "message": "失敗"
   },
@@ -507,6 +536,101 @@
   },
   "checkDashLiveNoUpdatePeriod": {
     "message": "ライブMPDにminimumUpdatePeriodがありません。プレーヤーが再読み込みしません。"
+  },
+  "checkSegEncrypted": {
+    "message": "セグメントが暗号化されているため、中身は確認していません。"
+  },
+  "checkSegFetchFailed": {
+    "message": "$WHERE$: セグメント$SEQ$を取得できませんでした($STATUS$)。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "status": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegUnreadable": {
+    "message": "$WHERE$: セグメント$SEQ$はMPEG-TSでもfMP4でもありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkSegNoKeyframe": {
+    "message": "$WHERE$: セグメント$SEQ$がキーフレームで始まっていません。この画質への切り替えやシークで映像が止まったり乱れたりします。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkSegCodecMismatch": {
+    "message": "$WHERE$: セグメントにCODECS($LISTED$)にない$FOUND$が入っています。プレーヤーが再生できない画質を選ぶ場合があります。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "found": {
+        "content": "$2"
+      },
+      "listed": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegDurationMismatch": {
+    "message": "$WHERE$: セグメント$SEQ$の実際の長さは$ACTUAL$秒ですが、EXTINFは$LISTED$秒です。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "actual": {
+        "content": "$3"
+      },
+      "listed": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkSegTimestampGap": {
+    "message": "$WHERE$: セグメント$SEQ$が前のセグメントの終わりから$GAP$秒ずれて始まり、不連続タグがありません。停止やスキップが起きます。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "gap": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegMisaligned": {
+    "message": "セグメント$SEQ$の開始時刻が画質ごとに最大$SPREAD$秒ずれています。画質の切り替えで場面が飛んだり繰り返したりします。",
+    "placeholders": {
+      "seq": {
+        "content": "$1"
+      },
+      "spread": {
+        "content": "$2"
+      }
+    }
   },
   "checkCorsManifest": {
     "message": "マニフェストに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があります。"

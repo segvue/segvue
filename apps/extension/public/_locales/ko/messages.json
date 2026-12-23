@@ -232,6 +232,35 @@
   "inspectLive": {
     "message": "라이브"
   },
+  "inspectSegmentsRead": {
+    "message": "읽어 본 세그먼트"
+  },
+  "inspectSequence": {
+    "message": "순번"
+  },
+  "inspectContainer": {
+    "message": "형식"
+  },
+  "inspectStart": {
+    "message": "시작"
+  },
+  "inspectKeyframe": {
+    "message": "키프레임"
+  },
+  "inspectYes": {
+    "message": "예"
+  },
+  "inspectNo": {
+    "message": "아니요"
+  },
+  "inspectListedLength": {
+    "message": "실제 / 재생목록 값($LENGTH$)",
+    "placeholders": {
+      "length": {
+        "content": "$1"
+      }
+    }
+  },
   "inspectFailed": {
     "message": "실패"
   },
@@ -507,6 +536,101 @@
   },
   "checkDashLiveNoUpdatePeriod": {
     "message": "라이브 MPD에 minimumUpdatePeriod가 없어요. 플레이어가 다시 받지 않아요."
+  },
+  "checkSegEncrypted": {
+    "message": "세그먼트가 암호화돼 있어 내용은 확인하지 않았어요."
+  },
+  "checkSegFetchFailed": {
+    "message": "$WHERE$: $SEQ$번 세그먼트를 받지 못했어요($STATUS$).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "status": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegUnreadable": {
+    "message": "$WHERE$: $SEQ$번 세그먼트가 MPEG-TS도 fMP4도 아니에요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkSegNoKeyframe": {
+    "message": "$WHERE$: $SEQ$번 세그먼트가 키프레임으로 시작하지 않아요. 이 화질로 바꾸거나 여기로 이동하면 화면이 멈추거나 깨져요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkSegCodecMismatch": {
+    "message": "$WHERE$: 세그먼트에 CODECS($LISTED$)에 없는 $FOUND$가 들어 있어요. 플레이어가 재생 못 하는 화질을 고를 수 있어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "found": {
+        "content": "$2"
+      },
+      "listed": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegDurationMismatch": {
+    "message": "$WHERE$: $SEQ$번 세그먼트 실제 길이는 $ACTUAL$초인데 EXTINF는 $LISTED$초예요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "actual": {
+        "content": "$3"
+      },
+      "listed": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkSegTimestampGap": {
+    "message": "$WHERE$: $SEQ$번 세그먼트가 앞 세그먼트 끝에서 $GAP$초 떨어져 시작하는데 불연속 표시가 없어요. 멈춤이나 건너뜀이 생겨요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "gap": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegMisaligned": {
+    "message": "$SEQ$번 세그먼트 시작 시각이 화질마다 최대 $SPREAD$초 달라요. 화질이 바뀔 때 장면이 튀거나 반복될 수 있어요.",
+    "placeholders": {
+      "seq": {
+        "content": "$1"
+      },
+      "spread": {
+        "content": "$2"
+      }
+    }
   },
   "checkCorsManifest": {
     "message": "매니페스트에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있어요."

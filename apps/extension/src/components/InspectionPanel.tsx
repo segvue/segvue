@@ -1,7 +1,7 @@
 import { memo } from '../lib/memo';
 import { useState } from 'preact/hooks';
-import { CHECKS, sortFindings, type CheckArg, type Finding, type Inspection, type VariantReport } from '@segvue/core';
-import { formatBitrate, formatInt, formatSeconds, DASH } from '../lib/format';
+import { CHECKS, sortFindings, type CheckArg, type Finding, type Inspection, type SegmentReport, type VariantReport } from '@segvue/core';
+import { formatBitrate, formatInt, formatNumber1, formatSeconds, DASH } from '../lib/format';
 import { t, type MessageKey } from '../lib/i18n';
 import { Icon } from './Icon';
 
@@ -148,6 +148,8 @@ export const InspectionPanel = memo(function InspectionPanel({ inspection, extra
             </div>
           )}
 
+          {inspection.segments && inspection.segments.length > 0 && <SegmentTable inspection={inspection} segments={inspection.segments} />}
+
           {/* A new check starts the raw view again at the master playlist. */}
           {inspection.raw.length > 0 && <RawPlaylists key={inspection.checkedAt} inspection={inspection} />}
         </>
@@ -155,6 +157,48 @@ export const InspectionPanel = memo(function InspectionPanel({ inspection, extra
     </div>
   );
 });
+
+const CONTAINER: Record<SegmentReport['container'], string> = { ts: 'TS', fmp4: 'fMP4', unknown: DASH };
+
+/** What was really inside the segments that were downloaded. */
+function SegmentTable({ inspection, segments }: { inspection: Inspection; segments: readonly SegmentReport[] }) {
+  return (
+    <div class="table-wrap">
+      <table class="variants segments">
+        <caption>{t('inspectSegmentsRead')}</caption>
+        <thead>
+          <tr>
+            <th>{inspection.protocol === 'dash' ? t('inspectRepresentation') : t('inspectVariant')}</th>
+            <th class="num">{t('inspectSequence')}</th>
+            <th>{t('inspectContainer')}</th>
+            <th>{t('ladderCodecs')}</th>
+            <th class="num">{t('inspectStart')}</th>
+            <th class="num">{t('inspectLength')}</th>
+            <th>{t('inspectKeyframe')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {segments.map((s) => {
+            const off = s.duration !== null && Math.abs(s.duration - s.listedDuration) > Math.max(0.25, s.listedDuration * 0.1);
+            return (
+              <tr key={`${s.variant}:${s.sequence}`} class={s.status === 'ok' && s.keyframeStart !== false && !off ? '' : 'warn'}>
+                <td class="num">{s.variant + 1}</td>
+                <td class="num">{s.sequence}</td>
+                <td>{s.status === 'failed' ? t('inspectFailed') : CONTAINER[s.container]}</td>
+                <td class="codecs">{s.codecs.join(', ') || DASH}</td>
+                <td class="num">{s.start === null ? DASH : formatNumber1(s.start)}</td>
+                <td class="num" title={t('inspectListedLength', formatSeconds(s.listedDuration))}>
+                  {s.duration === null ? DASH : `${formatNumber1(s.duration)} / ${formatNumber1(s.listedDuration)}`}
+                </td>
+                <td>{s.keyframeStart === null ? DASH : s.keyframeStart ? t('inspectYes') : t('inspectNo')}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /** The playlists as fetched, one at a time. */
 function RawPlaylists({ inspection }: { inspection: Inspection }) {

@@ -232,6 +232,35 @@
   "inspectLive": {
     "message": "Live"
   },
+  "inspectSegmentsRead": {
+    "message": "Segments read"
+  },
+  "inspectSequence": {
+    "message": "Seq."
+  },
+  "inspectContainer": {
+    "message": "Format"
+  },
+  "inspectStart": {
+    "message": "Start"
+  },
+  "inspectKeyframe": {
+    "message": "Keyframe"
+  },
+  "inspectYes": {
+    "message": "Yes"
+  },
+  "inspectNo": {
+    "message": "No"
+  },
+  "inspectListedLength": {
+    "message": "Actual / listed in the playlist ($LENGTH$)",
+    "placeholders": {
+      "length": {
+        "content": "$1"
+      }
+    }
+  },
   "inspectFailed": {
     "message": "Failed"
   },
@@ -507,6 +536,101 @@
   },
   "checkDashLiveNoUpdatePeriod": {
     "message": "Live MPD without minimumUpdatePeriod: players won't reload it."
+  },
+  "checkSegEncrypted": {
+    "message": "Segments are encrypted, so their contents weren't checked."
+  },
+  "checkSegFetchFailed": {
+    "message": "$WHERE$: segment $SEQ$ couldn't be downloaded ($STATUS$).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "status": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegUnreadable": {
+    "message": "$WHERE$: segment $SEQ$ is neither MPEG-TS nor fragmented MP4.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkSegNoKeyframe": {
+    "message": "$WHERE$: segment $SEQ$ doesn't start with a keyframe. Switching to this quality or seeking here shows a frozen or broken picture.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkSegCodecMismatch": {
+    "message": "$WHERE$: segments hold $FOUND$, which CODECS ($LISTED$) doesn't list. Players may pick a quality they can't play.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "found": {
+        "content": "$2"
+      },
+      "listed": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegDurationMismatch": {
+    "message": "$WHERE$: segment $SEQ$ is $ACTUAL$ s long but EXTINF says $LISTED$ s.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "actual": {
+        "content": "$3"
+      },
+      "listed": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkSegTimestampGap": {
+    "message": "$WHERE$: segment $SEQ$ starts $GAP$ s away from where the previous one ended, with no discontinuity tag. Expect a stall or a skip.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "gap": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegMisaligned": {
+    "message": "Segment $SEQ$ starts up to $SPREAD$ s apart across qualities. Quality switches can jump or repeat a moment.",
+    "placeholders": {
+      "seq": {
+        "content": "$1"
+      },
+      "spread": {
+        "content": "$2"
+      }
+    }
   },
   "checkCorsManifest": {
     "message": "The manifest has no CORS permission for other sites. A web player on another site may be blocked."

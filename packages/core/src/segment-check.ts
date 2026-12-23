@@ -1,0 +1,169 @@
+import { finding, type Finding } from './checks';
+import type { ByteRange, HlsMediaPlaylist, HlsSegment } from './hls-playlist';
+import { codecFamily, probeSegment, type CodecFamily, type Container } from './media-probe';
+
+/** Fetches bytes, optionally a byte range. Injected so tests and other hosts can supply their own. */
+export type ByteFetcher = (url: string, range: ByteRange | null) => Promise<{ ok: boolean; status: number; bytes: Uint8Array }>;
+
+/** One segment that was downloaded and read. */
+export interface SegmentReport {
+  /** Index into Inspection.variants. */
+  variant: number;
+  /** Media sequence number of the segment. */
+  sequence: number;
+  url: string;
+  status: 'ok' | 'failed' | 'unreadable';
+  httpStatus?: number;
+  container: Container;
+  codecs: CodecFamily[];
+  start: number | null;
+  duration: number | null;
+  /** EXTINF of the segment. */
+  listedDuration: number;
+  keyframeStart: boolean | null;
+}
+
+/** A variant to sample: its index, its declared CODECS and its parsed media playlist. */
+export interface SegmentSource {
+  variant: number;
+  url: string;
+  codecs: string | null;
+  playlist: HlsMediaPlaylist;
+}
+
+/** How many variants and segments a check downloads; enough to compare, small enough to stay quick. */
+export const SEGMENT_VARIANTS = 6;
+const PER_VARIANT = 2;
+
+/** Allowed differences before a finding. */
+const DURATION_SLACK_S = 0.25;
+const DURATION_SLACK_SHARE = 0.1;
+const GAP_SLACK_S = 0.1;
+const ALIGN_SLACK_S = 0.1;
+
+const round3 = (x: number) => Math.round(x * 1000) / 1000;
+
+/**
+ * Which segments to read: the first two of a VOD playlist; for live, two near
+ * the live edge but not the newest, which may still be on its way to the CDN.
+ * Live variants are matched by media sequence number, so they compare like with like.
+ */
+function pick(p: HlsMediaPlaylist, wanted: number[] | null): Array<{ seq: number; seg: HlsSegment; prev: HlsSegment | null }> {
+  const at = (seq: number) => {
+    const i = seq - p.mediaSequence;
+    return i >= 0 && i < p.segments.length ? { seq, seg: p.segments[i]!, prev: i > 0 ? p.segments[i - 1]! : null } : null;
+  };
+  if (wanted) return wanted.map(at).filter((x): x is NonNullable<typeof x> => x !== null);
+  const live = !(p.endList || p.playlistType === 'VOD');
+  const n = p.segments.length;
+  const first = live && n > PER_VARIANT + 1 ? n - PER_VARIANT - 1 : 0;
+  const out = [];
+  for (let i = first; i < Math.min(n, first + PER_VARIANT); i++) out.push(at(p.mediaSequence + i)!);
+  return out;
+}
+
+/**
+ * Downloads a few segments of each variant, reads what is inside, and checks
+ * it against the playlist: keyframe at the start, codecs, length, timestamps
+ * running on from one segment to the next, and the same start across variants.
+ */
+export async function checkSegments(sources: SegmentSource[], fetchBytes: ByteFetcher): Promise<{ reports: SegmentReport[]; findings: Finding[] }> {
+  const findings: Finding[] = [];
+  const usable = sources.slice(0, SEGMENT_VARIANTS);
+  if (usable.some((s) => s.playlist.encrypted)) findings.push(finding('segEncrypted'));
+  const clear = usable.filter((s) => !s.playlist.encrypted && s.playlist.segments.length > 0);
+  if (!clear.length) return { reports: [], findings };
+
+  const firstPick = pick(clear[0]!.playlist, null).map((x) => x.seq);
+  const perVariant = await Promise.all(
+    clear.map(async (src, i) => {
+      const picks = pick(src.playlist, i === 0 ? null : firstPick);
+      const inits = new Map<string, Uint8Array | null>();
+      const out: Array<SegmentReport & { discontinuity: boolean }> = [];
+      for (const { seq, seg } of picks) {
+        const url = new URL(seg.uri, src.url).toString();
+        const base = { variant: src.variant, sequence: seq, url, listedDuration: seg.duration, discontinuity: seg.discontinuity };
+        let init: Uint8Array | undefined;
+        if (seg.map) {
+          const mapUrl = new URL(seg.map.uri, src.url).toString();
+          const key = `${mapUrl}#${seg.map.byteRange?.offset ?? ''}`;
+          if (!inits.has(key)) {
+            const res = await fetchBytes(mapUrl, seg.map.byteRange).catch(() => null);
+            inits.set(key, res?.ok ? res.bytes : null);
+          }
+          init = inits.get(key) ?? undefined;
+        }
+        let res: Awaited<ReturnType<ByteFetcher>> | null;
+        try {
+          res = await fetchBytes(url, seg.byteRange);
+        } catch {
+          res = null;
+        }
+        if (!res?.ok) {
+          out.push({ ...base, status: 'failed', httpStatus: res?.status ?? 0, container: 'unknown', codecs: [], start: null, duration: null, keyframeStart: null });
+          continue;
+        }
+        const probe = probeSegment(res.bytes, init);
+        out.push({ ...base, status: probe.container === 'unknown' ? 'unreadable' : 'ok', ...probe });
+      }
+      return { src, out };
+    }),
+  );
+
+  const reports: SegmentReport[] = [];
+  const firsts: SegmentReport[] = [];
+  for (const { src, out } of perVariant) {
+    const where = { variant: src.variant };
+    const declared = (src.codecs ?? '')
+      .split(',')
+      .map(codecFamily)
+      .filter((c): c is CodecFamily => c !== null);
+    let reportedCodec = false;
+    let reportedKey = false;
+    out.forEach((r, i) => {
+      const { discontinuity, ...report } = r;
+      reports.push(report);
+      if (r.status === 'failed') {
+        findings.push(finding('segFetchFailed', { ...where, values: { sequence: r.sequence, status: r.httpStatus ?? 0 } }));
+        return;
+      }
+      if (r.status === 'unreadable') {
+        findings.push(finding('segUnreadable', { ...where, values: { sequence: r.sequence } }));
+        return;
+      }
+      if (i === 0) firsts.push(report);
+      if (r.keyframeStart === false && !reportedKey) {
+        findings.push(finding('segNoKeyframe', { ...where, values: { sequence: r.sequence } }));
+        reportedKey = true;
+      }
+      const unexpected = r.codecs.filter((c) => c !== 'encrypted' && !declared.includes(c));
+      if (declared.length && unexpected.length && !reportedCodec) {
+        findings.push(finding('segCodecMismatch', { ...where, values: { found: unexpected.join(', '), listed: src.codecs ?? '' } }));
+        reportedCodec = true;
+      }
+      if (r.duration !== null) {
+        const slack = Math.max(DURATION_SLACK_S, r.listedDuration * DURATION_SLACK_SHARE);
+        if (Math.abs(r.duration - r.listedDuration) > slack) {
+          findings.push(
+            finding('segDurationMismatch', { ...where, values: { sequence: r.sequence, actual: round3(r.duration), listed: round3(r.listedDuration) } }),
+          );
+        }
+      }
+      const prev = out[i - 1];
+      // A discontinuity allows a jump; otherwise this segment should start where the last one ended.
+      if (prev && prev.status === 'ok' && !discontinuity && prev.sequence === r.sequence - 1 && prev.start !== null && prev.duration !== null && r.start !== null) {
+        const gap = r.start - (prev.start + prev.duration);
+        if (Math.abs(gap) > GAP_SLACK_S) findings.push(finding('segTimestampGap', { ...where, values: { sequence: r.sequence, gap: round3(gap) } }));
+      }
+    });
+  }
+
+  // Variants switch at segment boundaries, so the same segment should start at the same time everywhere.
+  const comparable = firsts.filter((r) => r.start !== null && r.sequence === firsts[0]?.sequence && r.container === firsts[0]?.container);
+  if (comparable.length >= 2) {
+    const starts = comparable.map((r) => r.start as number);
+    const spread = Math.max(...starts) - Math.min(...starts);
+    if (spread > ALIGN_SLACK_S) findings.push(finding('segMisaligned', { values: { sequence: comparable[0]!.sequence, spread: round3(spread) } }));
+  }
+  return { reports, findings };
+}

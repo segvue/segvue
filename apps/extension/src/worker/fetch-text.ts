@@ -73,3 +73,38 @@ export async function fetchText(
     signal?.removeEventListener('abort', cancel);
   }
 }
+
+/** Segments for the segment check: larger than manifests, so their own limits. */
+export const SEGMENT_TIMEOUT_MS = 20_000;
+export const MAX_SEGMENT_BYTES = 40 * 1024 * 1024;
+
+/**
+ * Fetches a segment (or a byte range of one) for the segment check, with the
+ * stream's headers. Gives up past `maxBytes`, so one huge file can't hold the check.
+ */
+export async function fetchBytes(
+  url: string,
+  range: { length: number; offset: number } | null,
+  { signal, request, fetchFn = fetch, maxBytes = MAX_SEGMENT_BYTES }: { signal?: AbortSignal; request?: RequestOptions; fetchFn?: typeof fetch; maxBytes?: number } = {},
+): Promise<{ ok: boolean; status: number; bytes: Uint8Array }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SEGMENT_TIMEOUT_MS);
+  const cancel = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  signal?.addEventListener('abort', cancel);
+  try {
+    const headers: Record<string, string> = { ...(request?.headers ?? {}) };
+    if (range) headers.Range = `bytes=${range.offset}-${range.offset + range.length - 1}`;
+    const res = await fetchFn(url, { cache: 'no-store', credentials: request?.cookies ? 'include' : 'omit', headers, signal: controller.signal });
+    if (!res.ok) return { ok: false, status: res.status, bytes: new Uint8Array() };
+    if (Number(res.headers.get('content-length')) > maxBytes) throw new TooLargeError();
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (buf.byteLength > maxBytes) throw new TooLargeError();
+    // A server that ignores Range sends the whole file; keep the part that was asked for.
+    const bytes = range && res.status === 200 && buf.byteLength >= range.offset + range.length ? buf.subarray(range.offset, range.offset + range.length) : buf;
+    return { ok: true, status: res.status, bytes };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
+  }
+}

@@ -8,6 +8,7 @@ import {
   type HlsVariant,
 } from './hls-playlist';
 import type { StreamProtocol } from './types';
+import { checkSegments, type ByteFetcher, type SegmentReport, type SegmentSource } from './segment-check';
 
 import { finding, type Finding, type Severity } from './checks';
 
@@ -52,6 +53,8 @@ export interface Inspection {
   variants: VariantReport[];
   renditions: RenditionReport[];
   raw: RawPlaylist[];
+  /** Segments downloaded and read, when the host can fetch bytes. */
+  segments?: SegmentReport[];
 }
 
 export type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text: string }>;
@@ -177,7 +180,7 @@ const emptyVariant = (uri: string): HlsVariant => ({
  * Loads an HLS master (or media) playlist and every variant playlist, then runs the checks.
  * `fetcher` is injected so tests and other hosts can supply their own.
  */
-export async function inspectHls(url: string, fetcher: Fetcher, now: () => number = Date.now): Promise<Inspection> {
+export async function inspectHls(url: string, fetcher: Fetcher, now: () => number = Date.now, fetchBytes?: ByteFetcher): Promise<Inspection> {
   const result: Inspection = { url, protocol: 'hls', checkedAt: now(), findings: [], variants: [], renditions: [], raw: [] };
   let top: Awaited<ReturnType<Fetcher>>;
   try {
@@ -207,6 +210,7 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
     // A single media playlist with no master.
     result.variants.push(summarize(emptyVariant(url), url, parsed));
     result.findings.push(...checkMediaPlaylist(parsed, 0));
+    if (fetchBytes) await sampleSegments([{ variant: 0, url, codecs: null, playlist: parsed }], fetchBytes, result);
     return result;
   }
 
@@ -217,7 +221,7 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
   }
 
   const reports = await Promise.all(
-    variants.map(async (v, index): Promise<{ report: VariantReport; findings: Finding[]; text?: string }> => {
+    variants.map(async (v, index): Promise<{ report: VariantReport; findings: Finding[]; text?: string; media?: HlsMediaPlaylist }> => {
       let abs: string;
       try {
         abs = new URL(v.uri, url).toString();
@@ -244,7 +248,7 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
       if (media.type !== 'media') {
         return { ...failed(res.status), findings: [finding('hlsNotPlaylist', { variant: index })] };
       }
-      return { report: summarize(v, abs, media), findings: checkMediaPlaylist(media, index), text: res.text };
+      return { report: summarize(v, abs, media), findings: checkMediaPlaylist(media, index), text: res.text, media };
     }),
   );
 
@@ -255,7 +259,19 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
   });
   result.findings.push(...checkAcrossVariants(result.variants));
   await checkRenditions(parsed, url, fetcher, result);
+  if (fetchBytes) {
+    const sources = reports.flatMap((r, index): SegmentSource[] =>
+      r.media ? [{ variant: index, url: r.report.url, codecs: r.report.codecs, playlist: r.media }] : [],
+    );
+    await sampleSegments(sources, fetchBytes, result);
+  }
   return result;
+}
+
+async function sampleSegments(sources: SegmentSource[], fetchBytes: ByteFetcher, result: Inspection): Promise<void> {
+  const { reports, findings } = await checkSegments(sources, fetchBytes);
+  result.segments = reports;
+  result.findings.push(...findings);
 }
 
 const renditionLabel = (m: HlsMediaRendition) => [m.type, m.name || m.groupId, m.language].filter(Boolean).join(' ');

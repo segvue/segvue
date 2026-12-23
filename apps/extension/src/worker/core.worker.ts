@@ -14,7 +14,7 @@ import {
   type SnapshotVersions,
   type ToWorker,
 } from '@segvue/core';
-import { fetchText } from './fetch-text';
+import { fetchBytes, fetchText } from './fetch-text';
 
 /**
  * Core worker: metric computation, manifest checks and export files all run
@@ -119,7 +119,8 @@ async function handle(msg: ToWorker): Promise<void> {
       const mine = generation;
       reply({ type: 'inspecting' });
       const fetcher = fetcherFor(abort.signal, msg.request);
-      const result = msg.protocol === 'hls' ? await inspectHls(msg.url, fetcher) : await inspectDash(msg.url, fetcher);
+      const bytes = (url: string, range: { length: number; offset: number } | null) => fetchBytes(url, range, { signal: abort.signal, request: msg.request });
+      const result = msg.protocol === 'hls' ? await inspectHls(msg.url, fetcher, Date.now, bytes) : await inspectDash(msg.url, fetcher);
       if (inspectAbort === abort) inspectAbort = null;
       if (mine !== generation) return;
       inspection = result;
