@@ -149,20 +149,28 @@ export function createDashEngine(ctx: EngineContext): Engine {
     player.setProtectionData({ [EME_KEY_SYSTEM[license.system]]: { serverURL: license.url, httpRequestHeaders: license.headers } });
   }
   // DRM: the key system picked, each license request timed from send to answer, and key statuses.
-  player.on(MediaPlayer.events.KEY_SYSTEM_SELECTED, (e: { data?: unknown }) => {
+  // dash.js adds these names to MediaPlayer.events only once its protection module starts, so they're spelled out here.
+  const DRM_EVENTS = {
+    keySystemSelected: 'public_keySystemSelected',
+    licenseSending: 'public_licenseRequestSending',
+    licenseComplete: 'public_licenseRequestComplete',
+    keyStatuses: 'public_keyStatusesChanged',
+  } as const;
+  const on = player.on.bind(player) as (type: string, listener: (e: never) => void) => void;
+  on(DRM_EVENTS.keySystemSelected, (e: { data?: unknown }) => {
     const access = e.data as { keySystem?: { systemString?: string }; selectedSystemString?: string } | null | undefined;
     const system = access?.selectedSystemString ?? access?.keySystem?.systemString;
     if (system) ctx.emit({ type: 'drm', t: ctx.now(), phase: 'keySystem', system });
   });
   const licenseStarts: number[] = [];
-  player.on(MediaPlayer.events.LICENSE_REQUEST_SENDING, () => licenseStarts.push(ctx.now()));
-  player.on(MediaPlayer.events.LICENSE_REQUEST_COMPLETE, (e: { error?: { code?: number } | null }) => {
+  on(DRM_EVENTS.licenseSending, () => licenseStarts.push(ctx.now()));
+  on(DRM_EVENTS.licenseComplete, (e: { error?: { code?: number } | null }) => {
     const t = ctx.now();
     const start = licenseStarts.shift();
     if (e.error) ctx.emit({ type: 'drm', t, phase: 'licenseFailed', status: 0 });
     else if (start !== undefined) ctx.emit({ type: 'drm', t, phase: 'license', durationMs: t - start });
   });
-  player.on(MediaPlayer.events.KEY_STATUSES_CHANGED, (e: { data?: { session?: MediaKeySession } }) => {
+  on(DRM_EVENTS.keyStatuses, (e: { data?: { session?: MediaKeySession } }) => {
     e.data?.session?.keyStatuses.forEach((status) => ctx.emit({ type: 'drm', t: ctx.now(), phase: 'keyStatus', status }));
   });
 
