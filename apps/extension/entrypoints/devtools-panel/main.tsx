@@ -62,14 +62,29 @@ function StatusPill({ status }: { status: number }) {
   return <span class={`pill ${tone}`}>{status || DASH}</span>;
 }
 
-function shortUrl(url: string): string {
+/** Splits a URL into "host/…/" and its file name, so the file name stays visible when space runs out. */
+function urlParts(url: string): { head: string; tail: string } {
   try {
     const u = new URL(url);
     const parts = u.pathname.split('/').filter(Boolean);
-    return `${u.hostname}/…/${parts.slice(-2).join('/')}`;
+    const tail = parts.pop() ?? '';
+    return { head: `${u.hostname}/${parts.length ? '…/' : ''}`, tail };
   } catch {
-    return url;
+    return { head: '', tail: url };
   }
+}
+
+/** URL cell: the host shortens first, then the file name; the full URL is in the tooltip. */
+function UrlCell({ url }: { url: string }) {
+  const { head, tail } = urlParts(url);
+  return (
+    <td class="url" title={url}>
+      <span class="url-cell">
+        <span class="url-head">{head}</span>
+        <span class="url-tail">{tail}</span>
+      </span>
+    </td>
+  );
 }
 
 function Panel() {
@@ -248,7 +263,7 @@ function Panel() {
                             {m.kind === 'dashManifest' ? 'DASH' : 'HLS'}
                             {m.playlistType ? ` · ${t(m.playlistType === 'master' ? 'dtMaster' : 'dtMedia')}` : ''}
                           </td>
-                          <td class="url" title={m.url}>{shortUrl(m.url)}</td>
+                          <UrlCell url={m.url} />
                           <td>
                             <StatusPill status={m.status} />
                           </td>
@@ -301,7 +316,18 @@ function Panel() {
                   {(snap?.requests.length ?? 0) > SHOW_ROWS && <span class="hint">{t('dtShowing', String(SHOW_ROWS))}</span>}
                 </div>
                 <div class="scroll">
-                  <table>
+                  <table class="requests">
+                    {/* Fixed widths for the figures; the URL takes what is left, so the table never scrolls sideways. */}
+                    <colgroup>
+                      <col class="c-time" />
+                      <col />
+                      <col class="c-status" />
+                      <col class="c-size" />
+                      <col class="c-ms" />
+                      <col class="c-ms" />
+                      <col class="c-rate" />
+                      <col class="c-ratio" />
+                    </colgroup>
                     <thead>
                       <tr>
                         <th>{t('logTime')}</th>
@@ -318,7 +344,7 @@ function Panel() {
                       {requests.map((r, i) => (
                         <tr key={`${r.t}-${i}`} class={r.status === 0 || r.status >= 400 || (r.headroom ?? 2) < 1 ? 'warn' : ''}>
                           <td class="time">{formatClock(r.t)}</td>
-                          <td class="url" title={r.url}>{shortUrl(r.url)}</td>
+                          <UrlCell url={r.url} />
                           <td>
                             <StatusPill status={r.status} />
                           </td>

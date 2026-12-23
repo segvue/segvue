@@ -7,7 +7,24 @@
 .dt .grid > div { display: grid; gap: var(--sp-3); min-width: 0; }
 @media (max-width: 900px) { .dt .grid { grid-template-columns: 1fr; } }
 .dt .panel { padding: var(--sp-3) var(--sp-4); }
-.dt td.url { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt td.url { max-width: 420px; overflow: hidden; }
+/* URL: the host part shrinks first, then the file name; both end in an ellipsis. */
+.url-cell { display: flex; min-width: 0; white-space: nowrap; }
+.url-head { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.url-tail { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Segment requests: fixed layout so the table fits the panel instead of scrolling sideways. */
+.dt table.requests { table-layout: fixed; }
+.dt table.requests th, .dt table.requests td { padding: 7px 6px; }
+.dt table.requests th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
+.dt table.requests td.url { max-width: none; }
+.dt table.requests col.c-time { width: 62px; }
+.dt table.requests col.c-status { width: 54px; }
+.dt table.requests col.c-size { width: 66px; }
+.dt table.requests col.c-ms { width: 62px; }
+.dt table.requests col.c-rate { width: 78px; }
+.dt table.requests col.c-ratio { width: 64px; }
+.dt table.requests td.num { overflow: hidden; text-overflow: ellipsis; }
 .dt tr.selected td { background: var(--accent-soft); }
 .dt tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .dt .scroll { max-height: 420px; }
