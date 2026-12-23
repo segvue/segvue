@@ -41,7 +41,19 @@ test.describe('SegVue in Chromium', () => {
   test('plays a DASH stream and reads its segments', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const url = `${fixtureOrigin}/dash/manifest.mpd`;
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
-    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    const log: string[] = [];
+    page.on('console', (m) => log.push(`console.${m.type()}: ${m.text()}`));
+    page.on('requestfailed', (r) => log.push(`failed: ${r.url()} ${r.failure()?.errorText}`));
+    page.on('response', (r) => log.push(`${r.status()} ${r.url()}`));
+    try {
+      await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    } catch (err) {
+      const text = await page.locator('body').innerText().catch(() => '');
+      const types = await page.evaluate(() =>
+        ['video/mp4; codecs="vp09.00.10.08"', 'audio/mp4; codecs="opus"', 'video/mp4; codecs="avc1.42c00b"', 'audio/mp4; codecs="mp4a.40.2"'].map((t) => `${t}=${MediaSource.isTypeSupported(t)}`),
+      );
+      throw new Error(`${String(err)}\n--- page ---\n${text.slice(0, 1500)}\n--- types ---\n${types.join('\n')}\n--- log ---\n${log.slice(0, 60).join('\n')}`);
+    }
     await page.locator('.inspection .panel-head button').click();
     await expect(page.locator('.inspection table').first()).toContainText('160×90', { timeout: 20_000 });
     // The first two segments of the video and the audio representation, fragmented MP4, none flagged.
