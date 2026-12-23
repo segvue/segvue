@@ -1,7 +1,9 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { isStreamUrl } from '@segvue/core';
-import { localizeDocument, t } from '@/src/lib/i18n';
+import { initLanguage, localizeDocument, t } from '@/src/lib/i18n';
+import { Brand, Icon } from '@/src/components/Icon';
+import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
 import { getRecent, playerUrl, removeRecent, type RecentStream } from '@/src/lib/recent';
 import { ALL_SITES, getAutoOpen, hasAllSitesAccess, setAutoOpen } from '@/src/lib/auto-open';
 import '@/src/styles.css';
@@ -13,6 +15,7 @@ async function openPlayer(url: string): Promise<void> {
 }
 
 function Popup() {
+  useLanguage();
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<RecentStream[]>([]);
@@ -46,7 +49,10 @@ function Popup() {
 
   return (
     <div class="popup">
-      <h1>SegVue</h1>
+      <div class="popup-head">
+        <Brand compact />
+        <LanguageMenu />
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -66,6 +72,7 @@ function Popup() {
           autoFocus
         />
         <button class="primary" type="submit">
+          <Icon name="play" size={14} />
           {t('popupOpen')}
         </button>
         {error && <p class="error">{error}</p>}
@@ -124,4 +131,4 @@ function Popup() {
   );
 }
 
-render(<Popup />, document.getElementById('app')!);
+void initLanguage().then(() => render(<Popup />, document.getElementById('app')!));

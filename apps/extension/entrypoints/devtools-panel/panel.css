@@ -1,19 +1,15 @@
-.dt { padding: 10px 14px 40px; }
-.dt header { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
-.dt header .brand { font-weight: 700; }
+.dt { padding: 0 var(--sp-3) 40px; }
+.dt header { position: sticky; top: 0; z-index: 10; display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; padding: 10px 0; margin-bottom: var(--sp-3); background: var(--bg); border-bottom: 1px solid var(--border); }
+.dt header .hint { margin: 0; }
 .dt header .spacer { flex: 1; }
-.dt header button { font-size: 13px; padding: 4px 12px; }
-.dt .panel { background: var(--panel); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
-.dt .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 0; }
-.dt .card { background: var(--bg); border-radius: 8px; padding: 8px 12px; }
-.dt .card dt { font-size: 13px; color: var(--muted); }
-.dt .card dd { margin: 4px 0 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.dt .card.warn dd { color: var(--warn); }
-.dt .grid { display: grid; grid-template-columns: minmax(320px, 5fr) minmax(320px, 7fr); gap: 12px; }
+.dt .stack { display: grid; gap: var(--sp-3); }
+.dt .grid { display: grid; grid-template-columns: minmax(320px, 5fr) minmax(320px, 7fr); gap: var(--sp-3); align-items: start; }
+.dt .grid > div { display: grid; gap: var(--sp-3); min-width: 0; }
 @media (max-width: 900px) { .dt .grid { grid-template-columns: 1fr; } }
-.dt td.url { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-/* Keep the status code and the Check button apart in the manifest list. */
-.dt td.action { text-align: right; padding-left: 16px; }
-.dt tr.selected td { background: var(--bg); }
-.dt .scroll { max-height: 420px; overflow: auto; }
-.dt .empty { padding: 30px 0; text-align: center; color: var(--muted); }
+.dt .panel { padding: var(--sp-3) var(--sp-4); }
+.dt .metrics { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); }
+.dt td.url { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt tr.selected td { background: var(--accent-soft); }
+.dt tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+.dt .scroll { max-height: 420px; }
+.dt .empty-state { padding: 56px var(--sp-4); }

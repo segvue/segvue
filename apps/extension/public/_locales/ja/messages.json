@@ -26,6 +26,21 @@
   "remove": {
     "message": "削除"
   },
+  "languageLabel": {
+    "message": "言語"
+  },
+  "languageAuto": {
+    "message": "自動(Chromeの言語)"
+  },
+  "playerLoading": {
+    "message": "ストリームを読み込み中…"
+  },
+  "playerEmptyTitle": {
+    "message": "まだストリームがありません"
+  },
+  "dtEmptyTitle": {
+    "message": "ストリームのリクエストを待っています"
+  },
   "playerPlay": {
     "message": "再生"
   },

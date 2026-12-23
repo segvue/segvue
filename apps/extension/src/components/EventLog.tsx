@@ -8,6 +8,13 @@ interface Props {
   stalled: boolean;
 }
 
+const PILL: Record<LogEntry['kind'], string> = {
+  switch: 'accent',
+  stall: 'danger',
+  error: 'danger',
+  lowHeadroom: 'warn',
+};
+
 function label(entry: LogEntry): string {
   switch (entry.kind) {
     case 'switch':
@@ -41,7 +48,7 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
 }
 
 export function EventLog({ log, ladder, stalled }: Props) {
-  if (log.length === 0 && !stalled) return <p class="muted">{t('logEmpty')}</p>;
+  if (log.length === 0 && !stalled) return <p class="hint">{t('logEmpty')}</p>;
   const rows = [...log].reverse();
   return (
     <table class="log">
@@ -54,16 +61,20 @@ export function EventLog({ log, ladder, stalled }: Props) {
       </thead>
       <tbody>
         {stalled && (
-          <tr class="warn">
+          <tr>
             <td />
-            <td>{t('logStall')}</td>
+            <td>
+              <span class="pill danger live">{t('logStall')}</span>
+            </td>
             <td>{t('logStallOngoing')}</td>
           </tr>
         )}
         {rows.map((entry, i) => (
-          <tr key={`${entry.t}-${i}`} class={entry.kind === 'error' || entry.kind === 'stall' ? 'warn' : ''}>
-            <td class="num">{formatClock(entry.t)}</td>
-            <td>{label(entry)}</td>
+          <tr key={`${entry.t}-${i}`} >
+            <td class="time">{formatClock(entry.t)}</td>
+            <td>
+              <span class={`pill ${PILL[entry.kind]}`}>{label(entry)}</span>
+            </td>
             <td>{detail(entry, ladder)}</td>
           </tr>
         ))}

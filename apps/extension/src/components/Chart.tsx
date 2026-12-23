@@ -59,6 +59,65 @@ function isRoundLogTick(v: number): boolean {
  * Legend value: the hovered point, or the latest value when the cursor is off
  * the chart, so the legend always shows something useful.
  */
+/**
+ * A tooltip next to the hovered point with the time and each series' value.
+ * The legend under the chart shows the same values; the tooltip keeps them
+ * next to the cursor.
+ */
+function tooltipPlugin(series: ChartSeries[]): uPlot.Plugin {
+  let tip: HTMLDivElement | null = null;
+  return {
+    hooks: {
+      init: (u) => {
+        tip = document.createElement('div');
+        tip.className = 'chart-tip';
+        tip.hidden = true;
+        u.over.appendChild(tip);
+      },
+      setCursor: (u) => {
+        if (!tip) return;
+        const idx = u.cursor.idx;
+        const left = u.cursor.left ?? -1;
+        if (idx == null || left < 0) {
+          tip.hidden = true;
+          return;
+        }
+        const x = u.data[0][idx];
+        const rows = series
+          .map((s, i) => ({ s, v: (u.data[i + 1] as ArrayLike<number | null>)[idx] ?? null, color: resolveColor(s.color) }))
+          .filter((r) => r.v !== null);
+        if (rows.length === 0) {
+          tip.hidden = true;
+          return;
+        }
+        tip.replaceChildren();
+        const head = document.createElement('div');
+        head.className = 'tip-x';
+        head.textContent = typeof x === 'number' ? `${x.toFixed(1)}s` : '';
+        tip.appendChild(head);
+        for (const r of rows) {
+          const row = document.createElement('div');
+          row.className = 'tip-row';
+          const dot = document.createElement('span');
+          dot.className = 'tip-dot';
+          dot.style.background = r.color;
+          const text = document.createElement('span');
+          text.textContent = `${r.s.label} ${r.s.format(r.v)}`;
+          row.append(dot, text);
+          tip.appendChild(row);
+        }
+        tip.hidden = false;
+        // Keep the tooltip inside the plot: flip to the left near the right edge.
+        const top = Math.max(0, (u.cursor.top ?? 0) - tip.offsetHeight - 10);
+        const width = tip.offsetWidth;
+        const flip = left + 14 + width > u.over.clientWidth;
+        tip.style.left = `${flip ? left - width - 14 : left + 14}px`;
+        tip.style.top = `${top}px`;
+      },
+    },
+  };
+}
+
 function legendValue(u: uPlot, raw: number | null, sidx: number, idx: number | null): number | null {
   return idx === null ? lastFinite(u.data[sidx] as ArrayLike<number | null>) : raw;
 }
@@ -90,6 +149,7 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
       width: el.clientWidth || 600,
       height: HEIGHT,
       legend: { show: true },
+      plugins: [tooltipPlugin(series)],
       cursor: { drag: { x: true, y: false } },
       scales: {
         x: { time: false },

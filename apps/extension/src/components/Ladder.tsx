@@ -30,16 +30,21 @@ export function Ladder({ ladder, currentLevel, locked, onLock }: Props) {
             <thead>
               <tr>
                 <th>{t('ladderResolution')}</th>
-                <th>{t('ladderBitrate')}</th>
-                {hasFps && <th>{t('ladderFrameRate')}</th>}
+                <th class="num">{t('ladderBitrate')}</th>
+                {hasFps && <th class="num">{t('ladderFrameRate')}</th>}
                 <th>{t('ladderCodecs')}</th>
                 <th />
               </tr>
             </thead>
             <tbody>
               {lockable && (
-                <tr class={locked < 0 ? 'row locked' : 'row'} onClick={() => onLock(-1)}>
-                  <td colSpan={cols}>{t('ladderAuto')}</td>
+                <tr
+                  class={locked < 0 ? 'row locked' : 'row'}
+                  tabIndex={0}
+                  onClick={() => onLock(-1)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onLock(-1))}
+                >
+                  <td colSpan={cols} class="res">{t('ladderAuto')}</td>
                 </tr>
               )}
               {rows.map((r) => {
@@ -48,12 +53,18 @@ export function Ladder({ ladder, currentLevel, locked, onLock }: Props) {
                   .filter(Boolean)
                   .join(' ');
                 return (
-                  <tr key={r.index} class={cls} onClick={lockable ? () => onLock(r.index) : undefined}>
-                    <td>{r.width && r.height ? `${r.width}×${r.height}` : DASH}</td>
-                    <td>{formatBitrate(r.bitrate)}</td>
-                    {hasFps && <td>{formatFps(r.frameRate)}</td>}
+                  <tr
+                    key={r.index}
+                    class={cls}
+                    tabIndex={lockable ? 0 : undefined}
+                    onClick={lockable ? () => onLock(r.index) : undefined}
+                    onKeyDown={lockable ? (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onLock(r.index)) : undefined}
+                  >
+                    <td class="res">{r.width && r.height ? `${r.width}×${r.height}` : DASH}</td>
+                    <td class="num">{formatBitrate(r.bitrate)}</td>
+                    {hasFps && <td class="num">{formatFps(r.frameRate)}</td>}
                     <td class="codecs">{r.codecs ?? DASH}</td>
-                    <td>{playing ? <span class="badge">{t('ladderPlaying')}</span> : null}</td>
+                    <td class="action">{playing ? <span class="badge">{t('ladderPlaying')}</span> : null}</td>
                   </tr>
                 );
               })}
