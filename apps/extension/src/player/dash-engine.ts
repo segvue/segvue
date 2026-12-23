@@ -292,14 +292,16 @@ export function createDashEngine(ctx: EngineContext): Engine {
       if (kind === 'audio') {
         const info = audioInfos()[id];
         if (!info) return;
-        ctx.emit({ type: 'track', t, phase: 'switching', kind, label: labelOf(info, id) });
+        ctx.emit({ type: 'track', t, phase: 'switching', kind, label: labelOf(info, id), requested: true });
         player.setCurrentTrack(info);
         return;
       }
       // dash.js shows text from the buffer it already has, so a subtitle change is done at once.
       if (id >= 0) player.enableText(true);
       player.setTextTrack(id);
-      ctx.emit({ type: 'track', t, phase: 'switched', kind, label: id < 0 ? null : labelOf(textInfos[id], id) });
+      const label = id < 0 ? null : labelOf(textInfos[id], id);
+      ctx.emit({ type: 'track', t, phase: 'switching', kind, label, requested: true });
+      ctx.emit({ type: 'track', t, phase: 'switched', kind, label });
       ctx.onTracks();
     },
     setLevel(index) {

@@ -201,11 +201,13 @@ export interface PlayerTrack {
 /**
  * Track list and switches the player reports. A switch is timed from the
  * request (switching) to the player loading the new track (switched); the
- * first switched of each kind is the start-up pick, not a switch.
+ * first switched of each kind is the start-up pick, not a switch, unless the
+ * viewer asked for it (requested), as when they pick a track during start-up.
  */
 export type TrackEvent =
   | { type: 'track'; t: number; phase: 'list'; kind: TrackKind; count: number }
-  | { type: 'track'; t: number; phase: 'switching' | 'switched'; kind: TrackKind; label: string | null }
+  | { type: 'track'; t: number; phase: 'switching'; kind: TrackKind; label: string | null; requested?: boolean }
+  | { type: 'track'; t: number; phase: 'switched'; kind: TrackKind; label: string | null }
   | { type: 'track'; t: number; phase: 'failed'; kind: TrackKind; label: string | null; detail: string };
 
 /** An ad break the player saw in the stream: start and length in media seconds, when known. */

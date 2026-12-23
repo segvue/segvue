@@ -252,4 +252,17 @@ describe('track and ad figures', () => {
     const notes = assessPlayback(s, 'vod').notes.map((n) => n.message);
     expect(notes).toEqual(expect.arrayContaining(['noteTrackFailed', 'noteTrackSwitchSlow', 'noteAdBoundaryStall']));
   });
+
+  it('counts a track the viewer picks while the player is still making its own pick', () => {
+    const agg = new Aggregator();
+    agg.push([
+      { type: 'session', t: 0, url: 'x', protocol: 'hls', engine: 'test', startedAt: 0 },
+      { type: 'track', t: 10, phase: 'switching', kind: 'audio', label: 'English' },
+      { type: 'track', t: 400, phase: 'switching', kind: 'audio', label: 'Korean', requested: true },
+      { type: 'track', t: 401, phase: 'switching', kind: 'audio', label: 'Korean' },
+      { type: 'track', t: 900, phase: 'switched', kind: 'audio', label: 'Korean' },
+    ] as never);
+    expect(agg.summary()).toMatchObject({ audioTrack: 'Korean', trackSwitchCount: 1, maxTrackSwitchMs: 500 });
+    expect(agg.snapshot().log.map((e) => e.kind)).toEqual(['trackSwitch']);
+  });
 });
