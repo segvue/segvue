@@ -16,14 +16,14 @@
 /* Segment requests: fixed layout so the table fits the panel instead of scrolling sideways. */
 .dt table.requests { table-layout: fixed; }
 .dt table.requests th, .dt table.requests td { padding: 7px 6px; }
-.dt table.requests th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
+.dt table.requests th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .dt table.requests td.url { max-width: none; }
 .dt table.requests col.c-time { width: 62px; }
 .dt table.requests col.c-status { width: 54px; }
 .dt table.requests col.c-size { width: 66px; }
-.dt table.requests col.c-ms { width: 62px; }
+.dt table.requests col.c-ms { width: 70px; }
 .dt table.requests col.c-rate { width: 78px; }
-.dt table.requests col.c-ratio { width: 64px; }
+.dt table.requests col.c-ratio { width: 62px; }
 .dt table.requests td.num { overflow: hidden; text-overflow: ellipsis; }
 /* Virtual scrolling needs one fixed row height (ROW_HEIGHT in RequestTable.tsx). */
 .dt table.requests tbody tr.row { height: 36px; }
@@ -39,7 +39,7 @@
 .dt .manifests-wrap { container-type: inline-size; }
 .dt table.manifests { table-layout: fixed; }
 .dt table.manifests th, .dt table.manifests td { padding: 7px 6px; }
-.dt table.manifests th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
+.dt table.manifests th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .dt table.manifests td.url { max-width: none; }
 .dt table.manifests col.c-time { width: 62px; }
 .dt table.manifests col.c-type { width: 72px; }
