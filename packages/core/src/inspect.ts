@@ -1,4 +1,5 @@
 import { parseMpd, typicalSegmentDuration, type DashManifest } from './dash-mpd';
+import { dashSegmentSources } from './dash-segments';
 import {
   NotHlsError,
   parseHlsPlaylist,
@@ -351,7 +352,6 @@ export function checkMpd(mpd: DashManifest): Finding[] {
     if (!r.codecs) out.push(finding('dashMissingCodecs', { variant }));
     if (r.bandwidth === null) out.push(finding('dashMissingBandwidth', { variant }));
     if (r.contentType === 'video' && (r.width === null || r.height === null)) out.push(finding('dashMissingResolution', { variant }));
-    if (!r.media) out.push(finding('dashNoSegmentTemplate', { variant }));
   });
   for (const type of ['video', 'audio'] as const) {
     const seen = new Map<number, number>();
@@ -371,7 +371,7 @@ export function checkMpd(mpd: DashManifest): Finding[] {
 }
 
 /** Loads an MPD and checks it; representations fill the variant table. */
-export async function inspectDash(url: string, fetcher: Fetcher, now: () => number = Date.now): Promise<Inspection> {
+export async function inspectDash(url: string, fetcher: Fetcher, now: () => number = Date.now, fetchBytes?: ByteFetcher): Promise<Inspection> {
   const result: Inspection = { url, protocol: 'dash', checkedAt: now(), findings: [], variants: [], renditions: [], raw: [] };
   let text: string;
   try {
@@ -391,7 +391,8 @@ export async function inspectDash(url: string, fetcher: Fetcher, now: () => numb
     result.findings.push(finding('dashNotMpd'));
     return result;
   }
-  for (const r of mpd.representations.filter((rep) => rep.contentType === 'video' || rep.contentType === 'audio' || rep.contentType === 'other')) {
+  const shown = mpd.representations.filter((rep) => rep.contentType === 'video' || rep.contentType === 'audio' || rep.contentType === 'other');
+  for (const r of shown) {
     const segment = typicalSegmentDuration(r);
     const max = r.timeline.length ? Math.max(...r.timeline.map((e) => e.d)) / r.timescale : segment;
     result.variants.push({
@@ -412,6 +413,11 @@ export async function inspectDash(url: string, fetcher: Fetcher, now: () => numb
     });
   }
   result.findings.push(...checkMpd(mpd));
+  if (fetchBytes) {
+    const { sources, findings } = await dashSegmentSources(mpd, shown, result.checkedAt, fetchBytes);
+    result.findings.push(...findings);
+    await sampleSegments(sources, fetchBytes, result);
+  }
   return result;
 }
 

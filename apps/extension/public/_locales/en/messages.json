@@ -257,7 +257,7 @@
     "message": "No"
   },
   "inspectListedLength": {
-    "message": "Actual / listed in the playlist ($LENGTH$)",
+    "message": "Actual / listed in the manifest ($LENGTH$)",
     "placeholders": {
       "length": {
         "content": "$1"
@@ -496,14 +496,6 @@
       }
     }
   },
-  "checkDashNoSegmentTemplate": {
-    "message": "$WHERE$ uses SegmentBase or SegmentList; segment details aren't checked for those yet.",
-    "placeholders": {
-      "where": {
-        "content": "$1"
-      }
-    }
-  },
   "checkDashDuplicateBandwidth": {
     "message": "$COUNT$ representations share $BANDWIDTH$.",
     "placeholders": {
@@ -542,6 +534,70 @@
   },
   "checkSegEncrypted": {
     "message": "Segments are encrypted, so their contents weren't checked."
+  },
+  "checkSegIndexFailed": {
+    "message": "$WHERE$: the segment index (sidx) couldn't be downloaded ($STATUS$).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkSegIndexUnreadable": {
+    "message": "$WHERE$: indexRange doesn't point at a readable sidx, so its segments weren't read.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkSegCodecMismatchMpd": {
+    "message": "$WHERE$: segments hold $FOUND$, which @codecs ($LISTED$) doesn't list. Players may pick a quality they can't play.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "found": {
+        "content": "$2"
+      },
+      "listed": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegDurationMismatchMpd": {
+    "message": "$WHERE$: segment $SEQ$ is $ACTUAL$ s long but the MPD says $LISTED$ s.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "actual": {
+        "content": "$3"
+      },
+      "listed": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkSegTimestampGapMpd": {
+    "message": "$WHERE$: segment $SEQ$ starts $GAP$ s away from where the previous one ended. Expect a stall or a skip.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "gap": {
+        "content": "$3"
+      }
+    }
   },
   "checkSegFetchFailed": {
     "message": "$WHERE$: segment $SEQ$ couldn't be downloaded ($STATUS$).",

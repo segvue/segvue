@@ -38,6 +38,24 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('plays a DASH stream and reads its segments', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/dash/manifest.mpd`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    // Segment downloads have to reach the measurements: the pill shows once the first one is counted.
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    await page.locator('.inspection .panel-head button').click();
+    await expect(page.locator('.inspection table').first()).toContainText('160×90', { timeout: 20_000 });
+    // The first two segments of the video and the audio representation, fragmented MP4, none flagged.
+    // This stream is VP9 and Opus; the core tests cover H.264 and AAC.
+    const segments = page.locator('.inspection table.segments tbody tr');
+    await expect(segments).toHaveCount(4);
+    await expect(segments.first()).toContainText('fMP4');
+    await expect(segments.first()).toContainText('vp9');
+    await expect(segments.nth(2)).toContainText('opus');
+    await expect(page.locator('.inspection table.segments tr.warn')).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('flags a stream that other sites cannot read', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const url = `${fixtureOrigin}/nocors/hls/master.m3u8`;
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);

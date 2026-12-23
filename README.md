@@ -33,7 +33,8 @@ All five planned stages are built. The Chrome Web Store submission is next.
   - **Quality:** time-weighted played bitrate, decoded resolution, ABR switches, quality drops, and manual switches kept apart from ABR ones.
   - **Live:** latency with the player's target (for HLS this is the distance behind the playlist's newest segment, labelled "Behind edge"; with `EXT-X-PROGRAM-DATE-TIME` a clock-based latency card is added), latency trend, playback rate (catch-up), and late playlist reloads.
 - **Stream diagnosis:** pick a goal (low-latency live, smooth VOD, or general; Auto picks live or VOD from the stream). The summary reorders around it, figures outside that goal's limits get a border and a warning icon, each group shows a "Watch n" or "Problem n" badge, and the guide lists what is wrong right now in plain sentences. Click a sentence to jump to the figure; each sentence shows the limit it crossed. It also says what to watch for that perspective and how the values should move. The limits are SegVue's reference values, not a standard, and the player page's verdicts come from SegVue's own hls.js or dash.js playback, which can differ from the site's player.
-- **Segment check (HLS):** the manifest check also downloads the first two segments of up to six variants (two near the live edge for live) and reads them, MPEG-TS or fragmented MP4, without decoding. It flags a segment that doesn't open on a keyframe, codecs that CODECS doesn't list, a length far from EXTINF, timestamps that jump between segments without a discontinuity tag, and variants whose segments start at different times. Encrypted segments are skipped.
+- **Segment check:** the manifest check also downloads the first two segments of up to six variants (two near the live edge for live) and reads them, MPEG-TS or fragmented MP4, without decoding. It flags a segment that doesn't open on a keyframe, codecs that CODECS doesn't list, a length far from EXTINF, timestamps that jump between segments without a discontinuity tag, and variants whose segments start at different times. Encrypted HLS segments are skipped.
+  - For DASH it reads up to four video and two audio representations, from `SegmentTemplate` (live ones from the clock), `SegmentList` byte ranges, or `SegmentBase` through its `sidx` index, and compares against `@codecs` and the MPD's segment lengths. Segments line up only within an adaptation set. CENC-encrypted segments are still read, since only the samples are encrypted.
 - **Request headers:** the key button next to Play takes headers (`Name: value`, one per line) and a switch to send the site's cookies. They go with every playlist, segment, manifest-check and cross-origin-check request of that stream, stay in the tab's memory, and are never saved, put in the address or exported. Browsers don't let pages set `Referer` or `Cookie`, so those are refused with a note.
 - **Cross-origin check:** SegVue reads streams with its own site access, which skips CORS. A sandboxed page without that access tries the manifest, a media playlist and a segment, and the check panel says if a web player on another site would be refused. Plain `http` streams are skipped, since https sites block them as mixed content anyway.
 - Event log of switches (direction, manual or ABR), stalls, seeks, slow segments with the buffer at the time, a draining buffer, abandoned downloads, late playlist reloads and player errors.
@@ -42,7 +43,7 @@ All five planned stages are built. The Chrome Web Store submission is next.
 ### Manifest checks
 
 - **HLS:** loads the master playlist, every variant playlist, and alternate renditions (`EXT-X-MEDIA`) and I-frame playlists, and checks them against RFC 8216: missing CODECS / RESOLUTION / BANDWIDTH, AVERAGE-BANDWIDTH above BANDWIDTH, duplicate bandwidths, segments longer than the target duration, empty playlists, audio or subtitle groups that no `EXT-X-MEDIA` defines, I-frame playlists without `EXT-X-I-FRAMES-ONLY`, and, across playlists, different target durations, segment counts or lengths.
-- **DASH:** reads the MPD and checks representations for codecs, bandwidth, resolution and segment templates, duplicate bandwidths, different segment lengths, multiple periods, and for live MPDs `availabilityStartTime`, `UTCTiming`, `minimumUpdatePeriod` and the suggested presentation delay.
+- **DASH:** reads the MPD and checks representations for codecs, bandwidth and resolution, duplicate bandwidths, different segment lengths, multiple periods, and for live MPDs `availabilityStartTime`, `UTCTiming`, `minimumUpdatePeriod` and the suggested presentation delay.
 - Shows a variant table, a table of alternate renditions, and the raw playlist or MPD text.
 
 ### DevTools panel
@@ -123,7 +124,7 @@ UI text lives in `apps/extension/scripts/gen-locales.py`, one table grouped by k
 
 - Late playlist reloads are measured for HLS only.
 - For DASH, failed requests don't report their host, so only the manifest's host is offered for access.
-- DASH manifest checks look at the MPD itself; DASH segments aren't downloaded and read yet (the segment check is HLS only for now).
+- The DASH segment check doesn't follow a hierarchical `sidx` (an index pointing at other indexes) or `SegmentTemplate` with `$SubNumber$`.
 - In the DevTools panel, DASH headroom needs `SegmentTemplate` representations, since segment durations are matched from the template.
 - Dropped frames depend on the browser's `getVideoPlaybackQuality()`, and live latency on what hls.js and dash.js report. The clock-based HLS latency is only as right as this computer's clock and the encoder's dates.
 - The cross-origin check sends requests with an opaque origin (`Origin: null`). A server that allows only certain sites shows as refused, though those sites can still play it.
@@ -146,7 +147,8 @@ SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세�
 
 - **플레이어 페이지:** 화질 목록(최대·평균 비트레이트, 화질별 재생 비중), 비트레이트·버퍼·라이브 지연·세그먼트 차트, 시작·응답, 처리량·여유율, 버퍼, 안정성, 화질, 라이브로 묶은 요약, 이벤트 기록, JSON·CSV 내보내기.
 - **스트림 진단:** 저지연 라이브, 끊김 없는 VOD, 일반 중 목표를 고르면 요약이 그 목표에 맞게 정렬되고, 기준을 벗어난 지표에 테두리와 경고 아이콘, 섹션에 "주의 n"·"문제 n" 배지가 붙습니다. 지금 문제를 넘은 기준값과 함께 문장으로 보여 주고, 누르면 해당 지표로 이동합니다. 기준값은 표준이 아닌 참고값이고, 플레이어 페이지의 진단은 SegVue 자체 재생(hls.js, dash.js) 결과라 사이트 플레이어와 다를 수 있습니다.
-- **세그먼트 검사(HLS):** 매니페스트 검사 때 화질 최대 6개의 첫 세그먼트 2개(라이브는 최신 근처 2개)를 받아 MPEG-TS·fMP4 구조를 읽습니다. 키프레임으로 시작하지 않음, CODECS에 없는 코덱, EXTINF와 다른 길이, 불연속 표시 없는 타임스탬프 건너뜀, 화질마다 다른 시작 시각을 알려 줍니다. 암호화된 세그먼트는 건너뜁니다.
+- **세그먼트 검사:** 매니페스트 검사 때 화질 최대 6개의 첫 세그먼트 2개(라이브는 최신 근처 2개)를 받아 MPEG-TS·fMP4 구조를 읽습니다. 키프레임으로 시작하지 않음, CODECS에 없는 코덱, EXTINF와 다른 길이, 불연속 표시 없는 타임스탬프 건너뜀, 화질마다 다른 시작 시각을 알려 줍니다. 암호화된 HLS 세그먼트는 건너뜁니다.
+  - DASH는 영상 표현 최대 4개와 음성 2개를 `SegmentTemplate`(라이브는 시계 기준), `SegmentList` 바이트 범위, `SegmentBase`의 `sidx` 색인으로 찾아 읽고 `@codecs`와 MPD의 세그먼트 길이와 비교합니다. 시작 시각은 같은 적응 세트 안에서만 비교합니다. CENC 암호화는 샘플만 암호화하므로 그대로 읽습니다.
 - **요청 헤더:** 재생 버튼 옆 열쇠 버튼에서 헤더(`이름: 값`, 한 줄에 하나)와 사이트 쿠키 함께 보내기를 설정합니다. 그 스트림의 재생목록·세그먼트·매니페스트 검사·CORS 확인 요청에 모두 붙고, 탭 메모리에만 있으며 저장·주소·내보내기에 남지 않습니다. `Referer`와 `Cookie`는 브라우저가 막아 넣을 수 없습니다.
 - **다른 사이트 재생 확인(CORS):** SegVue는 자체 사이트 권한으로 읽어 CORS를 건너뜁니다. 권한 없는 샌드박스 페이지로 매니페스트·재생목록·세그먼트를 읽어 보고, 다른 사이트의 웹 플레이어에서 막힐지 알려 줍니다.
 - **매니페스트 검사:** HLS(변형, 대체 렌디션, I-frame 재생목록)와 DASH MPD를 검사합니다.
@@ -160,7 +162,8 @@ SegVueは、HLS(`.m3u8`)・DASH(`.mpd`)ストリームをChromeで再生し、�
 
 - **プレーヤーページ:** 画質一覧(最大・平均ビットレート、画質ごとの再生割合)、ビットレート・バッファ・ライブ遅延・セグメントのグラフ、開始・応答、スループット・余裕、バッファ、安定性、画質、ライブに分けたサマリー、イベント記録、JSON・CSVエクスポート。
 - **ストリーム診断:** 低遅延ライブ、途切れないVOD、一般から目標を選ぶと、サマリーがその目標に合わせて並び替わり、基準を外れた指標に枠線と警告アイコン、セクションに「注意 n」「問題 n」のバッジが付きます。今の問題を超えた基準値とともに文章で示し、クリックするとその指標に移動します。基準値は標準ではなく参考値で、プレーヤーページの診断はSegVue自身の再生(hls.js、dash.js)の結果のため、サイトのプレーヤーとは異なる場合があります。
-- **セグメント検査(HLS):** マニフェスト検査の際、最大6画質の最初の2セグメント(ライブは最新付近の2つ)を取得し、MPEG-TS・fMP4の構造を読みます。キーフレームで始まらない、CODECSにないコーデック、EXTINFと異なる長さ、不連続タグのないタイムスタンプの飛び、画質ごとに異なる開始時刻を知らせます。暗号化セグメントはスキップします。
+- **セグメント検査:** マニフェスト検査の際、最大6画質の最初の2セグメント(ライブは最新付近の2つ)を取得し、MPEG-TS・fMP4の構造を読みます。キーフレームで始まらない、CODECSにないコーデック、EXTINFと異なる長さ、不連続タグのないタイムスタンプの飛び、画質ごとに異なる開始時刻を知らせます。暗号化されたHLSセグメントはスキップします。
+  - DASHは映像表現最大4つと音声2つを`SegmentTemplate`(ライブは時計基準)、`SegmentList`のバイト範囲、`SegmentBase`の`sidx`インデックスから探して読み、`@codecs`とMPDのセグメント長と比べます。開始時刻は同じアダプテーションセット内でだけ比べます。CENC暗号化はサンプルだけが暗号化されるため、そのまま読みます。
 - **リクエストヘッダー:** 再生ボタン横の鍵ボタンで、ヘッダー(`名前: 値`、1行に1つ)とサイトのCookie送信を設定します。そのストリームのプレイリスト・セグメント・マニフェスト検査・CORS確認のリクエストすべてに付き、タブのメモリにのみ保持され、保存・アドレス・エクスポートには残りません。`Referer`と`Cookie`はブラウザーが禁止しているため設定できません。
 - **他サイトでの再生確認(CORS):** SegVueは自身のサイト権限で読み込むためCORSを通りません。権限のないサンドボックスページでマニフェスト・プレイリスト・セグメントを読み、他サイトのWebプレーヤーでブロックされるかを知らせます。
 - **マニフェスト検査:** HLS(バリアント、代替レンディション、Iフレームプレイリスト)とDASH MPDを検査します。
