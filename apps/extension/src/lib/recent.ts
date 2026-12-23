@@ -1,9 +1,18 @@
+import type { StorageAreaLike } from './stored';
+
 export const RECENT_KEY = 'recentStreams';
-const MAX = 10;
+export const RECENT_MAX = 10;
 
 export interface RecentStream {
   url: string;
   openedAt: number;
+}
+
+/** Sent to the background, which keeps the list; see RecentList. */
+export interface RecentMessage {
+  type: 'segvue-recent';
+  op: 'add' | 'remove';
+  url: string;
 }
 
 export function parseRecent(raw: unknown): RecentStream[] {
@@ -11,21 +20,56 @@ export function parseRecent(raw: unknown): RecentStream[] {
   return raw.filter((item): item is RecentStream => typeof item?.url === 'string' && typeof item?.openedAt === 'number');
 }
 
-export async function getRecent(): Promise<RecentStream[]> {
-  const data = await browser.storage.local.get(RECENT_KEY);
-  return parseRecent(data[RECENT_KEY]);
+export function withAdded(list: RecentStream[], url: string, now: number): RecentStream[] {
+  return [{ url, openedAt: now }, ...list.filter((item) => item.url !== url)].slice(0, RECENT_MAX);
 }
 
-export async function addRecent(url: string): Promise<void> {
-  const list = (await getRecent()).filter((item) => item.url !== url);
-  list.unshift({ url, openedAt: Date.now() });
-  await browser.storage.local.set({ [RECENT_KEY]: list.slice(0, MAX) });
+export function withRemoved(list: RecentStream[], url: string): RecentStream[] {
+  return list.filter((item) => item.url !== url);
 }
 
-export async function removeRecent(url: string): Promise<void> {
-  const list = (await getRecent()).filter((item) => item.url !== url);
-  await browser.storage.local.set({ [RECENT_KEY]: list });
+export function isRecentMessage(value: unknown): value is RecentMessage {
+  const m = value as Partial<RecentMessage> | null;
+  return m?.type === 'segvue-recent' && (m.op === 'add' || m.op === 'remove') && typeof m.url === 'string';
 }
+
+/**
+ * The recent list, changed one step at a time. Only the background owns one,
+ * so two tabs that start playing at once can't overwrite each other's entry.
+ */
+export class RecentList {
+  private queue: Promise<void> = Promise.resolve();
+
+  constructor(
+    private readonly area: StorageAreaLike,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  apply(op: RecentMessage['op'], url: string): Promise<void> {
+    const step = async () => {
+      const data = await this.area.get(RECENT_KEY);
+      const list = parseRecent(data[RECENT_KEY]);
+      const next = op === 'add' ? withAdded(list, url, this.now()) : withRemoved(list, url);
+      await this.area.set({ [RECENT_KEY]: next });
+    };
+    const run = this.queue.then(step);
+    // A failed step must not stop the ones after it.
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+}
+
+function send(op: RecentMessage['op'], url: string): Promise<void> {
+  const message: RecentMessage = { type: 'segvue-recent', op, url };
+  // The list is a convenience: a lost update must not break playback or the popup.
+  return browser.runtime.sendMessage(message).then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+export const addRecent = (url: string) => send('add', url);
+export const removeRecent = (url: string) => send('remove', url);
 
 export function playerUrl(streamUrl: string, protocol?: 'hls' | 'dash'): string {
   const params = new URLSearchParams({ url: streamUrl });

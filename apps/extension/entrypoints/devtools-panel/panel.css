@@ -34,3 +34,22 @@
 .dt tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .dt .scroll { max-height: 420px; }
 .dt .empty-state { padding: 56px var(--sp-4); }
+
+/* Manifests: fixed layout like the requests table, so a narrow docked panel doesn't scroll sideways. */
+.dt .manifests-wrap { container-type: inline-size; }
+.dt table.manifests { table-layout: fixed; }
+.dt table.manifests th, .dt table.manifests td { padding: 7px 6px; }
+.dt table.manifests th { white-space: normal; line-height: 1.25; vertical-align: bottom; }
+.dt table.manifests td.url { max-width: none; }
+.dt table.manifests col.c-time { width: 62px; }
+.dt table.manifests col.c-type { width: 72px; }
+.dt table.manifests col.c-status { width: 54px; }
+.dt table.manifests col.c-action { width: 76px; }
+.dt table.manifests td.type { line-height: 1.25; overflow: hidden; }
+.dt table.manifests td.type .sub { display: block; font-size: 0.85em; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt table.manifests td.action button { max-width: 100%; }
+/* Short of space, the Check button keeps only its icon; its name stays in the tooltip and for screen readers. */
+@container (max-width: 420px) {
+  .dt table.manifests col.c-action { width: 40px; }
+  .dt table.manifests td.action .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}

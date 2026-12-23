@@ -14,12 +14,23 @@ interface Props {
   onCheck(m: ManifestRow): void;
 }
 
-/** Manifests and playlists the page loaded, newest first, each with a Check button. */
+/**
+ * Manifests and playlists the page loaded, newest first, each with a Check
+ * button. Fixed column widths keep it inside a narrow docked panel: only the
+ * URL shrinks, and the Check button drops its label when space is short.
+ */
 export const ManifestTable = memo(function ManifestTable({ manifests, selected, busy, onCheck }: Props) {
   const rows = [...manifests.value].reverse();
   return (
-    <div class="scroll">
-      <table>
+    <div class="scroll manifests-wrap">
+      <table class="manifests">
+        <colgroup>
+          <col class="c-time" />
+          <col class="c-type" />
+          <col />
+          <col class="c-status" />
+          <col class="c-action" />
+        </colgroup>
         <thead>
           <tr>
             <th>{t('logTime')}</th>
@@ -35,18 +46,18 @@ export const ManifestTable = memo(function ManifestTable({ manifests, selected, 
           {rows.map((m) => (
             <tr key={m.id} class={m.url === selected ? 'selected' : m.status >= 400 || m.status === 0 ? 'warn' : ''}>
               <td class="time">{formatClock(m.t)}</td>
-              <td class="nowrap">
+              <td class="type">
                 {m.kind === 'dashManifest' ? 'DASH' : 'HLS'}
-                {m.playlistType ? ` · ${t(m.playlistType === 'master' ? 'dtMaster' : 'dtMedia')}` : ''}
+                {m.playlistType && <span class="sub">{t(m.playlistType === 'master' ? 'dtMaster' : 'dtMedia')}</span>}
               </td>
               <UrlCell url={m.url} />
               <td>
                 <StatusPill status={m.status} />
               </td>
               <td class="action">
-                <button type="button" class="small" onClick={() => onCheck(m)} disabled={busy}>
+                <button type="button" class="small" onClick={() => onCheck(m)} disabled={busy} title={t('dtCheck')}>
                   <Icon name="search" size={14} />
-                  {t('dtCheck')}
+                  <span class="label">{t('dtCheck')}</span>
                 </button>
               </td>
             </tr>
