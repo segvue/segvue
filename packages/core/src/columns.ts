@@ -4,10 +4,11 @@ const mbps = (bps: number | null): number | null => (bps !== null && bps > 0 ? b
 
 export function sampleColumns(samples: readonly SamplePoint[]): SampleColumns {
   const n = samples.length;
-  const cols: SampleColumns = { t: new Array(n), levelMbps: new Array(n), estimateMbps: new Array(n), bufferAhead: new Array(n) };
+  const cols: SampleColumns = { t: new Array(n), latency: new Array(n), levelMbps: new Array(n), estimateMbps: new Array(n), bufferAhead: new Array(n) };
   for (let i = 0; i < n; i += 1) {
     const s = samples[i] as SamplePoint;
     cols.t[i] = s.t / 1000;
+    cols.latency[i] = s.liveLatency;
     cols.levelMbps[i] = mbps(s.levelBitrate);
     cols.estimateMbps[i] = mbps(s.bwEstimate);
     cols.bufferAhead[i] = s.bufferAhead;

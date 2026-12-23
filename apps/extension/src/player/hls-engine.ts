@@ -1,4 +1,4 @@
-import Hls, { type ErrorData, type FragLoadedData, type Level } from 'hls.js';
+import Hls, { type ErrorData, type FragLoadedData, type Fragment, type Level, type LoaderStats } from 'hls.js';
 import type { MediaKind, Rendition } from '@segvue/core';
 import type { Engine, EngineContext } from './engine';
 import { RetryBudget } from './recovery';
@@ -12,12 +12,21 @@ function kindOf(type: string): MediaKind {
   return 'unknown';
 }
 
+/** AVERAGE-BANDWIDTH as the manifest declares it; hls.js's own average falls back to measured values. */
+function declaredAverage(level: Level): number | undefined {
+  const value = Number(level.attrs?.['AVERAGE-BANDWIDTH']);
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+const finite = (value: number | null | undefined): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+
 function toRendition(level: Level, index: number): Rendition {
   const codecs = [level.videoCodec, level.audioCodec].filter(Boolean).join(', ');
   return {
     index,
     kind: 'main',
-    bitrate: level.bitrate,
+    bitrate: level.maxBitrate || level.bitrate,
+    averageBitrate: declaredAverage(level),
     width: level.width || undefined,
     height: level.height || undefined,
     codecs: codecs || undefined,
@@ -60,8 +69,39 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     });
   });
 
+  // A switch to the rendition the user just locked is manual, not adaptive.
+  let lockedTo: number | null = null;
   hls.on(Hls.Events.LEVEL_SWITCHED, (_e, data) => {
-    ctx.emit({ type: 'levelSwitch', t: ctx.now(), kind: 'main', to: data.level });
+    const manual = lockedTo !== null && data.level === lockedTo;
+    if (manual) lockedTo = null;
+    ctx.emit({ type: 'levelSwitch', t: ctx.now(), kind: 'main', to: data.level, manual });
+  });
+
+  // Downloads that never finished: given up for a faster rendition, or failed before a retry.
+  const abandoned = (frag: Fragment, stats: LoaderStats | undefined, reason: 'aborted' | 'failed') => {
+    const s = stats ?? frag.stats;
+    const start = s.loading.start;
+    if (!start) return;
+    const end = rel(s.loading.end || performance.now());
+    ctx.emit({
+      type: 'segmentAbandoned',
+      t: end,
+      kind: kindOf(frag.type),
+      level: Number.isInteger(frag.level) ? frag.level : null,
+      bytes: s.loaded,
+      tRequest: rel(start),
+      tEnd: end,
+      reason,
+    });
+  };
+  hls.on(Hls.Events.FRAG_LOAD_EMERGENCY_ABORTED, (_e, data) => abandoned(data.frag, data.stats, 'aborted'));
+
+  // Playlist reloads, so late live updates show up.
+  hls.on(Hls.Events.LEVEL_LOADED, (_e, data) => {
+    ctx.emit({ type: 'playlist', t: ctx.now(), key: `level:${data.level}`, live: data.details.live, targetDuration: finite(data.details.targetduration) });
+  });
+  hls.on(Hls.Events.AUDIO_TRACK_LOADED, (_e, data) => {
+    ctx.emit({ type: 'playlist', t: ctx.now(), key: `audio:${data.id}`, live: data.details.live, targetDuration: finite(data.details.targetduration) });
   });
 
   // hls.js retries single requests itself; these budgets cover errors it reports as fatal.
@@ -89,6 +129,9 @@ export function createHlsEngine(ctx: EngineContext): Engine {
   };
 
   hls.on(Hls.Events.ERROR, (_e, data: ErrorData) => {
+    if (data.frag && (data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR || data.details === Hls.ErrorDetails.FRAG_LOAD_TIMEOUT)) {
+      abandoned(data.frag, data.stats, 'failed');
+    }
     const recovering = data.fatal && recover(data);
     ctx.emit({
       type: 'error',
@@ -107,8 +150,22 @@ export function createHlsEngine(ctx: EngineContext): Engine {
   return {
     name: `hls.js ${Hls.version}`,
     currentBitrate() {
+      // The declared average when the manifest gives one: BANDWIDTH is a peak.
       const level = hls.levels[hls.currentLevel];
-      return level ? level.bitrate : null;
+      return level ? (declaredAverage(level) ?? level.bitrate) : null;
+    },
+    liveLatency() {
+      if (!hls.levels[hls.currentLevel]?.details?.live) return null;
+      const value = finite(hls.latency);
+      return value !== null && value > 0 ? value : null;
+    },
+    targetLatency() {
+      if (!hls.levels[hls.currentLevel]?.details?.live) return null;
+      return finite(hls.targetLatency);
+    },
+    isLive() {
+      const details = hls.levels[hls.currentLevel]?.details;
+      return details ? details.live : null;
     },
     bandwidthEstimate() {
       const value = hls.bandwidthEstimate;
@@ -116,6 +173,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     },
     setLevel(index) {
       // currentLevel switches immediately and flushes the buffer; -1 is automatic.
+      lockedTo = index >= 0 ? index : null;
       hls.currentLevel = index;
     },
     destroy() {

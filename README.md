@@ -8,7 +8,7 @@ SegVue is a free, open-source Chrome extension that plays HLS (`.m3u8`) and DASH
 
 ## Status
 
-Stage 5 of 5: Chrome Web Store release and sponsorship.
+All five planned stages are built. The Chrome Web Store submission is next.
 
 | Stage | Scope | State |
 | --- | --- | --- |
@@ -16,21 +16,44 @@ Stage 5 of 5: Chrome Web Store release and sponsorship.
 | 2 | Open `.m3u8` / `.mpd` links automatically, per-site permission | Done |
 | 3 | Manifest checks, JSON / CSV export | Done |
 | 4 | DevTools panel for streams playing on other sites | Done |
-| 5 | Chrome Web Store release, sponsorship links | In progress |
+| 5 | Chrome Web Store release, sponsorship links | Code done; store submission pending |
 
 ## What it does
 
+### Player page
+
 - Paste a stream URL in the popup or on the player page. HLS or DASH is detected from the URL, or you can pick it.
-- Rendition list with resolution, bitrate, frame rate and codecs. Click a row to lock it, or choose Auto.
-- Live charts: playing bitrate vs. bandwidth estimate, buffer ahead, segment download time and headroom (segment duration ÷ download time; below 1× means downloads are slower than playback).
-- Summary: startup time, average throughput, median time to first byte, P95 download time, stalls, switches and errors.
-- Event log of rendition switches, stalls, slow segments and player errors.
-- English, Korean and Japanese UI, following the browser language.
+- Rendition list with resolution, peak and declared average bitrate (`AVERAGE-BANDWIDTH`), frame rate, codecs and the share of time each rendition played. Click a row to lock it, or choose Auto.
+- Live charts: playing bitrate vs. bandwidth estimate, buffer ahead, live latency (live streams only), and segment download time with headroom (segment duration ÷ download time; below 1× means downloads are slower than playback).
+- Summary, in groups:
+  - **Start & response:** startup time from the first play request (shows "waiting for Play" or "failed" when it didn't start), median and P95 time to first byte, average seek wait.
+  - **Throughput & headroom:** download throughput (bytes over the time any download was running, so overlapping audio and video count once), headroom of the slowest 10% of segments with the single worst one, share of slow segments, and actual ÷ declared segment bitrate with the peak.
+  - **Buffer:** seconds ahead and how fast it is filling or draining.
+  - **Stability:** stalls (also ones the `<video>` element doesn't announce, found from playback progress; buffering after a seek is counted separately), stall time including a stall in progress, errors with fatal ones in brackets (the player's own stall reports are left out), dropped frames over the last 10 s, and abandoned downloads with the time and data they wasted.
+  - **Quality:** time-weighted played bitrate, decoded resolution, ABR switches, quality drops, and manual switches kept apart from ABR ones.
+  - **Live:** latency with the player's target, latency trend, playback rate (catch-up), and late playlist reloads.
+- **Reading guide:** pick a perspective (low-latency live, smooth VOD, or general; Auto picks live or VOD from the stream). The summary reorders around it, figures outside that perspective's limits get a border and a warning icon, each group shows a "Watch n" or "Problem n" badge, and the guide lists what is wrong right now in plain sentences. Click a sentence to jump to the figure. It also says what to watch for that perspective and how the values should move.
+- Event log of switches (direction, manual or ABR), stalls, seeks, slow segments with the buffer at the time, a draining buffer, abandoned downloads, late playlist reloads and player errors.
+- Export: the whole session as JSON, segment downloads as CSV, buffer and bitrate samples as CSV.
+
+### Manifest checks
+
+- **HLS:** loads the master playlist, every variant playlist, and alternate renditions (`EXT-X-MEDIA`) and I-frame playlists, and checks them against RFC 8216: missing CODECS / RESOLUTION / BANDWIDTH, AVERAGE-BANDWIDTH above BANDWIDTH, duplicate bandwidths, segments longer than the target duration, empty playlists, audio or subtitle groups that no `EXT-X-MEDIA` defines, I-frame playlists without `EXT-X-I-FRAMES-ONLY`, and, across playlists, different target durations, segment counts or lengths.
+- **DASH:** reads the MPD and checks representations for codecs, bandwidth, resolution and segment templates, duplicate bandwidths, different segment lengths, multiple periods, and for live MPDs `availabilityStartTime`, `UTCTiming`, `minimumUpdatePeriod` and the suggested presentation delay.
+- Shows a variant table, a table of alternate renditions, and the raw playlist or MPD text.
+
+### DevTools panel
+
+- Open DevTools on any page that plays HLS or DASH and pick the **SegVue** tab. It lists the page's manifest and segment requests with status, size, time to first byte (the browser's own queue is shown apart), download time and throughput.
+- Headroom comes from the HLS media playlists or DASH manifests the page loaded. Responses from the browser cache are marked and left out of timing figures; byte-range segments are measured one by one.
+- The same reading guide, with limits for downloads: failed requests, long browser queues, a slow tail of first bytes, and slow segments.
+- Any manifest can be checked with the same rules as the player page, reusing the text the page already received. Requests can be exported as CSV.
+
+### Everywhere
+
+- English, Korean and Japanese UI, following the browser language, or picked from the language menu.
 - Right-click a `.m3u8` or `.mpd` link and choose **Open in SegVue**.
 - Optional auto-open: turn it on in the popup and stream links you open go straight to the player.
-- Manifest check (HLS): loads the master playlist and every variant playlist once and checks them against RFC 8216: missing CODECS / RESOLUTION / BANDWIDTH, AVERAGE-BANDWIDTH above BANDWIDTH, duplicate bandwidths, segments longer than the target duration, empty playlists, and, across variants, different target durations, segment counts or lengths. Shows a variant table and the raw playlist text.
-- Export: the whole session as JSON, segment downloads as CSV, buffer and bitrate samples as CSV.
-- DevTools panel: open DevTools on any page that plays HLS or DASH and pick the **SegVue** tab. It lists the page's manifest and segment requests with status, size, time to first byte, download time and throughput; headroom (segment duration ÷ download time) comes from the HLS media playlists the page loaded. Any manifest can be checked with the same rules as the player page, reusing the text the page already received. Requests can be exported as CSV.
 
 ## Permissions
 
@@ -48,13 +71,20 @@ No data leaves your browser: no analytics, no ads, no remote server. See the [pr
 ## Architecture
 
 ```
-packages/core/      DOM-free TypeScript: metric aggregation, HLS playlist parser and checks, export (runs in a Web Worker)
+packages/core/      DOM-free TypeScript: metric aggregation, HLS playlist and DASH MPD parsers and checks, export (runs in a Web Worker)
 apps/extension/     WXT + Preact extension: popup, player page, DevTools panel, hls.js / dash.js adapters
 ```
 
-The UI thread only drives playback, timestamps player and `<video>` events, and sends them in batches to a Web Worker running `@segvue/core`. The worker returns chart series, a summary and a log. hls.js transmuxing runs in its own bundled worker (`hls.worker.js`), because MV3 extension pages cannot start `blob:` workers.
+The UI thread only drives playback, timestamps player and `<video>` events, and sends them in batches to a Web Worker running `@segvue/core`. The worker keeps history in fixed-size ring buffers and sends back only the parts that changed: chart data as ready-to-draw columns, the summary and new log entries. hls.js transmuxing runs in its own bundled worker (`hls.worker.js`), because MV3 extension pages cannot start `blob:` workers.
 
-The core returns codes and numbers only; all text is translated in the UI from `_locales`.
+- The page keeps state in Preact signals, one per part of the view, so a chart redraws only when its data changes. While the tab is hidden, updates are merged and drawn when it shows again.
+- If the worker crashes, it is restarted (up to three times) and the session's events are replayed into it.
+- Playback recovery retries network and media errors within a budget instead of giving up at the first fatal error.
+- Manifest checks fetch with a timeout and a size cap, and a new check cancels the previous one.
+- The DevTools panel tells the player tab it is open with a BroadcastChannel message and holds a Web Lock while open, so the player learns of a close at once, with no timers.
+- Each section of the page is wrapped in an error boundary, so one failing part doesn't blank the page.
+
+The core returns codes and numbers only; all text is translated in the UI from `_locales`. The reading guide's limits are in `apps/extension/src/lib/guide.ts`.
 
 ## Development
 
@@ -63,11 +93,15 @@ Requires Node 22+ and pnpm 10.
 ```sh
 pnpm install
 pnpm dev        # opens Chrome with the extension loaded (WXT)
-pnpm test       # core and locale tests
+pnpm test       # unit tests (core and extension)
 pnpm typecheck
 pnpm build      # apps/extension/.output/chrome-mv3
 pnpm zip        # zip for the Chrome Web Store
+pnpm --filter @segvue/extension e2e       # Playwright end-to-end tests against the built extension
+pnpm --filter @segvue/extension analyze   # build with a bundle size report (stats.html)
 ```
+
+CI runs typecheck, unit tests, the build and the Playwright tests on every pull request. The end-to-end tests play a small HLS stream from `apps/extension/e2e/fixtures/`; run `pnpm --filter @segvue/extension exec playwright install chromium` once before running them locally.
 
 To try a build by hand: open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select `apps/extension/.output/chrome-mv3`.
 
@@ -77,10 +111,11 @@ UI text lives in `apps/extension/scripts/gen-locales.py`. Edit the table there, 
 
 ### Known limits
 
-- DASH metrics come from dash.js events and are less detailed than HLS for now.
+- Late playlist reloads are measured for HLS only.
 - For DASH, failed requests don't report their host, so only the manifest's host is offered for access.
-- DASH manifest checks are not done yet; the raw MPD is shown.
-- In the DevTools panel, DASH segments show no headroom yet, because segment durations are only read from HLS playlists.
+- DASH manifest checks look at the MPD itself; segments of `SegmentBase` and `SegmentList` representations aren't checked yet.
+- In the DevTools panel, DASH headroom needs `SegmentTemplate` representations, since segment durations are matched from the template.
+- Dropped frames depend on the browser's `getVideoPlaybackQuality()`, and live latency on what hls.js and dash.js report.
 
 ## Releasing
 
@@ -98,10 +133,20 @@ The UI font is a subset of [Pretendard](https://github.com/orioncactus/pretendar
 
 SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세그먼트 다운로드, 버퍼, 비트레이트, 끊김을 실시간으로 보여 주는 무료 오픈 소스 확장입니다. 측정 데이터는 브라우저 밖으로 나가지 않습니다.
 
-지금은 5단계 중 마지막 5단계(웹스토어 공개와 후원 연결)를 준비하고 있습니다. 개발 방법은 위 Development 항목을 보세요.
+- **플레이어 페이지:** 화질 목록(최대·평균 비트레이트, 화질별 재생 비중), 비트레이트·버퍼·라이브 지연·세그먼트 차트, 시작·응답, 처리량·여유율, 버퍼, 안정성, 화질, 라이브로 묶은 요약, 이벤트 기록, JSON·CSV 내보내기.
+- **해석 도우미:** 저지연 라이브, 끊김 없는 VOD, 일반 중 관점을 고르면 요약이 그 관점에 맞게 정렬되고, 기준을 벗어난 지표에 테두리와 경고 아이콘, 섹션에 "주의 n"·"문제 n" 배지가 붙습니다. 지금 문제를 문장으로 보여 주고, 누르면 해당 지표로 이동합니다.
+- **매니페스트 검사:** HLS(변형, 대체 렌디션, I-frame 재생목록)와 DASH MPD를 검사합니다.
+- **DevTools 패널:** 다른 사이트에서 재생 중인 스트림의 요청을 보고, 브라우저 대기열·캐시 응답을 구분해 측정합니다.
+
+5단계 개발은 모두 끝났고, 크롬 웹스토어 등록을 앞두고 있습니다. 개발 방법은 위 Development 항목을 보세요.
 
 ## 日本語
 
 SegVueは、HLS(`.m3u8`)・DASH(`.mpd`)ストリームをChromeで再生し、セグメントのダウンロード、バッファ、ビットレート、停止をリアルタイムで表示する無料のオープンソース拡張機能です。計測データはブラウザの外に送信されません。
 
-現在は全5段階のうち最後の第5段階(ウェブストア公開と支援リンク)を準備しています。開発方法は上のDevelopmentをご覧ください。
+- **プレーヤーページ:** 画質一覧(最大・平均ビットレート、画質ごとの再生割合)、ビットレート・バッファ・ライブ遅延・セグメントのグラフ、開始・応答、スループット・余裕、バッファ、安定性、画質、ライブに分けたサマリー、イベント記録、JSON・CSVエクスポート。
+- **読み方ガイド:** 低遅延ライブ、途切れないVOD、一般から観点を選ぶと、サマリーがその観点に合わせて並び替わり、基準を外れた指標に枠線と警告アイコン、セクションに「注意 n」「問題 n」のバッジが付きます。今の問題を文章で示し、クリックするとその指標に移動します。
+- **マニフェスト検査:** HLS(バリアント、代替レンディション、Iフレームプレイリスト)とDASH MPDを検査します。
+- **DevToolsパネル:** 他のサイトで再生中のストリームのリクエストを表示し、ブラウザのキューとキャッシュ応答を分けて計測します。
+
+全5段階の開発は完了し、Chromeウェブストアへの登録を控えています。開発方法は上のDevelopmentをご覧ください。

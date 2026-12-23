@@ -1,4 +1,6 @@
 import { splitUnit } from '../lib/format';
+import { countLevels, type Level, type StatKey } from '../lib/guide';
+import { t } from '../lib/i18n';
 import { Icon, type IconName } from './Icon';
 
 export type Tone = 'ok' | 'warn' | 'danger';
@@ -10,6 +12,10 @@ export interface StatItem {
   tone?: Tone;
   /** What the figure means, shown on hover; when the value is missing, why. */
   tip: string;
+  /** A short second line, such as the count behind a share. */
+  sub?: string;
+  /** Names the figure for the reading guide, which can flag it and scroll to it. */
+  stat?: StatKey;
 }
 
 export interface StatGroup {
@@ -18,37 +24,70 @@ export interface StatGroup {
   items: StatItem[];
 }
 
-/** One summary figure: the number large, its unit muted. */
-export function Metric({ label, value, tone, tip }: StatItem) {
+type Levels = Partial<Record<StatKey, Level>>;
+
+/** Element id of a figure, for the guide's links. */
+export function statId(key: StatKey): string {
+  return `stat-${key}`;
+}
+
+/**
+ * One summary figure: the number large, its unit muted. A figure outside the
+ * reading guide's limits gets a border and a warning icon, not colour alone.
+ */
+export function Metric({ label, value, tone, tip, sub, stat, level }: StatItem & { level?: Level }) {
   const { number, unit } = splitUnit(value);
+  const shownTone = level === 'bad' ? 'danger' : level === 'warn' ? 'warn' : tone;
+  const classes = ['metric', shownTone, level && `flag-${level}`].filter(Boolean).join(' ');
+  const levelText = level === 'bad' ? t('levelBad') : level === 'warn' ? t('levelWarn') : '';
   return (
-    <div class={tone ? `metric ${tone}` : 'metric'} title={tip}>
-      <dt>{label}</dt>
+    <div class={classes} id={stat ? statId(stat) : undefined} title={levelText ? `${levelText}: ${tip}` : tip}>
+      <dt>
+        {level && (
+          <span class="metric-flag" aria-label={levelText}>
+            <Icon name="alert" size={13} />
+          </span>
+        )}
+        {label}
+      </dt>
       <dd>
         <span class="metric-value">{number}</span>
         {unit && <span class="metric-unit">{unit}</span>}
       </dd>
+      {sub && <dd class="metric-sub">{sub}</dd>}
     </div>
   );
 }
 
-/** Summary figures in labelled groups (timing, throughput, stability, data). */
-export function StatGroups({ groups }: { groups: StatGroup[] }) {
+/** A section's badge: problems first, then figures worth a look. */
+export function LevelBadge({ warn, bad }: { warn: number; bad: number }) {
+  if (bad > 0) return <span class="pill danger level-badge">{t('badgeBad', String(bad))}</span>;
+  if (warn > 0) return <span class="pill warn level-badge">{t('badgeWarn', String(warn))}</span>;
+  return null;
+}
+
+/** Summary figures in labelled groups, with the reading guide's flags when given. */
+export function StatGroups({ groups, levels = {} }: { groups: StatGroup[]; levels?: Levels }) {
   return (
     <div class="stat-groups">
-      {groups.map((g) => (
-        <section key={g.title} class="stat-group">
-          <h4>
-            <Icon name={g.icon} size={15} />
-            {g.title}
-          </h4>
-          <dl class="stat-row">
-            {g.items.map((item) => (
-              <Metric key={item.label} {...item} />
-            ))}
-          </dl>
-        </section>
-      ))}
+      {groups.map((g) => {
+        const counts = countLevels(levels, g.items.flatMap((i) => (i.stat ? [i.stat] : [])));
+        const flag = counts.bad > 0 ? ' flag-bad' : counts.warn > 0 ? ' flag-warn' : '';
+        return (
+          <section key={g.title} class={`stat-group${flag}`}>
+            <h4>
+              <Icon name={g.icon} size={15} />
+              {g.title}
+              <LevelBadge {...counts} />
+            </h4>
+            <dl class="stat-row">
+              {g.items.map((item) => (
+                <Metric key={item.stat ?? item.label} {...item} level={item.stat ? levels[item.stat] : undefined} />
+              ))}
+            </dl>
+          </section>
+        );
+      })}
     </div>
   );
 }

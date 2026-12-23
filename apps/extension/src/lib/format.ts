@@ -17,6 +17,8 @@ function build(locale: string) {
     ratio: nf({ maximumFractionDigits: 2 }),
     integer: nf({ maximumFractionDigits: 0 }),
     fps: nf({ maximumFractionDigits: 3 }),
+    percent: nf({ style: 'percent', maximumFractionDigits: 1 }),
+    signedSec: nf({ style: 'unit', unit: 'second', maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
   };
 }
 
@@ -99,4 +101,21 @@ export function splitUnit(text: string): { number: string; unit: string } {
   const match = /^([-−]?[\d.,\u00a0\u202f]*\d)\s*(.*)$/.exec(text);
   if (!match) return { number: text, unit: '' };
   return { number: match[1] ?? text, unit: (match[2] ?? '').trim() };
+}
+
+/** A share from 0 to 1 as a percentage, e.g. 4.2%. */
+export function formatPercent(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return DASH;
+  return f().percent.format(value);
+}
+
+/** A change in seconds with its sign, e.g. +0.4 s. */
+export function formatSignedSeconds(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return DASH;
+  return f().signedSec.format(value);
+}
+
+export function formatResolution(width: number | null | undefined, height: number | null | undefined): string {
+  if (!width || !height) return DASH;
+  return `${width}×${height}`;
 }

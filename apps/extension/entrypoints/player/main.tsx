@@ -171,7 +171,7 @@ function App() {
           <div class="panel">
             <h2>{t('sectionLadder')}</h2>
             <ErrorBoundary>
-              <Ladder ladder={playback.ladder} currentLevel={playback.currentLevel} locked={state.locked} onLock={player.lock} />
+              <Ladder ladder={playback.ladder} currentLevel={playback.currentLevel} locked={state.locked} summary={playback.summary} onLock={player.lock} />
             </ErrorBoundary>
           </div>
           <div class="panel">

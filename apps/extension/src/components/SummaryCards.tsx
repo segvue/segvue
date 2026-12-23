@@ -1,37 +1,32 @@
 import type { ReadonlySignal } from '@preact/signals';
-import { memo } from '../lib/memo';
 import type { Summary } from '@segvue/core';
-import { formatDuration, formatInt } from '../lib/format';
-import { t } from '../lib/i18n';
-import { stat } from '../lib/stat-items';
-import { countTone, StatGroups } from './Metric';
+import { assessPlayback, resolvePerspective, WATCH } from '../lib/guide';
+import { memo } from '../lib/memo';
+import { perspectiveSetting } from '../lib/settings';
+import { playerGroups } from '../lib/stat-items';
+import { GuidePanel } from './GuidePanel';
+import { StatGroups } from './Metric';
 
-/** Player page summary. */
+/** Player page summary with the reading guide above it. */
 export const SummaryCards = memo(function SummaryCards({ summary }: { summary: ReadonlySignal<Summary | null> }) {
   const s = summary.value;
+  const choice = perspectiveSetting.value.value;
   if (!s) return null;
+  const autoPick = resolvePerspective('auto', s.live);
+  const perspective = resolvePerspective(choice, s.live);
+  const assessment = assessPlayback(s, perspective);
   return (
-    <StatGroups
-      groups={[
-        { title: t('statGroupTiming'), icon: 'clock', items: [stat.startup(s.startupMs), stat.ttfb(s.medianTtfbMs), stat.p95(s.p95DownloadMs)] },
-        { title: t('statGroupThroughput'), icon: 'gauge', items: [stat.throughput(s.avgThroughputBps), stat.headroom(s.minHeadroom)] },
-        {
-          title: t('statGroupStability'),
-          icon: 'shield',
-          items: [
-            stat.count(t('summaryStalls'), s.stallCount, t('tipStalls')),
-            { label: t('summaryStallTime'), value: formatDuration(s.totalStallMs), tone: countTone(s.totalStallMs), tip: t('tipStallTime') },
-            {
-              label: t('summaryErrors'),
-              value: `${formatInt(s.errorCount)}${s.fatalErrorCount ? ` (${formatInt(s.fatalErrorCount)})` : ''}`,
-              tone: countTone(s.errorCount),
-              tip: t('tipErrors'),
-            },
-            { label: t('summarySwitches'), value: formatInt(s.switchCount), tip: t('tipSwitches') },
-          ],
-        },
-        { title: t('statGroupData'), icon: 'database', items: [stat.segments(s.segmentCount), stat.data(s.totalBytes)] },
-      ]}
-    />
+    <>
+      <GuidePanel
+        choice={choice}
+        perspective={perspective}
+        autoPick={autoPick}
+        onChoose={(next) => void perspectiveSetting.save(next)}
+        assessment={assessment}
+        watch={WATCH[perspective]}
+        ready={s.startupState !== 'waiting' || s.segmentCount > 0}
+      />
+      <StatGroups groups={playerGroups(s, perspective)} levels={assessment.levels} />
+    </>
   );
 });

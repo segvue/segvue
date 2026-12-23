@@ -15,7 +15,10 @@ export interface Rendition {
   /** Index in the player's own level / representation list. */
   index: number;
   kind: MediaKind;
+  /** Declared bitrate: HLS BANDWIDTH (a peak) or DASH @bandwidth, bits per second. */
   bitrate: number;
+  /** Declared average bitrate (HLS AVERAGE-BANDWIDTH), when the manifest gives one. */
+  averageBitrate?: number;
   width?: number;
   height?: number;
   codecs?: string;
@@ -57,11 +60,51 @@ export interface LevelSwitchEvent {
   t: number;
   kind: MediaKind;
   to: number;
+  /** True when the user locked this rendition, not the player's adaptive logic. */
+  manual?: boolean;
 }
 
+/** First frame after a play request. */
 export interface StartupEvent {
   type: 'startup';
   t: number;
+}
+
+/** Playback was asked for: autoplay or the user pressing play. Startup time counts from the first one. */
+export interface PlayRequestEvent {
+  type: 'playRequest';
+  t: number;
+}
+
+/** A segment download that never finished: the player gave it up or it failed. */
+export interface SegmentAbandonedEvent {
+  type: 'segmentAbandoned';
+  t: number;
+  kind: MediaKind;
+  level: number | null;
+  /** Bytes received before it stopped. */
+  bytes: number;
+  tRequest: number;
+  tEnd: number;
+  reason: 'aborted' | 'failed';
+}
+
+/** A seek finished; `durationMs` is from seeking to the new position being ready. */
+export interface SeekEvent {
+  type: 'seek';
+  t: number;
+  durationMs: number;
+}
+
+/** A media playlist (HLS) was loaded or reloaded. */
+export interface PlaylistEvent {
+  type: 'playlist';
+  t: number;
+  live: boolean;
+  /** Seconds; live playlists should reload about this often. */
+  targetDuration: number | null;
+  /** Rendition (or track) the playlist belongs to, so reloads of different playlists aren't compared. */
+  key: string;
 }
 
 export interface StallStartEvent {
@@ -99,6 +142,18 @@ export interface SampleEvent {
   levelBitrate: number | null;
   /** Player bandwidth estimate (bits per second). */
   bwEstimate: number | null;
+  /** Frame counters of the video element since the session started. */
+  droppedFrames?: number;
+  totalFrames?: number;
+  /** Live streams: seconds behind the live edge, and the player's target. */
+  liveLatency?: number | null;
+  targetLatency?: number | null;
+  /** True for live streams, false for VOD, null while unknown. */
+  live?: boolean | null;
+  playbackRate?: number;
+  /** Size of the video as decoded, in pixels. */
+  width?: number;
+  height?: number;
 }
 
 export type RawEvent =
@@ -107,6 +162,10 @@ export type RawEvent =
   | SegmentEvent
   | LevelSwitchEvent
   | StartupEvent
+  | PlayRequestEvent
+  | SegmentAbandonedEvent
+  | SeekEvent
+  | PlaylistEvent
   | StallStartEvent
   | StallEndEvent
   | ErrorEvent
@@ -123,6 +182,8 @@ export interface SegmentPoint {
   /** Segment duration ÷ download time. Below 1 means downloads are slower than playback. */
   headroom: number | null;
   bwEstimate: number | null;
+  /** Actual bitrate of the segment: bytes × 8 ÷ media duration. */
+  bitrateBps: number | null;
 }
 
 export interface SamplePoint {
@@ -130,31 +191,99 @@ export interface SamplePoint {
   bufferAhead: number;
   levelBitrate: number | null;
   bwEstimate: number | null;
+  playing: boolean;
+  liveLatency: number | null;
+  droppedFrames: number | null;
+  totalFrames: number | null;
 }
 
 export type LogBody =
-  | { kind: 'switch'; t: number; mediaKind: MediaKind; from: number | null; to: number; bitrate: number | null }
+  | { kind: 'switch'; t: number; mediaKind: MediaKind; from: number | null; to: number; bitrate: number | null; manual: boolean; direction: 'up' | 'down' | null }
   | { kind: 'stall'; t: number; position: number; durationMs: number | null }
-  | { kind: 'error'; t: number; fatal: boolean; category: string; code: string; url?: string }
-  | { kind: 'lowHeadroom'; t: number; level: number | null; headroom: number };
+  | { kind: 'error'; t: number; fatal: boolean; category: string; code: string; url?: string; stallRelated: boolean }
+  | { kind: 'lowHeadroom'; t: number; level: number | null; headroom: number; bufferAhead: number | null }
+  | { kind: 'abandoned'; t: number; mediaKind: MediaKind; level: number | null; reason: 'aborted' | 'failed'; bytes: number; durationMs: number }
+  | { kind: 'seek'; t: number; durationMs: number }
+  | { kind: 'bufferFalling'; t: number; bufferAhead: number; trend: number }
+  | { kind: 'playlistLate'; t: number; gapMs: number; targetMs: number };
 
 /** A log entry with an id that stays the same for the whole session, for list keys. */
 export type LogEntry = LogBody & { id: number };
 
+/** Time spent playing one rendition. */
+export interface RenditionTime {
+  kind: MediaKind;
+  index: number;
+  ms: number;
+}
+
+export type StartupState = 'waiting' | 'loading' | 'started' | 'failed';
+
 export interface Summary {
   segmentCount: number;
   totalBytes: number;
-  /** Average throughput over media segments (bits per second). */
+  /**
+   * Download throughput of media segments, bits per second: bytes over the
+   * time any download was in progress (overlapping downloads count once),
+   * first byte wait included.
+   */
   avgThroughputBps: number | null;
   medianTtfbMs: number | null;
+  p95TtfbMs: number | null;
   p95DownloadMs: number | null;
+  /** Worst single segment. */
   minHeadroom: number | null;
+  /** 10th percentile: nine in ten segments were at least this fast. */
+  p10Headroom: number | null;
+  /** Share of media segments with headroom below 1, 0 to 1. */
+  slowShare: number | null;
+  slowCount: number;
+  /** From the first play request to the first frame. */
   startupMs: number | null;
+  startupState: StartupState;
   stallCount: number;
+  /** Includes a stall still in progress. */
   totalStallMs: number;
+  /** Length of the stall in progress, 0 when playing. */
+  currentStallMs: number;
+  seekCount: number;
+  totalSeekMs: number;
+  /** Quality changes made by the player's adaptive logic. */
   switchCount: number;
+  /** Of those, changes to a lower bitrate. */
+  downswitchCount: number;
+  /** Changes made by locking a rendition. */
+  manualSwitchCount: number;
+  /** Errors other than the player's stall reports, which are counted as stalls. */
   errorCount: number;
   fatalErrorCount: number;
+  abandonedCount: number;
+  abandonedBytes: number;
+  abandonedMs: number;
+  droppedFrames: number | null;
+  totalFrames: number | null;
+  /** Dropped share of frames over the last 10 seconds, 0 to 1. */
+  recentDropRate: number | null;
+  live: boolean | null;
+  liveLatency: number | null;
+  targetLatency: number | null;
+  /** How the live latency moved over the last minute, seconds per minute. */
+  latencyTrend: number | null;
+  playbackRate: number | null;
+  playlistLateCount: number;
+  maxPlaylistGapMs: number | null;
+  bufferAhead: number | null;
+  /** How the buffer moved over the last 20 seconds while playing, seconds per second. */
+  bufferTrend: number | null;
+  /** Average bitrate of the renditions played, weighted by time. */
+  avgPlayedBitrate: number | null;
+  renditionTime: RenditionTime[];
+  /** Median of actual segment bitrate ÷ declared average bitrate. */
+  bitrateRatio: number | null;
+  /** Highest actual segment bitrate ÷ declared peak bitrate. */
+  peakBitrateRatio: number | null;
+  videoWidth: number | null;
+  videoHeight: number | null;
 }
 
 export interface Snapshot {
@@ -185,6 +314,8 @@ export interface SnapshotVersions {
 export interface SampleColumns {
   /** Seconds since the session started. */
   t: number[];
+  /** Live streams: seconds behind the live edge; null for VOD or when unknown. */
+  latency: Array<number | null>;
   /** Bitrate of the rendition playing, Mb/s; null when unknown or not positive. */
   levelMbps: Array<number | null>;
   /** Player bandwidth estimate, Mb/s; null when unknown or not positive. */

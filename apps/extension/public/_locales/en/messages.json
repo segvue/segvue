@@ -313,9 +313,6 @@
   "checkDashNotMpd": {
     "message": "This doesn't look like a DASH MPD."
   },
-  "checkDashChecksLater": {
-    "message": "Detailed DASH checks come in a later version. The MPD text is shown below."
-  },
   "exportTitle": {
     "message": "Export"
   },
@@ -335,7 +332,7 @@
     "message": "Start & response"
   },
   "statGroupThroughput": {
-    "message": "Throughput"
+    "message": "Throughput & headroom"
   },
   "statGroupStability": {
     "message": "Stability"
@@ -344,34 +341,34 @@
     "message": "Data"
   },
   "tipStartup": {
-    "message": "Time from pressing Play until the first frame showed."
+    "message": "From the first play request (autoplay or pressing Play) to the first frame. Time spent waiting for you to press Play isn't counted."
   },
   "tipThroughput": {
-    "message": "Average download speed of segments (size ÷ download time)."
+    "message": "Media bytes divided by the time any download was in progress. Audio and video downloads that overlap count once; the wait for the first byte is included, so this is lower than the link speed."
   },
   "tipTtfb": {
-    "message": "Median time until the first byte of each segment arrived."
+    "message": "Median time from sending a segment request to its first byte."
   },
   "tipP95": {
-    "message": "95% of segments finished downloading within this time."
+    "message": "95% of segments finished downloading within this time. Segment length and quality vary, so headroom compares downloads more fairly."
   },
   "tipHeadroom": {
     "message": "Lowest ratio of segment length to download time. Below 1× the download is slower than playback."
   },
   "tipHeadroomNone": {
-    "message": "Not available: it needs segment lengths from HLS media playlists, and none were seen. DASH segments aren't measured yet."
+    "message": "Not available yet: segment lengths come from the HLS media playlists or the DASH manifest the page loads."
   },
   "tipStalls": {
-    "message": "Times playback stopped to wait for data."
+    "message": "Times playback stopped to wait for data, including stops the video element didn't announce. Buffering after a seek is counted as seek wait instead."
   },
   "tipStallTime": {
-    "message": "Total time playback was stopped."
+    "message": "Total time playback was stopped, including a stall in progress."
   },
   "tipErrors": {
-    "message": "Player errors; fatal ones that stopped playback are in brackets."
+    "message": "Player errors; fatal ones that stopped playback are in brackets. The player's stall reports are left out, since stalls are counted on their own."
   },
   "tipSwitches": {
-    "message": "Times the player changed quality."
+    "message": "Quality changes made by the player's adaptive logic."
   },
   "tipSegments": {
     "message": "Media segments downloaded."
@@ -564,7 +561,7 @@
     "message": "Data received"
   },
   "summaryThroughput": {
-    "message": "Avg throughput"
+    "message": "Download throughput"
   },
   "summaryTtfb": {
     "message": "Median TTFB"
@@ -573,7 +570,7 @@
     "message": "P95 download"
   },
   "summaryMinHeadroom": {
-    "message": "Min headroom"
+    "message": "lowest"
   },
   "summaryStartup": {
     "message": "Startup"
@@ -585,7 +582,7 @@
     "message": "Stall time"
   },
   "summarySwitches": {
-    "message": "Switches"
+    "message": "ABR switches"
   },
   "summaryErrors": {
     "message": "Errors"
@@ -642,10 +639,13 @@
     "message": "ongoing"
   },
   "logHeadroomDetail": {
-    "message": "downloaded at $RATIO$× playback speed",
+    "message": "downloaded at $RATIO$× playback speed with $BUFFER$ buffered",
     "placeholders": {
       "ratio": {
         "content": "$1"
+      },
+      "buffer": {
+        "content": "$2"
       }
     }
   },
@@ -657,6 +657,714 @@
       },
       "position": {
         "content": "$2"
+      }
+    }
+  },
+  "statGroupBuffer": {
+    "message": "Buffer"
+  },
+  "statGroupQuality": {
+    "message": "Quality"
+  },
+  "statGroupLive": {
+    "message": "Live"
+  },
+  "summaryTtfbP95": {
+    "message": "P95 TTFB"
+  },
+  "summaryHeadroomP10": {
+    "message": "Headroom, lowest 10%"
+  },
+  "summarySlowShare": {
+    "message": "Slow segments"
+  },
+  "summaryBitrateRatio": {
+    "message": "Actual ÷ declared"
+  },
+  "summaryBuffer": {
+    "message": "Buffer"
+  },
+  "summaryBufferTrend": {
+    "message": "Buffer trend"
+  },
+  "summaryDropRate": {
+    "message": "Dropped frames"
+  },
+  "summaryAbandoned": {
+    "message": "Abandoned downloads"
+  },
+  "summarySeekWait": {
+    "message": "Seek wait"
+  },
+  "summaryPlayedBitrate": {
+    "message": "Avg played bitrate"
+  },
+  "summaryDownswitches": {
+    "message": "Quality drops"
+  },
+  "summaryManualSwitches": {
+    "message": "Manual switches"
+  },
+  "summaryPeak": {
+    "message": "peak $RATIO$",
+    "placeholders": {
+      "ratio": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryResolution": {
+    "message": "Showing"
+  },
+  "summaryLatency": {
+    "message": "Live latency"
+  },
+  "summaryLatencyTrend": {
+    "message": "Latency trend"
+  },
+  "summaryPlaybackRate": {
+    "message": "Playback rate"
+  },
+  "summaryPlaylistLate": {
+    "message": "Late playlist reloads"
+  },
+  "dtQueued": {
+    "message": "Median queue"
+  },
+  "dtCached": {
+    "message": "From cache"
+  },
+  "dtCachedMark": {
+    "message": "cache"
+  },
+  "startupWaiting": {
+    "message": "waiting for Play"
+  },
+  "startupLoading": {
+    "message": "loading"
+  },
+  "startupFailed": {
+    "message": "failed"
+  },
+  "perMinute": {
+    "message": "$VALUE$/min",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "perSecond": {
+    "message": "$VALUE$/s",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "ofCount": {
+    "message": "$PART$ of $TOTAL$",
+    "placeholders": {
+      "part": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "withTarget": {
+    "message": "target $TARGET$",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipTtfbP95": {
+    "message": "95% of segments got their first byte within this time. A high value with a normal median points to occasional slow responses, such as CDN cache misses."
+  },
+  "tipHeadroomP10": {
+    "message": "Segment length ÷ download time, for the slowest tenth of segments. Below 1× downloads are slower than playback."
+  },
+  "tipSlowShare": {
+    "message": "Share of segments that took longer to download than to play. With a full buffer a few are harmless; with a small buffer each one can stall playback."
+  },
+  "tipBitrateRatio": {
+    "message": "Actual segment bitrate (size × 8 ÷ length) against the declared average (AVERAGE-BANDWIDTH, or BANDWIDTH). The tooltip's second figure is the highest segment against the declared peak; above 1× the player may pick qualities it can't sustain."
+  },
+  "tipBitratePeak": {
+    "message": "Highest segment ÷ declared peak: $RATIO$",
+    "placeholders": {
+      "ratio": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipBuffer": {
+    "message": "Seconds of media loaded ahead of the playhead."
+  },
+  "tipBufferTrend": {
+    "message": "How the buffer moved over the last 20 seconds of playback. Negative means it is draining; a steady negative trend ends in a stall."
+  },
+  "tipDropRate": {
+    "message": "Frames the browser had to skip over the last 10 seconds. The second figure is the total for the session. Above 1% the device may struggle to decode this quality."
+  },
+  "tipAbandoned": {
+    "message": "Segment downloads that never finished: given up for a lower quality or failed before a retry. They don't count in the download figures above, so wasted time and data show here."
+  },
+  "tipSeekWait": {
+    "message": "Average time from a seek until playback could go on."
+  },
+  "tipPlayedBitrate": {
+    "message": "Bitrate of the renditions played, weighted by how long each played."
+  },
+  "tipDownswitches": {
+    "message": "Of the ABR switches, those to a lower bitrate."
+  },
+  "tipManualSwitches": {
+    "message": "Changes made by locking a quality in the ladder."
+  },
+  "tipResolution": {
+    "message": "Size of the video as decoded right now."
+  },
+  "tipLatency": {
+    "message": "Seconds between the live edge and what you see, with the player's target. It should stay near the target; a steady rise means playback is falling behind."
+  },
+  "tipLatencyTrend": {
+    "message": "How the live latency moved over the last minute."
+  },
+  "tipPlaybackRate": {
+    "message": "Above 1× the player is catching up with the live edge; below, it is letting the buffer grow."
+  },
+  "tipPlaylistLate": {
+    "message": "Live playlist reloads that came more than 1.5 target durations after the previous one. The tooltip gives the longest gap."
+  },
+  "tipLongestGap": {
+    "message": "Longest gap: $GAP$",
+    "placeholders": {
+      "gap": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipQueued": {
+    "message": "Median time requests waited in the browser's own queue before being sent. A long queue means too few connections to the server, not a slow server."
+  },
+  "tipCached": {
+    "message": "Segment responses served from the browser cache. They are left out of timing and headroom figures."
+  },
+  "dtTtfbTip": {
+    "message": "Queue $QUEUE$ before sending",
+    "placeholders": {
+      "queue": {
+        "content": "$1"
+      }
+    }
+  },
+  "ladderPlayedTime": {
+    "message": "Played"
+  },
+  "ladderAverage": {
+    "message": "avg $BITRATE$",
+    "placeholders": {
+      "bitrate": {
+        "content": "$1"
+      }
+    }
+  },
+  "ladderAverageTip": {
+    "message": "Peak bitrate (BANDWIDTH) with the declared average (AVERAGE-BANDWIDTH) under it. The player compares against the average."
+  },
+  "logSwitchManual": {
+    "message": "manual"
+  },
+  "logAbandoned": {
+    "message": "Abandoned download"
+  },
+  "logAbandonedDetail": {
+    "message": "$KIND$ · $REASON$ after $DURATION$, $BYTES$",
+    "placeholders": {
+      "kind": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      },
+      "duration": {
+        "content": "$3"
+      },
+      "bytes": {
+        "content": "$4"
+      }
+    }
+  },
+  "abandonedAborted": {
+    "message": "given up"
+  },
+  "abandonedFailed": {
+    "message": "failed"
+  },
+  "logSeek": {
+    "message": "Seek"
+  },
+  "logSeekDetail": {
+    "message": "ready after $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "logBufferFalling": {
+    "message": "Buffer draining"
+  },
+  "logBufferFallingDetail": {
+    "message": "$BUFFER$ left, falling $TREND$",
+    "placeholders": {
+      "buffer": {
+        "content": "$1"
+      },
+      "trend": {
+        "content": "$2"
+      }
+    }
+  },
+  "logPlaylistLate": {
+    "message": "Late playlist reload"
+  },
+  "logPlaylistLateDetail": {
+    "message": "$GAP$ since the last one (target $TARGET$)",
+    "placeholders": {
+      "gap": {
+        "content": "$1"
+      },
+      "target": {
+        "content": "$2"
+      }
+    }
+  },
+  "logStallReport": {
+    "message": "Stall report"
+  },
+  "chartLatency": {
+    "message": "Live latency"
+  },
+  "inspectRenditions": {
+    "message": "Alternate renditions and I-frame playlists"
+  },
+  "inspectRenditionType": {
+    "message": "Type"
+  },
+  "inspectRenditionName": {
+    "message": "Name"
+  },
+  "checkHlsMissingMediaGroup": {
+    "message": "$WHERE$ uses group \"$GROUP$\", but no EXT-X-MEDIA defines it.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "group": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsRenditionDurationMismatch": {
+    "message": "$WHERE$ is $DIFF$ s longer or shorter than the video.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "diff": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsIframeNotIframesOnly": {
+    "message": "$WHERE$ is listed as an I-frame playlist but has no EXT-X-I-FRAMES-ONLY tag.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashNoRepresentations": {
+    "message": "The MPD has no video or audio representations."
+  },
+  "checkDashMissingCodecs": {
+    "message": "$WHERE$ has no @codecs.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashMissingBandwidth": {
+    "message": "$WHERE$ has no @bandwidth.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashMissingResolution": {
+    "message": "$WHERE$ has no @width/@height.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashNoSegmentTemplate": {
+    "message": "$WHERE$ uses SegmentBase or SegmentList; segment details aren't checked for those yet.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashDuplicateBandwidth": {
+    "message": "$COUNT$ representations share $BANDWIDTH$.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "bandwidth": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDashSegmentDurationMismatch": {
+    "message": "Video representations use different segment lengths: $VALUES$ s.",
+    "placeholders": {
+      "values": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashMultiPeriod": {
+    "message": "The MPD has $COUNT$ periods; each period boundary can cause a short gap.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashLiveNoAvailabilityStart": {
+    "message": "Live MPD without availabilityStartTime: players can't find the live edge."
+  },
+  "checkDashLiveNoUtcTiming": {
+    "message": "Live MPD without UTCTiming: players rely on the device clock, so latency is off by however far the clock is."
+  },
+  "checkDashLiveNoUpdatePeriod": {
+    "message": "Live MPD without minimumUpdatePeriod: players won't reload it."
+  },
+  "checkDashLiveDelay": {
+    "message": "Suggested presentation delay: $DELAY$ s behind live.",
+    "placeholders": {
+      "delay": {
+        "content": "$1"
+      }
+    }
+  },
+  "inspectRepresentation": {
+    "message": "Representation"
+  },
+  "guideTitle": {
+    "message": "Reading guide"
+  },
+  "guidePerspective": {
+    "message": "Perspective"
+  },
+  "perspectiveAuto": {
+    "message": "Auto ($CURRENT$)",
+    "placeholders": {
+      "current": {
+        "content": "$1"
+      }
+    }
+  },
+  "perspectiveGeneral": {
+    "message": "General"
+  },
+  "perspectiveLive": {
+    "message": "Low-latency live"
+  },
+  "perspectiveVod": {
+    "message": "Smooth VOD"
+  },
+  "guideWatch": {
+    "message": "What to watch"
+  },
+  "guideNow": {
+    "message": "Now"
+  },
+  "guideAllClear": {
+    "message": "Nothing is outside this perspective's limits right now."
+  },
+  "guideWaiting": {
+    "message": "Notes appear once playback data comes in."
+  },
+  "badgeWarn": {
+    "message": "Watch $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgeBad": {
+    "message": "Problem $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "levelWarn": {
+    "message": "Watch"
+  },
+  "levelBad": {
+    "message": "Problem"
+  },
+  "levelInfo": {
+    "message": "Note"
+  },
+  "guideLive1": {
+    "message": "Live latency should hold flat near the target. A steady rise means playback is falling behind the live edge."
+  },
+  "guideLive2": {
+    "message": "A small buffer (1 to 3 s) is normal here. Dips close to 0 mean a stall is near."
+  },
+  "guideLive3": {
+    "message": "A playback rate above 1× means the player is catching up. If it changes all the time, the latency target may be too tight."
+  },
+  "guideLive4": {
+    "message": "Playlists should reload about once per target duration. Late reloads point at the origin or CDN."
+  },
+  "guideLive5": {
+    "message": "With so little buffer, every slow segment (headroom below 1×) can stall playback."
+  },
+  "guideVod1": {
+    "message": "Stalls should stay at 0. When one happens, check the buffer and headroom just before it in the log."
+  },
+  "guideVod2": {
+    "message": "While playing, the buffer should hold or grow. A steady drop ends in a stall."
+  },
+  "guideVod3": {
+    "message": "Headroom of 1.5× or more for the slowest tenth of segments means a comfortable margin."
+  },
+  "guideVod4": {
+    "message": "Frequent quality drops or abandoned downloads suggest the ladder steps or ABR settings need a look."
+  },
+  "guideVod5": {
+    "message": "Dropped frames above 1% suggest the device struggles to decode this quality."
+  },
+  "guideGeneral1": {
+    "message": "Start with startup time, stalls and errors: they are what viewers notice first."
+  },
+  "guideGeneral2": {
+    "message": "Slow segments and throughput show how much network margin there is."
+  },
+  "guideGeneral3": {
+    "message": "Actual ÷ declared bitrate tells whether the encoder and the manifest agree."
+  },
+  "guideDevtools1": {
+    "message": "Failed requests and a long browser queue are the first things to rule out."
+  },
+  "guideDevtools2": {
+    "message": "A high P95 TTFB with a normal median points to occasional slow responses, such as CDN cache misses."
+  },
+  "noteStallNow": {
+    "message": "Playback has been stopped for $DURATION$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteStalls": {
+    "message": "$COUNT$ stalls so far, $DURATION$ in total.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteBufferFalling": {
+    "message": "The buffer is falling $TREND$ ($BUFFER$ left). At this pace playback will stall.",
+    "placeholders": {
+      "trend": {
+        "content": "$1"
+      },
+      "buffer": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteBufferLow": {
+    "message": "Only $BUFFER$ buffered; this perspective expects at least $LIMIT$.",
+    "placeholders": {
+      "buffer": {
+        "content": "$1"
+      },
+      "limit": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteLatencyHigh": {
+    "message": "Live latency is $LATENCY$, above the target of $TARGET$.",
+    "placeholders": {
+      "latency": {
+        "content": "$1"
+      },
+      "target": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteLatencyRising": {
+    "message": "Live latency is rising $TREND$.",
+    "placeholders": {
+      "trend": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCatchUp": {
+    "message": "The player is playing at $RATE$ to catch up with the live edge.",
+    "placeholders": {
+      "rate": {
+        "content": "$1"
+      }
+    }
+  },
+  "notePlaylistLate": {
+    "message": "$COUNT$ playlist reloads came late (longest gap $GAP$).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "gap": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteSlowShare": {
+    "message": "$SHARE$ of segments downloaded slower than they play.",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteHeadroomLow": {
+    "message": "The slowest tenth of segments download at only $RATIO$ playback speed.",
+    "placeholders": {
+      "ratio": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteDownswitches": {
+    "message": "Quality dropped $COUNT$ times.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteAbandoned": {
+    "message": "$COUNT$ downloads were abandoned, wasting $BYTES$.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "bytes": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteDrops": {
+    "message": "$SHARE$ of frames were dropped over the last 10 seconds.",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteErrors": {
+    "message": "$COUNT$ errors, $FATAL$ of them fatal.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "fatal": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteStartupSlow": {
+    "message": "Startup took $DURATION$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteStartupFailed": {
+    "message": "Playback never started."
+  },
+  "noteBitratePeak": {
+    "message": "Segments reach $RATIO$ the declared peak bitrate; the player may pick qualities it can't sustain.",
+    "placeholders": {
+      "ratio": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteTtfbTail": {
+    "message": "The slowest 5% of first bytes take $DURATION$ or more, possibly CDN cache misses.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteSeekSlow": {
+    "message": "After a seek, playback takes $DURATION$ on average to go on.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteFailed": {
+    "message": "$COUNT$ requests failed.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteQueued": {
+    "message": "Requests wait $DURATION$ in the browser's queue (median); there may be too few connections.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCached": {
+    "message": "$COUNT$ segments came from the browser cache and are left out of the figures.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
       }
     }
   }

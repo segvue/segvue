@@ -23,6 +23,11 @@ export interface Engine {
   bandwidthEstimate(): number | null;
   /** Lock the video (or main) rendition; -1 returns to automatic selection. */
   setLevel(index: number): void;
+  /** Live streams: seconds behind the live edge, and the player's target; null for VOD or unknown. */
+  liveLatency(): number | null;
+  targetLatency(): number | null;
+  /** True for live streams, false for VOD, null while unknown. */
+  isLive(): boolean | null;
   destroy(): void;
 }
 

@@ -1,0 +1,261 @@
+/**
+ * Minimal MPEG-DASH MPD reader covering what the checks and the DevTools
+ * segment durations need. Pure string processing (no DOMParser), so it runs
+ * in a Web Worker.
+ */
+
+export interface XmlNode {
+  name: string;
+  attrs: Record<string, string>;
+  children: XmlNode[];
+  text: string;
+}
+
+const TAG = /<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>/g;
+const ATTR = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+
+function decode(value: string): string {
+  return value.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
+
+/** Element names without their namespace prefix. */
+const local = (name: string) => name.slice(name.indexOf(':') + 1);
+
+/** Parses XML into a small tree; tolerant of what it doesn't understand. */
+export function parseXml(text: string): XmlNode | null {
+  const root: XmlNode = { name: '#root', attrs: {}, children: [], text: '' };
+  const stack: XmlNode[] = [root];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  TAG.lastIndex = 0;
+  while ((m = TAG.exec(text)) !== null) {
+    const top = stack[stack.length - 1] as XmlNode;
+    top.text += text.slice(last, m.index);
+    last = TAG.lastIndex;
+    if (m[5] !== undefined) {
+      top.text += m[5];
+      continue;
+    }
+    if (!m[2]) continue;
+    const name = local(m[2]);
+    if (m[1]) {
+      // Closing tag: pop back to the matching element, if any.
+      for (let i = stack.length - 1; i > 0; i -= 1) {
+        if ((stack[i] as XmlNode).name === name) {
+          stack.length = i;
+          break;
+        }
+      }
+      continue;
+    }
+    const attrs: Record<string, string> = {};
+    ATTR.lastIndex = 0;
+    let a: RegExpExecArray | null;
+    while ((a = ATTR.exec(m[3] ?? '')) !== null) attrs[local(a[1] as string)] = decode(a[2] ?? a[3] ?? '');
+    const node: XmlNode = { name, attrs, children: [], text: '' };
+    top.children.push(node);
+    if (!m[4]) stack.push(node);
+  }
+  return root.children.find((n) => n.name === 'MPD') ?? null;
+}
+
+const kids = (node: XmlNode | undefined, name: string) => node?.children.filter((c) => c.name === name) ?? [];
+const kid = (node: XmlNode | undefined, name: string) => node?.children.find((c) => c.name === name);
+const num = (v: string | undefined): number | null => {
+  if (v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+/** ISO 8601 duration such as PT1H2M3.5S, in seconds. */
+export function isoDuration(value: string | undefined): number | null {
+  if (!value) return null;
+  const m = /^P(?:(\d+(?:\.\d+)?)D)?(?:T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(value.trim());
+  if (!m) return null;
+  return Number(m[1] ?? 0) * 86400 + Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0);
+}
+
+export interface DashTimelineEntry {
+  /** Start, in timescale units. */
+  t: number;
+  /** Duration, in timescale units. */
+  d: number;
+}
+
+export interface DashRepresentation {
+  id: string;
+  contentType: 'video' | 'audio' | 'text' | 'other';
+  bandwidth: number | null;
+  width: number | null;
+  height: number | null;
+  codecs: string | null;
+  frameRate: number | null;
+  /** Media template URL, resolved against BaseURL and the MPD URL; null without SegmentTemplate. */
+  media: string | null;
+  timescale: number;
+  /** Fixed segment duration in timescale units (number-based templates). */
+  duration: number | null;
+  startNumber: number;
+  timeline: DashTimelineEntry[];
+}
+
+export interface DashManifest {
+  type: 'static' | 'dynamic';
+  minimumUpdatePeriod: number | null;
+  suggestedPresentationDelay: number | null;
+  availabilityStartTime: string | null;
+  mediaPresentationDuration: number | null;
+  hasUtcTiming: boolean;
+  periodCount: number;
+  representations: DashRepresentation[];
+}
+
+function frameRate(value: string | undefined): number | null {
+  if (!value) return null;
+  const [n, d] = value.split('/').map(Number);
+  const fps = d ? (n as number) / d : (n as number);
+  return Number.isFinite(fps) && fps > 0 ? fps : null;
+}
+
+function resolve(base: string, ref: string | undefined): string {
+  if (!ref) return base;
+  try {
+    return new URL(ref.trim(), base).toString();
+  } catch {
+    return base;
+  }
+}
+
+function expandTimeline(node: XmlNode | undefined): DashTimelineEntry[] {
+  const out: DashTimelineEntry[] = [];
+  let t = 0;
+  for (const s of kids(node, 'S')) {
+    const d = num(s.attrs.d);
+    if (d === null || d <= 0) continue;
+    const start = num(s.attrs.t);
+    if (start !== null) t = start;
+    // Negative @r (repeat to the next S or the period end) is capped: the checks only need a sample.
+    const r = Math.min(Math.max(num(s.attrs.r) ?? 0, 0), 10_000);
+    for (let i = 0; i <= r; i += 1) {
+      out.push({ t, d });
+      t += d;
+    }
+  }
+  return out;
+}
+
+function contentTypeOf(rep: XmlNode, set: XmlNode): DashRepresentation['contentType'] {
+  const type = set.attrs.contentType ?? (rep.attrs.mimeType ?? set.attrs.mimeType ?? '').split('/')[0];
+  if (type === 'video' || type === 'audio' || type === 'text') return type;
+  if (/stpp|wvtt/.test(rep.attrs.codecs ?? set.attrs.codecs ?? '')) return 'text';
+  return 'other';
+}
+
+export function parseMpd(text: string, url: string): DashManifest | null {
+  const mpd = parseXml(text);
+  if (!mpd) return null;
+  const representations: DashRepresentation[] = [];
+  const periods = kids(mpd, 'Period');
+  const mpdBase = resolve(url, kid(mpd, 'BaseURL')?.text);
+  for (const period of periods) {
+    const periodBase = resolve(mpdBase, kid(period, 'BaseURL')?.text);
+    for (const set of kids(period, 'AdaptationSet')) {
+      const setBase = resolve(periodBase, kid(set, 'BaseURL')?.text);
+      for (const rep of kids(set, 'Representation')) {
+        const repBase = resolve(setBase, kid(rep, 'BaseURL')?.text);
+        // A template's attributes can be split across levels; the nearest one wins.
+        const templates = [kid(period, 'SegmentTemplate'), kid(set, 'SegmentTemplate'), kid(rep, 'SegmentTemplate')].filter((n): n is XmlNode => !!n);
+        const attrs = Object.assign({}, ...templates.map((n) => n.attrs)) as Record<string, string>;
+        const timelineNode = [...templates].reverse().map((n) => kid(n, 'SegmentTimeline')).find(Boolean);
+        representations.push({
+          id: rep.attrs.id ?? '',
+          contentType: contentTypeOf(rep, set),
+          bandwidth: num(rep.attrs.bandwidth),
+          width: num(rep.attrs.width ?? set.attrs.width),
+          height: num(rep.attrs.height ?? set.attrs.height),
+          codecs: rep.attrs.codecs ?? set.attrs.codecs ?? null,
+          frameRate: frameRate(rep.attrs.frameRate ?? set.attrs.frameRate),
+          media: attrs.media ? resolve(repBase, attrs.media) : null,
+          timescale: num(attrs.timescale) ?? 1,
+          duration: num(attrs.duration),
+          startNumber: num(attrs.startNumber) ?? 1,
+          timeline: expandTimeline(timelineNode),
+        });
+      }
+    }
+  }
+  return {
+    type: mpd.attrs.type === 'dynamic' ? 'dynamic' : 'static',
+    minimumUpdatePeriod: isoDuration(mpd.attrs.minimumUpdatePeriod),
+    suggestedPresentationDelay: isoDuration(mpd.attrs.suggestedPresentationDelay),
+    availabilityStartTime: mpd.attrs.availabilityStartTime ?? null,
+    mediaPresentationDuration: isoDuration(mpd.attrs.mediaPresentationDuration),
+    hasUtcTiming: kids(mpd, 'UTCTiming').length > 0,
+    periodCount: periods.length,
+    representations,
+  };
+}
+
+/** Segment duration in seconds for a representation: fixed, or the most common timeline entry. */
+export function typicalSegmentDuration(rep: DashRepresentation): number | null {
+  if (rep.duration !== null && rep.duration > 0) return rep.duration / rep.timescale;
+  if (rep.timeline.length === 0) return null;
+  const counts = new Map<number, number>();
+  for (const e of rep.timeline) counts.set(e.d, (counts.get(e.d) ?? 0) + 1);
+  const [d] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0] as [number, number];
+  return d / rep.timescale;
+}
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Matches segment URLs of one representation and tells their media duration in seconds. */
+export interface DashSegmentMatcher {
+  durationOf(url: string): number | null;
+}
+
+/**
+ * Builds matchers from SegmentTemplate media URLs: $Number$ and $Time$ become
+ * number groups, $RepresentationID$ and $Bandwidth$ the representation's own values.
+ */
+export function segmentMatchers(manifest: DashManifest): DashSegmentMatcher[] {
+  const out: DashSegmentMatcher[] = [];
+  for (const rep of manifest.representations) {
+    if (!rep.media) continue;
+    const path = rep.media.split(/[?#]/)[0] as string;
+    let field: 'Number' | 'Time' | null = null;
+    const pattern = path
+      .split(/(\$[A-Za-z]*(?:%0\d+d)?\$)/)
+      .map((part) => {
+        const m = /^\$([A-Za-z]*)(?:%0\d+d)?\$$/.exec(part);
+        if (!m) return escape(part);
+        if (m[1] === '') return '\\$';
+        if (m[1] === 'RepresentationID') return escape(rep.id);
+        if (m[1] === 'Bandwidth') return String(rep.bandwidth ?? '\\d+');
+        if (m[1] === 'Number' || m[1] === 'Time') {
+          field = m[1];
+          return '(\\d+)';
+        }
+        return '[^/]*';
+      })
+      .join('');
+    const re = new RegExp(`^${pattern}$`);
+    const byTime = new Map(rep.timeline.map((e) => [e.t, e.d]));
+    out.push({
+      durationOf(url) {
+        const m = re.exec(url.split(/[?#]/)[0] as string);
+        if (!m) return null;
+        const value = Number(m[1]);
+        if (field === 'Time') {
+          const d = byTime.get(value);
+          return d === undefined ? typicalSegmentDuration(rep) : d / rep.timescale;
+        }
+        if (field === 'Number' && rep.timeline.length > 0) {
+          const entry = rep.timeline[value - rep.startNumber];
+          return entry ? entry.d / rep.timescale : typicalSegmentDuration(rep);
+        }
+        return typicalSegmentDuration(rep);
+      },
+    });
+  }
+  return out;
+}

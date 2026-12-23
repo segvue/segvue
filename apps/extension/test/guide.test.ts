@@ -1,0 +1,159 @@
+import type { NetworkSummary, Summary } from '@segvue/core';
+import { describe, expect, it } from 'vitest';
+import { assessNetwork, assessPlayback, countLevels, parsePerspective, resolvePerspective } from '../src/lib/guide';
+
+function summary(over: Partial<Summary> = {}): Summary {
+  return {
+    segmentCount: 20,
+    totalBytes: 1e7,
+    avgThroughputBps: 2e7,
+    medianTtfbMs: 80,
+    p95TtfbMs: 200,
+    p95DownloadMs: 400,
+    minHeadroom: 3,
+    p10Headroom: 4,
+    slowShare: 0,
+    slowCount: 0,
+    startupMs: 900,
+    startupState: 'started',
+    stallCount: 0,
+    totalStallMs: 0,
+    currentStallMs: 0,
+    seekCount: 0,
+    totalSeekMs: 0,
+    switchCount: 1,
+    downswitchCount: 0,
+    manualSwitchCount: 0,
+    errorCount: 0,
+    fatalErrorCount: 0,
+    abandonedCount: 0,
+    abandonedBytes: 0,
+    abandonedMs: 0,
+    droppedFrames: 0,
+    totalFrames: 600,
+    recentDropRate: 0,
+    live: false,
+    liveLatency: null,
+    targetLatency: null,
+    latencyTrend: null,
+    playbackRate: 1,
+    playlistLateCount: 0,
+    maxPlaylistGapMs: null,
+    bufferAhead: 20,
+    bufferTrend: 0.5,
+    avgPlayedBitrate: 3e6,
+    renditionTime: [],
+    bitrateRatio: 0.95,
+    peakBitrateRatio: 0.9,
+    videoWidth: 1280,
+    videoHeight: 720,
+    ...over,
+  } as Summary;
+}
+
+describe('perspective', () => {
+  it('parses and resolves the choice', () => {
+    expect(parsePerspective('live')).toBe('live');
+    expect(parsePerspective('nope')).toBe('auto');
+    expect(resolvePerspective('auto', true)).toBe('live');
+    expect(resolvePerspective('auto', false)).toBe('vod');
+    expect(resolvePerspective('auto', null)).toBe('general');
+    expect(resolvePerspective('vod', true)).toBe('vod');
+  });
+});
+
+describe('assessPlayback', () => {
+  it('finds nothing in a healthy VOD session', () => {
+    const a = assessPlayback(summary(), 'vod');
+    expect(a.notes).toEqual([]);
+    expect(a.levels).toEqual({});
+  });
+
+  it('treats any stall as a problem for VOD but only worth a look in general', () => {
+    const s = summary({ stallCount: 1, totalStallMs: 1200 });
+    expect(assessPlayback(s, 'vod').levels.stalls).toBe('bad');
+    expect(assessPlayback(s, 'general').levels.stalls).toBe('warn');
+    expect(assessPlayback(s, 'vod').levels.stallTime).toBe('bad');
+  });
+
+  it('flags a stall in progress first', () => {
+    const a = assessPlayback(summary({ currentStallMs: 2500, totalStallMs: 2500, slowShare: 0.5, slowCount: 10 }), 'vod');
+    expect(a.notes[0]?.message).toBe('noteStallNow');
+    expect(a.levels.stallTime).toBe('bad');
+  });
+
+  it('judges buffer size by perspective', () => {
+    const s = summary({ bufferAhead: 2, bufferTrend: 0 });
+    expect(assessPlayback(s, 'vod').levels.buffer).toBe('bad');
+    expect(assessPlayback(s, 'live').levels.buffer).toBeUndefined();
+  });
+
+  it('prefers the falling-buffer note over the small-buffer one', () => {
+    const a = assessPlayback(summary({ bufferAhead: 6, bufferTrend: -0.6 }), 'vod');
+    expect(a.levels.bufferTrend).toBe('bad');
+    expect(a.levels.buffer).toBe('bad');
+    expect(a.notes.map((n) => n.message)).toEqual(['noteBufferFalling']);
+  });
+
+  it('checks latency against the target for live', () => {
+    const live = summary({ live: true, liveLatency: 7, targetLatency: 3, latencyTrend: 1, playbackRate: 1.1, bufferAhead: 2 });
+    const a = assessPlayback(live, 'live');
+    expect(a.levels.latency).toBe('bad');
+    expect(a.levels.latencyTrend).toBe('warn');
+    expect(a.notes.some((n) => n.message === 'noteCatchUp' && n.level === 'info')).toBe(true);
+    // Live checks are off for VOD.
+    expect(assessPlayback(live, 'vod').levels.latency).toBeUndefined();
+  });
+
+  it('marks failed startup and fatal errors as problems', () => {
+    const a = assessPlayback(summary({ startupState: 'failed', startupMs: null, errorCount: 2, fatalErrorCount: 1 }), 'general');
+    expect(a.levels.startup).toBe('bad');
+    expect(a.levels.errors).toBe('bad');
+  });
+
+  it('ignores the buffer before playback starts', () => {
+    const a = assessPlayback(summary({ startupState: 'waiting', startupMs: null, bufferAhead: 0 }), 'vod');
+    expect(a.levels.buffer).toBeUndefined();
+  });
+});
+
+describe('assessNetwork', () => {
+  const net: NetworkSummary = {
+    requestCount: 30,
+    segmentCount: 25,
+    failedCount: 0,
+    totalBytes: 1e7,
+    avgThroughputBps: 1e7,
+    medianTtfbMs: 60,
+    p95TtfbMs: 150,
+    medianQueuedMs: 5,
+    p95DownloadMs: 300,
+    minHeadroom: 2,
+    p10Headroom: 3,
+    slowShare: 0,
+    slowCount: 0,
+    cachedCount: 0,
+  };
+
+  it('flags failures, a long queue and a TTFB tail', () => {
+    const a = assessNetwork({ ...net, failedCount: 4, medianQueuedMs: 400, p95TtfbMs: 1500 });
+    expect(a.levels).toMatchObject({ failed: 'bad', queued: 'warn', ttfbP95: 'warn' });
+  });
+
+  it('uses the stricter live limits when picked', () => {
+    expect(assessNetwork({ ...net, p95TtfbMs: 600 }, 'general').levels.ttfbP95).toBeUndefined();
+    expect(assessNetwork({ ...net, p95TtfbMs: 600 }, 'live').levels.ttfbP95).toBe('warn');
+  });
+
+  it('notes cached responses without flagging them', () => {
+    const a = assessNetwork({ ...net, cachedCount: 3 });
+    expect(a.levels).toEqual({});
+    expect(a.notes[0]).toMatchObject({ level: 'info', key: 'cached' });
+  });
+});
+
+describe('countLevels', () => {
+  it('counts the flags of a section', () => {
+    expect(countLevels({ stalls: 'bad', errors: 'warn', drops: 'warn', buffer: 'bad' }, ['stalls', 'errors', 'drops'])).toEqual({ warn: 2, bad: 1 });
+  });
+});

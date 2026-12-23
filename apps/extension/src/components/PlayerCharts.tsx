@@ -19,13 +19,18 @@ interface Props {
   panelOpen: boolean;
 }
 
-/** Bitrate, buffer and segment charts of the player page. */
+/** Bitrate, buffer, live latency and segment charts of the player page. */
 export const PlayerCharts = memo(function PlayerCharts({ samples, segments, panelOpen }: Props) {
   // The worker sends columns ready to draw, so nothing is rebuilt here.
   // Log scale: the estimate can be many times the rendition bitrate; the worker sends null for values that aren't positive.
   const series = useComputed(() => {
     const c = samples.value;
-    return { bitrate: [c.t, c.levelMbps, c.estimateMbps] as AlignedData, buffer: [c.t, c.bufferAhead] as AlignedData };
+    return {
+      bitrate: [c.t, c.levelMbps, c.estimateMbps] as AlignedData,
+      buffer: [c.t, c.bufferAhead] as AlignedData,
+      // Only a live stream has latency; the chart shows once a value arrives.
+      latency: c.latency.some((v) => v !== null) ? ([c.t, c.latency] as AlignedData) : null,
+    };
   }).value;
 
   // Read only while shown, so the segment chart costs nothing while the DevTools panel has it.
@@ -54,6 +59,15 @@ export const PlayerCharts = memo(function PlayerCharts({ samples, segments, pane
         yTick={(v) => formatSeconds(v)}
         series={[{ label: t('chartBuffer'), color: 'var(--series-1)', scale: 'y', format: (v) => formatSeconds(v) }]}
       />
+      {series.latency && (
+        <Chart
+          title={t('chartLatency')}
+          data={series.latency}
+          yLabel="s"
+          yTick={(v) => formatSeconds(v)}
+          series={[{ label: t('chartLatency'), color: 'var(--series-2)', scale: 'y', format: (v) => formatSeconds(v) }]}
+        />
+      )}
       {!panelOpen ? (
         <SegmentChart data={segmentData.value} />
       ) : (
