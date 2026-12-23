@@ -5,6 +5,7 @@ export { detectProtocol, isStreamUrl, originPatterns } from './detect';
 export { median, percentile, RollingValues } from './stats';
 export { RingBuffer, setCapped } from './ring';
 export { sampleColumns, segmentColumns } from './columns';
+export { slope, BusyTime } from './trend';
 export {
   parseHlsPlaylist,
   parseAttributes,
