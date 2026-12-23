@@ -385,9 +385,6 @@
   "tipSlow": {
     "message": "再生時間よりダウンロードに時間がかかった(1×未満)セグメントの数です。"
   },
-  "playerChartInPanel": {
-    "message": "セグメントのダウンロードグラフはデベロッパーツールのSegVueパネルに表示しています。デベロッパーツールを閉じるとここに戻ります。"
-  },
   "dtNavigateHint": {
     "message": "ページを移動すると一覧は最初からになります。DevToolsを開く前のリクエストも、Chromeが記録していれば表示されます。"
   },
@@ -1085,15 +1082,12 @@
     "message": "現在"
   },
   "guideWatchFor": {
-    "message": "$PERSPECTIVE$で見るポイント",
+    "message": "$PERSPECTIVE$の基準",
     "placeholders": {
       "perspective": {
         "content": "$1"
       }
     }
-  },
-  "dtSummaryOnPlayer": {
-    "message": "このタブはSegVueのプレーヤーなので、サマリーとストリーム診断はプレーヤーページにあります。"
   },
   "perSecond": {
     "message": "$VALUE$/秒",
@@ -1112,10 +1106,10 @@
     }
   },
   "guideAllClear": {
-    "message": "今はこの観点の基準を外れた値はありません。"
+    "message": "すべて基準内です。"
   },
   "guideWaiting": {
-    "message": "再生データが届くと案内が表示されます。"
+    "message": "再生データを待っています。"
   },
   "badgeWarn": {
     "message": "注意 $COUNT$",
@@ -1143,52 +1137,52 @@
     "message": "参考"
   },
   "guideLive1": {
-    "message": "ライブ遅延は目標付近で平らであるべきです。上がり続けると再生がライブから遅れています。"
+    "message": "遅延: 目標付近で一定"
   },
   "guideLive2": {
-    "message": "ここでは小さなバッファ(1〜3秒)が普通です。0近くまで下がると停止が近いです。"
+    "message": "バッファ: 1〜3秒が正常、0付近は停止寸前"
   },
   "guideLive3": {
-    "message": "再生速度が1×より大きいと遅延に追いつこうとしています。頻繁に変わる場合、遅延目標が厳しすぎる可能性があります。"
+    "message": "再生速度: 1×超は追いつき中"
   },
   "guideLive4": {
-    "message": "プレイリストは目標セグメント長ごとに約1回更新されるべきです。遅れはオリジンかCDN側の問題です。"
+    "message": "プレイリスト更新: 目標長ごとに1回"
   },
   "guideLive5": {
-    "message": "バッファが小さいため、遅いセグメント(余裕率1×未満)1つごとに停止につながります。"
+    "message": "余裕率: 全セグメント1×以上"
   },
   "guideVod1": {
-    "message": "停止は0であるべきです。起きたら、記録で直前のバッファと余裕率を確認します。"
+    "message": "停止: 0"
   },
   "guideVod2": {
-    "message": "再生中、バッファは維持されるか増えるべきです。減り続けるといずれ停止します。"
+    "message": "バッファ: 維持または増加"
   },
   "guideVod3": {
-    "message": "最も遅い10%のセグメントの余裕率が1.5×以上なら余裕は十分です。"
+    "message": "余裕率 下位10%: 1.5×以上"
   },
   "guideVod4": {
-    "message": "画質低下やダウンロードの破棄が多い場合、画質の段階やABR設定を見直す時です。"
+    "message": "画質低下・破棄: まれ"
   },
   "guideVod5": {
-    "message": "フレーム落ちが1%を超えると、端末がこの画質のデコードに苦労している可能性があります。"
+    "message": "フレーム落ち: 1%未満"
   },
   "guideGeneral1": {
-    "message": "まず起動時間、停止、エラーを見ます。視聴者が最初に気づく部分です。"
+    "message": "起動・停止・エラーを先に"
   },
   "guideGeneral2": {
-    "message": "遅いセグメントとスループットでネットワークの余裕がわかります。"
+    "message": "遅いセグメント・スループット: 回線の余裕"
   },
   "guideGeneral3": {
-    "message": "実測 ÷ 宣言ビットレートで、エンコーダー設定とマニフェストが一致しているかわかります。"
+    "message": "実測 ÷ 宣言ビットレート: 1×付近"
   },
   "guideDevtools1": {
-    "message": "失敗したリクエストと長いブラウザのキューを最初に確認します。"
+    "message": "失敗: 0、ブラウザキュー: 短く"
   },
   "guideDevtools2": {
-    "message": "TTFBの中央値が正常でP95だけ高い場合、CDNのキャッシュミスのような時々の遅い応答があります。"
+    "message": "TTFB P95: 中央値に近い"
   },
   "noteStallNow": {
-    "message": "再生が$DURATION$止まっています。",
+    "message": "$DURATION$停止中",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1196,7 +1190,7 @@
     }
   },
   "noteStalls": {
-    "message": "これまでに停止が$COUNT$回、合計$DURATION$でした。",
+    "message": "停止$COUNT$回、計$DURATION$",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1207,7 +1201,7 @@
     }
   },
   "noteBufferFalling": {
-    "message": "バッファが$TREND$で減っています(残り$BUFFER$)。このままでは停止します。",
+    "message": "バッファ減少 $TREND$ (残り$BUFFER$)",
     "placeholders": {
       "trend": {
         "content": "$1"
@@ -1218,7 +1212,7 @@
     }
   },
   "noteBufferLow": {
-    "message": "バッファが$BUFFER$しかありません。この観点では$LIMIT$以上が目安です。",
+    "message": "バッファ$BUFFER$、基準$LIMIT$未満",
     "placeholders": {
       "buffer": {
         "content": "$1"
@@ -1229,7 +1223,7 @@
     }
   },
   "noteLatencyHigh": {
-    "message": "ライブ遅延が$LATENCY$で、目標の$TARGET$より大きいです。",
+    "message": "遅延$LATENCY$、目標$TARGET$",
     "placeholders": {
       "latency": {
         "content": "$1"
@@ -1240,7 +1234,7 @@
     }
   },
   "noteLatencyRising": {
-    "message": "ライブ遅延が$TREND$で増えています。",
+    "message": "遅延増加 $TREND$",
     "placeholders": {
       "trend": {
         "content": "$1"
@@ -1248,7 +1242,7 @@
     }
   },
   "noteCatchUp": {
-    "message": "プレーヤーがライブの最先端に追いつくため$RATE$で再生しています。",
+    "message": "$RATE$で追いつき中",
     "placeholders": {
       "rate": {
         "content": "$1"
@@ -1256,7 +1250,7 @@
     }
   },
   "notePlaylistLate": {
-    "message": "プレイリストの更新が$COUNT$回遅れました(最長の間隔$GAP$)。",
+    "message": "プレイリスト更新の遅れ$COUNT$回 (最大$GAP$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1267,7 +1261,7 @@
     }
   },
   "noteSlowShare": {
-    "message": "セグメントの$SHARE$が再生より遅くダウンロードされました。",
+    "message": "遅いセグメント$SHARE$",
     "placeholders": {
       "share": {
         "content": "$1"
@@ -1275,7 +1269,7 @@
     }
   },
   "noteHeadroomLow": {
-    "message": "最も遅い10%のセグメントが再生速度の$RATIO$でしかダウンロードされていません。",
+    "message": "余裕率 下位10% $RATIO$",
     "placeholders": {
       "ratio": {
         "content": "$1"
@@ -1283,7 +1277,7 @@
     }
   },
   "noteDownswitches": {
-    "message": "画質が$COUNT$回下がりました。",
+    "message": "画質低下$COUNT$回",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1291,7 +1285,7 @@
     }
   },
   "noteAbandoned": {
-    "message": "ダウンロード$COUNT$件が途中で破棄され、$BYTES$が無駄になりました。",
+    "message": "破棄したダウンロード$COUNT$件 ($BYTES$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1302,7 +1296,7 @@
     }
   },
   "noteDrops": {
-    "message": "直近10秒でフレームの$SHARE$が落ちました。",
+    "message": "フレーム落ち$SHARE$ (直近10秒)",
     "placeholders": {
       "share": {
         "content": "$1"
@@ -1310,7 +1304,7 @@
     }
   },
   "noteErrors": {
-    "message": "エラー$COUNT$件、うち致命的なもの$FATAL$件がありました。",
+    "message": "エラー$COUNT$件 (致命的$FATAL$件)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1321,7 +1315,7 @@
     }
   },
   "noteStartupSlow": {
-    "message": "起動に$DURATION$かかりました。",
+    "message": "起動$DURATION$",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1329,10 +1323,10 @@
     }
   },
   "noteStartupFailed": {
-    "message": "再生が開始できませんでした。"
+    "message": "再生開始に失敗"
   },
   "noteBitratePeak": {
-    "message": "セグメントが宣言された最大ビットレートの$RATIO$まで上がります。プレーヤーが維持できない画質を選ぶことがあります。",
+    "message": "セグメントのビットレートが宣言最大値の$RATIO$",
     "placeholders": {
       "ratio": {
         "content": "$1"
@@ -1340,7 +1334,7 @@
     }
   },
   "noteTtfbTail": {
-    "message": "遅い5%の最初のバイトに$DURATION$以上かかっています。CDNのキャッシュミスの可能性があります。",
+    "message": "TTFB P95 $DURATION$",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1348,7 +1342,7 @@
     }
   },
   "noteSeekSlow": {
-    "message": "シーク後、再生再開まで平均$DURATION$かかります。",
+    "message": "シーク待ち平均$DURATION$",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1356,7 +1350,7 @@
     }
   },
   "noteFailed": {
-    "message": "リクエスト$COUNT$件が失敗しました。",
+    "message": "失敗したリクエスト$COUNT$件",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1364,7 +1358,7 @@
     }
   },
   "noteQueued": {
-    "message": "リクエストがブラウザのキューで$DURATION$待っています(中央値)。接続が足りない可能性があります。",
+    "message": "ブラウザキュー$DURATION$ (中央値)",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1372,7 +1366,7 @@
     }
   },
   "noteCached": {
-    "message": "セグメント$COUNT$件はブラウザキャッシュから来たため、数値から除きました。",
+    "message": "キャッシュ応答$COUNT$件を除外",
     "placeholders": {
       "count": {
         "content": "$1"

@@ -79,18 +79,14 @@ function Panel() {
 
       {hasData && (
         <div class="stack">
-          <div class="panel">
-            {onPlayerTab.value ? (
-              <p class="notice">
-                <Icon name="chart" size={16} />
-                <span>{t('dtSummaryOnPlayer')}</span>
-              </p>
-            ) : (
+          {/* On SegVue's own player tab the page already shows the summary and diagnosis. */}
+          {!onPlayerTab.value && (
+            <div class="panel">
               <ErrorBoundary>
                 <NetworkStats summary={network.summary} />
               </ErrorBoundary>
-            )}
-          </div>
+            </div>
+          )}
 
           <div class="grid">
             <div>

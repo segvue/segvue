@@ -385,9 +385,6 @@
   "tipSlow": {
     "message": "Segments that took longer to download than to play (below 1×)."
   },
-  "playerChartInPanel": {
-    "message": "The segment download chart is showing in the SegVue panel in DevTools. It comes back here when you close DevTools."
-  },
   "dtNavigateHint": {
     "message": "The list starts over when the page navigates. Requests made before DevTools opened are included when Chrome kept them."
   },
@@ -1085,15 +1082,12 @@
     "message": "Now"
   },
   "guideWatchFor": {
-    "message": "What to watch for $PERSPECTIVE$",
+    "message": "Watch for $PERSPECTIVE$",
     "placeholders": {
       "perspective": {
         "content": "$1"
       }
     }
-  },
-  "dtSummaryOnPlayer": {
-    "message": "This tab is SegVue's player, so its summary and stream diagnosis are on the player page."
   },
   "perSecond": {
     "message": "$VALUE$/s",
@@ -1112,10 +1106,10 @@
     }
   },
   "guideAllClear": {
-    "message": "Nothing is outside this perspective's limits right now."
+    "message": "All within limits."
   },
   "guideWaiting": {
-    "message": "Notes appear once playback data comes in."
+    "message": "Waiting for playback data."
   },
   "badgeWarn": {
     "message": "Watch $COUNT$",
@@ -1143,52 +1137,52 @@
     "message": "Note"
   },
   "guideLive1": {
-    "message": "Live latency should hold flat near the target. A steady rise means playback is falling behind the live edge."
+    "message": "Latency: flat near the target"
   },
   "guideLive2": {
-    "message": "A small buffer (1 to 3 s) is normal here. Dips close to 0 mean a stall is near."
+    "message": "Buffer: 1–3 s is normal; near 0 means a stall"
   },
   "guideLive3": {
-    "message": "A playback rate above 1× means the player is catching up. If it changes all the time, the latency target may be too tight."
+    "message": "Playback rate: above 1× is catch-up"
   },
   "guideLive4": {
-    "message": "Playlists should reload about once per target duration. Late reloads point at the origin or CDN."
+    "message": "Playlist reload: about once per target duration"
   },
   "guideLive5": {
-    "message": "With so little buffer, every slow segment (headroom below 1×) can stall playback."
+    "message": "Headroom: every segment above 1×"
   },
   "guideVod1": {
-    "message": "Stalls should stay at 0. When one happens, check the buffer and headroom just before it in the log."
+    "message": "Stalls: 0"
   },
   "guideVod2": {
-    "message": "While playing, the buffer should hold or grow. A steady drop ends in a stall."
+    "message": "Buffer: holding or growing"
   },
   "guideVod3": {
-    "message": "Headroom of 1.5× or more for the slowest tenth of segments means a comfortable margin."
+    "message": "Headroom, lowest 10%: 1.5× or more"
   },
   "guideVod4": {
-    "message": "Frequent quality drops or abandoned downloads suggest the ladder steps or ABR settings need a look."
+    "message": "Quality drops and abandoned downloads: rare"
   },
   "guideVod5": {
-    "message": "Dropped frames above 1% suggest the device struggles to decode this quality."
+    "message": "Dropped frames: under 1%"
   },
   "guideGeneral1": {
-    "message": "Start with startup time, stalls and errors: they are what viewers notice first."
+    "message": "Startup, stalls, errors first"
   },
   "guideGeneral2": {
-    "message": "Slow segments and throughput show how much network margin there is."
+    "message": "Slow segments and throughput: network margin"
   },
   "guideGeneral3": {
-    "message": "Actual ÷ declared bitrate tells whether the encoder and the manifest agree."
+    "message": "Actual ÷ declared bitrate: near 1×"
   },
   "guideDevtools1": {
-    "message": "Failed requests and a long browser queue are the first things to rule out."
+    "message": "Failed requests: 0; browser queue: short"
   },
   "guideDevtools2": {
-    "message": "A high P95 TTFB with a normal median points to occasional slow responses, such as CDN cache misses."
+    "message": "P95 TTFB: close to the median"
   },
   "noteStallNow": {
-    "message": "Playback has been stopped for $DURATION$.",
+    "message": "Stalled for $DURATION$",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1196,7 +1190,7 @@
     }
   },
   "noteStalls": {
-    "message": "$COUNT$ stalls so far, $DURATION$ in total.",
+    "message": "$COUNT$ stalls, $DURATION$ total",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1207,7 +1201,7 @@
     }
   },
   "noteBufferFalling": {
-    "message": "The buffer is falling $TREND$ ($BUFFER$ left). At this pace playback will stall.",
+    "message": "Buffer falling $TREND$ ($BUFFER$ left)",
     "placeholders": {
       "trend": {
         "content": "$1"
@@ -1218,7 +1212,7 @@
     }
   },
   "noteBufferLow": {
-    "message": "Only $BUFFER$ buffered; this perspective expects at least $LIMIT$.",
+    "message": "Buffer $BUFFER$, below $LIMIT$",
     "placeholders": {
       "buffer": {
         "content": "$1"
@@ -1229,7 +1223,7 @@
     }
   },
   "noteLatencyHigh": {
-    "message": "Live latency is $LATENCY$, above the target of $TARGET$.",
+    "message": "Latency $LATENCY$, target $TARGET$",
     "placeholders": {
       "latency": {
         "content": "$1"
@@ -1240,7 +1234,7 @@
     }
   },
   "noteLatencyRising": {
-    "message": "Live latency is rising $TREND$.",
+    "message": "Latency rising $TREND$",
     "placeholders": {
       "trend": {
         "content": "$1"
@@ -1248,7 +1242,7 @@
     }
   },
   "noteCatchUp": {
-    "message": "The player is playing at $RATE$ to catch up with the live edge.",
+    "message": "Catching up at $RATE$",
     "placeholders": {
       "rate": {
         "content": "$1"
@@ -1256,7 +1250,7 @@
     }
   },
   "notePlaylistLate": {
-    "message": "$COUNT$ playlist reloads came late (longest gap $GAP$).",
+    "message": "$COUNT$ late playlist reloads (max $GAP$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1267,7 +1261,7 @@
     }
   },
   "noteSlowShare": {
-    "message": "$SHARE$ of segments downloaded slower than they play.",
+    "message": "Slow segments $SHARE$",
     "placeholders": {
       "share": {
         "content": "$1"
@@ -1275,7 +1269,7 @@
     }
   },
   "noteHeadroomLow": {
-    "message": "The slowest tenth of segments download at only $RATIO$ playback speed.",
+    "message": "Headroom, lowest 10%: $RATIO$",
     "placeholders": {
       "ratio": {
         "content": "$1"
@@ -1283,7 +1277,7 @@
     }
   },
   "noteDownswitches": {
-    "message": "Quality dropped $COUNT$ times.",
+    "message": "$COUNT$ quality drops",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1291,7 +1285,7 @@
     }
   },
   "noteAbandoned": {
-    "message": "$COUNT$ downloads were abandoned, wasting $BYTES$.",
+    "message": "$COUNT$ abandoned downloads ($BYTES$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1302,7 +1296,7 @@
     }
   },
   "noteDrops": {
-    "message": "$SHARE$ of frames were dropped over the last 10 seconds.",
+    "message": "Dropped frames $SHARE$ (last 10 s)",
     "placeholders": {
       "share": {
         "content": "$1"
@@ -1310,7 +1304,7 @@
     }
   },
   "noteErrors": {
-    "message": "$COUNT$ errors, $FATAL$ of them fatal.",
+    "message": "$COUNT$ errors ($FATAL$ fatal)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1321,7 +1315,7 @@
     }
   },
   "noteStartupSlow": {
-    "message": "Startup took $DURATION$.",
+    "message": "Startup $DURATION$",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1329,10 +1323,10 @@
     }
   },
   "noteStartupFailed": {
-    "message": "Playback never started."
+    "message": "Playback didn't start"
   },
   "noteBitratePeak": {
-    "message": "Segments reach $RATIO$ the declared peak bitrate; the player may pick qualities it can't sustain.",
+    "message": "Segment bitrate up to $RATIO$ the declared peak",
     "placeholders": {
       "ratio": {
         "content": "$1"
@@ -1340,7 +1334,7 @@
     }
   },
   "noteTtfbTail": {
-    "message": "The slowest 5% of first bytes take $DURATION$ or more, possibly CDN cache misses.",
+    "message": "P95 TTFB $DURATION$",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1348,7 +1342,7 @@
     }
   },
   "noteSeekSlow": {
-    "message": "After a seek, playback takes $DURATION$ on average to go on.",
+    "message": "Seek wait $DURATION$ on average",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1356,7 +1350,7 @@
     }
   },
   "noteFailed": {
-    "message": "$COUNT$ requests failed.",
+    "message": "$COUNT$ failed requests",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1364,7 +1358,7 @@
     }
   },
   "noteQueued": {
-    "message": "Requests wait $DURATION$ in the browser's queue (median); there may be too few connections.",
+    "message": "Browser queue $DURATION$ (median)",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1372,7 +1366,7 @@
     }
   },
   "noteCached": {
-    "message": "$COUNT$ segments came from the browser cache and are left out of the figures.",
+    "message": "$COUNT$ cached segments left out",
     "placeholders": {
       "count": {
         "content": "$1"
