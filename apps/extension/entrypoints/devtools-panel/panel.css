@@ -19,7 +19,10 @@
 .dt table.requests th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .dt table.requests td.url { max-width: none; }
 .dt table.requests col.c-time { width: 62px; }
-.dt table.requests col.c-status { width: 96px; }
+.dt table.requests col.c-status { width: 144px; }
+/* Status, cache and CMCD marks share one cell: smaller pills so all three fit. */
+.dt table.requests td .pill { padding: 1px 5px; font-size: 10px; line-height: 14px; }
+.dt table.requests td .pill + .pill { margin-left: 3px; }
 .dt table.requests col.c-size { width: 66px; }
 .dt table.requests col.c-ms { width: 70px; }
 .dt table.requests col.c-rate { width: 78px; }
@@ -33,7 +36,6 @@
 .dt .ph-send { background: #94a3b8; }
 .dt .ph-wait { background: #22d3ee; }
 .dt .ph-receive { background: #34d399; }
-.dt .pill.cdn-mark { font-size: 10px; padding: 0 4px; margin-left: 3px; }
 .dt .pill.cdn-mark.hit { color: var(--ok); }
 .dt .pill.cdn-mark.miss { color: var(--warn); }
 .dt table.requests td.num { overflow: hidden; text-overflow: ellipsis; }
