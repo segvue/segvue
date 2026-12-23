@@ -1,5 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals';
-import { memo } from 'preact/compat';
+import { memo } from '../lib/memo';
 import type { ManifestRow } from '@segvue/core';
 import { formatClock } from '../lib/format';
 import { t } from '../lib/i18n';

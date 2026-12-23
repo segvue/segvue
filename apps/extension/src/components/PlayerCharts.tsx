@@ -1,4 +1,4 @@
-import { memo } from 'preact/compat';
+import { memo } from '../lib/memo';
 import { useComputed, type ReadonlySignal } from '@preact/signals';
 import type { AlignedData } from 'uplot';
 import type { SampleColumns, SegmentColumns } from '@segvue/core';

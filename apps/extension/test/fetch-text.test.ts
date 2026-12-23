@@ -29,3 +29,14 @@ describe('fetchText', () => {
     await expect(fetchText('https://a/x.m3u8', { timeoutMs: 20, fetchFn })).rejects.toThrow('aborted');
   });
 });
+
+describe('fetchText cancel', () => {
+  it('stops when the caller cancels', async () => {
+    const fetchFn = ((_url: string, init?: RequestInit) =>
+      new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('cancelled'))))) as typeof fetch;
+    const controller = new AbortController();
+    const pending = fetchText('https://a/x.m3u8', { fetchFn, signal: controller.signal });
+    controller.abort();
+    await expect(pending).rejects.toThrow('cancelled');
+  });
+});

@@ -32,6 +32,13 @@ let generation = 0;
 /** What the last views carried; null sends everything next time. */
 let playerSent: SnapshotVersions | null = null;
 let networkSent: NetworkSent | null = null;
+/** Cancels the requests of the check in progress, when a newer one or a reset makes it pointless. */
+let inspectAbort: AbortController | null = null;
+
+function cancelInspection(): void {
+  inspectAbort?.abort();
+  inspectAbort = null;
+}
 
 /** Views copy chart data to the UI, so send at most this often. */
 const VIEW_MS = 500;
@@ -68,12 +75,14 @@ const networkView = throttled(() => {
   reply({ type: 'net', view });
 });
 
-const fetcher: Fetcher = async (url) => {
-  // In the DevTools panel, reuse manifests the page already loaded.
-  const captured = network.bodyFor(url);
-  if (captured !== undefined) return { ok: true, status: 200, text: captured };
-  return fetchText(url);
-};
+function fetcherFor(signal: AbortSignal): Fetcher {
+  return async (url) => {
+    // In the DevTools panel, reuse manifests the page already loaded.
+    const captured = network.bodyFor(url);
+    if (captured !== undefined) return { ok: true, status: 200, text: captured };
+    return fetchText(url, { signal });
+  };
+}
 
 function reply(msg: FromWorker): void {
   scope.postMessage(msg);
@@ -82,6 +91,7 @@ function reply(msg: FromWorker): void {
 async function handle(msg: ToWorker): Promise<void> {
   switch (msg.type) {
     case 'reset':
+      cancelInspection();
       aggregator.reset();
       inspection = null;
       generation += 1;
@@ -91,6 +101,7 @@ async function handle(msg: ToWorker): Promise<void> {
     case 'events':
       aggregator.push(msg.events);
       if (msg.events.some((e) => e.type === 'session')) {
+        cancelInspection();
         inspection = null;
         generation += 1;
         playerSent = null;
@@ -100,10 +111,15 @@ async function handle(msg: ToWorker): Promise<void> {
       }
       return;
     case 'inspect': {
+      cancelInspection();
+      const abort = new AbortController();
+      inspectAbort = abort;
       generation += 1;
       const mine = generation;
       reply({ type: 'inspecting' });
+      const fetcher = fetcherFor(abort.signal);
       const result = msg.protocol === 'hls' ? await inspectHls(msg.url, fetcher) : await inspectDash(msg.url, fetcher);
+      if (inspectAbort === abort) inspectAbort = null;
       if (mine !== generation) return;
       inspection = result;
       reply({ type: 'inspection', inspection: result });
@@ -117,6 +133,7 @@ async function handle(msg: ToWorker): Promise<void> {
       networkView.mark();
       return;
     case 'netReset':
+      cancelInspection();
       network.reset();
       inspection = null;
       generation += 1;

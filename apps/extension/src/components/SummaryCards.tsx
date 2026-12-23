@@ -1,5 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals';
-import { memo } from 'preact/compat';
+import { memo } from '../lib/memo';
 import type { Summary } from '@segvue/core';
 import { formatDuration, formatInt } from '../lib/format';
 import { t } from '../lib/i18n';
