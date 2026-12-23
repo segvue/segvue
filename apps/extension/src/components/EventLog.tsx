@@ -1,5 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals';
-import { memo } from 'preact/compat';
+import { memo } from '../lib/memo';
 import type { LogEntry, Rendition } from '@segvue/core';
 import { formatBitrate, formatClock, formatMs, formatRatio, formatSeconds, DASH } from '../lib/format';
 import { kindLabel, t } from '../lib/i18n';

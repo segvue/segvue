@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import preact from '@preact/preset-vite';
+import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig } from 'wxt';
 
 const require = createRequire(import.meta.url);
@@ -26,8 +27,9 @@ export default defineConfig({
   zip: {
     artifactTemplate: 'segvue-{{version}}-{{browser}}.zip',
   },
-  vite: () => ({
-    plugins: [preact()],
+  // `pnpm analyze` builds with mode "analyze" and writes stats.html, a map of what each chunk holds.
+  vite: (env) => ({
+    plugins: [preact(), ...(env.mode === 'analyze' ? [visualizer({ filename: 'stats.html', template: 'treemap', gzipSize: true })] : [])],
   }),
   manifest: {
     name: '__MSG_extName__',

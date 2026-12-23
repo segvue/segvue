@@ -1,5 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals';
-import { memo } from 'preact/compat';
+import { memo } from '../lib/memo';
 import type { MediaKind, Rendition } from '@segvue/core';
 import { formatBitrate, formatFps, DASH } from '../lib/format';
 import { kindLabel, t } from '../lib/i18n';

@@ -54,6 +54,8 @@ export function bindStored<T>(
 export interface StoredSetting<T> {
   /** Reading it starts following storage. */
   readonly value: ReadonlySignal<T>;
+  /** True once the saved value has been read, so a page needn't show the default first. */
+  readonly loaded: ReadonlySignal<boolean>;
   load(): Promise<void>;
   save(next: T): Promise<void>;
 }
@@ -61,12 +63,23 @@ export interface StoredSetting<T> {
 /** A stored value as a signal, bound to storage the first time it is used. */
 export function storedSetting<T>(key: string, parse: (raw: unknown) => T): StoredSetting<T> {
   const value = signal(parse(undefined));
+  const loaded = signal(false);
   let binding: StoredBinding<T> | null = null;
-  const bind = () => (binding ??= bindStored(value, key, parse));
+  const bind = () => {
+    if (!binding) {
+      binding = bindStored(value, key, parse);
+      void binding.ready.then(() => (loaded.value = true));
+    }
+    return binding;
+  };
   return {
     get value() {
       bind();
       return value;
+    },
+    get loaded() {
+      bind();
+      return loaded;
     },
     load: () => bind().ready,
     save: (next) => bind().save(next),
