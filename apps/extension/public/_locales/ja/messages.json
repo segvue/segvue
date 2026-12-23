@@ -23,6 +23,9 @@
   "popupRecentEmpty": {
     "message": "まだ開いたストリームはありません。"
   },
+  "popupAbout": {
+    "message": "情報・支援"
+  },
   "remove": {
     "message": "削除"
   },
@@ -38,11 +41,93 @@
   "playerEmptyTitle": {
     "message": "まだストリームがありません"
   },
+  "playerPlay": {
+    "message": "再生"
+  },
+  "playerEmpty": {
+    "message": "上にHLS(.m3u8)またはDASH(.mpd)のURLを入力すると開始します。"
+  },
   "dtEmptyTitle": {
     "message": "ストリームのリクエストを待っています"
   },
-  "playerPlay": {
-    "message": "再生"
+  "dtEmpty": {
+    "message": "このページでHLS・DASHストリームを再生すると、マニフェストとセグメントのリクエストがここに表示されます。"
+  },
+  "dtNavigateHint": {
+    "message": "ページを移動すると一覧は最初からになります。DevToolsを開く前のリクエストも、Chromeが記録していれば表示されます。"
+  },
+  "dtClear": {
+    "message": "クリア"
+  },
+  "dtManifests": {
+    "message": "マニフェスト"
+  },
+  "dtRequests": {
+    "message": "セグメントのリクエスト"
+  },
+  "dtRequestCount": {
+    "message": "リクエスト$COUNT$件、新しい順",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dtStatus": {
+    "message": "ステータス"
+  },
+  "dtSize": {
+    "message": "サイズ"
+  },
+  "dtTtfb": {
+    "message": "TTFB"
+  },
+  "dtHeadroom": {
+    "message": "余裕率"
+  },
+  "dtDownload": {
+    "message": "時間"
+  },
+  "dtThroughput": {
+    "message": "スループット"
+  },
+  "dtType": {
+    "message": "種類"
+  },
+  "dtMaster": {
+    "message": "マスター"
+  },
+  "dtMedia": {
+    "message": "メディア"
+  },
+  "dtCheck": {
+    "message": "検査"
+  },
+  "dtRequestsTotal": {
+    "message": "リクエスト"
+  },
+  "dtFailed": {
+    "message": "失敗"
+  },
+  "dtHeadroomHint": {
+    "message": "ヘッドルームは、ページが読み込んだHLSメディアプレイリストからセグメントの長さを読み取って計算します。DASHのセグメントはまだ表示しません。"
+  },
+  "dtQueued": {
+    "message": "キュー中央値"
+  },
+  "dtCached": {
+    "message": "キャッシュ応答"
+  },
+  "dtCachedMark": {
+    "message": "キャッシュ"
+  },
+  "dtTtfbTip": {
+    "message": "送信前のキュー $QUEUE$",
+    "placeholders": {
+      "queue": {
+        "content": "$1"
+      }
+    }
   },
   "protocolAuto": {
     "message": "自動"
@@ -52,9 +137,6 @@
   },
   "protocolDash": {
     "message": "DASH"
-  },
-  "playerEmpty": {
-    "message": "上にHLS(.m3u8)またはDASH(.mpd)のURLを入力すると開始します。"
   },
   "unknownProtocol": {
     "message": "このURLがHLSかDASHか判別できません。一覧から選んでください。"
@@ -158,6 +240,18 @@
   },
   "inspectTruncated": {
     "message": "先頭の200KBのみ表示しています。"
+  },
+  "inspectRenditions": {
+    "message": "代替レンディションとIフレームプレイリスト"
+  },
+  "inspectRenditionType": {
+    "message": "種類"
+  },
+  "inspectRenditionName": {
+    "message": "名前"
+  },
+  "inspectRepresentation": {
+    "message": "Representation"
   },
   "networkError": {
     "message": "ネットワークエラー"
@@ -313,636 +407,6 @@
   "checkDashNotMpd": {
     "message": "DASHのMPDではないようです。"
   },
-  "exportTitle": {
-    "message": "エクスポート"
-  },
-  "exportJson": {
-    "message": "セッション全体(JSON)"
-  },
-  "exportSegments": {
-    "message": "セグメント(CSV)"
-  },
-  "exportSamples": {
-    "message": "バッファ・ビットレート(CSV)"
-  },
-  "dtEmpty": {
-    "message": "このページでHLS・DASHストリームを再生すると、マニフェストとセグメントのリクエストがここに表示されます。"
-  },
-  "statGroupTiming": {
-    "message": "開始・応答"
-  },
-  "statGroupThroughput": {
-    "message": "スループット・余裕"
-  },
-  "statGroupStability": {
-    "message": "安定性"
-  },
-  "statGroupData": {
-    "message": "データ"
-  },
-  "tipStartup": {
-    "message": "最初の再生要求(自動再生または再生ボタン)から最初の映像までです。再生ボタンを押すまで待った時間は含みません。"
-  },
-  "tipThroughput": {
-    "message": "メディアのバイト数を、ダウンロードが進行していた時間で割った値です。重なったオーディオとビデオは一度だけ数え、最初のバイトを待つ時間も含むため、回線速度より低くなります。"
-  },
-  "tipTtfb": {
-    "message": "セグメントのリクエストを送ってから最初のバイトが届くまでの時間の中央値です。"
-  },
-  "tipP95": {
-    "message": "セグメントの95%がこの時間内にダウンロードを終えました。長さや画質が異なるため、比較には余裕率のほうが正確です。"
-  },
-  "tipHeadroom": {
-    "message": "セグメントの長さをダウンロード時間で割った値の最小値です。1×未満だと再生よりダウンロードが遅いです。"
-  },
-  "tipHeadroomNone": {
-    "message": "まだ計算できません。セグメントの長さは、ページが読み込んだHLSメディアプレイリストまたはDASHマニフェストから読み取ります。"
-  },
-  "tipStalls": {
-    "message": "データ待ちで再生が止まった回数です。video要素が通知しない停止も含みます。シーク後のバッファリングはシーク待ちとして別に数えます。"
-  },
-  "tipStallTime": {
-    "message": "再生が止まっていた時間の合計です。進行中の停止も含みます。"
-  },
-  "tipErrors": {
-    "message": "プレーヤーのエラー数です。括弧内は再生を止めた致命的なエラーです。停止は別に数えるため、プレーヤーの停止報告は除きます。"
-  },
-  "tipSwitches": {
-    "message": "プレーヤーの適応型(ABR)ロジックが画質を変えた回数です。"
-  },
-  "tipSegments": {
-    "message": "ダウンロードしたメディアセグメントの数です。"
-  },
-  "tipData": {
-    "message": "ストリームのためにダウンロードしたデータの合計です。"
-  },
-  "tipRequests": {
-    "message": "このページで見たストリームのリクエスト数です(マニフェスト、プレイリスト、セグメント)。"
-  },
-  "tipFailed": {
-    "message": "失敗した、またはHTTPエラー(4xx・5xx)になったリクエストの数です。"
-  },
-  "tipSlow": {
-    "message": "再生時間よりダウンロードに時間がかかった(1×未満)セグメントの数です。"
-  },
-  "dtNavigateHint": {
-    "message": "ページを移動すると一覧は最初からになります。DevToolsを開く前のリクエストも、Chromeが記録していれば表示されます。"
-  },
-  "dtClear": {
-    "message": "クリア"
-  },
-  "coreError": {
-    "message": "分析エンジンに問題が起きたため再起動しました。再生は続きますが、それまでの測定値の一部が欠けている可能性があります。"
-  },
-  "panelError": {
-    "message": "この領域で問題が起きたため表示を止めました。ページのほかの部分はそのまま動作します。"
-  },
-  "panelRetry": {
-    "message": "再表示"
-  },
-  "dtManifests": {
-    "message": "マニフェスト"
-  },
-  "dtRequests": {
-    "message": "セグメントのリクエスト"
-  },
-  "dtRequestCount": {
-    "message": "リクエスト$COUNT$件、新しい順",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dtStatus": {
-    "message": "ステータス"
-  },
-  "dtSize": {
-    "message": "サイズ"
-  },
-  "dtTtfb": {
-    "message": "TTFB"
-  },
-  "dtHeadroom": {
-    "message": "余裕率"
-  },
-  "dtDownload": {
-    "message": "時間"
-  },
-  "dtThroughput": {
-    "message": "スループット"
-  },
-  "dtType": {
-    "message": "種類"
-  },
-  "dtMaster": {
-    "message": "マスター"
-  },
-  "dtMedia": {
-    "message": "メディア"
-  },
-  "dtCheck": {
-    "message": "検査"
-  },
-  "dtRequestsTotal": {
-    "message": "リクエスト"
-  },
-  "dtFailed": {
-    "message": "失敗"
-  },
-  "dtSlow": {
-    "message": "遅いセグメント"
-  },
-  "dtHeadroomHint": {
-    "message": "ヘッドルームは、ページが読み込んだHLSメディアプレイリストからセグメントの長さを読み取って計算します。DASHのセグメントはまだ表示しません。"
-  },
-  "exportRequests": {
-    "message": "リクエスト一覧(CSV)"
-  },
-  "popupAbout": {
-    "message": "情報・支援"
-  },
-  "close": {
-    "message": "閉じる"
-  },
-  "aboutVersion": {
-    "message": "バージョン $VERSION$",
-    "placeholders": {
-      "version": {
-        "content": "$1"
-      }
-    }
-  },
-  "aboutPrivacy": {
-    "message": "SegVueはブラウザ内だけで動作します。計測結果はどこにも送信せず、利用統計も広告もありません。ファイルはエクスポートしたときだけ保存されます。"
-  },
-  "aboutSettings": {
-    "message": "設定"
-  },
-  "aboutSupport": {
-    "message": "SegVueを支援"
-  },
-  "aboutSupportText": {
-    "message": "SegVueは無料のオープンソースです。時間の節約に役立ったなら、少しのご支援が開発の継続を支えます。"
-  },
-  "aboutSupportSoon": {
-    "message": "支援リンクはまもなくここに表示されます。"
-  },
-  "sponsorGithub": {
-    "message": "GitHub Sponsorsで支援"
-  },
-  "sponsorPaypal": {
-    "message": "PayPalで支援"
-  },
-  "aboutLinks": {
-    "message": "リンク"
-  },
-  "aboutSource": {
-    "message": "ソースコード(GitHub)"
-  },
-  "aboutIssues": {
-    "message": "問題の報告・機能の提案"
-  },
-  "aboutPrivacyPolicy": {
-    "message": "プライバシーポリシー"
-  },
-  "aboutLicense": {
-    "message": "MITライセンス"
-  },
-  "supportNote": {
-    "message": "エクスポートを保存しました。SegVueが役に立ったら、支援で応援できます。"
-  },
-  "supportNoteLink": {
-    "message": "支援する"
-  },
-  "kindMain": {
-    "message": "メイン"
-  },
-  "kindVideo": {
-    "message": "映像"
-  },
-  "kindAudio": {
-    "message": "音声"
-  },
-  "kindSubtitle": {
-    "message": "字幕"
-  },
-  "kindUnknown": {
-    "message": "その他"
-  },
-  "ladderAuto": {
-    "message": "自動(ABR)"
-  },
-  "ladderResolution": {
-    "message": "解像度"
-  },
-  "ladderBitrate": {
-    "message": "ビットレート"
-  },
-  "ladderCodecs": {
-    "message": "コーデック"
-  },
-  "ladderFrameRate": {
-    "message": "FPS"
-  },
-  "ladderNoFrameRate": {
-    "message": "このストリームのマニフェストにフレームレート(FRAME-RATE)がないため、FPSは表示しません。"
-  },
-  "ladderPlaying": {
-    "message": "再生中"
-  },
-  "ladderLockHint": {
-    "message": "行をクリックするとその画質に固定します。自動はプレーヤーに任せます。"
-  },
-  "summarySegments": {
-    "message": "セグメント"
-  },
-  "summaryData": {
-    "message": "受信データ"
-  },
-  "summaryThroughput": {
-    "message": "ダウンロード速度"
-  },
-  "summaryTtfb": {
-    "message": "TTFB中央値"
-  },
-  "summaryP95Download": {
-    "message": "ダウンロード P95"
-  },
-  "summaryMinHeadroom": {
-    "message": "最低"
-  },
-  "summaryStartup": {
-    "message": "起動時間"
-  },
-  "summaryStalls": {
-    "message": "停止"
-  },
-  "summaryStallTime": {
-    "message": "停止時間"
-  },
-  "summarySwitches": {
-    "message": "ABR切替"
-  },
-  "summaryErrors": {
-    "message": "エラー"
-  },
-  "chartBitrate": {
-    "message": "ビットレート"
-  },
-  "chartLevelBitrate": {
-    "message": "再生中の画質"
-  },
-  "chartBwEstimate": {
-    "message": "帯域推定"
-  },
-  "chartBuffer": {
-    "message": "バッファ長"
-  },
-  "chartSegments": {
-    "message": "セグメントのダウンロード"
-  },
-  "chartDownloadTime": {
-    "message": "ダウンロード時間"
-  },
-  "chartHeadroom": {
-    "message": "ヘッドルーム"
-  },
-  "logEmpty": {
-    "message": "まだイベントはありません。"
-  },
-  "logTime": {
-    "message": "時刻"
-  },
-  "logEvent": {
-    "message": "イベント"
-  },
-  "logDetail": {
-    "message": "詳細"
-  },
-  "logSwitch": {
-    "message": "画質切替"
-  },
-  "logStall": {
-    "message": "停止"
-  },
-  "logError": {
-    "message": "エラー"
-  },
-  "logFatalError": {
-    "message": "致命的エラー"
-  },
-  "logLowHeadroom": {
-    "message": "遅いセグメント"
-  },
-  "logStallOngoing": {
-    "message": "継続中"
-  },
-  "logHeadroomDetail": {
-    "message": "バッファ$BUFFER$のとき再生速度の$RATIO$倍でダウンロード",
-    "placeholders": {
-      "ratio": {
-        "content": "$1"
-      },
-      "buffer": {
-        "content": "$2"
-      }
-    }
-  },
-  "logStallDetail": {
-    "message": "$POSITION$の位置で$DURATION$",
-    "placeholders": {
-      "duration": {
-        "content": "$1"
-      },
-      "position": {
-        "content": "$2"
-      }
-    }
-  },
-  "statGroupBuffer": {
-    "message": "バッファ"
-  },
-  "statGroupQuality": {
-    "message": "画質"
-  },
-  "statGroupLive": {
-    "message": "ライブ"
-  },
-  "summaryTtfbP95": {
-    "message": "TTFB P95"
-  },
-  "summaryHeadroomP10": {
-    "message": "余裕率 下位10%"
-  },
-  "summarySlowShare": {
-    "message": "遅いセグメント"
-  },
-  "summaryBitrateRatio": {
-    "message": "実測 ÷ 宣言"
-  },
-  "summaryBuffer": {
-    "message": "バッファ"
-  },
-  "summaryBufferTrend": {
-    "message": "バッファ傾向"
-  },
-  "summaryDropRate": {
-    "message": "フレーム落ち"
-  },
-  "summaryAbandoned": {
-    "message": "破棄したダウンロード"
-  },
-  "summarySeekWait": {
-    "message": "シーク待ち"
-  },
-  "summaryPlayedBitrate": {
-    "message": "平均再生ビットレート"
-  },
-  "summaryDownswitches": {
-    "message": "画質低下"
-  },
-  "summaryManualSwitches": {
-    "message": "手動切替"
-  },
-  "summaryPeak": {
-    "message": "最大 $RATIO$",
-    "placeholders": {
-      "ratio": {
-        "content": "$1"
-      }
-    }
-  },
-  "summaryResolution": {
-    "message": "表示解像度"
-  },
-  "summaryLatency": {
-    "message": "ライブ遅延"
-  },
-  "summaryLatencyTrend": {
-    "message": "遅延の傾向"
-  },
-  "summaryPlaybackRate": {
-    "message": "再生速度"
-  },
-  "summaryPlaylistLate": {
-    "message": "遅れたプレイリスト更新"
-  },
-  "dtQueued": {
-    "message": "キュー中央値"
-  },
-  "dtCached": {
-    "message": "キャッシュ応答"
-  },
-  "dtCachedMark": {
-    "message": "キャッシュ"
-  },
-  "startupWaiting": {
-    "message": "再生待ち"
-  },
-  "startupLoading": {
-    "message": "読み込み中"
-  },
-  "startupFailed": {
-    "message": "失敗"
-  },
-  "ofCount": {
-    "message": "$TOTAL$件中$PART$件",
-    "placeholders": {
-      "part": {
-        "content": "$1"
-      },
-      "total": {
-        "content": "$2"
-      }
-    }
-  },
-  "withTarget": {
-    "message": "目標 $TARGET$",
-    "placeholders": {
-      "target": {
-        "content": "$1"
-      }
-    }
-  },
-  "tipTtfbP95": {
-    "message": "セグメントの95%がこの時間内に最初のバイトを受け取りました。中央値が正常でこの値だけ高い場合、CDNのキャッシュミスのような時々の遅い応答があります。"
-  },
-  "tipHeadroomP10": {
-    "message": "セグメントの長さ ÷ ダウンロード時間を、最も遅い10%のセグメントで見た値です。1×未満ならダウンロードが再生より遅いです。"
-  },
-  "tipSlowShare": {
-    "message": "再生時間よりダウンロードに時間がかかったセグメントの割合です。バッファが十分なら少しは問題ありませんが、小さいと1つごとに停止につながります。"
-  },
-  "tipBitrateRatio": {
-    "message": "実際のセグメントビットレート(サイズ × 8 ÷ 長さ)を宣言された平均値(AVERAGE-BANDWIDTH、なければBANDWIDTH)と比べた値です。最も高いセグメントが宣言された最大値を超える(1×超)と、プレーヤーが維持できない画質を選ぶことがあります。"
-  },
-  "tipBitratePeak": {
-    "message": "最も高いセグメント ÷ 宣言最大値: $RATIO$",
-    "placeholders": {
-      "ratio": {
-        "content": "$1"
-      }
-    }
-  },
-  "tipBuffer": {
-    "message": "再生位置より先に読み込んだメディアの長さです。"
-  },
-  "tipBufferTrend": {
-    "message": "直近20秒の再生中にバッファが動いた方向です。負なら減っており、負が続くといずれ停止します。"
-  },
-  "tipDropRate": {
-    "message": "直近10秒にブラウザがスキップしたフレームの割合です。2つ目はセッション全体の数です。1%を超えると、端末がこの画質のデコードに苦労している可能性があります。"
-  },
-  "tipAbandoned": {
-    "message": "完了しなかったセグメントのダウンロードです。低い画質に切り替えるため中断したか、再試行前に失敗したものです。上のダウンロード値には含まれないため、無駄になった時間とデータはここで確認します。"
-  },
-  "tipSeekWait": {
-    "message": "シークしてから再生を続けられるまでの平均時間です。"
-  },
-  "tipPlayedBitrate": {
-    "message": "再生された画質のビットレートを再生時間で加重平均した値です。"
-  },
-  "tipDownswitches": {
-    "message": "ABR切替のうち、低いビットレートへの切り替え回数です。"
-  },
-  "tipManualSwitches": {
-    "message": "画質一覧で固定して切り替えた回数です。"
-  },
-  "tipResolution": {
-    "message": "現在デコードされ表示されている映像のサイズです。"
-  },
-  "tipLatency": {
-    "message": "ライブの最先端と今見ている映像の間の秒数で、プレーヤーの目標値も示します。目標付近を保つべきで、上がり続けると再生が遅れています。"
-  },
-  "tipLatencyTrend": {
-    "message": "直近1分でライブ遅延が動いた量です。"
-  },
-  "tipPlaybackRate": {
-    "message": "1×より大きいとプレーヤーがライブの最先端に追いつこうとしており、小さいとバッファを増やしています。"
-  },
-  "tipPlaylistLate": {
-    "message": "前回から目標セグメント長の1.5倍以上遅れたライブプレイリストの更新回数です。"
-  },
-  "tipLongestGap": {
-    "message": "最長の間隔: $GAP$",
-    "placeholders": {
-      "gap": {
-        "content": "$1"
-      }
-    }
-  },
-  "tipQueued": {
-    "message": "リクエストが送信される前にブラウザのキューで待った時間の中央値です。長い場合はサーバーが遅いのではなく、サーバーへの接続が足りません。"
-  },
-  "tipCached": {
-    "message": "ブラウザキャッシュから返されたセグメント応答の数です。時間と余裕率の計算からは除きます。"
-  },
-  "dtTtfbTip": {
-    "message": "送信前のキュー $QUEUE$",
-    "placeholders": {
-      "queue": {
-        "content": "$1"
-      }
-    }
-  },
-  "ladderPlayedTime": {
-    "message": "再生割合"
-  },
-  "ladderAverage": {
-    "message": "平均 $BITRATE$",
-    "placeholders": {
-      "bitrate": {
-        "content": "$1"
-      }
-    }
-  },
-  "ladderAverageTip": {
-    "message": "最大ビットレート(BANDWIDTH)で、下は宣言された平均(AVERAGE-BANDWIDTH)です。実測との比較は平均を基準にします。"
-  },
-  "logSwitchManual": {
-    "message": "手動"
-  },
-  "logAbandoned": {
-    "message": "破棄したダウンロード"
-  },
-  "logAbandonedDetail": {
-    "message": "$KIND$ · $DURATION$後に$REASON$、$BYTES$",
-    "placeholders": {
-      "kind": {
-        "content": "$1"
-      },
-      "reason": {
-        "content": "$2"
-      },
-      "duration": {
-        "content": "$3"
-      },
-      "bytes": {
-        "content": "$4"
-      }
-    }
-  },
-  "abandonedAborted": {
-    "message": "中断"
-  },
-  "abandonedFailed": {
-    "message": "失敗"
-  },
-  "logSeek": {
-    "message": "シーク"
-  },
-  "logSeekDetail": {
-    "message": "$DURATION$後に準備完了",
-    "placeholders": {
-      "duration": {
-        "content": "$1"
-      }
-    }
-  },
-  "logBufferFalling": {
-    "message": "バッファ減少"
-  },
-  "logBufferFallingDetail": {
-    "message": "残り$BUFFER$、$TREND$で減少",
-    "placeholders": {
-      "buffer": {
-        "content": "$1"
-      },
-      "trend": {
-        "content": "$2"
-      }
-    }
-  },
-  "logPlaylistLate": {
-    "message": "遅れたプレイリスト更新"
-  },
-  "logPlaylistLateDetail": {
-    "message": "前回から$GAP$(目標 $TARGET$)",
-    "placeholders": {
-      "gap": {
-        "content": "$1"
-      },
-      "target": {
-        "content": "$2"
-      }
-    }
-  },
-  "logStallReport": {
-    "message": "停止の報告"
-  },
-  "chartLatency": {
-    "message": "ライブ遅延"
-  },
-  "inspectRenditions": {
-    "message": "代替レンディションとIフレームプレイリスト"
-  },
-  "inspectRenditionType": {
-    "message": "種類"
-  },
-  "inspectRenditionName": {
-    "message": "名前"
-  },
   "checkHlsMissingMediaGroup": {
     "message": "$WHERE$は\"$GROUP$\"グループを使っていますが、それを定義するEXT-X-MEDIAがありません。",
     "placeholders": {
@@ -1052,34 +516,533 @@
       }
     }
   },
-  "inspectRepresentation": {
-    "message": "Representation"
+  "exportTitle": {
+    "message": "エクスポート"
+  },
+  "exportJson": {
+    "message": "セッション全体(JSON)"
+  },
+  "exportSegments": {
+    "message": "セグメント(CSV)"
+  },
+  "exportSamples": {
+    "message": "バッファ・ビットレート(CSV)"
+  },
+  "exportRequests": {
+    "message": "リクエスト一覧(CSV)"
+  },
+  "statGroupTiming": {
+    "message": "開始・応答"
+  },
+  "statGroupThroughput": {
+    "message": "スループット・余裕"
+  },
+  "statGroupStability": {
+    "message": "安定性"
+  },
+  "statGroupData": {
+    "message": "データ"
+  },
+  "statGroupBuffer": {
+    "message": "バッファ"
+  },
+  "statGroupQuality": {
+    "message": "画質"
+  },
+  "statGroupLive": {
+    "message": "ライブ"
+  },
+  "tipStartup": {
+    "message": "最初の再生要求(自動再生または再生ボタン)から最初の映像までです。再生ボタンを押すまで待った時間は含みません。"
+  },
+  "tipThroughput": {
+    "message": "メディアのバイト数を、ダウンロードが進行していた時間で割った値です。重なったオーディオとビデオは一度だけ数え、最初のバイトを待つ時間も含むため、回線速度より低くなります。"
+  },
+  "tipTtfb": {
+    "message": "セグメントのリクエストを送ってから最初のバイトが届くまでの時間の中央値です。"
+  },
+  "tipP95": {
+    "message": "セグメントの95%がこの時間内にダウンロードを終えました。長さや画質が異なるため、比較には余裕率のほうが正確です。"
+  },
+  "tipHeadroomNone": {
+    "message": "まだ計算できません。セグメントの長さは、ページが読み込んだHLSメディアプレイリストまたはDASHマニフェストから読み取ります。"
+  },
+  "tipStalls": {
+    "message": "データ待ちで再生が止まった回数です。video要素が通知しない停止も含みます。シーク後のバッファリングはシーク待ちとして別に数えます。"
+  },
+  "tipStallTime": {
+    "message": "再生が止まっていた時間の合計です。進行中の停止も含みます。"
+  },
+  "tipErrors": {
+    "message": "プレーヤーのエラー数です。括弧内は再生を止めた致命的なエラーです。停止は別に数えるため、プレーヤーの停止報告は除きます。"
+  },
+  "tipSwitches": {
+    "message": "プレーヤーの適応型(ABR)ロジックが画質を変えた回数です。"
+  },
+  "tipSegments": {
+    "message": "ダウンロードしたメディアセグメントの数です。"
+  },
+  "tipData": {
+    "message": "ストリームのためにダウンロードしたデータの合計です。"
+  },
+  "tipRequests": {
+    "message": "このページで見たストリームのリクエスト数です(マニフェスト、プレイリスト、セグメント)。"
+  },
+  "tipFailed": {
+    "message": "失敗した、またはHTTPエラー(4xx・5xx)になったリクエストの数です。"
+  },
+  "tipTtfbP95": {
+    "message": "セグメントの95%がこの時間内に最初のバイトを受け取りました。中央値が正常でこの値だけ高い場合、CDNのキャッシュミスのような時々の遅い応答があります。"
+  },
+  "tipHeadroomP10": {
+    "message": "セグメントの長さ ÷ ダウンロード時間を、最も遅い10%のセグメントで見た値です。1×未満ならダウンロードが再生より遅いです。"
+  },
+  "tipSlowShare": {
+    "message": "再生時間よりダウンロードに時間がかかったセグメントの割合です。バッファが十分なら少しは問題ありませんが、小さいと1つごとに停止につながります。"
+  },
+  "tipBitrateRatio": {
+    "message": "実際のセグメントビットレート(サイズ × 8 ÷ 長さ)を宣言された平均値(AVERAGE-BANDWIDTH、なければBANDWIDTH)と比べた値です。最も高いセグメントが宣言された最大値を超える(1×超)と、プレーヤーが維持できない画質を選ぶことがあります。"
+  },
+  "tipBuffer": {
+    "message": "再生位置より先に読み込んだメディアの長さです。"
+  },
+  "tipBufferTrend": {
+    "message": "直近20秒の再生中にバッファが毎分何秒動いたかです。負なら減っており、負が続くといずれ停止します。"
+  },
+  "tipDropRate": {
+    "message": "直近10秒にブラウザがスキップしたフレームの割合です。2つ目はセッション全体の数です。1%を超えると、端末がこの画質のデコードに苦労している可能性があります。"
+  },
+  "tipAbandoned": {
+    "message": "完了しなかったセグメントのダウンロードです。低い画質に切り替えるため中断したか、再試行前に失敗したものです。上のダウンロード値には含まれないため、無駄になった時間とデータはここで確認します。"
+  },
+  "tipSeekWait": {
+    "message": "シークしてから再生を続けられるまでの平均時間です。"
+  },
+  "tipPlayedBitrate": {
+    "message": "再生された画質のビットレートを再生時間で加重平均した値です。"
+  },
+  "tipDownswitches": {
+    "message": "ABR切替のうち、低いビットレートへの切り替え回数です。"
+  },
+  "tipManualSwitches": {
+    "message": "画質一覧で固定して切り替えた回数です。"
+  },
+  "tipResolution": {
+    "message": "現在デコードされ表示されている映像のサイズです。"
+  },
+  "tipLatency": {
+    "message": "ライブの最先端と今見ている映像の間の秒数で、プレーヤーの目標値も示します。目標付近を保つべきで、上がり続けると再生が遅れています。"
+  },
+  "tipLatencyTrend": {
+    "message": "直近1分でライブ遅延が動いた量です。"
+  },
+  "tipPlaybackRate": {
+    "message": "1×より大きいとプレーヤーがライブの最先端に追いつこうとしており、小さいとバッファを増やしています。"
+  },
+  "tipPlaylistLate": {
+    "message": "前回から目標セグメント長の1.5倍以上遅れたライブプレイリストの更新回数です。"
+  },
+  "tipLongestGap": {
+    "message": "最長の間隔: $GAP$",
+    "placeholders": {
+      "gap": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipQueued": {
+    "message": "リクエストが送信される前にブラウザのキューで待った時間の中央値です。長い場合はサーバーが遅いのではなく、サーバーへの接続が足りません。"
+  },
+  "tipCached": {
+    "message": "ブラウザキャッシュから返されたセグメント応答の数です。時間と余裕率の計算からは除きます。"
+  },
+  "coreError": {
+    "message": "分析エンジンに問題が起きたため再起動しました。再生は続きますが、それまでの測定値の一部が欠けている可能性があります。"
+  },
+  "panelError": {
+    "message": "この領域で問題が起きたため表示を止めました。ページのほかの部分はそのまま動作します。"
+  },
+  "panelRetry": {
+    "message": "再表示"
+  },
+  "close": {
+    "message": "閉じる"
+  },
+  "aboutVersion": {
+    "message": "バージョン $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "aboutPrivacy": {
+    "message": "SegVueはブラウザ内だけで動作します。計測結果はどこにも送信せず、利用統計も広告もありません。ファイルはエクスポートしたときだけ保存されます。"
+  },
+  "aboutSettings": {
+    "message": "設定"
+  },
+  "aboutSupport": {
+    "message": "SegVueを支援"
+  },
+  "aboutSupportText": {
+    "message": "SegVueは無料のオープンソースです。時間の節約に役立ったなら、少しのご支援が開発の継続を支えます。"
+  },
+  "aboutSupportSoon": {
+    "message": "支援リンクはまもなくここに表示されます。"
+  },
+  "aboutLinks": {
+    "message": "リンク"
+  },
+  "aboutSource": {
+    "message": "ソースコード(GitHub)"
+  },
+  "aboutIssues": {
+    "message": "問題の報告・機能の提案"
+  },
+  "aboutPrivacyPolicy": {
+    "message": "プライバシーポリシー"
+  },
+  "aboutLicense": {
+    "message": "MITライセンス"
+  },
+  "sponsorGithub": {
+    "message": "GitHub Sponsorsで支援"
+  },
+  "sponsorPaypal": {
+    "message": "PayPalで支援"
+  },
+  "supportNote": {
+    "message": "エクスポートを保存しました。SegVueが役に立ったら、支援で応援できます。"
+  },
+  "supportNoteLink": {
+    "message": "支援する"
+  },
+  "kindMain": {
+    "message": "メイン"
+  },
+  "kindVideo": {
+    "message": "映像"
+  },
+  "kindAudio": {
+    "message": "音声"
+  },
+  "kindSubtitle": {
+    "message": "字幕"
+  },
+  "kindUnknown": {
+    "message": "その他"
+  },
+  "ladderAuto": {
+    "message": "自動(ABR)"
+  },
+  "ladderResolution": {
+    "message": "解像度"
+  },
+  "ladderBitrate": {
+    "message": "ビットレート"
+  },
+  "ladderCodecs": {
+    "message": "コーデック"
+  },
+  "ladderFrameRate": {
+    "message": "FPS"
+  },
+  "ladderNoFrameRate": {
+    "message": "このストリームのマニフェストにフレームレート(FRAME-RATE)がないため、FPSは表示しません。"
+  },
+  "ladderPlaying": {
+    "message": "再生中"
+  },
+  "ladderLockHint": {
+    "message": "行をクリックするとその画質に固定します。自動はプレーヤーに任せます。"
+  },
+  "ladderPlayedTime": {
+    "message": "再生割合"
+  },
+  "ladderAverage": {
+    "message": "平均 $BITRATE$",
+    "placeholders": {
+      "bitrate": {
+        "content": "$1"
+      }
+    }
+  },
+  "ladderAverageTip": {
+    "message": "最大ビットレート(BANDWIDTH)で、下は宣言された平均(AVERAGE-BANDWIDTH)です。実測との比較は平均を基準にします。"
+  },
+  "summarySegments": {
+    "message": "セグメント"
+  },
+  "summaryData": {
+    "message": "受信データ"
+  },
+  "summaryThroughput": {
+    "message": "取得速度"
+  },
+  "summaryTtfb": {
+    "message": "TTFB中央値"
+  },
+  "summaryP95Download": {
+    "message": "ダウンロード P95"
+  },
+  "summaryMinHeadroom": {
+    "message": "最低"
+  },
+  "summaryStartup": {
+    "message": "起動時間"
+  },
+  "summaryStalls": {
+    "message": "停止"
+  },
+  "summaryStallTime": {
+    "message": "停止時間"
+  },
+  "summarySwitches": {
+    "message": "ABR切替"
+  },
+  "summaryErrors": {
+    "message": "エラー"
+  },
+  "summaryTtfbP95": {
+    "message": "TTFB P95"
+  },
+  "summaryHeadroomP10": {
+    "message": "余裕率 P10"
+  },
+  "summarySlowShare": {
+    "message": "遅いセグメント"
+  },
+  "summaryBitrateRatio": {
+    "message": "実測 ÷ 宣言"
+  },
+  "summaryBuffer": {
+    "message": "バッファ"
+  },
+  "summaryBufferTrend": {
+    "message": "バッファ傾向"
+  },
+  "summaryDropRate": {
+    "message": "フレーム落ち"
+  },
+  "summaryAbandoned": {
+    "message": "中断した取得"
+  },
+  "summarySeekWait": {
+    "message": "シーク待ち"
+  },
+  "summaryPlayedBitrate": {
+    "message": "平均再生ビットレート"
+  },
+  "summaryDownswitches": {
+    "message": "画質低下"
+  },
+  "summaryManualSwitches": {
+    "message": "手動切替"
+  },
+  "summaryPeak": {
+    "message": "最大 $RATIO$",
+    "placeholders": {
+      "ratio": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryResolution": {
+    "message": "表示解像度"
+  },
+  "summaryLatency": {
+    "message": "ライブ遅延"
+  },
+  "summaryLatencyTrend": {
+    "message": "遅延の傾向"
+  },
+  "summaryPlaybackRate": {
+    "message": "再生速度"
+  },
+  "summaryPlaylistLate": {
+    "message": "遅れたプレイリスト更新"
+  },
+  "chartBitrate": {
+    "message": "ビットレート"
+  },
+  "chartLevelBitrate": {
+    "message": "再生中の画質"
+  },
+  "chartBwEstimate": {
+    "message": "帯域推定"
+  },
+  "chartBuffer": {
+    "message": "バッファ長"
+  },
+  "chartSegments": {
+    "message": "セグメントのダウンロード"
+  },
+  "chartDownloadTime": {
+    "message": "ダウンロード時間"
+  },
+  "chartHeadroom": {
+    "message": "ヘッドルーム"
+  },
+  "chartLatency": {
+    "message": "ライブ遅延"
+  },
+  "logEmpty": {
+    "message": "まだイベントはありません。"
+  },
+  "logTime": {
+    "message": "時刻"
+  },
+  "logEvent": {
+    "message": "イベント"
+  },
+  "logDetail": {
+    "message": "詳細"
+  },
+  "logSwitch": {
+    "message": "画質切替"
+  },
+  "logStall": {
+    "message": "停止"
+  },
+  "logError": {
+    "message": "エラー"
+  },
+  "logFatalError": {
+    "message": "致命的エラー"
+  },
+  "logLowHeadroom": {
+    "message": "遅いセグメント"
+  },
+  "logStallOngoing": {
+    "message": "継続中"
+  },
+  "logHeadroomDetail": {
+    "message": "バッファ$BUFFER$のとき再生速度の$RATIO$倍でダウンロード",
+    "placeholders": {
+      "ratio": {
+        "content": "$1"
+      },
+      "buffer": {
+        "content": "$2"
+      }
+    }
+  },
+  "logStallDetail": {
+    "message": "$POSITION$の位置で$DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "position": {
+        "content": "$2"
+      }
+    }
+  },
+  "logSwitchManual": {
+    "message": "手動"
+  },
+  "logAbandoned": {
+    "message": "破棄したダウンロード"
+  },
+  "logAbandonedDetail": {
+    "message": "$KIND$ · $DURATION$後に$REASON$、$BYTES$",
+    "placeholders": {
+      "kind": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      },
+      "duration": {
+        "content": "$3"
+      },
+      "bytes": {
+        "content": "$4"
+      }
+    }
+  },
+  "logSeek": {
+    "message": "シーク"
+  },
+  "logSeekDetail": {
+    "message": "$DURATION$後に準備完了",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "logBufferFalling": {
+    "message": "バッファ減少"
+  },
+  "logBufferFallingDetail": {
+    "message": "残り$BUFFER$、$TREND$で減少",
+    "placeholders": {
+      "buffer": {
+        "content": "$1"
+      },
+      "trend": {
+        "content": "$2"
+      }
+    }
+  },
+  "logPlaylistLate": {
+    "message": "遅れたプレイリスト更新"
+  },
+  "logPlaylistLateDetail": {
+    "message": "前回から$GAP$(目標 $TARGET$)",
+    "placeholders": {
+      "gap": {
+        "content": "$1"
+      },
+      "target": {
+        "content": "$2"
+      }
+    }
+  },
+  "logStallReport": {
+    "message": "停止の報告"
+  },
+  "startupWaiting": {
+    "message": "再生待ち"
+  },
+  "startupLoading": {
+    "message": "読み込み中"
+  },
+  "startupFailed": {
+    "message": "失敗"
+  },
+  "ofCount": {
+    "message": "$PART$ / $TOTAL$",
+    "placeholders": {
+      "part": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "withTarget": {
+    "message": "目標 $TARGET$",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      }
+    }
+  },
+  "abandonedAborted": {
+    "message": "中断"
+  },
+  "abandonedFailed": {
+    "message": "失敗"
   },
   "guideTitle": {
     "message": "ストリーム診断"
   },
   "guidePerspective": {
     "message": "目標"
-  },
-  "perspectiveAuto": {
-    "message": "自動($CURRENT$)",
-    "placeholders": {
-      "current": {
-        "content": "$1"
-      }
-    }
-  },
-  "perspectiveGeneral": {
-    "message": "一般"
-  },
-  "perspectiveLive": {
-    "message": "低遅延ライブ"
-  },
-  "perspectiveVod": {
-    "message": "途切れないVOD"
-  },
-  "guideWatch": {
-    "message": "見るポイント"
   },
   "guideNow": {
     "message": "現在"
@@ -1092,52 +1055,11 @@
       }
     }
   },
-  "perSecond": {
-    "message": "$VALUE$/秒",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
-  },
-  "perMinute": {
-    "message": "$VALUE$/分",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
-  },
   "guideAllClear": {
     "message": "すべて基準内です。"
   },
   "guideWaiting": {
     "message": "再生データを待っています。"
-  },
-  "badgeWarn": {
-    "message": "注意 $COUNT$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "badgeBad": {
-    "message": "問題 $COUNT$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "levelWarn": {
-    "message": "注意"
-  },
-  "levelBad": {
-    "message": "問題"
-  },
-  "levelInfo": {
-    "message": "参考"
   },
   "guideLive1": {
     "message": "遅延: 目標付近で一定"
@@ -1183,6 +1105,56 @@
   },
   "guideDevtools2": {
     "message": "TTFB P95: 中央値に近い"
+  },
+  "perspectiveAuto": {
+    "message": "自動($CURRENT$)",
+    "placeholders": {
+      "current": {
+        "content": "$1"
+      }
+    }
+  },
+  "perspectiveGeneral": {
+    "message": "一般"
+  },
+  "perspectiveLive": {
+    "message": "低遅延ライブ"
+  },
+  "perspectiveVod": {
+    "message": "途切れないVOD"
+  },
+  "perMinute": {
+    "message": "$VALUE$/分",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgeWarn": {
+    "message": "注意 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgeBad": {
+    "message": "問題 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "levelWarn": {
+    "message": "注意"
+  },
+  "levelBad": {
+    "message": "問題"
+  },
+  "levelInfo": {
+    "message": "参考"
   },
   "noteStallNow": {
     "message": "$DURATION$停止中",

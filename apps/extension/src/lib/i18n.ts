@@ -1,8 +1,6 @@
 import { computed, effect, signal } from '@preact/signals';
 import type { MediaKind } from '@segvue/core';
-import en from '../../public/_locales/en/messages.json';
-import ja from '../../public/_locales/ja/messages.json';
-import ko from '../../public/_locales/ko/messages.json';
+import type en from '../../public/_locales/en/messages.json';
 import { formatMessage, type MessageBundle } from './messages';
 import { bindStored, type StoredBinding } from './stored';
 
@@ -19,7 +17,36 @@ export const LANGUAGE_NAMES: Record<Exclude<LanguageChoice, 'auto'>, string> = {
   ja: '日本語',
 };
 
-const BUNDLES: Record<Exclude<LanguageChoice, 'auto'>, MessageBundle> = { en, ko, ja };
+type Language = Exclude<LanguageChoice, 'auto'>;
+
+/**
+ * Each language's text is its own chunk, loaded only when picked. With Auto,
+ * pages use Chrome's own copy of the extension's messages and load none.
+ */
+const LOADERS: Record<Language, () => Promise<{ default: MessageBundle }>> = {
+  en: () => import('../../public/_locales/en/messages.json'),
+  ko: () => import('../../public/_locales/ko/messages.json'),
+  ja: () => import('../../public/_locales/ja/messages.json'),
+};
+const bundles = signal<Partial<Record<Language, MessageBundle>>>({});
+const loading = new Map<Language, Promise<void>>();
+
+/** Loads a language's text once; t() re-renders its callers when it arrives. */
+function ensureBundle(lang: Language): Promise<void> {
+  let pending = loading.get(lang);
+  if (!pending) {
+    pending = LOADERS[lang]()
+      .then((mod) => {
+        bundles.value = { ...bundles.value, [lang]: mod.default };
+      })
+      .catch(() => {
+        // Keep Chrome's own messages if the chunk can't load.
+        loading.delete(lang);
+      });
+    loading.set(lang, pending);
+  }
+  return pending;
+}
 const STORAGE_KEY = 'uiLanguage';
 
 /**
@@ -56,9 +83,10 @@ export function uiLocale(): string {
 
 export function t(key: MessageKey, substitutions?: string | string[]): string {
   const value = choice.value;
-  if (value === 'auto') return browser.i18n.getMessage(key, substitutions) || key;
-  const entry = BUNDLES[value][key];
-  return entry ? formatMessage(entry, substitutions) : key;
+  // Until a picked language has loaded, Chrome's own messages stand in.
+  const entry = value === 'auto' ? undefined : bundles.value[value]?.[key];
+  if (entry) return formatMessage(entry, substitutions);
+  return browser.i18n.getMessage(key, substitutions) || key;
 }
 
 /**
@@ -69,13 +97,21 @@ export async function initLanguage(): Promise<void> {
   try {
     stored = bindStored(choice, STORAGE_KEY, parseChoice);
     await stored.ready;
+    // Load the saved language before the first render, so pages don't flash another one.
+    if (choice.value !== 'auto') await ensureBundle(choice.value);
   } catch {
     // Storage unavailable: stay on Chrome's language.
   }
+  // A change made on another page loads that language here too.
+  effect(() => {
+    const value = choice.value;
+    if (value !== 'auto') void ensureBundle(value);
+  });
   effect(localizeDocument);
 }
 
 export async function setLanguage(next: LanguageChoice): Promise<void> {
+  if (next !== 'auto') await ensureBundle(next);
   if (stored) await stored.save(next);
   else choice.value = next;
 }

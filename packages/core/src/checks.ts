@@ -1,0 +1,83 @@
+/**
+ * Every manifest check in one table: its severity, its message key, and the
+ * values its message shows, in order. Adding a check means one row here and
+ * one message in each language; the UI formats findings from this table.
+ */
+export type Severity = 'error' | 'warning' | 'info';
+
+/**
+ * How a message argument is filled:
+ * - where: the playlist the finding is about (master, a variant, or a rendition)
+ * - text, number: a value as it is
+ * - bitrate: bits per second, formatted
+ * - httpStatus: an HTTP status, or "network error" for 0
+ */
+export type CheckArg = { kind: 'where' } | { kind: 'text' | 'number' | 'bitrate' | 'httpStatus'; value: string };
+
+export interface CheckSpec {
+  severity: Severity;
+  /** Message key in the app's translations. */
+  message: string;
+  args: CheckArg[];
+}
+
+const where: CheckArg = { kind: 'where' };
+const num = (value: string): CheckArg => ({ kind: 'number', value });
+const text = (value: string): CheckArg => ({ kind: 'text', value });
+
+export const CHECKS = {
+  fetchFailed: { severity: 'error', message: 'checkFetchFailed', args: [where, { kind: 'httpStatus', value: 'status' }] },
+  // HLS
+  hlsNotPlaylist: { severity: 'error', message: 'checkHlsNotPlaylist', args: [where] },
+  hlsNoVariants: { severity: 'error', message: 'checkHlsNoVariants', args: [where] },
+  hlsMissingCodecs: { severity: 'warning', message: 'checkHlsMissingCodecs', args: [where] },
+  hlsMissingResolution: { severity: 'info', message: 'checkHlsMissingResolution', args: [where] },
+  hlsMissingBandwidth: { severity: 'error', message: 'checkHlsMissingBandwidth', args: [where] },
+  hlsAverageAboveBandwidth: { severity: 'warning', message: 'checkHlsAverageAboveBandwidth', args: [where] },
+  hlsDuplicateBandwidth: { severity: 'warning', message: 'checkHlsDuplicateBandwidth', args: [num('count'), { kind: 'bitrate', value: 'bandwidth' }] },
+  hlsNoIndependentSegments: { severity: 'info', message: 'checkHlsNoIndependentSegments', args: [where] },
+  hlsTooManyVariants: { severity: 'info', message: 'checkHlsTooManyVariants', args: [num('checked'), num('total')] },
+  hlsMissingTargetDuration: { severity: 'error', message: 'checkHlsMissingTargetDuration', args: [where] },
+  hlsEmptyPlaylist: { severity: 'error', message: 'checkHlsEmptyPlaylist', args: [where] },
+  hlsSegmentOverTarget: { severity: 'error', message: 'checkHlsSegmentOverTarget', args: [where, num('count'), num('target'), num('max')] },
+  hlsTargetDurationMismatch: { severity: 'info', message: 'checkHlsTargetDurationMismatch', args: [text('values')] },
+  hlsSegmentCountMismatch: { severity: 'warning', message: 'checkHlsSegmentCountMismatch', args: [num('min'), num('max')] },
+  hlsDurationMismatch: { severity: 'warning', message: 'checkHlsDurationMismatch', args: [num('diff')] },
+  hlsMissingMediaGroup: { severity: 'error', message: 'checkHlsMissingMediaGroup', args: [where, text('group')] },
+  hlsIframeNotIframesOnly: { severity: 'warning', message: 'checkHlsIframeNotIframesOnly', args: [where] },
+  hlsRenditionDurationMismatch: { severity: 'warning', message: 'checkHlsRenditionDurationMismatch', args: [where, num('diff')] },
+  // DASH
+  dashNotMpd: { severity: 'error', message: 'checkDashNotMpd', args: [where] },
+  dashNoRepresentations: { severity: 'error', message: 'checkDashNoRepresentations', args: [] },
+  dashMissingCodecs: { severity: 'warning', message: 'checkDashMissingCodecs', args: [where] },
+  dashMissingBandwidth: { severity: 'error', message: 'checkDashMissingBandwidth', args: [where] },
+  dashMissingResolution: { severity: 'info', message: 'checkDashMissingResolution', args: [where] },
+  dashNoSegmentTemplate: { severity: 'info', message: 'checkDashNoSegmentTemplate', args: [where] },
+  dashDuplicateBandwidth: { severity: 'warning', message: 'checkDashDuplicateBandwidth', args: [num('count'), { kind: 'bitrate', value: 'bandwidth' }] },
+  dashSegmentDurationMismatch: { severity: 'info', message: 'checkDashSegmentDurationMismatch', args: [text('values')] },
+  dashMultiPeriod: { severity: 'info', message: 'checkDashMultiPeriod', args: [num('count')] },
+  dashLiveNoAvailabilityStart: { severity: 'error', message: 'checkDashLiveNoAvailabilityStart', args: [] },
+  dashLiveNoUtcTiming: { severity: 'warning', message: 'checkDashLiveNoUtcTiming', args: [] },
+  dashLiveNoUpdatePeriod: { severity: 'info', message: 'checkDashLiveNoUpdatePeriod', args: [] },
+  dashLiveDelay: { severity: 'info', message: 'checkDashLiveDelay', args: [num('delay')] },
+} satisfies Record<string, CheckSpec>;
+
+export type CheckCode = keyof typeof CHECKS;
+
+/**
+ * One check result. The core returns codes and values only; the UI turns
+ * them into text. `variant` is an index into `Inspection.variants`.
+ */
+export interface Finding {
+  code: CheckCode;
+  severity: Severity;
+  variant?: number;
+  /** Label of the alternate rendition or I-frame playlist the finding is about, e.g. "AUDIO aac English". */
+  rendition?: string;
+  values?: Record<string, number | string>;
+}
+
+/** A finding with its severity from the table. */
+export function finding(code: CheckCode, extra: Omit<Finding, 'code' | 'severity'> = {}): Finding {
+  return { code, severity: CHECKS[code].severity as Severity, ...extra };
+}

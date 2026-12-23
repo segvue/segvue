@@ -1,0 +1,452 @@
+import type { NetworkSummary } from './network';
+import type { Summary } from './types';
+
+/**
+ * Stream diagnosis: which figures matter for what the viewer is after (the
+ * goal), the limits each should stay within, and notes on what is outside
+ * them. The rules are data: each names a figure, how to read it, and its
+ * limits per goal, so limits can be tuned in one table. Pure and DOM-free,
+ * so the extension and other apps share it; message keys are resolved by
+ * the app's own translations.
+ */
+export type Goal = 'general' | 'live' | 'vod';
+export type GoalChoice = 'auto' | Goal;
+export type Level = 'warn' | 'bad';
+
+export type StatKey =
+  | 'startup'
+  | 'ttfb'
+  | 'ttfbP95'
+  | 'p95'
+  | 'throughput'
+  | 'headroom'
+  | 'slowShare'
+  | 'bitrateRatio'
+  | 'buffer'
+  | 'bufferTrend'
+  | 'stalls'
+  | 'stallTime'
+  | 'errors'
+  | 'drops'
+  | 'abandoned'
+  | 'seek'
+  | 'playedBitrate'
+  | 'switches'
+  | 'downswitches'
+  | 'manual'
+  | 'resolution'
+  | 'latency'
+  | 'latencyTrend'
+  | 'playbackRate'
+  | 'playlistLate'
+  | 'segments'
+  | 'data'
+  | 'requests'
+  | 'failed'
+  | 'queued'
+  | 'cached';
+
+/** A value in a note, formatted by the app in its own language. */
+export type NoteValue =
+  | { duration: number }
+  | { seconds: number }
+  | { share: number }
+  | { times: number }
+  | { count: number }
+  | { bytes: number }
+  | { perMinute: number };
+
+export interface Note {
+  level: Level | 'info';
+  key: StatKey;
+  /** Message key in the app's translations. */
+  message: string;
+  values: NoteValue[];
+}
+
+export interface Assessment {
+  levels: Partial<Record<StatKey, Level>>;
+  notes: Note[];
+}
+
+/** A value past `warn` is worth a look, past `bad` is a problem. */
+export interface Limit {
+  warn: number;
+  bad: number;
+}
+
+export interface Rule<S> {
+  key: StatKey;
+  message: string;
+  /** Higher is worse ('above') or lower is worse ('below'). */
+  direction: 'above' | 'below';
+  /** Limits per goal; a goal left out doesn't check this figure. */
+  limits: Partial<Record<Goal, Limit>>;
+  /** The figure to judge; null skips the rule. */
+  measure(s: S): number | null;
+  /** Values for the note, given the limit that applied. */
+  values(s: S, limit: Limit): NoteValue[];
+  /** Further figures to mark at the same level. */
+  marks?(s: S): StatKey[];
+  /** When the rule applies at all, beyond having a value. */
+  when?(s: S): boolean;
+  /** Skip this rule when an earlier rule with this key already raised a note. */
+  unless?: StatKey;
+}
+
+/** An unconditional verdict, for states a limit can't express (failed startup, a stall right now). */
+export interface FixedRule<S> {
+  key: StatKey;
+  message: string;
+  level: Level | 'info';
+  when(s: S, goal: Goal): boolean;
+  values(s: S): NoteValue[];
+  marks?(s: S): StatKey[];
+  /** Rules with these keys are skipped once this one fires. */
+  replaces?: StatKey[];
+}
+
+export type AnyRule<S> = Rule<S> | FixedRule<S>;
+
+const isFixed = <S>(r: AnyRule<S>): r is FixedRule<S> => 'level' in r;
+
+export function parseGoal(raw: unknown): GoalChoice {
+  return raw === 'general' || raw === 'live' || raw === 'vod' ? raw : 'auto';
+}
+
+/** Auto picks low-latency live for a live stream and smooth VOD otherwise; without playback data, general. */
+export function resolveGoal(choice: GoalChoice, live: boolean | null | undefined): Goal {
+  if (choice !== 'auto') return choice;
+  if (live === true) return 'live';
+  return live === false ? 'vod' : 'general';
+}
+
+/** Message keys of the "what to watch" lines for each goal. */
+export const WATCH: Record<Goal, string[]> = {
+  live: ['guideLive1', 'guideLive2', 'guideLive3', 'guideLive4', 'guideLive5'],
+  vod: ['guideVod1', 'guideVod2', 'guideVod3', 'guideVod4', 'guideVod5'],
+  general: ['guideGeneral1', 'guideGeneral2', 'guideGeneral3'],
+};
+export const WATCH_DEVTOOLS: string[] = ['guideDevtools1', 'guideDevtools2', 'guideGeneral2'];
+
+// Typed constructors, so each rule's functions know the summary they read.
+const playLimited = (r: Rule<Summary>): AnyRule<Summary> => r;
+const playFixed = (r: FixedRule<Summary>): AnyRule<Summary> => r;
+const netLimited = (r: Rule<NetworkSummary>): AnyRule<NetworkSummary> => r;
+const netFixed = (r: FixedRule<NetworkSummary>): AnyRule<NetworkSummary> => r;
+
+const avgSeek = (s: Summary) => (s.seekCount > 0 ? s.totalSeekMs / s.seekCount : null);
+const playingNoStall = (s: Summary) => s.startupState === 'started' && s.currentStallMs === 0;
+
+/** Player page rules, checked in order; worst notes are listed first. */
+export const PLAYBACK_RULES: AnyRule<Summary>[] = [
+  playFixed({
+    key: 'startup',
+    message: 'noteStartupFailed',
+    level: 'bad',
+    when: (s) => s.startupState === 'failed',
+    values: () => [],
+    replaces: ['startup'],
+  }),
+  playLimited({
+    key: 'startup',
+    message: 'noteStartupSlow',
+    direction: 'above',
+    limits: { general: { warn: 3000, bad: 8000 }, live: { warn: 3000, bad: 6000 }, vod: { warn: 2000, bad: 5000 } },
+    measure: (s) => s.startupMs,
+    values: (s) => [{ duration: s.startupMs ?? 0 }],
+  }),
+  playFixed({
+    key: 'stallTime',
+    message: 'noteStallNow',
+    level: 'bad',
+    when: (s) => s.currentStallMs > 0,
+    values: (s) => [{ duration: s.currentStallMs }],
+    marks: () => ['stalls'],
+    replaces: ['stalls'],
+  }),
+  playLimited({
+    key: 'stalls',
+    message: 'noteStalls',
+    direction: 'above',
+    limits: { general: { warn: 1, bad: 3 }, live: { warn: 1, bad: 3 }, vod: { warn: 1, bad: 1 } },
+    measure: (s) => s.stallCount,
+    values: (s) => [{ count: s.stallCount }, { duration: s.totalStallMs }],
+    marks: () => ['stallTime'],
+  }),
+  playLimited({
+    key: 'bufferTrend',
+    message: 'noteBufferFalling',
+    direction: 'below',
+    limits: { general: { warn: -0.25, bad: -0.5 }, live: { warn: -0.5, bad: -1 }, vod: { warn: -0.25, bad: -0.5 } },
+    when: playingNoStall,
+    measure: (s) => s.bufferTrend,
+    // Shown per minute so the unit reads once (s/min); the limits stay in seconds per second.
+    values: (s) => [{ perMinute: (s.bufferTrend ?? 0) * 60 }, { seconds: s.bufferAhead ?? 0 }],
+    // A small buffer that is also falling is one problem, shown once.
+    marks: (s) => (s.bufferAhead !== null && s.bufferAhead < BUFFER_LOW_FOR_MARK ? ['buffer'] : []),
+  }),
+  playLimited({
+    key: 'buffer',
+    message: 'noteBufferLow',
+    direction: 'below',
+    limits: { general: { warn: 4, bad: 2 }, live: { warn: 1, bad: 0.5 }, vod: { warn: 10, bad: 4 } },
+    when: playingNoStall,
+    unless: 'bufferTrend',
+    measure: (s) => s.bufferAhead,
+    values: (s, limit) => [{ seconds: s.bufferAhead ?? 0 }, { seconds: limit.warn }],
+  }),
+  playLimited({
+    key: 'latency',
+    message: 'noteLatencyHigh',
+    direction: 'above',
+    // Latency over the player's target, as a multiple of it.
+    limits: { general: { warn: 2, bad: 3 }, live: { warn: 1.5, bad: 2 } },
+    when: (s) => s.live === true && s.targetLatency !== null && s.targetLatency > 0,
+    measure: (s) => (s.liveLatency === null || !s.targetLatency ? null : s.liveLatency / s.targetLatency),
+    values: (s) => [{ seconds: s.liveLatency ?? 0 }, { seconds: s.targetLatency ?? 0 }],
+  }),
+  playLimited({
+    key: 'latency',
+    message: 'noteLatencyHigh',
+    direction: 'above',
+    // Without a target, seconds behind live.
+    limits: { general: { warn: 10, bad: 20 }, live: { warn: 5, bad: 10 } },
+    when: (s) => s.live === true && !s.targetLatency,
+    measure: (s) => s.liveLatency,
+    values: (s, limit) => [{ seconds: s.liveLatency ?? 0 }, { seconds: limit.warn }],
+  }),
+  playLimited({
+    key: 'latencyTrend',
+    message: 'noteLatencyRising',
+    direction: 'above',
+    limits: { general: { warn: 1, bad: 3 }, live: { warn: 0.5, bad: 2 } },
+    when: (s) => s.live === true,
+    measure: (s) => s.latencyTrend,
+    values: (s) => [{ perMinute: s.latencyTrend ?? 0 }],
+  }),
+  playLimited({
+    key: 'playlistLate',
+    message: 'notePlaylistLate',
+    direction: 'above',
+    limits: { general: { warn: 1, bad: 5 }, live: { warn: 1, bad: 3 } },
+    when: (s) => s.live === true,
+    measure: (s) => s.playlistLateCount,
+    values: (s) => [{ count: s.playlistLateCount }, { duration: s.maxPlaylistGapMs ?? 0 }],
+  }),
+  playFixed({
+    key: 'playbackRate',
+    message: 'noteCatchUp',
+    level: 'info',
+    when: (s, goal) => goal === 'live' && s.live === true && s.playbackRate !== null && s.playbackRate > 1.01,
+    values: (s) => [{ times: s.playbackRate ?? 1 }],
+  }),
+  playLimited({
+    key: 'headroom',
+    message: 'noteHeadroomLow',
+    direction: 'below',
+    limits: { general: { warn: 1.5, bad: 1 }, live: { warn: 1.5, bad: 1.2 }, vod: { warn: 1.5, bad: 1 } },
+    measure: (s) => s.p10Headroom,
+    values: (s) => [{ times: s.p10Headroom ?? 0 }],
+  }),
+  playLimited({
+    key: 'slowShare',
+    message: 'noteSlowShare',
+    direction: 'above',
+    limits: { general: { warn: 0.1, bad: 0.25 }, live: { warn: 0.02, bad: 0.1 }, vod: { warn: 0.05, bad: 0.2 } },
+    when: (s) => s.slowCount > 0,
+    measure: (s) => s.slowShare,
+    values: (s) => [{ share: s.slowShare ?? 0 }],
+  }),
+  playLimited({
+    key: 'ttfbP95',
+    message: 'noteTtfbTail',
+    direction: 'above',
+    limits: { general: { warn: 1000, bad: 2000 }, live: { warn: 500, bad: 1000 }, vod: { warn: 1000, bad: 2000 } },
+    measure: (s) => s.p95TtfbMs,
+    values: (s) => [{ duration: s.p95TtfbMs ?? 0 }],
+  }),
+  playLimited({
+    key: 'drops',
+    message: 'noteDrops',
+    direction: 'above',
+    limits: { general: { warn: 0.01, bad: 0.05 }, live: { warn: 0.01, bad: 0.05 }, vod: { warn: 0.01, bad: 0.05 } },
+    measure: (s) => s.recentDropRate,
+    values: (s) => [{ share: s.recentDropRate ?? 0 }],
+  }),
+  playLimited({
+    key: 'downswitches',
+    message: 'noteDownswitches',
+    direction: 'above',
+    limits: { general: { warn: 5, bad: Infinity }, live: { warn: 3, bad: Infinity }, vod: { warn: 3, bad: Infinity } },
+    measure: (s) => s.downswitchCount,
+    values: (s) => [{ count: s.downswitchCount }],
+  }),
+  playLimited({
+    key: 'abandoned',
+    message: 'noteAbandoned',
+    direction: 'above',
+    limits: { general: { warn: 3, bad: Infinity }, live: { warn: 1, bad: 5 }, vod: { warn: 1, bad: 5 } },
+    measure: (s) => s.abandonedCount,
+    values: (s) => [{ count: s.abandonedCount }, { bytes: s.abandonedBytes }],
+  }),
+  playFixed({
+    key: 'errors',
+    message: 'noteErrors',
+    level: 'bad',
+    when: (s) => s.fatalErrorCount > 0,
+    values: (s) => [{ count: s.errorCount }, { count: s.fatalErrorCount }],
+    replaces: ['errors'],
+  }),
+  playFixed({
+    key: 'errors',
+    message: 'noteErrors',
+    level: 'warn',
+    when: (s) => s.errorCount > 0,
+    values: (s) => [{ count: s.errorCount }, { count: s.fatalErrorCount }],
+  }),
+  playLimited({
+    key: 'seek',
+    message: 'noteSeekSlow',
+    direction: 'above',
+    limits: { general: { warn: 2000, bad: 5000 }, vod: { warn: 2000, bad: 5000 } },
+    measure: avgSeek,
+    values: (s) => [{ duration: avgSeek(s) ?? 0 }],
+  }),
+  playLimited({
+    key: 'bitrateRatio',
+    message: 'noteBitratePeak',
+    direction: 'above',
+    // A manifest that understates its peak misleads ABR, but playback may be fine: worth a look, not a problem.
+    limits: { general: { warn: 1.1, bad: Infinity }, live: { warn: 1.1, bad: Infinity }, vod: { warn: 1.1, bad: Infinity } },
+    measure: (s) => s.peakBitrateRatio,
+    values: (s) => [{ times: s.peakBitrateRatio ?? 0 }],
+  }),
+];
+
+/** The buffer card is marked with a falling trend only while the buffer is also small. */
+const BUFFER_LOW_FOR_MARK = 10;
+
+/** DevTools panel rules: only network figures. */
+export const NETWORK_RULES: AnyRule<NetworkSummary>[] = [
+  netFixed({
+    key: 'failed',
+    message: 'noteFailed',
+    level: 'bad',
+    when: (s) => s.failedCount >= 3,
+    values: (s) => [{ count: s.failedCount }],
+    replaces: ['failed'],
+  }),
+  netFixed({
+    key: 'failed',
+    message: 'noteFailed',
+    level: 'warn',
+    when: (s) => s.failedCount > 0,
+    values: (s) => [{ count: s.failedCount }],
+  }),
+  netLimited({
+    key: 'headroom',
+    message: 'noteHeadroomLow',
+    direction: 'below',
+    limits: { general: { warn: 1.5, bad: 1 }, live: { warn: 1.5, bad: 1.2 }, vod: { warn: 1.5, bad: 1 } },
+    measure: (s) => s.p10Headroom,
+    values: (s) => [{ times: s.p10Headroom ?? 0 }],
+  }),
+  netLimited({
+    key: 'slowShare',
+    message: 'noteSlowShare',
+    direction: 'above',
+    limits: { general: { warn: 0.1, bad: 0.25 }, live: { warn: 0.02, bad: 0.1 }, vod: { warn: 0.05, bad: 0.2 } },
+    when: (s) => s.slowCount > 0,
+    measure: (s) => s.slowShare,
+    values: (s) => [{ share: s.slowShare ?? 0 }],
+  }),
+  netLimited({
+    key: 'ttfbP95',
+    message: 'noteTtfbTail',
+    direction: 'above',
+    limits: { general: { warn: 1000, bad: 2000 }, live: { warn: 500, bad: 1000 }, vod: { warn: 1000, bad: 2000 } },
+    measure: (s) => s.p95TtfbMs,
+    values: (s) => [{ duration: s.p95TtfbMs ?? 0 }],
+  }),
+  netLimited({
+    key: 'queued',
+    message: 'noteQueued',
+    direction: 'above',
+    limits: { general: { warn: 200, bad: 1000 }, live: { warn: 200, bad: 1000 }, vod: { warn: 200, bad: 1000 } },
+    measure: (s) => s.medianQueuedMs,
+    values: (s) => [{ duration: s.medianQueuedMs ?? 0 }],
+  }),
+  netFixed({
+    key: 'cached',
+    message: 'noteCached',
+    level: 'info',
+    when: (s) => s.cachedCount > 0,
+    values: (s) => [{ count: s.cachedCount }],
+  }),
+];
+
+function judge(value: number, limit: Limit, direction: Rule<unknown>['direction']): Level | undefined {
+  if (!Number.isFinite(value)) return undefined;
+  if (direction === 'above') {
+    if (value >= limit.bad) return 'bad';
+    return value >= limit.warn ? 'warn' : undefined;
+  }
+  if (value < limit.bad) return 'bad';
+  return value < limit.warn ? 'warn' : undefined;
+}
+
+const RANK: Record<Note['level'], number> = { bad: 0, warn: 1, info: 2 };
+
+/** Runs `rules` for `goal`: the level of each flagged figure, and notes, worst first. */
+export function assess<S>(s: S, goal: Goal, rules: readonly AnyRule<S>[]): Assessment {
+  const levels: Partial<Record<StatKey, Level>> = {};
+  const notes: Note[] = [];
+  const raised = new Set<StatKey>();
+  const replaced = new Set<StatKey>();
+  const mark = (key: StatKey, level: Level) => {
+    if (levels[key] !== 'bad') levels[key] = level;
+  };
+
+  for (const rule of rules) {
+    if (replaced.has(rule.key)) continue;
+    if (isFixed(rule)) {
+      if (!rule.when(s, goal)) continue;
+      notes.push({ level: rule.level, key: rule.key, message: rule.message, values: rule.values(s) });
+      raised.add(rule.key);
+      for (const k of rule.replaces ?? []) replaced.add(k);
+      if (rule.level !== 'info') {
+        mark(rule.key, rule.level);
+        for (const k of rule.marks?.(s) ?? []) mark(k, rule.level);
+      }
+      continue;
+    }
+    const limit = rule.limits[goal];
+    if (!limit || (rule.unless && raised.has(rule.unless)) || (rule.when && !rule.when(s))) continue;
+    const value = rule.measure(s);
+    if (value === null) continue;
+    const level = judge(value, limit, rule.direction);
+    if (!level) continue;
+    notes.push({ level, key: rule.key, message: rule.message, values: rule.values(s, limit) });
+    raised.add(rule.key);
+    mark(rule.key, level);
+    for (const k of rule.marks?.(s) ?? []) mark(k, level);
+  }
+
+  const order = notes.map((n, i) => ({ n, i })).sort((a, b) => RANK[a.n.level] - RANK[b.n.level] || a.i - b.i);
+  return { levels, notes: order.map((x) => x.n) };
+}
+
+export const assessPlayback = (s: Summary, goal: Goal): Assessment => assess(s, goal, PLAYBACK_RULES);
+export const assessNetwork = (s: NetworkSummary, goal: Goal = 'general'): Assessment => assess(s, goal, NETWORK_RULES);
+
+/** Counts by level for a section's badge. */
+export function countLevels(levels: Partial<Record<StatKey, Level>>, keys: readonly StatKey[]): { warn: number; bad: number } {
+  let warn = 0;
+  let bad = 0;
+  for (const k of keys) {
+    if (levels[k] === 'bad') bad++;
+    else if (levels[k] === 'warn') warn++;
+  }
+  return { warn, bad };
+}

@@ -35,6 +35,7 @@ export {
   type VariantReport,
   type RenditionReport,
 } from './inspect';
+export { CHECKS, finding, type CheckArg, type CheckCode, type CheckSpec } from './checks';
 export { buildExport, networkRequestsCsv, toCsv, EXPORT_FORMAT_VERSION, type ExportFile, type ExportKind, type ExportMeta } from './export';
 export {
   NetworkModel,
@@ -51,3 +52,27 @@ export {
   type RequestKind,
   type RequestRow,
 } from './network';
+export { SegmentStats, type SegmentFigures, type TimedSegment } from './metrics/segment-stats';
+export {
+  assess,
+  assessPlayback,
+  assessNetwork,
+  countLevels,
+  parseGoal,
+  resolveGoal,
+  PLAYBACK_RULES,
+  NETWORK_RULES,
+  WATCH,
+  WATCH_DEVTOOLS,
+  type AnyRule,
+  type Assessment,
+  type FixedRule,
+  type Goal,
+  type GoalChoice,
+  type Level,
+  type Limit,
+  type Note,
+  type NoteValue,
+  type Rule,
+  type StatKey,
+} from './diagnosis';

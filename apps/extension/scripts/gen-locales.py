@@ -1,20 +1,16 @@
 """Generates public/_locales/{en,ko,ja}/messages.json from one table.
 
 Edit the MESSAGES table and run: python3 scripts/gen-locales.py
+Entries are grouped by key prefix; keep one entry per key.
 """
 import json
 import pathlib
 
 # key: (en, ko, ja, placeholders)
-# placeholders map a name to its $n index, e.g. {"code": 1}
+# placeholders map a name to its $n index, e.g. {"code": 1}; their order follows the arguments passed to t().
 MESSAGES = {
-    # The store takes the listing title from the manifest name.
-    "extName": (
-        "SegVue – HLS & DASH Player and Analyzer",
-        "SegVue – HLS·DASH 플레이어 겸 분석기",
-        "SegVue – HLS・DASH プレーヤー&アナライザー",
-        None,
-    ),
+    # Extension name and description (the store takes the title from the manifest)
+    "extName": ("SegVue – HLS & DASH Player and Analyzer", "SegVue – HLS·DASH 플레이어 겸 분석기", "SegVue – HLS・DASH プレーヤー&アナライザー", None),
     "extShortName": ("SegVue", "SegVue", "SegVue", None),
     "extDescription": (
         "Play HLS and DASH streams and watch segment downloads, buffer, bitrate and stalls live.",
@@ -22,79 +18,114 @@ MESSAGES = {
         "HLS・DASHストリームを再生し、セグメントのダウンロード、バッファ、ビットレート、停止をリアルタイムで表示します。",
         None,
     ),
-    "urlPlaceholder": (
-        "HLS (.m3u8) or DASH (.mpd) URL",
-        "HLS(.m3u8) 또는 DASH(.mpd) 주소",
-        "HLS(.m3u8)またはDASH(.mpd)のURL",
-        None,
-    ),
-    "invalidUrl": (
-        "Enter a URL that starts with http:// or https://.",
-        "http:// 또는 https://로 시작하는 주소를 넣어 주세요.",
-        "http://またはhttps://で始まるURLを入力してください。",
-        None,
-    ),
+
+    # url
+    "urlPlaceholder": ("HLS (.m3u8) or DASH (.mpd) URL", "HLS(.m3u8) 또는 DASH(.mpd) 주소", "HLS(.m3u8)またはDASH(.mpd)のURL", None),
+
+    # invalid
+    "invalidUrl": ("Enter a URL that starts with http:// or https://.", "http:// 또는 https://로 시작하는 주소를 넣어 주세요.", "http://またはhttps://で始まるURLを入力してください。", None),
+
+    # Popup
     "popupOpen": ("Open in player", "플레이어에서 열기", "プレーヤーで開く", None),
     "popupRecent": ("Recent", "최근 주소", "最近のURL", None),
     "popupRecentEmpty": ("No recent streams yet.", "아직 연 스트림이 없어요.", "まだ開いたストリームはありません。", None),
+    "popupAbout": ("About and support", "정보·후원", "情報・支援", None),
+
+    # remove
     "remove": ("Remove", "삭제", "削除", None),
+
+    # language
     "languageLabel": ("Language", "언어", "言語", None),
     "languageAuto": ("Auto (Chrome)", "자동(크롬 언어)", "自動(Chromeの言語)", None),
+
+    # Player page
     "playerLoading": ("Loading stream…", "스트림을 불러오는 중…", "ストリームを読み込み中…", None),
     "playerEmptyTitle": ("No stream yet", "아직 연 스트림이 없어요", "まだストリームがありません", None),
-    "dtEmptyTitle": ("Waiting for stream requests", "스트림 요청을 기다리는 중", "ストリームのリクエストを待っています", None),
     "playerPlay": ("Play", "재생", "再生", None),
-    "protocolAuto": ("Auto", "자동", "自動", None),
-    "protocolHls": ("HLS", "HLS", "HLS", None),
-    "protocolDash": ("DASH", "DASH", "DASH", None),
     "playerEmpty": (
         "Paste an HLS (.m3u8) or DASH (.mpd) URL above to start.",
         "위에 HLS(.m3u8) 또는 DASH(.mpd) 주소를 넣으면 시작해요.",
         "上にHLS(.m3u8)またはDASH(.mpd)のURLを入力すると開始します。",
         None,
     ),
+
+    # DevTools panel
+    "dtEmptyTitle": ("Waiting for stream requests", "스트림 요청을 기다리는 중", "ストリームのリクエストを待っています", None),
+    "dtEmpty": (
+        "Play an HLS or DASH stream on this page. Its manifest and segment requests will show up here.",
+        "이 페이지에서 HLS·DASH 스트림을 재생하면 매니페스트와 세그먼트 요청이 여기에 나와요.",
+        "このページでHLS・DASHストリームを再生すると、マニフェストとセグメントのリクエストがここに表示されます。",
+        None,
+    ),
+    "dtNavigateHint": (
+        "The list starts over when the page navigates. Requests made before DevTools opened are included when Chrome kept them.",
+        "페이지를 이동하면 목록이 새로 시작돼요. DevTools를 열기 전의 요청도 크롬이 기록해 두었다면 함께 보여요.",
+        "ページを移動すると一覧は最初からになります。DevToolsを開く前のリクエストも、Chromeが記録していれば表示されます。",
+        None,
+    ),
+    "dtClear": ("Clear", "지우기", "クリア", None),
+    "dtManifests": ("Manifests", "매니페스트", "マニフェスト", None),
+    "dtRequests": ("Segment requests", "세그먼트 요청", "セグメントのリクエスト", None),
+    "dtRequestCount": ("$COUNT$ requests, newest first", "요청 $COUNT$개, 최신순", "リクエスト$COUNT$件、新しい順", {"count": 1}),
+    "dtStatus": ("Status", "상태", "ステータス", None),
+    "dtSize": ("Size", "크기", "サイズ", None),
+    "dtTtfb": ("TTFB", "첫 바이트", "TTFB", None),
+    "dtHeadroom": ("Headroom", "여유율", "余裕率", None),
+    "dtDownload": ("Time", "시간", "時間", None),
+    "dtThroughput": ("Throughput", "처리량", "スループット", None),
+    "dtType": ("Type", "종류", "種類", None),
+    "dtMaster": ("master", "마스터", "マスター", None),
+    "dtMedia": ("media", "미디어", "メディア", None),
+    "dtCheck": ("Check", "검사", "検査", None),
+    "dtRequestsTotal": ("Requests", "요청", "リクエスト", None),
+    "dtFailed": ("Failed", "실패", "失敗", None),
+    "dtHeadroomHint": (
+        "Headroom needs segment durations, which SegVue reads from HLS media playlists the page loaded. DASH segments show no headroom yet.",
+        "다운로드 여유는 페이지가 받은 HLS 미디어 플레이리스트에서 세그먼트 길이를 읽어 계산해요. DASH 세그먼트는 아직 표시하지 않아요.",
+        "ヘッドルームは、ページが読み込んだHLSメディアプレイリストからセグメントの長さを読み取って計算します。DASHのセグメントはまだ表示しません。",
+        None,
+    ),
+    "dtQueued": ("Median queue", "대기열 중앙값", "キュー中央値", None),
+    "dtCached": ("From cache", "캐시 응답", "キャッシュ応答", None),
+    "dtCachedMark": ("cache", "캐시", "キャッシュ", None),
+    "dtTtfbTip": ("Queue $QUEUE$ before sending", "보내기 전 대기열 $QUEUE$", "送信前のキュー $QUEUE$", {"queue": 1}),
+
+    # protocol
+    "protocolAuto": ("Auto", "자동", "自動", None),
+    "protocolHls": ("HLS", "HLS", "HLS", None),
+    "protocolDash": ("DASH", "DASH", "DASH", None),
+
+    # unknown
     "unknownProtocol": (
         "Couldn't tell whether this URL is HLS or DASH. Pick one from the list.",
         "이 주소가 HLS인지 DASH인지 알 수 없어요. 목록에서 골라 주세요.",
         "このURLがHLSかDASHか判別できません。一覧から選んでください。",
         None,
     ),
-    "fatalError": (
-        "Playback stopped because of an error: $CODE$",
-        "오류로 재생이 멈췄어요: $CODE$",
-        "エラーのため再生が停止しました: $CODE$",
-        {"code": 1},
-    ),
+
+    # fatal
+    "fatalError": ("Playback stopped because of an error: $CODE$", "오류로 재생이 멈췄어요: $CODE$", "エラーのため再生が停止しました: $CODE$", {"code": 1}),
+
+    # cors
     "corsHint": (
         "If nothing loads, the stream server may be refusing the request, or the stream may need a sign-in or token.",
         "아무것도 불러오지 못하면 스트림 서버가 요청을 거절하고 있거나, 로그인이나 토큰이 필요한 스트림일 수 있어요.",
         "何も読み込まれない場合、ストリームのサーバーがリクエストを拒否しているか、ログインやトークンが必要なストリームの可能性があります。",
         None,
     ),
-    "allowSite": (
-        "Allow access to $HOSTS$",
-        "$HOSTS$ 접근 허용",
-        "$HOSTS$へのアクセスを許可",
-        {"hosts": 1},
-    ),
+
+    # allow
+    "allowSite": ("Allow access to $HOSTS$", "$HOSTS$ 접근 허용", "$HOSTS$へのアクセスを許可", {"hosts": 1}),
     "allowSiteHint": (
         "This server doesn't allow requests from extensions. If you allow SegVue to access it, SegVue can load the stream directly. SegVue only uses this to load streams.",
         "이 서버는 확장의 요청을 허용하지 않아요. SegVue에 이 사이트 접근을 허용하면 스트림을 직접 불러올 수 있어요. 스트림을 불러오는 데만 써요.",
         "このサーバーは拡張機能からのリクエストを許可していません。SegVueにこのサイトへのアクセスを許可すると、ストリームを直接読み込めます。ストリームの読み込みにのみ使用します。",
         None,
     ),
-    "allowSiteDenied": (
-        "Access wasn't allowed, so the stream can't be loaded.",
-        "접근이 허용되지 않아 스트림을 불러올 수 없어요.",
-        "アクセスが許可されなかったため、ストリームを読み込めません。",
-        None,
-    ),
-    "autoOpenLabel": (
-        "Open .m3u8 and .mpd links in SegVue",
-        ".m3u8·.mpd 링크를 SegVue로 열기",
-        ".m3u8・.mpdのリンクをSegVueで開く",
-        None,
-    ),
+    "allowSiteDenied": ("Access wasn't allowed, so the stream can't be loaded.", "접근이 허용되지 않아 스트림을 불러올 수 없어요.", "アクセスが許可されなかったため、ストリームを読み込めません。", None),
+
+    # Auto-open
+    "autoOpenLabel": ("Open .m3u8 and .mpd links in SegVue", ".m3u8·.mpd 링크를 SegVue로 열기", ".m3u8・.mpdのリンクをSegVueで開く", None),
     "autoOpenHint": (
         "Chrome will ask for access to all sites, because it only lets extensions redirect addresses on sites they can access. SegVue only redirects stream links and reads nothing else.",
         "크롬은 접근 권한이 있는 사이트의 주소만 확장이 바꿀 수 있게 해서, 모든 사이트 접근 권한을 물어봐요. SegVue는 스트림 링크만 넘기고 다른 것은 읽지 않아요.",
@@ -107,12 +138,20 @@ MESSAGES = {
         "アクセスが許可されなかったため、自動で開く機能はオフのままです。リンクを右クリックして「SegVueで開く」を選ぶことはできます。",
         None,
     ),
+
+    # context
     "contextMenuOpen": ("Open in SegVue", "SegVue로 열기", "SegVueで開く", None),
+
+    # stalled
     "stalled": ("Stalled", "끊김", "停止中", None),
+
+    # section
     "sectionLadder": ("Renditions", "화질 단계", "画質レベル", None),
     "sectionSummary": ("Summary", "요약", "概要", None),
     "sectionLog": ("Events", "이벤트 기록", "イベント記録", None),
     "sectionInspect": ("Manifest check", "매니페스트 검사", "マニフェスト検査", None),
+
+    # Manifest check panel
     "inspectHint": (
         "Loads the master playlist and every variant playlist once, and checks them against the HLS spec (RFC 8216).",
         "마스터 플레이리스트와 모든 화질 단계 플레이리스트를 한 번씩 받아 HLS 규격(RFC 8216)에 맞는지 확인해요.",
@@ -134,10 +173,20 @@ MESSAGES = {
     "inspectFailed": ("Failed", "실패", "失敗", None),
     "inspectRaw": ("Playlist text", "플레이리스트 원문", "プレイリスト本文", None),
     "inspectTruncated": ("Only the first 200 KB is shown.", "앞의 200KB만 보여요.", "先頭の200KBのみ表示しています。", None),
+    "inspectRenditions": ("Alternate renditions and I-frame playlists", "대체 렌디션과 I-frame 재생목록", "代替レンディションとIフレームプレイリスト", None),
+    "inspectRenditionType": ("Type", "종류", "種類", None),
+    "inspectRenditionName": ("Name", "이름", "名前", None),
+    "inspectRepresentation": ("Representation", "표현", "Representation", None),
+
+    # network
     "networkError": ("network error", "네트워크 오류", "ネットワークエラー", None),
+
+    # Check severity
     "severityError": ("Error", "오류", "エラー", None),
     "severityWarning": ("Warning", "주의", "注意", None),
     "severityInfo": ("Note", "참고", "参考", None),
+
+    # Manifest checks
     "checkFetchFailed": (
         "$WHERE$: couldn't load the playlist ($STATUS$).",
         "$WHERE$: 플레이리스트를 받지 못했어요($STATUS$).",
@@ -150,24 +199,14 @@ MESSAGES = {
         "$WHERE$: HLSプレイリストではありません(先頭に#EXTM3Uがありません)。",
         {"where": 1},
     ),
-    "checkHlsNoVariants": (
-        "The master playlist lists no variants.",
-        "마스터 플레이리스트에 화질 단계가 하나도 없어요.",
-        "マスタープレイリストにバリアントがありません。",
-        None,
-    ),
+    "checkHlsNoVariants": ("The master playlist lists no variants.", "마스터 플레이리스트에 화질 단계가 하나도 없어요.", "マスタープレイリストにバリアントがありません。", None),
     "checkHlsMissingCodecs": (
         "$WHERE$: no CODECS attribute, so players may have to guess the format.",
         "$WHERE$: CODECS 속성이 없어 플레이어가 형식을 추측해야 할 수 있어요.",
         "$WHERE$: CODECS属性がないため、プレーヤーが形式を推測する必要があるかもしれません。",
         {"where": 1},
     ),
-    "checkHlsMissingResolution": (
-        "$WHERE$: no RESOLUTION attribute.",
-        "$WHERE$: RESOLUTION 속성이 없어요.",
-        "$WHERE$: RESOLUTION属性がありません。",
-        {"where": 1},
-    ),
+    "checkHlsMissingResolution": ("$WHERE$: no RESOLUTION attribute.", "$WHERE$: RESOLUTION 속성이 없어요.", "$WHERE$: RESOLUTION属性がありません。", {"where": 1}),
     "checkHlsMissingBandwidth": (
         "$WHERE$: no BANDWIDTH attribute, which is required.",
         "$WHERE$: 필수인 BANDWIDTH 속성이 없어요.",
@@ -204,12 +243,7 @@ MESSAGES = {
         "$WHERE$: 必須の#EXT-X-TARGETDURATIONがありません。",
         {"where": 1},
     ),
-    "checkHlsEmptyPlaylist": (
-        "$WHERE$: the playlist has no segments.",
-        "$WHERE$: 플레이리스트에 세그먼트가 없어요.",
-        "$WHERE$: プレイリストにセグメントがありません。",
-        {"where": 1},
-    ),
+    "checkHlsEmptyPlaylist": ("$WHERE$: the playlist has no segments.", "$WHERE$: 플레이리스트에 세그먼트가 없어요.", "$WHERE$: プレイリストにセグメントがありません。", {"where": 1}),
     "checkHlsSegmentOverTarget": (
         "$WHERE$: $COUNT$ segments are longer than the target duration of $TARGET$ s (longest $MAX$ s).",
         "$WHERE$: 세그먼트 $COUNT$개가 목표 길이 $TARGET$초보다 길어요(가장 긴 것 $MAX$초).",
@@ -228,262 +262,105 @@ MESSAGES = {
         "バリアントごとにセグメント数が異なります($MIN$〜$MAX$個)。切り替え時に内容が飛んだり繰り返されたりする可能性があります。",
         {"min": 1, "max": 2},
     ),
-    "checkHlsDurationMismatch": (
-        "Variant lengths differ by up to $DIFF$ s.",
-        "화질 단계 사이 길이가 최대 $DIFF$초 달라요.",
-        "バリアント間の長さが最大$DIFF$秒異なります。",
-        {"diff": 1},
+    "checkHlsDurationMismatch": ("Variant lengths differ by up to $DIFF$ s.", "화질 단계 사이 길이가 최대 $DIFF$초 달라요.", "バリアント間の長さが最大$DIFF$秒異なります。", {"diff": 1}),
+    "checkDashNotMpd": ("This doesn't look like a DASH MPD.", "DASH MPD가 아닌 것 같아요.", "DASHのMPDではないようです。", None),
+    "checkHlsMissingMediaGroup": (
+        "$WHERE$ uses group \"$GROUP$\", but no EXT-X-MEDIA defines it.",
+        "$WHERE$가 \"$GROUP$\" 그룹을 쓰지만, 그 그룹을 정의한 EXT-X-MEDIA가 없어요.",
+        "$WHERE$は\"$GROUP$\"グループを使っていますが、それを定義するEXT-X-MEDIAがありません。",
+        {"where": 1, "group": 2},
     ),
-    "checkDashNotMpd": (
-        "This doesn't look like a DASH MPD.",
-        "DASH MPD가 아닌 것 같아요.",
-        "DASHのMPDではないようです。",
+    "checkHlsRenditionDurationMismatch": (
+        "$WHERE$ is $DIFF$ s longer or shorter than the video.",
+        "$WHERE$의 길이가 영상과 $DIFF$초 달라요.",
+        "$WHERE$の長さが映像と$DIFF$秒違います。",
+        {"where": 1, "diff": 2},
+    ),
+    "checkHlsIframeNotIframesOnly": (
+        "$WHERE$ is listed as an I-frame playlist but has no EXT-X-I-FRAMES-ONLY tag.",
+        "$WHERE$는 I-frame 재생목록으로 등록됐지만 EXT-X-I-FRAMES-ONLY 태그가 없어요.",
+        "$WHERE$はIフレームプレイリストとして登録されていますが、EXT-X-I-FRAMES-ONLYタグがありません。",
+        {"where": 1},
+    ),
+    "checkDashNoRepresentations": (
+        "The MPD has no video or audio representations.",
+        "MPD에 비디오나 오디오 표현(Representation)이 없어요.",
+        "MPDにビデオまたはオーディオのRepresentationがありません。",
         None,
     ),
+    "checkDashMissingCodecs": ("$WHERE$ has no @codecs.", "$WHERE$에 @codecs가 없어요.", "$WHERE$に@codecsがありません。", {"where": 1}),
+    "checkDashMissingBandwidth": ("$WHERE$ has no @bandwidth.", "$WHERE$에 @bandwidth가 없어요.", "$WHERE$に@bandwidthがありません。", {"where": 1}),
+    "checkDashMissingResolution": ("$WHERE$ has no @width/@height.", "$WHERE$에 @width/@height가 없어요.", "$WHERE$に@width/@heightがありません。", {"where": 1}),
+    "checkDashNoSegmentTemplate": (
+        "$WHERE$ uses SegmentBase or SegmentList; segment details aren't checked for those yet.",
+        "$WHERE$는 SegmentBase나 SegmentList를 써요. 이 방식의 세그먼트는 아직 자세히 검사하지 않아요.",
+        "$WHERE$はSegmentBaseまたはSegmentListを使っています。この方式のセグメントはまだ詳しく検査しません。",
+        {"where": 1},
+    ),
+    "checkDashDuplicateBandwidth": (
+        "$COUNT$ representations share $BANDWIDTH$.",
+        "표현 $COUNT$개가 $BANDWIDTH$로 같아요.",
+        "$COUNT$個のRepresentationが$BANDWIDTH$で同じです。",
+        {"count": 1, "bandwidth": 2},
+    ),
+    "checkDashSegmentDurationMismatch": (
+        "Video representations use different segment lengths: $VALUES$ s.",
+        "비디오 표현마다 세그먼트 길이가 달라요: $VALUES$초.",
+        "ビデオのRepresentationごとにセグメント長が違います: $VALUES$秒。",
+        {"values": 1},
+    ),
+    "checkDashMultiPeriod": (
+        "The MPD has $COUNT$ periods; each period boundary can cause a short gap.",
+        "MPD에 기간(Period)이 $COUNT$개 있어요. 경계마다 짧은 끊김이 생길 수 있어요.",
+        "MPDに$COUNT$個のPeriodがあります。境界ごとに短い途切れが起きることがあります。",
+        {"count": 1},
+    ),
+    "checkDashLiveNoAvailabilityStart": (
+        "Live MPD without availabilityStartTime: players can't find the live edge.",
+        "라이브 MPD에 availabilityStartTime이 없어요. 플레이어가 라이브 끝을 찾을 수 없어요.",
+        "ライブMPDにavailabilityStartTimeがありません。プレーヤーがライブの最先端を見つけられません。",
+        None,
+    ),
+    "checkDashLiveNoUtcTiming": (
+        "Live MPD without UTCTiming: players rely on the device clock, so latency is off by however far the clock is.",
+        "라이브 MPD에 UTCTiming이 없어요. 플레이어가 기기 시계에 기대므로, 시계가 틀린 만큼 지연이 어긋나요.",
+        "ライブMPDにUTCTimingがありません。プレーヤーが端末の時計に頼るため、時計のずれの分だけ遅延がずれます。",
+        None,
+    ),
+    "checkDashLiveNoUpdatePeriod": (
+        "Live MPD without minimumUpdatePeriod: players won't reload it.",
+        "라이브 MPD에 minimumUpdatePeriod가 없어요. 플레이어가 다시 받지 않아요.",
+        "ライブMPDにminimumUpdatePeriodがありません。プレーヤーが再読み込みしません。",
+        None,
+    ),
+    "checkDashLiveDelay": (
+        "Suggested presentation delay: $DELAY$ s behind live.",
+        "권장 재생 지연(suggestedPresentationDelay): 라이브보다 $DELAY$초 뒤.",
+        "推奨再生遅延(suggestedPresentationDelay): ライブより$DELAY$秒後。",
+        {"delay": 1},
+    ),
+
+    # Export
     "exportTitle": ("Export", "내보내기", "エクスポート", None),
     "exportJson": ("Session (JSON)", "세션 전체(JSON)", "セッション全体(JSON)", None),
     "exportSegments": ("Segments (CSV)", "세그먼트(CSV)", "セグメント(CSV)", None),
     "exportSamples": ("Buffer and bitrate (CSV)", "버퍼·비트레이트(CSV)", "バッファ・ビットレート(CSV)", None),
-    "dtEmpty": (
-        "Play an HLS or DASH stream on this page. Its manifest and segment requests will show up here.",
-        "이 페이지에서 HLS·DASH 스트림을 재생하면 매니페스트와 세그먼트 요청이 여기에 나와요.",
-        "このページでHLS・DASHストリームを再生すると、マニフェストとセグメントのリクエストがここに表示されます。",
-        None,
-    ),
-    "statGroupTiming": ("Start & response", "시작·응답", "開始・応答", None),
-    "statGroupThroughput": ("Throughput", "처리량", "スループット", None),
-    "statGroupStability": ("Stability", "안정성", "安定性", None),
-    "statGroupData": ("Data", "데이터", "データ", None),
-    "tipStartup": ("Time from pressing Play until the first frame showed.", "재생을 누른 뒤 첫 화면이 나오기까지 걸린 시간이에요.", "再生を押してから最初の映像が出るまでの時間です。", None),
-    "tipThroughput": ("Average download speed of segments (size ÷ download time).", "세그먼트를 받은 평균 속도예요(크기 ÷ 다운로드 시간).", "セグメントの平均ダウンロード速度です(サイズ÷ダウンロード時間)。", None),
-    "tipTtfb": ("Median time until the first byte of each segment arrived.", "각 세그먼트의 첫 바이트가 오기까지 걸린 시간의 중앙값이에요.", "各セグメントの最初のバイトが届くまでの時間の中央値です。", None),
-    "tipP95": ("95% of segments finished downloading within this time.", "세그먼트의 95%가 이 시간 안에 다운로드를 마쳤어요.", "セグメントの95%がこの時間内にダウンロードを終えました。", None),
-    "tipHeadroom": ("Lowest ratio of segment length to download time. Below 1× the download is slower than playback.", "세그먼트 길이를 다운로드 시간으로 나눈 값 중 가장 낮은 값이에요. 1×보다 작으면 재생보다 다운로드가 느려요.", "セグメントの長さをダウンロード時間で割った値の最小値です。1×未満だと再生よりダウンロードが遅いです。", None),
-    "tipHeadroomNone": ("Not available: it needs segment lengths from HLS media playlists, and none were seen. DASH segments aren't measured yet.", "계산할 수 없어요. HLS 미디어 플레이리스트의 세그먼트 길이가 필요한데 보지 못했어요. DASH 세그먼트는 아직 계산하지 않아요.", "計算できません。HLSメディアプレイリストのセグメント長が必要ですが、見つかりませんでした。DASHのセグメントはまだ計算しません。", None),
-    "tipStalls": ("Times playback stopped to wait for data.", "데이터를 기다리느라 재생이 멈춘 횟수예요.", "データ待ちで再生が止まった回数です。", None),
-    "tipStallTime": ("Total time playback was stopped.", "재생이 멈춰 있던 시간의 합이에요.", "再生が止まっていた時間の合計です。", None),
-    "tipErrors": ("Player errors; fatal ones that stopped playback are in brackets.", "플레이어 오류 수예요. 괄호 안은 재생을 멈춘 치명적 오류예요.", "プレーヤーのエラー数です。括弧内は再生を止めた致命的なエラーです。", None),
-    "tipSwitches": ("Times the player changed quality.", "화질이 바뀐 횟수예요.", "画質が切り替わった回数です。", None),
-    "tipSegments": ("Media segments downloaded.", "받은 미디어 세그먼트 수예요.", "ダウンロードしたメディアセグメントの数です。", None),
-    "tipData": ("Total size of everything downloaded for the stream.", "스트림을 위해 받은 데이터의 총량이에요.", "ストリームのためにダウンロードしたデータの合計です。", None),
-    "tipRequests": ("Stream requests seen on this page: manifests, playlists and segments.", "이 페이지에서 본 스트림 요청 수예요(매니페스트, 플레이리스트, 세그먼트).", "このページで見たストリームのリクエスト数です(マニフェスト、プレイリスト、セグメント)。", None),
-    "tipFailed": ("Requests that failed or returned an HTTP error (4xx or 5xx).", "실패했거나 HTTP 오류(4xx·5xx)가 난 요청 수예요.", "失敗した、またはHTTPエラー(4xx・5xx)になったリクエストの数です。", None),
-    "tipSlow": ("Segments that took longer to download than to play (below 1×).", "재생 시간보다 다운로드가 오래 걸린(1× 미만) 세그먼트 수예요.", "再生時間よりダウンロードに時間がかかった(1×未満)セグメントの数です。", None),
-    "dtNavigateHint": (
-        "The list starts over when the page navigates. Requests made before DevTools opened are included when Chrome kept them.",
-        "페이지를 이동하면 목록이 새로 시작돼요. DevTools를 열기 전의 요청도 크롬이 기록해 두었다면 함께 보여요.",
-        "ページを移動すると一覧は最初からになります。DevToolsを開く前のリクエストも、Chromeが記録していれば表示されます。",
-        None,
-    ),
-    "dtClear": ("Clear", "지우기", "クリア", None),
-    "coreError": (
-        "The analysis engine hit a problem and was restarted. Playback goes on, but some earlier measurements may be missing.",
-        "분석 엔진에 문제가 생겨 다시 시작했어요. 재생은 계속되지만 앞의 측정값 일부가 빠졌을 수 있어요.",
-        "分析エンジンに問題が起きたため再起動しました。再生は続きますが、それまでの測定値の一部が欠けている可能性があります。",
-        None,
-    ),
-    "panelError": (
-        "This section ran into a problem and stopped showing. The rest of the page still works.",
-        "이 영역에 문제가 생겨 표시를 멈췄어요. 페이지의 나머지 부분은 그대로 동작해요.",
-        "この領域で問題が起きたため表示を止めました。ページのほかの部分はそのまま動作します。",
-        None,
-    ),
-    "panelRetry": ("Show again", "다시 표시", "再表示", None),
-    "dtManifests": ("Manifests", "매니페스트", "マニフェスト", None),
-    "dtRequests": ("Segment requests", "세그먼트 요청", "セグメントのリクエスト", None),
-    "dtRequestCount": ("$COUNT$ requests, newest first", "요청 $COUNT$개, 최신순", "リクエスト$COUNT$件、新しい順", {"count": 1}),
-    "dtStatus": ("Status", "상태", "ステータス", None),
-    "dtSize": ("Size", "크기", "サイズ", None),
-    "dtTtfb": ("TTFB", "첫 바이트", "TTFB", None),
-    "dtHeadroom": ("Headroom", "여유율", "余裕率", None),
-    "dtDownload": ("Time", "시간", "時間", None),
-    "dtThroughput": ("Throughput", "처리량", "スループット", None),
-    "dtType": ("Type", "종류", "種類", None),
-    "dtMaster": ("master", "마스터", "マスター", None),
-    "dtMedia": ("media", "미디어", "メディア", None),
-    "dtCheck": ("Check", "검사", "検査", None),
-    "dtRequestsTotal": ("Requests", "요청", "リクエスト", None),
-    "dtFailed": ("Failed", "실패", "失敗", None),
-    "dtSlow": ("Slow segments", "느린 세그먼트", "遅いセグメント", None),
-    "dtHeadroomHint": (
-        "Headroom needs segment durations, which SegVue reads from HLS media playlists the page loaded. DASH segments show no headroom yet.",
-        "다운로드 여유는 페이지가 받은 HLS 미디어 플레이리스트에서 세그먼트 길이를 읽어 계산해요. DASH 세그먼트는 아직 표시하지 않아요.",
-        "ヘッドルームは、ページが読み込んだHLSメディアプレイリストからセグメントの長さを読み取って計算します。DASHのセグメントはまだ表示しません。",
-        None,
-    ),
     "exportRequests": ("Requests (CSV)", "요청 목록(CSV)", "リクエスト一覧(CSV)", None),
-    "popupAbout": ("About and support", "정보·후원", "情報・支援", None),
-    "close": ("Close", "닫기", "閉じる", None),
-    "aboutVersion": ("Version $VERSION$", "버전 $VERSION$", "バージョン $VERSION$", {"version": 1}),
-    "aboutPrivacy": (
-        "SegVue runs entirely in your browser. It sends no measurements anywhere, has no analytics and shows no ads. Files are saved only when you export them.",
-        "SegVue는 브라우저 안에서만 동작해요. 측정 결과를 어디에도 보내지 않고, 사용 통계도 광고도 없어요. 파일은 내보내기를 누를 때만 저장돼요.",
-        "SegVueはブラウザ内だけで動作します。計測結果はどこにも送信せず、利用統計も広告もありません。ファイルはエクスポートしたときだけ保存されます。",
-        None,
-    ),
-    "aboutSettings": ("Settings", "설정", "設定", None),
-    "aboutSupport": ("Support SegVue", "SegVue 후원", "SegVueを支援", None),
-    "aboutSupportText": (
-        "SegVue is free and open source. If it saves you time, a small sponsorship helps keep it maintained.",
-        "SegVue는 무료 오픈 소스예요. 시간을 아껴 드렸다면 작은 후원이 계속 관리하는 데 큰 힘이 돼요.",
-        "SegVueは無料のオープンソースです。時間の節約に役立ったなら、少しのご支援が開発の継続を支えます。",
-        None,
-    ),
-    "aboutSupportSoon": (
-        "Sponsorship links will appear here soon.",
-        "후원 링크는 곧 여기에 생겨요.",
-        "支援リンクはまもなくここに表示されます。",
-        None,
-    ),
-    "sponsorGithub": ("Sponsor on GitHub", "GitHub Sponsors로 후원", "GitHub Sponsorsで支援", None),
-    "sponsorPaypal": ("Tip with PayPal", "PayPal로 후원", "PayPalで支援", None),
-    "aboutLinks": ("Links", "링크", "リンク", None),
-    "aboutSource": ("Source code (GitHub)", "소스 코드(GitHub)", "ソースコード(GitHub)", None),
-    "aboutIssues": ("Report a problem or suggest a feature", "문제 신고·기능 제안", "問題の報告・機能の提案", None),
-    "aboutPrivacyPolicy": ("Privacy policy", "개인정보 처리방침", "プライバシーポリシー", None),
-    "aboutLicense": ("MIT License", "MIT 라이선스", "MITライセンス", None),
-    "supportNote": (
-        "Export saved. If SegVue helps your work, you can support it.",
-        "내보내기를 저장했어요. SegVue가 도움이 됐다면 후원으로 응원하실 수 있어요.",
-        "エクスポートを保存しました。SegVueが役に立ったら、支援で応援できます。",
-        None,
-    ),
-    "supportNoteLink": ("Support SegVue", "후원하기", "支援する", None),
-    "kindMain": ("Main", "메인", "メイン", None),
-    "kindVideo": ("Video", "영상", "映像", None),
-    "kindAudio": ("Audio", "음성", "音声", None),
-    "kindSubtitle": ("Subtitles", "자막", "字幕", None),
-    "kindUnknown": ("Other", "기타", "その他", None),
-    "ladderAuto": ("Auto (ABR)", "자동(ABR)", "自動(ABR)", None),
-    "ladderResolution": ("Resolution", "해상도", "解像度", None),
-    "ladderBitrate": ("Bitrate", "비트레이트", "ビットレート", None),
-    "ladderCodecs": ("Codecs", "코덱", "コーデック", None),
-    "ladderFrameRate": ("FPS", "FPS", "FPS", None),
-    "ladderNoFrameRate": (
-        "This stream's manifest doesn't list a frame rate (FRAME-RATE), so FPS isn't shown.",
-        "이 스트림의 매니페스트에 프레임 수(FRAME-RATE)가 없어 FPS를 표시하지 않아요.",
-        "このストリームのマニフェストにフレームレート(FRAME-RATE)がないため、FPSは表示しません。",
-        None,
-    ),
-    "ladderPlaying": ("Playing", "재생 중", "再生中", None),
-    "ladderLockHint": (
-        "Click a row to lock that rendition. Auto lets the player choose.",
-        "행을 누르면 그 화질로 고정해요. 자동은 플레이어가 고르게 둬요.",
-        "行をクリックするとその画質に固定します。自動はプレーヤーに任せます。",
-        None,
-    ),
-    "summarySegments": ("Segments", "세그먼트", "セグメント", None),
-    "summaryData": ("Data received", "받은 데이터", "受信データ", None),
-    "summaryThroughput": ("Avg throughput", "평균 처리량", "平均スループット", None),
-    "summaryTtfb": ("Median TTFB", "첫 바이트 중앙값", "TTFB中央値", None),
-    "summaryP95Download": ("P95 download", "다운로드 95%", "ダウンロード P95", None),
-    "summaryMinHeadroom": ("Min headroom", "최소 다운로드 여유", "最小ヘッドルーム", None),
-    "summaryStartup": ("Startup", "시작 시간", "起動時間", None),
-    "summaryStalls": ("Stalls", "끊김", "停止", None),
-    "summaryStallTime": ("Stall time", "끊김 시간", "停止時間", None),
-    "summarySwitches": ("Switches", "화질 전환", "画質切替", None),
-    "summaryErrors": ("Errors", "오류", "エラー", None),
-    "chartBitrate": ("Bitrate", "비트레이트", "ビットレート", None),
-    "chartLevelBitrate": ("Playing rendition", "재생 중 화질", "再生中の画質", None),
-    "chartBwEstimate": ("Bandwidth estimate", "대역폭 추정", "帯域推定", None),
-    "chartBuffer": ("Buffer ahead", "버퍼 길이", "バッファ長", None),
-    "chartSegments": ("Segment downloads", "세그먼트 다운로드", "セグメントのダウンロード", None),
-    "chartDownloadTime": ("Download time", "다운로드 시간", "ダウンロード時間", None),
-    "chartHeadroom": ("Headroom", "다운로드 여유", "ヘッドルーム", None),
-    "logEmpty": ("No events yet.", "아직 이벤트가 없어요.", "まだイベントはありません。", None),
-    "logTime": ("Time", "시각", "時刻", None),
-    "logEvent": ("Event", "이벤트", "イベント", None),
-    "logDetail": ("Detail", "내용", "詳細", None),
-    "logSwitch": ("Rendition switch", "화질 전환", "画質切替", None),
-    "logStall": ("Stall", "끊김", "停止", None),
-    "logError": ("Error", "오류", "エラー", None),
-    "logFatalError": ("Fatal error", "치명적 오류", "致命的エラー", None),
-    "logLowHeadroom": ("Slow segment", "느린 세그먼트", "遅いセグメント", None),
-    "logStallOngoing": ("ongoing", "진행 중", "継続中", None),
-    "logHeadroomDetail": (
-        "downloaded at $RATIO$× playback speed",
-        "재생 속도의 $RATIO$배로 받음",
-        "再生速度の$RATIO$倍でダウンロード",
-        {"ratio": 1},
-    ),
-    "logStallDetail": (
-        "$DURATION$ at $POSITION$",
-        "$POSITION$ 지점에서 $DURATION$",
-        "$POSITION$の位置で$DURATION$",
-        {"duration": 1, "position": 2},
-    ),
-}
 
-LOCALES = ("en", "ko", "ja")
-
-
-
-def ph(*names):
-    """Placeholders in the order of the substitutions passed to t()."""
-    return {name: i + 1 for i, name in enumerate(names)}
-
-
-# Metrics accuracy and the perspective guide. Entries here replace older ones with the same key.
-MESSAGES.update({
     # Summary groups
     "statGroupTiming": ("Start & response", "시작·응답", "開始・応答", None),
     "statGroupThroughput": ("Throughput & headroom", "처리량·여유", "スループット・余裕", None),
-    "statGroupBuffer": ("Buffer", "버퍼", "バッファ", None),
     "statGroupStability": ("Stability", "안정성", "安定性", None),
+    "statGroupData": ("Data", "데이터", "データ", None),
+    "statGroupBuffer": ("Buffer", "버퍼", "バッファ", None),
     "statGroupQuality": ("Quality", "화질", "画質", None),
     "statGroupLive": ("Live", "라이브", "ライブ", None),
-    # Labels
-    "summaryStartup": ("Startup", "시작 시간", "起動時間", None),
-    "summaryTtfb": ("Median TTFB", "첫 바이트 중앙값", "TTFB中央値", None),
-    "summaryTtfbP95": ("P95 TTFB", "첫 바이트 95%", "TTFB P95", None),
-    "summaryThroughput": ("Download throughput", "다운로드 처리량", "ダウンロード速度", None),
-    "summaryHeadroomP10": ("Headroom, lowest 10%", "여유율 하위 10%", "余裕率 下位10%", None),
-    "summarySlowShare": ("Slow segments", "느린 세그먼트", "遅いセグメント", None),
-    "summaryBitrateRatio": ("Actual ÷ declared", "실제 ÷ 선언", "実測 ÷ 宣言", None),
-    "summaryBuffer": ("Buffer", "버퍼", "バッファ", None),
-    "summaryBufferTrend": ("Buffer trend", "버퍼 추세", "バッファ傾向", None),
-    "summaryStalls": ("Stalls", "멈춤", "停止", None),
-    "summaryStallTime": ("Stall time", "멈춘 시간", "停止時間", None),
-    "summaryDropRate": ("Dropped frames", "프레임 드롭", "フレーム落ち", None),
-    "summaryAbandoned": ("Abandoned downloads", "버려진 다운로드", "破棄したダウンロード", None),
-    "summarySeekWait": ("Seek wait", "탐색 대기", "シーク待ち", None),
-    "summaryPlayedBitrate": ("Avg played bitrate", "평균 재생 비트레이트", "平均再生ビットレート", None),
-    "summarySwitches": ("ABR switches", "ABR 전환", "ABR切替", None),
-    "summaryDownswitches": ("Quality drops", "화질 하락", "画質低下", None),
-    "summaryManualSwitches": ("Manual switches", "수동 전환", "手動切替", None),
-    "summaryPeak": ("peak $RATIO$", "최대 $RATIO$", "最大 $RATIO$", ph("ratio")),
-    "summaryMinHeadroom": ("lowest", "최저", "最低", None),
-    "summaryResolution": ("Showing", "표시 해상도", "表示解像度", None),
-    "summaryLatency": ("Live latency", "라이브 지연", "ライブ遅延", None),
-    "summaryLatencyTrend": ("Latency trend", "지연 추세", "遅延の傾向", None),
-    "summaryPlaybackRate": ("Playback rate", "재생 속도", "再生速度", None),
-    "summaryPlaylistLate": ("Late playlist reloads", "늦은 재생목록 갱신", "遅れたプレイリスト更新", None),
-    "dtQueued": ("Median queue", "대기열 중앙값", "キュー中央値", None),
-    "dtCached": ("From cache", "캐시 응답", "キャッシュ応答", None),
-    "dtCachedMark": ("cache", "캐시", "キャッシュ", None),
-    # Values
-    "startupWaiting": ("waiting for Play", "재생 대기", "再生待ち", None),
-    "startupLoading": ("loading", "불러오는 중", "読み込み中", None),
-    "startupFailed": ("failed", "실패", "失敗", None),
-    "ofCount": ("$PART$ of $TOTAL$", "$TOTAL$개 중 $PART$개", "$TOTAL$件中$PART$件", ph("part", "total")),
-    "withTarget": ("target $TARGET$", "목표 $TARGET$", "目標 $TARGET$", ph("target")),
-    # Tips
+
+    # Figure tooltips
     "tipStartup": (
         "From the first play request (autoplay or pressing Play) to the first frame. Time spent waiting for you to press Play isn't counted.",
         "첫 재생 요청(자동 재생이나 재생 버튼)부터 첫 화면까지예요. 재생 버튼을 누르기 전에 기다린 시간은 들어가지 않아요.",
         "最初の再生要求(自動再生または再生ボタン)から最初の映像までです。再生ボタンを押すまで待った時間は含みません。",
-        None,
-    ),
-    "tipTtfb": (
-        "Median time from sending a segment request to its first byte.",
-        "세그먼트 요청을 보낸 뒤 첫 바이트가 오기까지 걸린 시간의 중앙값이에요.",
-        "セグメントのリクエストを送ってから最初のバイトが届くまでの時間の中央値です。",
-        None,
-    ),
-    "tipTtfbP95": (
-        "95% of segments got their first byte within this time. A high value with a normal median points to occasional slow responses, such as CDN cache misses.",
-        "세그먼트의 95%가 이 시간 안에 첫 바이트를 받았어요. 중앙값은 정상인데 이 값만 높으면 CDN 캐시 미스처럼 가끔 느린 응답이 있다는 뜻이에요.",
-        "セグメントの95%がこの時間内に最初のバイトを受け取りました。中央値が正常でこの値だけ高い場合、CDNのキャッシュミスのような時々の遅い応答があります。",
         None,
     ),
     "tipThroughput": (
@@ -492,7 +369,63 @@ MESSAGES.update({
         "メディアのバイト数を、ダウンロードが進行していた時間で割った値です。重なったオーディオとビデオは一度だけ数え、最初のバイトを待つ時間も含むため、回線速度より低くなります。",
         None,
     ),
-    "tipP95": ("95% of segments finished downloading within this time. Segment length and quality vary, so headroom compares downloads more fairly.", "세그먼트의 95%가 이 시간 안에 다운로드를 마쳤어요. 세그먼트 길이와 화질이 달라서, 비교는 여유율이 더 정확해요.", "セグメントの95%がこの時間内にダウンロードを終えました。長さや画質が異なるため、比較には余裕率のほうが正確です。", None),
+    "tipTtfb": (
+        "Median time from sending a segment request to its first byte.",
+        "세그먼트 요청을 보낸 뒤 첫 바이트가 오기까지 걸린 시간의 중앙값이에요.",
+        "セグメントのリクエストを送ってから最初のバイトが届くまでの時間の中央値です。",
+        None,
+    ),
+    "tipP95": (
+        "95% of segments finished downloading within this time. Segment length and quality vary, so headroom compares downloads more fairly.",
+        "세그먼트의 95%가 이 시간 안에 다운로드를 마쳤어요. 세그먼트 길이와 화질이 달라서, 비교는 여유율이 더 정확해요.",
+        "セグメントの95%がこの時間内にダウンロードを終えました。長さや画質が異なるため、比較には余裕率のほうが正確です。",
+        None,
+    ),
+    "tipHeadroomNone": (
+        "Not available yet: segment lengths come from the HLS media playlists or the DASH manifest the page loads.",
+        "아직 계산할 수 없어요. 세그먼트 길이는 페이지가 받은 HLS 미디어 재생목록이나 DASH 매니페스트에서 읽어요.",
+        "まだ計算できません。セグメントの長さは、ページが読み込んだHLSメディアプレイリストまたはDASHマニフェストから読み取ります。",
+        None,
+    ),
+    "tipStalls": (
+        "Times playback stopped to wait for data, including stops the video element didn't announce. Buffering after a seek is counted as seek wait instead.",
+        "데이터를 기다리느라 재생이 멈춘 횟수예요. video 요소가 알리지 않은 멈춤도 포함해요. 탐색 뒤 버퍼링은 탐색 대기로 따로 세요.",
+        "データ待ちで再生が止まった回数です。video要素が通知しない停止も含みます。シーク後のバッファリングはシーク待ちとして別に数えます。",
+        None,
+    ),
+    "tipStallTime": (
+        "Total time playback was stopped, including a stall in progress.",
+        "재생이 멈춰 있던 시간의 합이에요. 지금 진행 중인 멈춤도 포함해요.",
+        "再生が止まっていた時間の合計です。進行中の停止も含みます。",
+        None,
+    ),
+    "tipErrors": (
+        "Player errors; fatal ones that stopped playback are in brackets. The player's stall reports are left out, since stalls are counted on their own.",
+        "플레이어 오류 수예요. 괄호 안은 재생을 멈춘 치명적 오류예요. 멈춤은 따로 세므로 플레이어의 멈춤 보고는 빼요.",
+        "プレーヤーのエラー数です。括弧内は再生を止めた致命的なエラーです。停止は別に数えるため、プレーヤーの停止報告は除きます。",
+        None,
+    ),
+    "tipSwitches": ("Quality changes made by the player's adaptive logic.", "플레이어의 적응형(ABR) 로직이 화질을 바꾼 횟수예요.", "プレーヤーの適応型(ABR)ロジックが画質を変えた回数です。", None),
+    "tipSegments": ("Media segments downloaded.", "받은 미디어 세그먼트 수예요.", "ダウンロードしたメディアセグメントの数です。", None),
+    "tipData": ("Total size of everything downloaded for the stream.", "스트림을 위해 받은 데이터의 총량이에요.", "ストリームのためにダウンロードしたデータの合計です。", None),
+    "tipRequests": (
+        "Stream requests seen on this page: manifests, playlists and segments.",
+        "이 페이지에서 본 스트림 요청 수예요(매니페스트, 플레이리스트, 세그먼트).",
+        "このページで見たストリームのリクエスト数です(マニフェスト、プレイリスト、セグメント)。",
+        None,
+    ),
+    "tipFailed": (
+        "Requests that failed or returned an HTTP error (4xx or 5xx).",
+        "실패했거나 HTTP 오류(4xx·5xx)가 난 요청 수예요.",
+        "失敗した、またはHTTPエラー(4xx・5xx)になったリクエストの数です。",
+        None,
+    ),
+    "tipTtfbP95": (
+        "95% of segments got their first byte within this time. A high value with a normal median points to occasional slow responses, such as CDN cache misses.",
+        "세그먼트의 95%가 이 시간 안에 첫 바이트를 받았어요. 중앙값은 정상인데 이 값만 높으면 CDN 캐시 미스처럼 가끔 느린 응답이 있다는 뜻이에요.",
+        "セグメントの95%がこの時間内に最初のバイトを受け取りました。中央値が正常でこの値だけ高い場合、CDNのキャッシュミスのような時々の遅い応答があります。",
+        None,
+    ),
     "tipHeadroomP10": (
         "Segment length ÷ download time, for the slowest tenth of segments. Below 1× downloads are slower than playback.",
         "세그먼트 길이 ÷ 다운로드 시간을, 가장 느린 10% 세그먼트 기준으로 본 값이에요. 1× 미만이면 다운로드가 재생보다 느려요.",
@@ -511,25 +444,11 @@ MESSAGES.update({
         "実際のセグメントビットレート(サイズ × 8 ÷ 長さ)を宣言された平均値(AVERAGE-BANDWIDTH、なければBANDWIDTH)と比べた値です。最も高いセグメントが宣言された最大値を超える(1×超)と、プレーヤーが維持できない画質を選ぶことがあります。",
         None,
     ),
-    "tipBitratePeak": ("Highest segment ÷ declared peak: $RATIO$", "가장 높은 세그먼트 ÷ 선언 최대값: $RATIO$", "最も高いセグメント ÷ 宣言最大値: $RATIO$", ph("ratio")),
     "tipBuffer": ("Seconds of media loaded ahead of the playhead.", "재생 위치 앞에 받아 둔 미디어의 길이예요.", "再生位置より先に読み込んだメディアの長さです。", None),
     "tipBufferTrend": (
-        "How the buffer moved over the last 20 seconds of playback. Negative means it is draining; a steady negative trend ends in a stall.",
-        "최근 20초 동안 재생 중 버퍼가 움직인 방향이에요. 음수면 줄고 있다는 뜻이고, 계속 음수면 결국 멈춰요.",
-        "直近20秒の再生中にバッファが動いた方向です。負なら減っており、負が続くといずれ停止します。",
-        None,
-    ),
-    "tipStalls": (
-        "Times playback stopped to wait for data, including stops the video element didn't announce. Buffering after a seek is counted as seek wait instead.",
-        "데이터를 기다리느라 재생이 멈춘 횟수예요. video 요소가 알리지 않은 멈춤도 포함해요. 탐색 뒤 버퍼링은 탐색 대기로 따로 세요.",
-        "データ待ちで再生が止まった回数です。video要素が通知しない停止も含みます。シーク後のバッファリングはシーク待ちとして別に数えます。",
-        None,
-    ),
-    "tipStallTime": ("Total time playback was stopped, including a stall in progress.", "재생이 멈춰 있던 시간의 합이에요. 지금 진행 중인 멈춤도 포함해요.", "再生が止まっていた時間の合計です。進行中の停止も含みます。", None),
-    "tipErrors": (
-        "Player errors; fatal ones that stopped playback are in brackets. The player's stall reports are left out, since stalls are counted on their own.",
-        "플레이어 오류 수예요. 괄호 안은 재생을 멈춘 치명적 오류예요. 멈춤은 따로 세므로 플레이어의 멈춤 보고는 빼요.",
-        "プレーヤーのエラー数です。括弧内は再生を止めた致命的なエラーです。停止は別に数えるため、プレーヤーの停止報告は除きます。",
+        "How the buffer moved over the last 20 seconds of playback, in seconds per minute. Negative means it is draining; a steady negative trend ends in a stall.",
+        "최근 20초 동안 재생 중 버퍼가 분당 몇 초씩 움직였는지예요. 음수면 줄고 있다는 뜻이고, 계속 음수면 결국 멈춰요.",
+        "直近20秒の再生中にバッファが毎分何秒動いたかです。負なら減っており、負が続くといずれ停止します。",
         None,
     ),
     "tipDropRate": (
@@ -545,8 +464,12 @@ MESSAGES.update({
         None,
     ),
     "tipSeekWait": ("Average time from a seek until playback could go on.", "탐색 뒤 재생을 이어 갈 수 있을 때까지 걸린 평균 시간이에요.", "シークしてから再生を続けられるまでの平均時間です。", None),
-    "tipPlayedBitrate": ("Bitrate of the renditions played, weighted by how long each played.", "재생된 화질들의 비트레이트를 재생 시간으로 가중 평균한 값이에요.", "再生された画質のビットレートを再生時間で加重平均した値です。", None),
-    "tipSwitches": ("Quality changes made by the player's adaptive logic.", "플레이어의 적응형(ABR) 로직이 화질을 바꾼 횟수예요.", "プレーヤーの適応型(ABR)ロジックが画質を変えた回数です。", None),
+    "tipPlayedBitrate": (
+        "Bitrate of the renditions played, weighted by how long each played.",
+        "재생된 화질들의 비트레이트를 재생 시간으로 가중 평균한 값이에요.",
+        "再生された画質のビットレートを再生時間で加重平均した値です。",
+        None,
+    ),
     "tipDownswitches": ("Of the ABR switches, those to a lower bitrate.", "ABR 전환 중 낮은 비트레이트로 바뀐 횟수예요.", "ABR切替のうち、低いビットレートへの切り替え回数です。", None),
     "tipManualSwitches": ("Changes made by locking a quality in the ladder.", "화질 목록에서 직접 고정해서 바뀐 횟수예요.", "画質一覧で固定して切り替えた回数です。", None),
     "tipResolution": ("Size of the video as decoded right now.", "지금 디코딩되어 표시되는 영상 크기예요.", "現在デコードされ表示されている映像のサイズです。", None),
@@ -557,173 +480,220 @@ MESSAGES.update({
         None,
     ),
     "tipLatencyTrend": ("How the live latency moved over the last minute.", "최근 1분 동안 라이브 지연이 움직인 정도예요.", "直近1分でライブ遅延が動いた量です。", None),
-    "tipPlaybackRate": ("Above 1× the player is catching up with the live edge; below, it is letting the buffer grow.", "1×보다 크면 플레이어가 라이브 끝을 따라잡는 중이고, 작으면 버퍼를 늘리는 중이에요.", "1×より大きいとプレーヤーがライブの最先端に追いつこうとしており、小さいとバッファを増やしています。", None),
+    "tipPlaybackRate": (
+        "Above 1× the player is catching up with the live edge; below, it is letting the buffer grow.",
+        "1×보다 크면 플레이어가 라이브 끝을 따라잡는 중이고, 작으면 버퍼를 늘리는 중이에요.",
+        "1×より大きいとプレーヤーがライブの最先端に追いつこうとしており、小さいとバッファを増やしています。",
+        None,
+    ),
     "tipPlaylistLate": (
         "Live playlist reloads that came more than 1.5 target durations after the previous one. The tooltip gives the longest gap.",
         "이전 갱신보다 목표 세그먼트 길이의 1.5배 넘게 늦은 라이브 재생목록 갱신 수예요.",
         "前回から目標セグメント長の1.5倍以上遅れたライブプレイリストの更新回数です。",
         None,
     ),
-    "tipLongestGap": ("Longest gap: $GAP$", "가장 긴 간격: $GAP$", "最長の間隔: $GAP$", ph("gap")),
+    "tipLongestGap": ("Longest gap: $GAP$", "가장 긴 간격: $GAP$", "最長の間隔: $GAP$", {"gap": 1}),
     "tipQueued": (
         "Median time requests waited in the browser's own queue before being sent. A long queue means too few connections to the server, not a slow server.",
         "요청이 보내지기 전에 브라우저 대기열에서 기다린 시간의 중앙값이에요. 길면 서버가 느린 게 아니라 서버로 가는 연결이 부족하다는 뜻이에요.",
         "リクエストが送信される前にブラウザのキューで待った時間の中央値です。長い場合はサーバーが遅いのではなく、サーバーへの接続が足りません。",
         None,
     ),
-    "tipCached": ("Segment responses served from the browser cache. They are left out of timing and headroom figures.", "브라우저 캐시에서 온 세그먼트 응답 수예요. 시간과 여유율 계산에서는 빼요.", "ブラウザキャッシュから返されたセグメント応答の数です。時間と余裕率の計算からは除きます。", None),
-    "tipHeadroomNone": (
-        "Not available yet: segment lengths come from the HLS media playlists or the DASH manifest the page loads.",
-        "아직 계산할 수 없어요. 세그먼트 길이는 페이지가 받은 HLS 미디어 재생목록이나 DASH 매니페스트에서 읽어요.",
-        "まだ計算できません。セグメントの長さは、ページが読み込んだHLSメディアプレイリストまたはDASHマニフェストから読み取ります。",
+    "tipCached": (
+        "Segment responses served from the browser cache. They are left out of timing and headroom figures.",
+        "브라우저 캐시에서 온 세그먼트 응답 수예요. 시간과 여유율 계산에서는 빼요.",
+        "ブラウザキャッシュから返されたセグメント応答の数です。時間と余裕率の計算からは除きます。",
         None,
     ),
-    "dtTtfbTip": ("Queue $QUEUE$ before sending", "보내기 전 대기열 $QUEUE$", "送信前のキュー $QUEUE$", ph("queue")),
-    # Ladder
+
+    # core
+    "coreError": (
+        "The analysis engine hit a problem and was restarted. Playback goes on, but some earlier measurements may be missing.",
+        "분석 엔진에 문제가 생겨 다시 시작했어요. 재생은 계속되지만 앞의 측정값 일부가 빠졌을 수 있어요.",
+        "分析エンジンに問題が起きたため再起動しました。再生は続きますが、それまでの測定値の一部が欠けている可能性があります。",
+        None,
+    ),
+
+    # panel
+    "panelError": (
+        "This section ran into a problem and stopped showing. The rest of the page still works.",
+        "이 영역에 문제가 생겨 표시를 멈췄어요. 페이지의 나머지 부분은 그대로 동작해요.",
+        "この領域で問題が起きたため表示を止めました。ページのほかの部分はそのまま動作します。",
+        None,
+    ),
+    "panelRetry": ("Show again", "다시 표시", "再表示", None),
+
+    # close
+    "close": ("Close", "닫기", "閉じる", None),
+
+    # About and support
+    "aboutVersion": ("Version $VERSION$", "버전 $VERSION$", "バージョン $VERSION$", {"version": 1}),
+    "aboutPrivacy": (
+        "SegVue runs entirely in your browser. It sends no measurements anywhere, has no analytics and shows no ads. Files are saved only when you export them.",
+        "SegVue는 브라우저 안에서만 동작해요. 측정 결과를 어디에도 보내지 않고, 사용 통계도 광고도 없어요. 파일은 내보내기를 누를 때만 저장돼요.",
+        "SegVueはブラウザ内だけで動作します。計測結果はどこにも送信せず、利用統計も広告もありません。ファイルはエクスポートしたときだけ保存されます。",
+        None,
+    ),
+    "aboutSettings": ("Settings", "설정", "設定", None),
+    "aboutSupport": ("Support SegVue", "SegVue 후원", "SegVueを支援", None),
+    "aboutSupportText": (
+        "SegVue is free and open source. If it saves you time, a small sponsorship helps keep it maintained.",
+        "SegVue는 무료 오픈 소스예요. 시간을 아껴 드렸다면 작은 후원이 계속 관리하는 데 큰 힘이 돼요.",
+        "SegVueは無料のオープンソースです。時間の節約に役立ったなら、少しのご支援が開発の継続を支えます。",
+        None,
+    ),
+    "aboutSupportSoon": ("Sponsorship links will appear here soon.", "후원 링크는 곧 여기에 생겨요.", "支援リンクはまもなくここに表示されます。", None),
+    "aboutLinks": ("Links", "링크", "リンク", None),
+    "aboutSource": ("Source code (GitHub)", "소스 코드(GitHub)", "ソースコード(GitHub)", None),
+    "aboutIssues": ("Report a problem or suggest a feature", "문제 신고·기능 제안", "問題の報告・機能の提案", None),
+    "aboutPrivacyPolicy": ("Privacy policy", "개인정보 처리방침", "プライバシーポリシー", None),
+    "aboutLicense": ("MIT License", "MIT 라이선스", "MITライセンス", None),
+
+    # sponsor
+    "sponsorGithub": ("Sponsor on GitHub", "GitHub Sponsors로 후원", "GitHub Sponsorsで支援", None),
+    "sponsorPaypal": ("Tip with PayPal", "PayPal로 후원", "PayPalで支援", None),
+
+    # About and support
+    "supportNote": (
+        "Export saved. If SegVue helps your work, you can support it.",
+        "내보내기를 저장했어요. SegVue가 도움이 됐다면 후원으로 응원하실 수 있어요.",
+        "エクスポートを保存しました。SegVueが役に立ったら、支援で応援できます。",
+        None,
+    ),
+    "supportNoteLink": ("Support SegVue", "후원하기", "支援する", None),
+
+    # Media kinds
+    "kindMain": ("Main", "메인", "メイン", None),
+    "kindVideo": ("Video", "영상", "映像", None),
+    "kindAudio": ("Audio", "음성", "音声", None),
+    "kindSubtitle": ("Subtitles", "자막", "字幕", None),
+    "kindUnknown": ("Other", "기타", "その他", None),
+
+    # Quality ladder
+    "ladderAuto": ("Auto (ABR)", "자동(ABR)", "自動(ABR)", None),
+    "ladderResolution": ("Resolution", "해상도", "解像度", None),
+    "ladderBitrate": ("Bitrate", "비트레이트", "ビットレート", None),
+    "ladderCodecs": ("Codecs", "코덱", "コーデック", None),
+    "ladderFrameRate": ("FPS", "FPS", "FPS", None),
+    "ladderNoFrameRate": (
+        "This stream's manifest doesn't list a frame rate (FRAME-RATE), so FPS isn't shown.",
+        "이 스트림의 매니페스트에 프레임 수(FRAME-RATE)가 없어 FPS를 표시하지 않아요.",
+        "このストリームのマニフェストにフレームレート(FRAME-RATE)がないため、FPSは表示しません。",
+        None,
+    ),
+    "ladderPlaying": ("Playing", "재생 중", "再生中", None),
+    "ladderLockHint": (
+        "Click a row to lock that rendition. Auto lets the player choose.",
+        "행을 누르면 그 화질로 고정해요. 자동은 플레이어가 고르게 둬요.",
+        "行をクリックするとその画質に固定します。自動はプレーヤーに任せます。",
+        None,
+    ),
     "ladderPlayedTime": ("Played", "재생 비중", "再生割合", None),
-    "ladderAverage": ("avg $BITRATE$", "평균 $BITRATE$", "平均 $BITRATE$", ph("bitrate")),
+    "ladderAverage": ("avg $BITRATE$", "평균 $BITRATE$", "平均 $BITRATE$", {"bitrate": 1}),
     "ladderAverageTip": (
         "Peak bitrate (BANDWIDTH) with the declared average (AVERAGE-BANDWIDTH) under it. The player compares against the average.",
         "최대 비트레이트(BANDWIDTH)이고, 아래는 선언된 평균(AVERAGE-BANDWIDTH)이에요. 실제 비트레이트 비교는 평균 기준이에요.",
         "最大ビットレート(BANDWIDTH)で、下は宣言された平均(AVERAGE-BANDWIDTH)です。実測との比較は平均を基準にします。",
         None,
     ),
-    # Log
+
+    # Summary figures
+    "summarySegments": ("Segments", "세그먼트", "セグメント", None),
+    "summaryData": ("Data received", "받은 데이터", "受信データ", None),
+    "summaryThroughput": ("Throughput", "처리량", "取得速度", None),
+    "summaryTtfb": ("Median TTFB", "첫 바이트 중앙값", "TTFB中央値", None),
+    "summaryP95Download": ("P95 download", "다운로드 95%", "ダウンロード P95", None),
+    "summaryMinHeadroom": ("lowest", "최저", "最低", None),
+    "summaryStartup": ("Startup", "시작 시간", "起動時間", None),
+    "summaryStalls": ("Stalls", "멈춤", "停止", None),
+    "summaryStallTime": ("Stall time", "멈춘 시간", "停止時間", None),
+    "summarySwitches": ("ABR switches", "ABR 전환", "ABR切替", None),
+    "summaryErrors": ("Errors", "오류", "エラー", None),
+    "summaryTtfbP95": ("P95 TTFB", "첫 바이트 95%", "TTFB P95", None),
+    "summaryHeadroomP10": ("Headroom P10", "여유율 P10", "余裕率 P10", None),
+    "summarySlowShare": ("Slow segments", "느린 세그먼트", "遅いセグメント", None),
+    "summaryBitrateRatio": ("Actual ÷ declared", "실제 ÷ 선언", "実測 ÷ 宣言", None),
+    "summaryBuffer": ("Buffer", "버퍼", "バッファ", None),
+    "summaryBufferTrend": ("Buffer trend", "버퍼 추세", "バッファ傾向", None),
+    "summaryDropRate": ("Dropped frames", "프레임 드롭", "フレーム落ち", None),
+    "summaryAbandoned": ("Aborted requests", "중단한 요청", "中断した取得", None),
+    "summarySeekWait": ("Seek wait", "탐색 대기", "シーク待ち", None),
+    "summaryPlayedBitrate": ("Avg played bitrate", "평균 재생 비트레이트", "平均再生ビットレート", None),
+    "summaryDownswitches": ("Quality drops", "화질 하락", "画質低下", None),
+    "summaryManualSwitches": ("Manual switches", "수동 전환", "手動切替", None),
+    "summaryPeak": ("peak $RATIO$", "최대 $RATIO$", "最大 $RATIO$", {"ratio": 1}),
+    "summaryResolution": ("Showing", "표시 해상도", "表示解像度", None),
+    "summaryLatency": ("Live latency", "라이브 지연", "ライブ遅延", None),
+    "summaryLatencyTrend": ("Latency trend", "지연 추세", "遅延の傾向", None),
+    "summaryPlaybackRate": ("Playback rate", "재생 속도", "再生速度", None),
+    "summaryPlaylistLate": ("Late playlist reloads", "늦은 재생목록 갱신", "遅れたプレイリスト更新", None),
+
+    # Charts
+    "chartBitrate": ("Bitrate", "비트레이트", "ビットレート", None),
+    "chartLevelBitrate": ("Playing rendition", "재생 중 화질", "再生中の画質", None),
+    "chartBwEstimate": ("Bandwidth estimate", "대역폭 추정", "帯域推定", None),
+    "chartBuffer": ("Buffer ahead", "버퍼 길이", "バッファ長", None),
+    "chartSegments": ("Segment downloads", "세그먼트 다운로드", "セグメントのダウンロード", None),
+    "chartDownloadTime": ("Download time", "다운로드 시간", "ダウンロード時間", None),
+    "chartHeadroom": ("Headroom", "다운로드 여유", "ヘッドルーム", None),
+    "chartLatency": ("Live latency", "라이브 지연", "ライブ遅延", None),
+
+    # Event log
+    "logEmpty": ("No events yet.", "아직 이벤트가 없어요.", "まだイベントはありません。", None),
+    "logTime": ("Time", "시각", "時刻", None),
+    "logEvent": ("Event", "이벤트", "イベント", None),
+    "logDetail": ("Detail", "내용", "詳細", None),
+    "logSwitch": ("Rendition switch", "화질 전환", "画質切替", None),
+    "logStall": ("Stall", "끊김", "停止", None),
+    "logError": ("Error", "오류", "エラー", None),
+    "logFatalError": ("Fatal error", "치명적 오류", "致命的エラー", None),
+    "logLowHeadroom": ("Slow segment", "느린 세그먼트", "遅いセグメント", None),
+    "logStallOngoing": ("ongoing", "진행 중", "継続中", None),
+    "logHeadroomDetail": (
+        "downloaded at $RATIO$× playback speed with $BUFFER$ buffered",
+        "버퍼 $BUFFER$일 때 재생 속도의 $RATIO$배로 받음",
+        "バッファ$BUFFER$のとき再生速度の$RATIO$倍でダウンロード",
+        {"ratio": 1, "buffer": 2},
+    ),
+    "logStallDetail": ("$DURATION$ at $POSITION$", "$POSITION$ 지점에서 $DURATION$", "$POSITION$の位置で$DURATION$", {"duration": 1, "position": 2}),
     "logSwitchManual": ("manual", "수동", "手動", None),
     "logAbandoned": ("Abandoned download", "버려진 다운로드", "破棄したダウンロード", None),
     "logAbandonedDetail": (
         "$KIND$ · $REASON$ after $DURATION$, $BYTES$",
         "$KIND$ · $DURATION$ 뒤 $REASON$, $BYTES$",
         "$KIND$ · $DURATION$後に$REASON$、$BYTES$",
-        ph("kind", "reason", "duration", "bytes"),
+        {"kind": 1, "reason": 2, "duration": 3, "bytes": 4},
     ),
+    "logSeek": ("Seek", "탐색", "シーク", None),
+    "logSeekDetail": ("ready after $DURATION$", "$DURATION$ 뒤 준비됨", "$DURATION$後に準備完了", {"duration": 1}),
+    "logBufferFalling": ("Buffer draining", "버퍼 감소", "バッファ減少", None),
+    "logBufferFallingDetail": ("$BUFFER$ left, falling $TREND$", "$BUFFER$ 남음, $TREND$ 감소", "残り$BUFFER$、$TREND$で減少", {"buffer": 1, "trend": 2}),
+    "logPlaylistLate": ("Late playlist reload", "늦은 재생목록 갱신", "遅れたプレイリスト更新", None),
+    "logPlaylistLateDetail": ("$GAP$ since the last one (target $TARGET$)", "이전 갱신 뒤 $GAP$(목표 $TARGET$)", "前回から$GAP$(目標 $TARGET$)", {"gap": 1, "target": 2}),
+    "logStallReport": ("Stall report", "멈춤 보고", "停止の報告", None),
+
+    # Startup states
+    "startupWaiting": ("waiting for Play", "재생 대기", "再生待ち", None),
+    "startupLoading": ("loading", "불러오는 중", "読み込み中", None),
+    "startupFailed": ("failed", "실패", "失敗", None),
+
+    # of
+    "ofCount": ("$PART$ / $TOTAL$", "$PART$ / $TOTAL$", "$PART$ / $TOTAL$", {"part": 1, "total": 2}),
+
+    # with
+    "withTarget": ("target $TARGET$", "목표 $TARGET$", "目標 $TARGET$", {"target": 1}),
+
+    # Abandoned downloads
     "abandonedAborted": ("given up", "포기", "中断", None),
     "abandonedFailed": ("failed", "실패", "失敗", None),
-    "logSeek": ("Seek", "탐색", "シーク", None),
-    "logSeekDetail": ("ready after $DURATION$", "$DURATION$ 뒤 준비됨", "$DURATION$後に準備完了", ph("duration")),
-    "logBufferFalling": ("Buffer draining", "버퍼 감소", "バッファ減少", None),
-    "logBufferFallingDetail": ("$BUFFER$ left, falling $TREND$", "$BUFFER$ 남음, $TREND$ 감소", "残り$BUFFER$、$TREND$で減少", ph("buffer", "trend")),
-    "logPlaylistLate": ("Late playlist reload", "늦은 재생목록 갱신", "遅れたプレイリスト更新", None),
-    "logPlaylistLateDetail": ("$GAP$ since the last one (target $TARGET$)", "이전 갱신 뒤 $GAP$(목표 $TARGET$)", "前回から$GAP$(目標 $TARGET$)", ph("gap", "target")),
-    "logStallReport": ("Stall report", "멈춤 보고", "停止の報告", None),
-    "logHeadroomDetail": (
-        "downloaded at $RATIO$× playback speed with $BUFFER$ buffered",
-        "버퍼 $BUFFER$일 때 재생 속도의 $RATIO$배로 받음",
-        "バッファ$BUFFER$のとき再生速度の$RATIO$倍でダウンロード",
-        ph("ratio", "buffer"),
-    ),
-    # Charts
-    "chartLatency": ("Live latency", "라이브 지연", "ライブ遅延", None),
-    # Inspection
-    "inspectRenditions": ("Alternate renditions and I-frame playlists", "대체 렌디션과 I-frame 재생목록", "代替レンディションとIフレームプレイリスト", None),
-    "inspectRenditionType": ("Type", "종류", "種類", None),
-    "inspectRenditionName": ("Name", "이름", "名前", None),
-    "checkHlsMissingMediaGroup": (
-        "$WHERE$ uses group \"$GROUP$\", but no EXT-X-MEDIA defines it.",
-        "$WHERE$가 \"$GROUP$\" 그룹을 쓰지만, 그 그룹을 정의한 EXT-X-MEDIA가 없어요.",
-        "$WHERE$は\"$GROUP$\"グループを使っていますが、それを定義するEXT-X-MEDIAがありません。",
-        ph("where", "group"),
-    ),
-    "checkHlsRenditionDurationMismatch": (
-        "$WHERE$ is $DIFF$ s longer or shorter than the video.",
-        "$WHERE$의 길이가 영상과 $DIFF$초 달라요.",
-        "$WHERE$の長さが映像と$DIFF$秒違います。",
-        ph("where", "diff"),
-    ),
-    "checkHlsIframeNotIframesOnly": (
-        "$WHERE$ is listed as an I-frame playlist but has no EXT-X-I-FRAMES-ONLY tag.",
-        "$WHERE$는 I-frame 재생목록으로 등록됐지만 EXT-X-I-FRAMES-ONLY 태그가 없어요.",
-        "$WHERE$はIフレームプレイリストとして登録されていますが、EXT-X-I-FRAMES-ONLYタグがありません。",
-        ph("where"),
-    ),
-    "checkDashNoRepresentations": ("The MPD has no video or audio representations.", "MPD에 비디오나 오디오 표현(Representation)이 없어요.", "MPDにビデオまたはオーディオのRepresentationがありません。", None),
-    "checkDashMissingCodecs": ("$WHERE$ has no @codecs.", "$WHERE$에 @codecs가 없어요.", "$WHERE$に@codecsがありません。", ph("where")),
-    "checkDashMissingBandwidth": ("$WHERE$ has no @bandwidth.", "$WHERE$에 @bandwidth가 없어요.", "$WHERE$に@bandwidthがありません。", ph("where")),
-    "checkDashMissingResolution": ("$WHERE$ has no @width/@height.", "$WHERE$에 @width/@height가 없어요.", "$WHERE$に@width/@heightがありません。", ph("where")),
-    "checkDashNoSegmentTemplate": (
-        "$WHERE$ uses SegmentBase or SegmentList; segment details aren't checked for those yet.",
-        "$WHERE$는 SegmentBase나 SegmentList를 써요. 이 방식의 세그먼트는 아직 자세히 검사하지 않아요.",
-        "$WHERE$はSegmentBaseまたはSegmentListを使っています。この方式のセグメントはまだ詳しく検査しません。",
-        ph("where"),
-    ),
-    "checkDashDuplicateBandwidth": ("$COUNT$ representations share $BANDWIDTH$.", "표현 $COUNT$개가 $BANDWIDTH$로 같아요.", "$COUNT$個のRepresentationが$BANDWIDTH$で同じです。", ph("count", "bandwidth")),
-    "checkDashSegmentDurationMismatch": ("Video representations use different segment lengths: $VALUES$ s.", "비디오 표현마다 세그먼트 길이가 달라요: $VALUES$초.", "ビデオのRepresentationごとにセグメント長が違います: $VALUES$秒。", ph("values")),
-    "checkDashMultiPeriod": ("The MPD has $COUNT$ periods; each period boundary can cause a short gap.", "MPD에 기간(Period)이 $COUNT$개 있어요. 경계마다 짧은 끊김이 생길 수 있어요.", "MPDに$COUNT$個のPeriodがあります。境界ごとに短い途切れが起きることがあります。", ph("count")),
-    "checkDashLiveNoAvailabilityStart": ("Live MPD without availabilityStartTime: players can't find the live edge.", "라이브 MPD에 availabilityStartTime이 없어요. 플레이어가 라이브 끝을 찾을 수 없어요.", "ライブMPDにavailabilityStartTimeがありません。プレーヤーがライブの最先端を見つけられません。", None),
-    "checkDashLiveNoUtcTiming": (
-        "Live MPD without UTCTiming: players rely on the device clock, so latency is off by however far the clock is.",
-        "라이브 MPD에 UTCTiming이 없어요. 플레이어가 기기 시계에 기대므로, 시계가 틀린 만큼 지연이 어긋나요.",
-        "ライブMPDにUTCTimingがありません。プレーヤーが端末の時計に頼るため、時計のずれの分だけ遅延がずれます。",
-        None,
-    ),
-    "checkDashLiveNoUpdatePeriod": ("Live MPD without minimumUpdatePeriod: players won't reload it.", "라이브 MPD에 minimumUpdatePeriod가 없어요. 플레이어가 다시 받지 않아요.", "ライブMPDにminimumUpdatePeriodがありません。プレーヤーが再読み込みしません。", None),
-    "checkDashLiveDelay": ("Suggested presentation delay: $DELAY$ s behind live.", "권장 재생 지연(suggestedPresentationDelay): 라이브보다 $DELAY$초 뒤.", "推奨再生遅延(suggestedPresentationDelay): ライブより$DELAY$秒後。", ph("delay")),
-    "inspectRepresentation": ("Representation", "표현", "Representation", None),
-    # Guide
+
+    # Stream diagnosis
     "guideTitle": ("Stream diagnosis", "스트림 진단", "ストリーム診断", None),
     "guidePerspective": ("Goal", "목표", "目標", None),
-    "perspectiveAuto": ("Auto ($CURRENT$)", "자동($CURRENT$)", "自動($CURRENT$)", ph("current")),
-    "perspectiveGeneral": ("General", "일반", "一般", None),
-    "perspectiveLive": ("Low-latency live", "저지연 라이브", "低遅延ライブ", None),
-    "perspectiveVod": ("Smooth VOD", "끊김 없는 VOD", "途切れないVOD", None),
-    "guideWatch": ("What to watch", "볼 것", "見るポイント", None),
     "guideNow": ("Now", "지금", "現在", None),
-    "guideWatchFor": ("What to watch for $PERSPECTIVE$", "$PERSPECTIVE$에서 볼 것", "$PERSPECTIVE$で見るポイント", ph("perspective")),
-    "perSecond": ("$VALUE$/s", "$VALUE$/초", "$VALUE$/秒", ph("value")),
-    "perMinute": ("$VALUE$/min", "$VALUE$/분", "$VALUE$/分", ph("value")),
-    "guideAllClear": ("Nothing is outside this perspective's limits right now.", "지금은 이 관점의 기준을 벗어난 값이 없어요.", "今はこの観点の基準を外れた値はありません。", None),
-    "guideWaiting": ("Notes appear once playback data comes in.", "재생 데이터가 들어오면 안내가 나와요.", "再生データが届くと案内が表示されます。", None),
-    "badgeWarn": ("Watch $COUNT$", "주의 $COUNT$", "注意 $COUNT$", ph("count")),
-    "badgeBad": ("Problem $COUNT$", "문제 $COUNT$", "問題 $COUNT$", ph("count")),
-    "levelWarn": ("Watch", "주의", "注意", None),
-    "levelBad": ("Problem", "문제", "問題", None),
-    "levelInfo": ("Note", "참고", "参考", None),
-    "guideLive1": ("Live latency should hold flat near the target. A steady rise means playback is falling behind the live edge.", "라이브 지연은 목표 근처에서 평평해야 해요. 계속 오르면 재생이 라이브에서 밀리고 있어요.", "ライブ遅延は目標付近で平らであるべきです。上がり続けると再生がライブから遅れています。", None),
-    "guideLive2": ("A small buffer (1 to 3 s) is normal here. Dips close to 0 mean a stall is near.", "여기서는 작은 버퍼(1~3초)가 정상이에요. 0 가까이 떨어지면 멈춤이 가까워요.", "ここでは小さなバッファ(1〜3秒)が普通です。0近くまで下がると停止が近いです。", None),
-    "guideLive3": ("A playback rate above 1× means the player is catching up. If it changes all the time, the latency target may be too tight.", "재생 속도가 1×보다 크면 지연을 따라잡는 중이에요. 계속 바뀌면 지연 목표가 너무 빠듯할 수 있어요.", "再生速度が1×より大きいと遅延に追いつこうとしています。頻繁に変わる場合、遅延目標が厳しすぎる可能性があります。", None),
-    "guideLive4": ("Playlists should reload about once per target duration. Late reloads point at the origin or CDN.", "재생목록은 목표 세그먼트 길이마다 한 번쯤 갱신돼야 해요. 늦은 갱신은 오리진이나 CDN 쪽 문제예요.", "プレイリストは目標セグメント長ごとに約1回更新されるべきです。遅れはオリジンかCDN側の問題です。", None),
-    "guideLive5": ("With so little buffer, every slow segment (headroom below 1×) can stall playback.", "버퍼가 작아서 느린 세그먼트(여유율 1× 미만) 하나하나가 멈춤으로 이어질 수 있어요.", "バッファが小さいため、遅いセグメント(余裕率1×未満)1つごとに停止につながります。", None),
-    "guideVod1": ("Stalls should stay at 0. When one happens, check the buffer and headroom just before it in the log.", "멈춤은 0이어야 해요. 생기면 기록에서 직전의 버퍼와 여유율을 보세요.", "停止は0であるべきです。起きたら、記録で直前のバッファと余裕率を確認します。", None),
-    "guideVod2": ("While playing, the buffer should hold or grow. A steady drop ends in a stall.", "재생 중 버퍼는 유지되거나 늘어야 해요. 계속 줄면 결국 멈춰요.", "再生中、バッファは維持されるか増えるべきです。減り続けるといずれ停止します。", None),
-    "guideVod3": ("Headroom of 1.5× or more for the slowest tenth of segments means a comfortable margin.", "가장 느린 10% 세그먼트의 여유율이 1.5× 이상이면 여유가 충분해요.", "最も遅い10%のセグメントの余裕率が1.5×以上なら余裕は十分です。", None),
-    "guideVod4": ("Frequent quality drops or abandoned downloads suggest the ladder steps or ABR settings need a look.", "화질 하락이나 버려진 다운로드가 잦으면 화질 단계 간격이나 ABR 설정을 살펴볼 때예요.", "画質低下やダウンロードの破棄が多い場合、画質の段階やABR設定を見直す時です。", None),
-    "guideVod5": ("Dropped frames above 1% suggest the device struggles to decode this quality.", "프레임 드롭이 1%를 넘으면 기기가 이 화질을 디코딩하기 버거울 수 있어요.", "フレーム落ちが1%を超えると、端末がこの画質のデコードに苦労している可能性があります。", None),
-    "guideGeneral1": ("Start with startup time, stalls and errors: they are what viewers notice first.", "시작 시간, 멈춤, 오류부터 보세요. 시청자가 가장 먼저 느끼는 부분이에요.", "まず起動時間、停止、エラーを見ます。視聴者が最初に気づく部分です。", None),
-    "guideGeneral2": ("Slow segments and throughput show how much network margin there is.", "느린 세그먼트와 처리량으로 네트워크 여유를 볼 수 있어요.", "遅いセグメントとスループットでネットワークの余裕がわかります。", None),
-    "guideGeneral3": ("Actual ÷ declared bitrate tells whether the encoder and the manifest agree.", "실제 ÷ 선언 비트레이트로 인코더 설정과 매니페스트가 맞는지 알 수 있어요.", "実測 ÷ 宣言ビットレートで、エンコーダー設定とマニフェストが一致しているかわかります。", None),
-    "guideDevtools1": ("Failed requests and a long browser queue are the first things to rule out.", "실패한 요청과 긴 브라우저 대기열부터 확인해 보세요.", "失敗したリクエストと長いブラウザのキューを最初に確認します。", None),
-    "guideDevtools2": ("A high P95 TTFB with a normal median points to occasional slow responses, such as CDN cache misses.", "첫 바이트 중앙값은 정상인데 95% 값만 높으면 CDN 캐시 미스처럼 가끔 느린 응답이 있다는 뜻이에요.", "TTFBの中央値が正常でP95だけ高い場合、CDNのキャッシュミスのような時々の遅い応答があります。", None),
-    # Notes
-    "noteStallNow": ("Playback has been stopped for $DURATION$.", "재생이 $DURATION$째 멈춰 있어요.", "再生が$DURATION$止まっています。", ph("duration")),
-    "noteStalls": ("$COUNT$ stalls so far, $DURATION$ in total.", "지금까지 멈춤이 $COUNT$번, 모두 $DURATION$였어요.", "これまでに停止が$COUNT$回、合計$DURATION$でした。", ph("count", "duration")),
-    "noteBufferFalling": ("The buffer is falling $TREND$ ($BUFFER$ left). At this pace playback will stall.", "버퍼가 $TREND$ 줄고 있어요(남은 버퍼 $BUFFER$). 이대로면 멈춰요.", "バッファが$TREND$で減っています(残り$BUFFER$)。このままでは停止します。", ph("trend", "buffer")),
-    "noteBufferLow": ("Only $BUFFER$ buffered; this perspective expects at least $LIMIT$.", "버퍼가 $BUFFER$뿐이에요. 이 관점에서는 $LIMIT$ 이상을 기대해요.", "バッファが$BUFFER$しかありません。この観点では$LIMIT$以上が目安です。", ph("buffer", "limit")),
-    "noteLatencyHigh": ("Live latency is $LATENCY$, above the target of $TARGET$.", "라이브 지연이 $LATENCY$로 목표 $TARGET$보다 커요.", "ライブ遅延が$LATENCY$で、目標の$TARGET$より大きいです。", ph("latency", "target")),
-    "noteLatencyRising": ("Live latency is rising $TREND$.", "라이브 지연이 $TREND$ 늘고 있어요.", "ライブ遅延が$TREND$で増えています。", ph("trend")),
-    "noteCatchUp": ("The player is playing at $RATE$ to catch up with the live edge.", "플레이어가 라이브 끝을 따라잡으려고 $RATE$로 재생하고 있어요.", "プレーヤーがライブの最先端に追いつくため$RATE$で再生しています。", ph("rate")),
-    "notePlaylistLate": ("$COUNT$ playlist reloads came late (longest gap $GAP$).", "재생목록 갱신이 $COUNT$번 늦었어요(가장 긴 간격 $GAP$).", "プレイリストの更新が$COUNT$回遅れました(最長の間隔$GAP$)。", ph("count", "gap")),
-    "noteSlowShare": ("$SHARE$ of segments downloaded slower than they play.", "세그먼트의 $SHARE$가 재생보다 느리게 받아졌어요.", "セグメントの$SHARE$が再生より遅くダウンロードされました。", ph("share")),
-    "noteHeadroomLow": ("The slowest tenth of segments download at only $RATIO$ playback speed.", "가장 느린 10% 세그먼트가 재생 속도의 $RATIO$로만 받아져요.", "最も遅い10%のセグメントが再生速度の$RATIO$でしかダウンロードされていません。", ph("ratio")),
-    "noteDownswitches": ("Quality dropped $COUNT$ times.", "화질이 $COUNT$번 낮아졌어요.", "画質が$COUNT$回下がりました。", ph("count")),
-    "noteAbandoned": ("$COUNT$ downloads were abandoned, wasting $BYTES$.", "다운로드 $COUNT$개가 중간에 버려져 $BYTES$가 낭비됐어요.", "ダウンロード$COUNT$件が途中で破棄され、$BYTES$が無駄になりました。", ph("count", "bytes")),
-    "noteDrops": ("$SHARE$ of frames were dropped over the last 10 seconds.", "최근 10초 동안 프레임의 $SHARE$를 놓쳤어요.", "直近10秒でフレームの$SHARE$が落ちました。", ph("share")),
-    "noteErrors": ("$COUNT$ errors, $FATAL$ of them fatal.", "오류 $COUNT$개, 그중 치명적 오류 $FATAL$개가 있었어요.", "エラー$COUNT$件、うち致命的なもの$FATAL$件がありました。", ph("count", "fatal")),
-    "noteStartupSlow": ("Startup took $DURATION$.", "시작에 $DURATION$ 걸렸어요.", "起動に$DURATION$かかりました。", ph("duration")),
-    "noteStartupFailed": ("Playback never started.", "재생이 시작되지 못했어요.", "再生が開始できませんでした。", None),
-    "noteBitratePeak": ("Segments reach $RATIO$ the declared peak bitrate; the player may pick qualities it can't sustain.", "세그먼트가 선언된 최대 비트레이트의 $RATIO$까지 올라가요. 플레이어가 감당 못 할 화질을 고를 수 있어요.", "セグメントが宣言された最大ビットレートの$RATIO$まで上がります。プレーヤーが維持できない画質を選ぶことがあります。", ph("ratio")),
-    "noteTtfbTail": ("The slowest 5% of first bytes take $DURATION$ or more, possibly CDN cache misses.", "느린 5%의 첫 바이트가 $DURATION$ 이상 걸려요. CDN 캐시 미스일 수 있어요.", "遅い5%の最初のバイトに$DURATION$以上かかっています。CDNのキャッシュミスの可能性があります。", ph("duration")),
-    "noteSeekSlow": ("After a seek, playback takes $DURATION$ on average to go on.", "탐색 뒤 재생이 이어지기까지 평균 $DURATION$ 걸려요.", "シーク後、再生再開まで平均$DURATION$かかります。", ph("duration")),
-    "noteFailed": ("$COUNT$ requests failed.", "요청 $COUNT$개가 실패했어요.", "リクエスト$COUNT$件が失敗しました。", ph("count")),
-    "noteQueued": ("Requests wait $DURATION$ in the browser's queue (median); there may be too few connections.", "요청이 브라우저 대기열에서 $DURATION$ 기다려요(중앙값). 연결이 부족할 수 있어요.", "リクエストがブラウザのキューで$DURATION$待っています(中央値)。接続が足りない可能性があります。", ph("duration")),
-    "noteCached": ("$COUNT$ segments came from the browser cache and are left out of the figures.", "세그먼트 $COUNT$개는 브라우저 캐시에서 와서 수치에서 뺐어요.", "セグメント$COUNT$件はブラウザキャッシュから来たため、数値から除きました。", ph("count")),
-})
-
-
-# Short wording for the stream diagnosis (Siny asked for concise text). Replaces the entries above.
-MESSAGES.update({
+    "guideWatchFor": ("Watch for $PERSPECTIVE$", "$PERSPECTIVE$ 기준", "$PERSPECTIVE$の基準", {"perspective": 1}),
     "guideAllClear": ("All within limits.", "모두 기준 안이에요.", "すべて基準内です。", None),
     "guideWaiting": ("Waiting for playback data.", "재생 데이터를 기다리는 중이에요.", "再生データを待っています。", None),
-    "guideWatchFor": ("Watch for $PERSPECTIVE$", "$PERSPECTIVE$ 기준", "$PERSPECTIVE$の基準", ph("perspective")),
     "guideLive1": ("Latency: flat near the target", "지연: 목표 근처에서 유지", "遅延: 目標付近で一定", None),
     "guideLive2": ("Buffer: 1–3 s is normal; near 0 means a stall", "버퍼: 1~3초 정상, 0에 가까우면 멈춤 직전", "バッファ: 1〜3秒が正常、0付近は停止寸前", None),
     "guideLive3": ("Playback rate: above 1× is catch-up", "재생 속도: 1× 초과는 따라잡는 중", "再生速度: 1×超は追いつき中", None),
@@ -739,29 +709,57 @@ MESSAGES.update({
     "guideGeneral3": ("Actual ÷ declared bitrate: near 1×", "실제 ÷ 선언 비트레이트: 1× 근처", "実測 ÷ 宣言ビットレート: 1×付近", None),
     "guideDevtools1": ("Failed requests: 0; browser queue: short", "실패 요청: 0, 브라우저 대기열: 짧게", "失敗: 0、ブラウザキュー: 短く", None),
     "guideDevtools2": ("P95 TTFB: close to the median", "첫 바이트 95%: 중앙값에 가깝게", "TTFB P95: 中央値に近い", None),
-    "noteStallNow": ("Stalled for $DURATION$", "$DURATION$째 멈춤", "$DURATION$停止中", ph("duration")),
-    "noteStalls": ("$COUNT$ stalls, $DURATION$ total", "멈춤 $COUNT$번, 총 $DURATION$", "停止$COUNT$回、計$DURATION$", ph("count", "duration")),
-    "noteBufferFalling": ("Buffer falling $TREND$ ($BUFFER$ left)", "버퍼 감소 $TREND$ (남은 $BUFFER$)", "バッファ減少 $TREND$ (残り$BUFFER$)", ph("trend", "buffer")),
-    "noteBufferLow": ("Buffer $BUFFER$, below $LIMIT$", "버퍼 $BUFFER$, 기준 $LIMIT$ 미만", "バッファ$BUFFER$、基準$LIMIT$未満", ph("buffer", "limit")),
-    "noteLatencyHigh": ("Latency $LATENCY$, target $TARGET$", "지연 $LATENCY$, 목표 $TARGET$", "遅延$LATENCY$、目標$TARGET$", ph("latency", "target")),
-    "noteLatencyRising": ("Latency rising $TREND$", "지연 증가 $TREND$", "遅延増加 $TREND$", ph("trend")),
-    "noteCatchUp": ("Catching up at $RATE$", "$RATE$로 따라잡는 중", "$RATE$で追いつき中", ph("rate")),
-    "notePlaylistLate": ("$COUNT$ late playlist reloads (max $GAP$)", "늦은 재생목록 갱신 $COUNT$번 (최대 $GAP$)", "プレイリスト更新の遅れ$COUNT$回 (最大$GAP$)", ph("count", "gap")),
-    "noteSlowShare": ("Slow segments $SHARE$", "느린 세그먼트 $SHARE$", "遅いセグメント$SHARE$", ph("share")),
-    "noteHeadroomLow": ("Headroom, lowest 10%: $RATIO$", "여유율 하위 10% $RATIO$", "余裕率 下位10% $RATIO$", ph("ratio")),
-    "noteDownswitches": ("$COUNT$ quality drops", "화질 하락 $COUNT$번", "画質低下$COUNT$回", ph("count")),
-    "noteAbandoned": ("$COUNT$ abandoned downloads ($BYTES$)", "버려진 다운로드 $COUNT$개 ($BYTES$)", "破棄したダウンロード$COUNT$件 ($BYTES$)", ph("count", "bytes")),
-    "noteDrops": ("Dropped frames $SHARE$ (last 10 s)", "프레임 드롭 $SHARE$ (최근 10초)", "フレーム落ち$SHARE$ (直近10秒)", ph("share")),
-    "noteErrors": ("$COUNT$ errors ($FATAL$ fatal)", "오류 $COUNT$개 (치명적 $FATAL$개)", "エラー$COUNT$件 (致命的$FATAL$件)", ph("count", "fatal")),
-    "noteStartupSlow": ("Startup $DURATION$", "시작 $DURATION$", "起動$DURATION$", ph("duration")),
+
+    # Stream diagnosis goals
+    "perspectiveAuto": ("Auto ($CURRENT$)", "자동($CURRENT$)", "自動($CURRENT$)", {"current": 1}),
+    "perspectiveGeneral": ("General", "일반", "一般", None),
+    "perspectiveLive": ("Low-latency live", "저지연 라이브", "低遅延ライブ", None),
+    "perspectiveVod": ("Smooth VOD", "끊김 없는 VOD", "途切れないVOD", None),
+
+    # per
+    "perMinute": ("$VALUE$/min", "$VALUE$/분", "$VALUE$/分", {"value": 1}),
+
+    # Diagnosis badges
+    "badgeWarn": ("Watch $COUNT$", "주의 $COUNT$", "注意 $COUNT$", {"count": 1}),
+    "badgeBad": ("Problem $COUNT$", "문제 $COUNT$", "問題 $COUNT$", {"count": 1}),
+
+    # Diagnosis levels
+    "levelWarn": ("Watch", "주의", "注意", None),
+    "levelBad": ("Problem", "문제", "問題", None),
+    "levelInfo": ("Note", "참고", "参考", None),
+
+    # Stream diagnosis notes
+    "noteStallNow": ("Stalled for $DURATION$", "$DURATION$째 멈춤", "$DURATION$停止中", {"duration": 1}),
+    "noteStalls": ("$COUNT$ stalls, $DURATION$ total", "멈춤 $COUNT$번, 총 $DURATION$", "停止$COUNT$回、計$DURATION$", {"count": 1, "duration": 2}),
+    "noteBufferFalling": ("Buffer falling $TREND$ ($BUFFER$ left)", "버퍼 감소 $TREND$ (남은 $BUFFER$)", "バッファ減少 $TREND$ (残り$BUFFER$)", {"trend": 1, "buffer": 2}),
+    "noteBufferLow": ("Buffer $BUFFER$, below $LIMIT$", "버퍼 $BUFFER$, 기준 $LIMIT$ 미만", "バッファ$BUFFER$、基準$LIMIT$未満", {"buffer": 1, "limit": 2}),
+    "noteLatencyHigh": ("Latency $LATENCY$, target $TARGET$", "지연 $LATENCY$, 목표 $TARGET$", "遅延$LATENCY$、目標$TARGET$", {"latency": 1, "target": 2}),
+    "noteLatencyRising": ("Latency rising $TREND$", "지연 증가 $TREND$", "遅延増加 $TREND$", {"trend": 1}),
+    "noteCatchUp": ("Catching up at $RATE$", "$RATE$로 따라잡는 중", "$RATE$で追いつき中", {"rate": 1}),
+    "notePlaylistLate": (
+        "$COUNT$ late playlist reloads (max $GAP$)",
+        "늦은 재생목록 갱신 $COUNT$번 (최대 $GAP$)",
+        "プレイリスト更新の遅れ$COUNT$回 (最大$GAP$)",
+        {"count": 1, "gap": 2},
+    ),
+    "noteSlowShare": ("Slow segments $SHARE$", "느린 세그먼트 $SHARE$", "遅いセグメント$SHARE$", {"share": 1}),
+    "noteHeadroomLow": ("Headroom, lowest 10%: $RATIO$", "여유율 하위 10% $RATIO$", "余裕率 下位10% $RATIO$", {"ratio": 1}),
+    "noteDownswitches": ("$COUNT$ quality drops", "화질 하락 $COUNT$번", "画質低下$COUNT$回", {"count": 1}),
+    "noteAbandoned": ("$COUNT$ abandoned downloads ($BYTES$)", "버려진 다운로드 $COUNT$개 ($BYTES$)", "破棄したダウンロード$COUNT$件 ($BYTES$)", {"count": 1, "bytes": 2}),
+    "noteDrops": ("Dropped frames $SHARE$ (last 10 s)", "프레임 드롭 $SHARE$ (최근 10초)", "フレーム落ち$SHARE$ (直近10秒)", {"share": 1}),
+    "noteErrors": ("$COUNT$ errors ($FATAL$ fatal)", "오류 $COUNT$개 (치명적 $FATAL$개)", "エラー$COUNT$件 (致命的$FATAL$件)", {"count": 1, "fatal": 2}),
+    "noteStartupSlow": ("Startup $DURATION$", "시작 $DURATION$", "起動$DURATION$", {"duration": 1}),
     "noteStartupFailed": ("Playback didn't start", "재생 시작 실패", "再生開始に失敗", None),
-    "noteBitratePeak": ("Segment bitrate up to $RATIO$ the declared peak", "세그먼트 비트레이트가 선언 최대값의 $RATIO$", "セグメントのビットレートが宣言最大値の$RATIO$", ph("ratio")),
-    "noteTtfbTail": ("P95 TTFB $DURATION$", "첫 바이트 95% $DURATION$", "TTFB P95 $DURATION$", ph("duration")),
-    "noteSeekSlow": ("Seek wait $DURATION$ on average", "탐색 대기 평균 $DURATION$", "シーク待ち平均$DURATION$", ph("duration")),
-    "noteFailed": ("$COUNT$ failed requests", "실패한 요청 $COUNT$개", "失敗したリクエスト$COUNT$件", ph("count")),
-    "noteQueued": ("Browser queue $DURATION$ (median)", "브라우저 대기열 $DURATION$ (중앙값)", "ブラウザキュー$DURATION$ (中央値)", ph("duration")),
-    "noteCached": ("$COUNT$ cached segments left out", "캐시 응답 세그먼트 $COUNT$개 제외", "キャッシュ応答$COUNT$件を除外", ph("count")),
-})
+    "noteBitratePeak": ("Segment bitrate up to $RATIO$ the declared peak", "세그먼트 비트레이트가 선언 최대값의 $RATIO$", "セグメントのビットレートが宣言最大値の$RATIO$", {"ratio": 1}),
+    "noteTtfbTail": ("P95 TTFB $DURATION$", "첫 바이트 95% $DURATION$", "TTFB P95 $DURATION$", {"duration": 1}),
+    "noteSeekSlow": ("Seek wait $DURATION$ on average", "탐색 대기 평균 $DURATION$", "シーク待ち平均$DURATION$", {"duration": 1}),
+    "noteFailed": ("$COUNT$ failed requests", "실패한 요청 $COUNT$개", "失敗したリクエスト$COUNT$件", {"count": 1}),
+    "noteQueued": ("Browser queue $DURATION$ (median)", "브라우저 대기열 $DURATION$ (중앙값)", "ブラウザキュー$DURATION$ (中央値)", {"duration": 1}),
+    "noteCached": ("$COUNT$ cached segments left out", "캐시 응답 세그먼트 $COUNT$개 제외", "キャッシュ応答$COUNT$件を除外", {"count": 1}),
+}
+
+LOCALES = ("en", "ko", "ja")
+
 
 def main() -> None:
     root = pathlib.Path(__file__).resolve().parent.parent / "public" / "_locales"

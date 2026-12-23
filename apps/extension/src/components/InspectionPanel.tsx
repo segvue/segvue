@@ -1,6 +1,6 @@
 import { memo } from '../lib/memo';
 import { useState } from 'preact/hooks';
-import { sortFindings, type Finding, type Inspection, type VariantReport } from '@segvue/core';
+import { CHECKS, sortFindings, type CheckArg, type Finding, type Inspection, type VariantReport } from '@segvue/core';
 import { formatBitrate, formatInt, formatSeconds, DASH } from '../lib/format';
 import { t, type MessageKey } from '../lib/i18n';
 import { Icon } from './Icon';
@@ -11,41 +11,6 @@ interface Props {
   canRun: boolean;
   onRun(): void;
 }
-
-const MESSAGE: Record<string, MessageKey> = {
-  fetchFailed: 'checkFetchFailed',
-  hlsNotPlaylist: 'checkHlsNotPlaylist',
-  hlsNoVariants: 'checkHlsNoVariants',
-  hlsMissingCodecs: 'checkHlsMissingCodecs',
-  hlsMissingResolution: 'checkHlsMissingResolution',
-  hlsMissingBandwidth: 'checkHlsMissingBandwidth',
-  hlsAverageAboveBandwidth: 'checkHlsAverageAboveBandwidth',
-  hlsDuplicateBandwidth: 'checkHlsDuplicateBandwidth',
-  hlsNoIndependentSegments: 'checkHlsNoIndependentSegments',
-  hlsTooManyVariants: 'checkHlsTooManyVariants',
-  hlsMissingTargetDuration: 'checkHlsMissingTargetDuration',
-  hlsEmptyPlaylist: 'checkHlsEmptyPlaylist',
-  hlsSegmentOverTarget: 'checkHlsSegmentOverTarget',
-  hlsTargetDurationMismatch: 'checkHlsTargetDurationMismatch',
-  hlsSegmentCountMismatch: 'checkHlsSegmentCountMismatch',
-  hlsDurationMismatch: 'checkHlsDurationMismatch',
-  hlsMissingMediaGroup: 'checkHlsMissingMediaGroup',
-  hlsIframeNotIframesOnly: 'checkHlsIframeNotIframesOnly',
-  hlsRenditionDurationMismatch: 'checkHlsRenditionDurationMismatch',
-  dashNotMpd: 'checkDashNotMpd',
-  dashNoRepresentations: 'checkDashNoRepresentations',
-  dashMissingCodecs: 'checkDashMissingCodecs',
-  dashMissingBandwidth: 'checkDashMissingBandwidth',
-  dashMissingResolution: 'checkDashMissingResolution',
-  dashNoSegmentTemplate: 'checkDashNoSegmentTemplate',
-  dashDuplicateBandwidth: 'checkDashDuplicateBandwidth',
-  dashSegmentDurationMismatch: 'checkDashSegmentDurationMismatch',
-  dashMultiPeriod: 'checkDashMultiPeriod',
-  dashLiveNoAvailabilityStart: 'checkDashLiveNoAvailabilityStart',
-  dashLiveNoUtcTiming: 'checkDashLiveNoUtcTiming',
-  dashLiveNoUpdatePeriod: 'checkDashLiveNoUpdatePeriod',
-  dashLiveDelay: 'checkDashLiveDelay',
-};
 
 const SEVERITY: Record<Finding['severity'], MessageKey> = {
   error: 'severityError',
@@ -59,42 +24,21 @@ function variantLabel(v: VariantReport | undefined, index: number, protocol: Ins
   return `${noun} ${index + 1}${parts.length ? ` (${parts.join(', ')})` : ''}`;
 }
 
+/** A finding's text, from the check table: its message and the values it shows, in order. */
 function message(f: Finding, inspection: Inspection): string {
-  const key = MESSAGE[f.code];
-  if (!key) return f.code;
+  const spec = CHECKS[f.code];
+  if (!spec) return f.code;
   const where =
     f.rendition ?? (f.variant === undefined ? t('inspectMaster') : variantLabel(inspection.variants[f.variant], f.variant, inspection.protocol));
   const v = f.values ?? {};
-  switch (f.code) {
-    case 'fetchFailed':
-      return t(key, [where, v.status ? `HTTP ${v.status}` : t('networkError')]);
-    case 'hlsDuplicateBandwidth':
-      return t(key, [String(v.count), formatBitrate(Number(v.bandwidth))]);
-    case 'hlsTooManyVariants':
-      return t(key, [String(v.checked), String(v.total)]);
-    case 'hlsSegmentOverTarget':
-      return t(key, [where, String(v.count), String(v.target), String(v.max)]);
-    case 'hlsTargetDurationMismatch':
-      return t(key, String(v.values));
-    case 'hlsSegmentCountMismatch':
-      return t(key, [String(v.min), String(v.max)]);
-    case 'hlsDurationMismatch':
-      return t(key, String(v.diff));
-    case 'hlsMissingMediaGroup':
-      return t(key, [where, String(v.group)]);
-    case 'hlsRenditionDurationMismatch':
-      return t(key, [where, String(v.diff)]);
-    case 'dashDuplicateBandwidth':
-      return t(key, [String(v.count), formatBitrate(Number(v.bandwidth))]);
-    case 'dashSegmentDurationMismatch':
-      return t(key, String(v.values));
-    case 'dashMultiPeriod':
-      return t(key, String(v.count));
-    case 'dashLiveDelay':
-      return t(key, String(v.delay));
-    default:
-      return t(key, where);
-  }
+  const args = spec.args.map((arg: CheckArg) => {
+    if (arg.kind === 'where') return where;
+    const value = v[arg.value];
+    if (arg.kind === 'bitrate') return formatBitrate(Number(value));
+    if (arg.kind === 'httpStatus') return value ? `HTTP ${value}` : t('networkError');
+    return String(value ?? '');
+  });
+  return t(spec.message as MessageKey, args);
 }
 
 /** Pass a stable `onRun` so the panel skips rendering when nothing it shows changed. */

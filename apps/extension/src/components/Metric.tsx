@@ -1,5 +1,5 @@
 import { splitUnit } from '../lib/format';
-import { countLevels, type Level, type StatKey } from '../lib/guide';
+import { countLevels, type Level, type StatKey } from '@segvue/core';
 import { t } from '../lib/i18n';
 import { Icon, type IconName } from './Icon';
 

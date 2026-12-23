@@ -1,19 +1,8 @@
 import type { NetworkSummary, Summary } from '@segvue/core';
 import type { StatGroup, StatItem } from '../components/Metric';
 import { countTone, headroomTone } from '../components/Metric';
-import {
-  DASH,
-  formatBitrate,
-  formatBytes,
-  formatDuration,
-  formatInt,
-  formatPercent,
-  formatResolution,
-  formatSeconds,
-  formatSignedSeconds,
-  formatTimes,
-} from './format';
-import type { Perspective } from './guide';
+import { DASH, formatBitrate, formatBytes, formatDuration, formatInt, formatNumber1, formatPercent, formatResolution, formatSeconds, formatSignedSeconds, formatTimes } from './format';
+import type { Goal } from '@segvue/core';
 import { t } from './i18n';
 
 /**
@@ -30,14 +19,14 @@ export const stat = {
     label: t('summaryHeadroomP10'),
     value: formatTimes(p10),
     tone: headroomTone(p10),
-    sub: min !== null ? `${t('summaryMinHeadroom')} ${formatTimes(min)}` : undefined,
+    sub: min !== null ? `${t('summaryMinHeadroom')} ${formatNumber1(min)}` : undefined,
     tip: p10 === null ? t('tipHeadroomNone') : t('tipHeadroomP10'),
   }),
   slowShare: (share: number | null, slow: number, total: number): StatItem => ({
     stat: 'slowShare',
     label: t('summarySlowShare'),
     value: formatPercent(share),
-    // Above zero, the reading guide decides whether the share matters for the perspective.
+    // Above zero, the reading guide decides whether the share matters for the goal.
     tone: share === 0 ? 'ok' : undefined,
     sub: share === null ? undefined : t('ofCount', [formatInt(slow), formatInt(total)]),
     tip: share === null ? t('tipHeadroomNone') : t('tipSlowShare'),
@@ -59,9 +48,6 @@ function startupValue(s: Summary): string {
   }
 }
 
-function perSecond(value: number | null): string {
-  return value === null ? DASH : t('perSecond', formatSignedSeconds(value));
-}
 
 function perMinute(value: number | null): string {
   return value === null ? DASH : t('perMinute', formatSignedSeconds(value));
@@ -69,15 +55,15 @@ function perMinute(value: number | null): string {
 
 type GroupId = 'timing' | 'throughput' | 'buffer' | 'stability' | 'quality' | 'live' | 'data';
 
-/** The groups that matter most for each perspective come first. */
-const ORDER: Record<Perspective, GroupId[]> = {
+/** The groups that matter most for each goal come first. */
+const ORDER: Record<Goal, GroupId[]> = {
   live: ['live', 'buffer', 'stability', 'throughput', 'timing', 'quality', 'data'],
   vod: ['stability', 'buffer', 'throughput', 'timing', 'quality', 'live', 'data'],
   general: ['timing', 'stability', 'throughput', 'buffer', 'quality', 'live', 'data'],
 };
 
-/** Player page figures, ordered for the perspective. Live figures show only for a live stream. */
-export function playerGroups(s: Summary, perspective: Perspective): StatGroup[] {
+/** Player page figures, ordered for the goal. Live figures show only for a live stream. */
+export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
   const timing: StatItem[] = [
     {
       stat: 'startup',
@@ -116,7 +102,7 @@ export function playerGroups(s: Summary, perspective: Perspective): StatGroup[] 
           stat: 'bitrateRatio',
           label: t('summaryBitrateRatio'),
           value: formatTimes(s.bitrateRatio),
-          sub: s.peakBitrateRatio !== null ? t('summaryPeak', formatTimes(s.peakBitrateRatio)) : undefined,
+          sub: s.peakBitrateRatio !== null ? t('summaryPeak', formatNumber1(s.peakBitrateRatio)) : undefined,
           tip: t('tipBitrateRatio'),
         },
       ],
@@ -126,7 +112,7 @@ export function playerGroups(s: Summary, perspective: Perspective): StatGroup[] 
       icon: 'database',
       items: [
         { stat: 'buffer', label: t('summaryBuffer'), value: formatSeconds(s.bufferAhead), tip: t('tipBuffer') },
-        { stat: 'bufferTrend', label: t('summaryBufferTrend'), value: perSecond(s.bufferTrend), tip: t('tipBufferTrend') },
+        { stat: 'bufferTrend', label: t('summaryBufferTrend'), value: perMinute(s.bufferTrend === null ? null : s.bufferTrend * 60), tip: t('tipBufferTrend') },
       ],
     },
     stability: {
@@ -174,7 +160,7 @@ export function playerGroups(s: Summary, perspective: Perspective): StatGroup[] 
               stat: 'latency',
               label: t('summaryLatency'),
               value: formatSeconds(s.liveLatency),
-              sub: s.targetLatency !== null ? t('withTarget', formatSeconds(s.targetLatency)) : undefined,
+              sub: s.targetLatency !== null ? t('withTarget', formatNumber1(s.targetLatency)) : undefined,
               tip: t('tipLatency'),
             },
             { stat: 'latencyTrend', label: t('summaryLatencyTrend'), value: perMinute(s.latencyTrend), tip: t('tipLatencyTrend') },
@@ -191,7 +177,7 @@ export function playerGroups(s: Summary, perspective: Perspective): StatGroup[] 
       : null,
     data: { title: t('statGroupData'), icon: 'database', items: [stat.segments(s.segmentCount), stat.data(s.totalBytes)] },
   };
-  return ORDER[perspective].flatMap((id) => {
+  return ORDER[goal].flatMap((id) => {
     const g = groups[id];
     return g ? [g] : [];
   });

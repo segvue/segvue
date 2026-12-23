@@ -23,6 +23,9 @@
   "popupRecentEmpty": {
     "message": "아직 연 스트림이 없어요."
   },
+  "popupAbout": {
+    "message": "정보·후원"
+  },
   "remove": {
     "message": "삭제"
   },
@@ -38,11 +41,93 @@
   "playerEmptyTitle": {
     "message": "아직 연 스트림이 없어요"
   },
+  "playerPlay": {
+    "message": "재생"
+  },
+  "playerEmpty": {
+    "message": "위에 HLS(.m3u8) 또는 DASH(.mpd) 주소를 넣으면 시작해요."
+  },
   "dtEmptyTitle": {
     "message": "스트림 요청을 기다리는 중"
   },
-  "playerPlay": {
-    "message": "재생"
+  "dtEmpty": {
+    "message": "이 페이지에서 HLS·DASH 스트림을 재생하면 매니페스트와 세그먼트 요청이 여기에 나와요."
+  },
+  "dtNavigateHint": {
+    "message": "페이지를 이동하면 목록이 새로 시작돼요. DevTools를 열기 전의 요청도 크롬이 기록해 두었다면 함께 보여요."
+  },
+  "dtClear": {
+    "message": "지우기"
+  },
+  "dtManifests": {
+    "message": "매니페스트"
+  },
+  "dtRequests": {
+    "message": "세그먼트 요청"
+  },
+  "dtRequestCount": {
+    "message": "요청 $COUNT$개, 최신순",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "dtStatus": {
+    "message": "상태"
+  },
+  "dtSize": {
+    "message": "크기"
+  },
+  "dtTtfb": {
+    "message": "첫 바이트"
+  },
+  "dtHeadroom": {
+    "message": "여유율"
+  },
+  "dtDownload": {
+    "message": "시간"
+  },
+  "dtThroughput": {
+    "message": "처리량"
+  },
+  "dtType": {
+    "message": "종류"
+  },
+  "dtMaster": {
+    "message": "마스터"
+  },
+  "dtMedia": {
+    "message": "미디어"
+  },
+  "dtCheck": {
+    "message": "검사"
+  },
+  "dtRequestsTotal": {
+    "message": "요청"
+  },
+  "dtFailed": {
+    "message": "실패"
+  },
+  "dtHeadroomHint": {
+    "message": "다운로드 여유는 페이지가 받은 HLS 미디어 플레이리스트에서 세그먼트 길이를 읽어 계산해요. DASH 세그먼트는 아직 표시하지 않아요."
+  },
+  "dtQueued": {
+    "message": "대기열 중앙값"
+  },
+  "dtCached": {
+    "message": "캐시 응답"
+  },
+  "dtCachedMark": {
+    "message": "캐시"
+  },
+  "dtTtfbTip": {
+    "message": "보내기 전 대기열 $QUEUE$",
+    "placeholders": {
+      "queue": {
+        "content": "$1"
+      }
+    }
   },
   "protocolAuto": {
     "message": "자동"
@@ -52,9 +137,6 @@
   },
   "protocolDash": {
     "message": "DASH"
-  },
-  "playerEmpty": {
-    "message": "위에 HLS(.m3u8) 또는 DASH(.mpd) 주소를 넣으면 시작해요."
   },
   "unknownProtocol": {
     "message": "이 주소가 HLS인지 DASH인지 알 수 없어요. 목록에서 골라 주세요."
@@ -158,6 +240,18 @@
   },
   "inspectTruncated": {
     "message": "앞의 200KB만 보여요."
+  },
+  "inspectRenditions": {
+    "message": "대체 렌디션과 I-frame 재생목록"
+  },
+  "inspectRenditionType": {
+    "message": "종류"
+  },
+  "inspectRenditionName": {
+    "message": "이름"
+  },
+  "inspectRepresentation": {
+    "message": "표현"
   },
   "networkError": {
     "message": "네트워크 오류"
@@ -313,636 +407,6 @@
   "checkDashNotMpd": {
     "message": "DASH MPD가 아닌 것 같아요."
   },
-  "exportTitle": {
-    "message": "내보내기"
-  },
-  "exportJson": {
-    "message": "세션 전체(JSON)"
-  },
-  "exportSegments": {
-    "message": "세그먼트(CSV)"
-  },
-  "exportSamples": {
-    "message": "버퍼·비트레이트(CSV)"
-  },
-  "dtEmpty": {
-    "message": "이 페이지에서 HLS·DASH 스트림을 재생하면 매니페스트와 세그먼트 요청이 여기에 나와요."
-  },
-  "statGroupTiming": {
-    "message": "시작·응답"
-  },
-  "statGroupThroughput": {
-    "message": "처리량·여유"
-  },
-  "statGroupStability": {
-    "message": "안정성"
-  },
-  "statGroupData": {
-    "message": "데이터"
-  },
-  "tipStartup": {
-    "message": "첫 재생 요청(자동 재생이나 재생 버튼)부터 첫 화면까지예요. 재생 버튼을 누르기 전에 기다린 시간은 들어가지 않아요."
-  },
-  "tipThroughput": {
-    "message": "미디어 바이트를 다운로드가 진행 중이던 시간으로 나눈 값이에요. 겹쳐 받은 오디오와 비디오는 한 번만 세고, 첫 바이트를 기다린 시간도 들어가서 회선 속도보다 낮게 나와요."
-  },
-  "tipTtfb": {
-    "message": "세그먼트 요청을 보낸 뒤 첫 바이트가 오기까지 걸린 시간의 중앙값이에요."
-  },
-  "tipP95": {
-    "message": "세그먼트의 95%가 이 시간 안에 다운로드를 마쳤어요. 세그먼트 길이와 화질이 달라서, 비교는 여유율이 더 정확해요."
-  },
-  "tipHeadroom": {
-    "message": "세그먼트 길이를 다운로드 시간으로 나눈 값 중 가장 낮은 값이에요. 1×보다 작으면 재생보다 다운로드가 느려요."
-  },
-  "tipHeadroomNone": {
-    "message": "아직 계산할 수 없어요. 세그먼트 길이는 페이지가 받은 HLS 미디어 재생목록이나 DASH 매니페스트에서 읽어요."
-  },
-  "tipStalls": {
-    "message": "데이터를 기다리느라 재생이 멈춘 횟수예요. video 요소가 알리지 않은 멈춤도 포함해요. 탐색 뒤 버퍼링은 탐색 대기로 따로 세요."
-  },
-  "tipStallTime": {
-    "message": "재생이 멈춰 있던 시간의 합이에요. 지금 진행 중인 멈춤도 포함해요."
-  },
-  "tipErrors": {
-    "message": "플레이어 오류 수예요. 괄호 안은 재생을 멈춘 치명적 오류예요. 멈춤은 따로 세므로 플레이어의 멈춤 보고는 빼요."
-  },
-  "tipSwitches": {
-    "message": "플레이어의 적응형(ABR) 로직이 화질을 바꾼 횟수예요."
-  },
-  "tipSegments": {
-    "message": "받은 미디어 세그먼트 수예요."
-  },
-  "tipData": {
-    "message": "스트림을 위해 받은 데이터의 총량이에요."
-  },
-  "tipRequests": {
-    "message": "이 페이지에서 본 스트림 요청 수예요(매니페스트, 플레이리스트, 세그먼트)."
-  },
-  "tipFailed": {
-    "message": "실패했거나 HTTP 오류(4xx·5xx)가 난 요청 수예요."
-  },
-  "tipSlow": {
-    "message": "재생 시간보다 다운로드가 오래 걸린(1× 미만) 세그먼트 수예요."
-  },
-  "dtNavigateHint": {
-    "message": "페이지를 이동하면 목록이 새로 시작돼요. DevTools를 열기 전의 요청도 크롬이 기록해 두었다면 함께 보여요."
-  },
-  "dtClear": {
-    "message": "지우기"
-  },
-  "coreError": {
-    "message": "분석 엔진에 문제가 생겨 다시 시작했어요. 재생은 계속되지만 앞의 측정값 일부가 빠졌을 수 있어요."
-  },
-  "panelError": {
-    "message": "이 영역에 문제가 생겨 표시를 멈췄어요. 페이지의 나머지 부분은 그대로 동작해요."
-  },
-  "panelRetry": {
-    "message": "다시 표시"
-  },
-  "dtManifests": {
-    "message": "매니페스트"
-  },
-  "dtRequests": {
-    "message": "세그먼트 요청"
-  },
-  "dtRequestCount": {
-    "message": "요청 $COUNT$개, 최신순",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "dtStatus": {
-    "message": "상태"
-  },
-  "dtSize": {
-    "message": "크기"
-  },
-  "dtTtfb": {
-    "message": "첫 바이트"
-  },
-  "dtHeadroom": {
-    "message": "여유율"
-  },
-  "dtDownload": {
-    "message": "시간"
-  },
-  "dtThroughput": {
-    "message": "처리량"
-  },
-  "dtType": {
-    "message": "종류"
-  },
-  "dtMaster": {
-    "message": "마스터"
-  },
-  "dtMedia": {
-    "message": "미디어"
-  },
-  "dtCheck": {
-    "message": "검사"
-  },
-  "dtRequestsTotal": {
-    "message": "요청"
-  },
-  "dtFailed": {
-    "message": "실패"
-  },
-  "dtSlow": {
-    "message": "느린 세그먼트"
-  },
-  "dtHeadroomHint": {
-    "message": "다운로드 여유는 페이지가 받은 HLS 미디어 플레이리스트에서 세그먼트 길이를 읽어 계산해요. DASH 세그먼트는 아직 표시하지 않아요."
-  },
-  "exportRequests": {
-    "message": "요청 목록(CSV)"
-  },
-  "popupAbout": {
-    "message": "정보·후원"
-  },
-  "close": {
-    "message": "닫기"
-  },
-  "aboutVersion": {
-    "message": "버전 $VERSION$",
-    "placeholders": {
-      "version": {
-        "content": "$1"
-      }
-    }
-  },
-  "aboutPrivacy": {
-    "message": "SegVue는 브라우저 안에서만 동작해요. 측정 결과를 어디에도 보내지 않고, 사용 통계도 광고도 없어요. 파일은 내보내기를 누를 때만 저장돼요."
-  },
-  "aboutSettings": {
-    "message": "설정"
-  },
-  "aboutSupport": {
-    "message": "SegVue 후원"
-  },
-  "aboutSupportText": {
-    "message": "SegVue는 무료 오픈 소스예요. 시간을 아껴 드렸다면 작은 후원이 계속 관리하는 데 큰 힘이 돼요."
-  },
-  "aboutSupportSoon": {
-    "message": "후원 링크는 곧 여기에 생겨요."
-  },
-  "sponsorGithub": {
-    "message": "GitHub Sponsors로 후원"
-  },
-  "sponsorPaypal": {
-    "message": "PayPal로 후원"
-  },
-  "aboutLinks": {
-    "message": "링크"
-  },
-  "aboutSource": {
-    "message": "소스 코드(GitHub)"
-  },
-  "aboutIssues": {
-    "message": "문제 신고·기능 제안"
-  },
-  "aboutPrivacyPolicy": {
-    "message": "개인정보 처리방침"
-  },
-  "aboutLicense": {
-    "message": "MIT 라이선스"
-  },
-  "supportNote": {
-    "message": "내보내기를 저장했어요. SegVue가 도움이 됐다면 후원으로 응원하실 수 있어요."
-  },
-  "supportNoteLink": {
-    "message": "후원하기"
-  },
-  "kindMain": {
-    "message": "메인"
-  },
-  "kindVideo": {
-    "message": "영상"
-  },
-  "kindAudio": {
-    "message": "음성"
-  },
-  "kindSubtitle": {
-    "message": "자막"
-  },
-  "kindUnknown": {
-    "message": "기타"
-  },
-  "ladderAuto": {
-    "message": "자동(ABR)"
-  },
-  "ladderResolution": {
-    "message": "해상도"
-  },
-  "ladderBitrate": {
-    "message": "비트레이트"
-  },
-  "ladderCodecs": {
-    "message": "코덱"
-  },
-  "ladderFrameRate": {
-    "message": "FPS"
-  },
-  "ladderNoFrameRate": {
-    "message": "이 스트림의 매니페스트에 프레임 수(FRAME-RATE)가 없어 FPS를 표시하지 않아요."
-  },
-  "ladderPlaying": {
-    "message": "재생 중"
-  },
-  "ladderLockHint": {
-    "message": "행을 누르면 그 화질로 고정해요. 자동은 플레이어가 고르게 둬요."
-  },
-  "summarySegments": {
-    "message": "세그먼트"
-  },
-  "summaryData": {
-    "message": "받은 데이터"
-  },
-  "summaryThroughput": {
-    "message": "다운로드 처리량"
-  },
-  "summaryTtfb": {
-    "message": "첫 바이트 중앙값"
-  },
-  "summaryP95Download": {
-    "message": "다운로드 95%"
-  },
-  "summaryMinHeadroom": {
-    "message": "최저"
-  },
-  "summaryStartup": {
-    "message": "시작 시간"
-  },
-  "summaryStalls": {
-    "message": "멈춤"
-  },
-  "summaryStallTime": {
-    "message": "멈춘 시간"
-  },
-  "summarySwitches": {
-    "message": "ABR 전환"
-  },
-  "summaryErrors": {
-    "message": "오류"
-  },
-  "chartBitrate": {
-    "message": "비트레이트"
-  },
-  "chartLevelBitrate": {
-    "message": "재생 중 화질"
-  },
-  "chartBwEstimate": {
-    "message": "대역폭 추정"
-  },
-  "chartBuffer": {
-    "message": "버퍼 길이"
-  },
-  "chartSegments": {
-    "message": "세그먼트 다운로드"
-  },
-  "chartDownloadTime": {
-    "message": "다운로드 시간"
-  },
-  "chartHeadroom": {
-    "message": "다운로드 여유"
-  },
-  "logEmpty": {
-    "message": "아직 이벤트가 없어요."
-  },
-  "logTime": {
-    "message": "시각"
-  },
-  "logEvent": {
-    "message": "이벤트"
-  },
-  "logDetail": {
-    "message": "내용"
-  },
-  "logSwitch": {
-    "message": "화질 전환"
-  },
-  "logStall": {
-    "message": "끊김"
-  },
-  "logError": {
-    "message": "오류"
-  },
-  "logFatalError": {
-    "message": "치명적 오류"
-  },
-  "logLowHeadroom": {
-    "message": "느린 세그먼트"
-  },
-  "logStallOngoing": {
-    "message": "진행 중"
-  },
-  "logHeadroomDetail": {
-    "message": "버퍼 $BUFFER$일 때 재생 속도의 $RATIO$배로 받음",
-    "placeholders": {
-      "ratio": {
-        "content": "$1"
-      },
-      "buffer": {
-        "content": "$2"
-      }
-    }
-  },
-  "logStallDetail": {
-    "message": "$POSITION$ 지점에서 $DURATION$",
-    "placeholders": {
-      "duration": {
-        "content": "$1"
-      },
-      "position": {
-        "content": "$2"
-      }
-    }
-  },
-  "statGroupBuffer": {
-    "message": "버퍼"
-  },
-  "statGroupQuality": {
-    "message": "화질"
-  },
-  "statGroupLive": {
-    "message": "라이브"
-  },
-  "summaryTtfbP95": {
-    "message": "첫 바이트 95%"
-  },
-  "summaryHeadroomP10": {
-    "message": "여유율 하위 10%"
-  },
-  "summarySlowShare": {
-    "message": "느린 세그먼트"
-  },
-  "summaryBitrateRatio": {
-    "message": "실제 ÷ 선언"
-  },
-  "summaryBuffer": {
-    "message": "버퍼"
-  },
-  "summaryBufferTrend": {
-    "message": "버퍼 추세"
-  },
-  "summaryDropRate": {
-    "message": "프레임 드롭"
-  },
-  "summaryAbandoned": {
-    "message": "버려진 다운로드"
-  },
-  "summarySeekWait": {
-    "message": "탐색 대기"
-  },
-  "summaryPlayedBitrate": {
-    "message": "평균 재생 비트레이트"
-  },
-  "summaryDownswitches": {
-    "message": "화질 하락"
-  },
-  "summaryManualSwitches": {
-    "message": "수동 전환"
-  },
-  "summaryPeak": {
-    "message": "최대 $RATIO$",
-    "placeholders": {
-      "ratio": {
-        "content": "$1"
-      }
-    }
-  },
-  "summaryResolution": {
-    "message": "표시 해상도"
-  },
-  "summaryLatency": {
-    "message": "라이브 지연"
-  },
-  "summaryLatencyTrend": {
-    "message": "지연 추세"
-  },
-  "summaryPlaybackRate": {
-    "message": "재생 속도"
-  },
-  "summaryPlaylistLate": {
-    "message": "늦은 재생목록 갱신"
-  },
-  "dtQueued": {
-    "message": "대기열 중앙값"
-  },
-  "dtCached": {
-    "message": "캐시 응답"
-  },
-  "dtCachedMark": {
-    "message": "캐시"
-  },
-  "startupWaiting": {
-    "message": "재생 대기"
-  },
-  "startupLoading": {
-    "message": "불러오는 중"
-  },
-  "startupFailed": {
-    "message": "실패"
-  },
-  "ofCount": {
-    "message": "$TOTAL$개 중 $PART$개",
-    "placeholders": {
-      "part": {
-        "content": "$1"
-      },
-      "total": {
-        "content": "$2"
-      }
-    }
-  },
-  "withTarget": {
-    "message": "목표 $TARGET$",
-    "placeholders": {
-      "target": {
-        "content": "$1"
-      }
-    }
-  },
-  "tipTtfbP95": {
-    "message": "세그먼트의 95%가 이 시간 안에 첫 바이트를 받았어요. 중앙값은 정상인데 이 값만 높으면 CDN 캐시 미스처럼 가끔 느린 응답이 있다는 뜻이에요."
-  },
-  "tipHeadroomP10": {
-    "message": "세그먼트 길이 ÷ 다운로드 시간을, 가장 느린 10% 세그먼트 기준으로 본 값이에요. 1× 미만이면 다운로드가 재생보다 느려요."
-  },
-  "tipSlowShare": {
-    "message": "재생 시간보다 다운로드가 오래 걸린 세그먼트의 비율이에요. 버퍼가 넉넉하면 몇 개는 괜찮지만, 버퍼가 작으면 하나하나가 멈춤으로 이어질 수 있어요."
-  },
-  "tipBitrateRatio": {
-    "message": "실제 세그먼트 비트레이트(크기 × 8 ÷ 길이)를 선언된 평균값(AVERAGE-BANDWIDTH, 없으면 BANDWIDTH)과 비교한 값이에요. 가장 높은 세그먼트가 선언된 최대값을 넘으면(1× 초과) 플레이어가 감당하지 못할 화질을 고를 수 있어요."
-  },
-  "tipBitratePeak": {
-    "message": "가장 높은 세그먼트 ÷ 선언 최대값: $RATIO$",
-    "placeholders": {
-      "ratio": {
-        "content": "$1"
-      }
-    }
-  },
-  "tipBuffer": {
-    "message": "재생 위치 앞에 받아 둔 미디어의 길이예요."
-  },
-  "tipBufferTrend": {
-    "message": "최근 20초 동안 재생 중 버퍼가 움직인 방향이에요. 음수면 줄고 있다는 뜻이고, 계속 음수면 결국 멈춰요."
-  },
-  "tipDropRate": {
-    "message": "최근 10초 동안 브라우저가 건너뛴 프레임 비율이에요. 두 번째 값은 세션 전체 수예요. 1%를 넘으면 기기가 이 화질을 디코딩하기 버거울 수 있어요."
-  },
-  "tipAbandoned": {
-    "message": "끝나지 않은 세그먼트 다운로드예요. 낮은 화질로 바꾸느라 포기했거나 재시도 전에 실패한 경우예요. 위 다운로드 수치에는 들어가지 않으니, 낭비된 시간과 데이터는 여기서 봐요."
-  },
-  "tipSeekWait": {
-    "message": "탐색 뒤 재생을 이어 갈 수 있을 때까지 걸린 평균 시간이에요."
-  },
-  "tipPlayedBitrate": {
-    "message": "재생된 화질들의 비트레이트를 재생 시간으로 가중 평균한 값이에요."
-  },
-  "tipDownswitches": {
-    "message": "ABR 전환 중 낮은 비트레이트로 바뀐 횟수예요."
-  },
-  "tipManualSwitches": {
-    "message": "화질 목록에서 직접 고정해서 바뀐 횟수예요."
-  },
-  "tipResolution": {
-    "message": "지금 디코딩되어 표시되는 영상 크기예요."
-  },
-  "tipLatency": {
-    "message": "라이브 끝과 지금 보이는 화면 사이의 시간이고, 플레이어의 목표값을 함께 보여요. 목표 근처에서 유지돼야 하고, 계속 오르면 재생이 밀리고 있다는 뜻이에요."
-  },
-  "tipLatencyTrend": {
-    "message": "최근 1분 동안 라이브 지연이 움직인 정도예요."
-  },
-  "tipPlaybackRate": {
-    "message": "1×보다 크면 플레이어가 라이브 끝을 따라잡는 중이고, 작으면 버퍼를 늘리는 중이에요."
-  },
-  "tipPlaylistLate": {
-    "message": "이전 갱신보다 목표 세그먼트 길이의 1.5배 넘게 늦은 라이브 재생목록 갱신 수예요."
-  },
-  "tipLongestGap": {
-    "message": "가장 긴 간격: $GAP$",
-    "placeholders": {
-      "gap": {
-        "content": "$1"
-      }
-    }
-  },
-  "tipQueued": {
-    "message": "요청이 보내지기 전에 브라우저 대기열에서 기다린 시간의 중앙값이에요. 길면 서버가 느린 게 아니라 서버로 가는 연결이 부족하다는 뜻이에요."
-  },
-  "tipCached": {
-    "message": "브라우저 캐시에서 온 세그먼트 응답 수예요. 시간과 여유율 계산에서는 빼요."
-  },
-  "dtTtfbTip": {
-    "message": "보내기 전 대기열 $QUEUE$",
-    "placeholders": {
-      "queue": {
-        "content": "$1"
-      }
-    }
-  },
-  "ladderPlayedTime": {
-    "message": "재생 비중"
-  },
-  "ladderAverage": {
-    "message": "평균 $BITRATE$",
-    "placeholders": {
-      "bitrate": {
-        "content": "$1"
-      }
-    }
-  },
-  "ladderAverageTip": {
-    "message": "최대 비트레이트(BANDWIDTH)이고, 아래는 선언된 평균(AVERAGE-BANDWIDTH)이에요. 실제 비트레이트 비교는 평균 기준이에요."
-  },
-  "logSwitchManual": {
-    "message": "수동"
-  },
-  "logAbandoned": {
-    "message": "버려진 다운로드"
-  },
-  "logAbandonedDetail": {
-    "message": "$KIND$ · $DURATION$ 뒤 $REASON$, $BYTES$",
-    "placeholders": {
-      "kind": {
-        "content": "$1"
-      },
-      "reason": {
-        "content": "$2"
-      },
-      "duration": {
-        "content": "$3"
-      },
-      "bytes": {
-        "content": "$4"
-      }
-    }
-  },
-  "abandonedAborted": {
-    "message": "포기"
-  },
-  "abandonedFailed": {
-    "message": "실패"
-  },
-  "logSeek": {
-    "message": "탐색"
-  },
-  "logSeekDetail": {
-    "message": "$DURATION$ 뒤 준비됨",
-    "placeholders": {
-      "duration": {
-        "content": "$1"
-      }
-    }
-  },
-  "logBufferFalling": {
-    "message": "버퍼 감소"
-  },
-  "logBufferFallingDetail": {
-    "message": "$BUFFER$ 남음, $TREND$ 감소",
-    "placeholders": {
-      "buffer": {
-        "content": "$1"
-      },
-      "trend": {
-        "content": "$2"
-      }
-    }
-  },
-  "logPlaylistLate": {
-    "message": "늦은 재생목록 갱신"
-  },
-  "logPlaylistLateDetail": {
-    "message": "이전 갱신 뒤 $GAP$(목표 $TARGET$)",
-    "placeholders": {
-      "gap": {
-        "content": "$1"
-      },
-      "target": {
-        "content": "$2"
-      }
-    }
-  },
-  "logStallReport": {
-    "message": "멈춤 보고"
-  },
-  "chartLatency": {
-    "message": "라이브 지연"
-  },
-  "inspectRenditions": {
-    "message": "대체 렌디션과 I-frame 재생목록"
-  },
-  "inspectRenditionType": {
-    "message": "종류"
-  },
-  "inspectRenditionName": {
-    "message": "이름"
-  },
   "checkHlsMissingMediaGroup": {
     "message": "$WHERE$가 \"$GROUP$\" 그룹을 쓰지만, 그 그룹을 정의한 EXT-X-MEDIA가 없어요.",
     "placeholders": {
@@ -1052,34 +516,533 @@
       }
     }
   },
-  "inspectRepresentation": {
-    "message": "표현"
+  "exportTitle": {
+    "message": "내보내기"
+  },
+  "exportJson": {
+    "message": "세션 전체(JSON)"
+  },
+  "exportSegments": {
+    "message": "세그먼트(CSV)"
+  },
+  "exportSamples": {
+    "message": "버퍼·비트레이트(CSV)"
+  },
+  "exportRequests": {
+    "message": "요청 목록(CSV)"
+  },
+  "statGroupTiming": {
+    "message": "시작·응답"
+  },
+  "statGroupThroughput": {
+    "message": "처리량·여유"
+  },
+  "statGroupStability": {
+    "message": "안정성"
+  },
+  "statGroupData": {
+    "message": "데이터"
+  },
+  "statGroupBuffer": {
+    "message": "버퍼"
+  },
+  "statGroupQuality": {
+    "message": "화질"
+  },
+  "statGroupLive": {
+    "message": "라이브"
+  },
+  "tipStartup": {
+    "message": "첫 재생 요청(자동 재생이나 재생 버튼)부터 첫 화면까지예요. 재생 버튼을 누르기 전에 기다린 시간은 들어가지 않아요."
+  },
+  "tipThroughput": {
+    "message": "미디어 바이트를 다운로드가 진행 중이던 시간으로 나눈 값이에요. 겹쳐 받은 오디오와 비디오는 한 번만 세고, 첫 바이트를 기다린 시간도 들어가서 회선 속도보다 낮게 나와요."
+  },
+  "tipTtfb": {
+    "message": "세그먼트 요청을 보낸 뒤 첫 바이트가 오기까지 걸린 시간의 중앙값이에요."
+  },
+  "tipP95": {
+    "message": "세그먼트의 95%가 이 시간 안에 다운로드를 마쳤어요. 세그먼트 길이와 화질이 달라서, 비교는 여유율이 더 정확해요."
+  },
+  "tipHeadroomNone": {
+    "message": "아직 계산할 수 없어요. 세그먼트 길이는 페이지가 받은 HLS 미디어 재생목록이나 DASH 매니페스트에서 읽어요."
+  },
+  "tipStalls": {
+    "message": "데이터를 기다리느라 재생이 멈춘 횟수예요. video 요소가 알리지 않은 멈춤도 포함해요. 탐색 뒤 버퍼링은 탐색 대기로 따로 세요."
+  },
+  "tipStallTime": {
+    "message": "재생이 멈춰 있던 시간의 합이에요. 지금 진행 중인 멈춤도 포함해요."
+  },
+  "tipErrors": {
+    "message": "플레이어 오류 수예요. 괄호 안은 재생을 멈춘 치명적 오류예요. 멈춤은 따로 세므로 플레이어의 멈춤 보고는 빼요."
+  },
+  "tipSwitches": {
+    "message": "플레이어의 적응형(ABR) 로직이 화질을 바꾼 횟수예요."
+  },
+  "tipSegments": {
+    "message": "받은 미디어 세그먼트 수예요."
+  },
+  "tipData": {
+    "message": "스트림을 위해 받은 데이터의 총량이에요."
+  },
+  "tipRequests": {
+    "message": "이 페이지에서 본 스트림 요청 수예요(매니페스트, 플레이리스트, 세그먼트)."
+  },
+  "tipFailed": {
+    "message": "실패했거나 HTTP 오류(4xx·5xx)가 난 요청 수예요."
+  },
+  "tipTtfbP95": {
+    "message": "세그먼트의 95%가 이 시간 안에 첫 바이트를 받았어요. 중앙값은 정상인데 이 값만 높으면 CDN 캐시 미스처럼 가끔 느린 응답이 있다는 뜻이에요."
+  },
+  "tipHeadroomP10": {
+    "message": "세그먼트 길이 ÷ 다운로드 시간을, 가장 느린 10% 세그먼트 기준으로 본 값이에요. 1× 미만이면 다운로드가 재생보다 느려요."
+  },
+  "tipSlowShare": {
+    "message": "재생 시간보다 다운로드가 오래 걸린 세그먼트의 비율이에요. 버퍼가 넉넉하면 몇 개는 괜찮지만, 버퍼가 작으면 하나하나가 멈춤으로 이어질 수 있어요."
+  },
+  "tipBitrateRatio": {
+    "message": "실제 세그먼트 비트레이트(크기 × 8 ÷ 길이)를 선언된 평균값(AVERAGE-BANDWIDTH, 없으면 BANDWIDTH)과 비교한 값이에요. 가장 높은 세그먼트가 선언된 최대값을 넘으면(1× 초과) 플레이어가 감당하지 못할 화질을 고를 수 있어요."
+  },
+  "tipBuffer": {
+    "message": "재생 위치 앞에 받아 둔 미디어의 길이예요."
+  },
+  "tipBufferTrend": {
+    "message": "최근 20초 동안 재생 중 버퍼가 분당 몇 초씩 움직였는지예요. 음수면 줄고 있다는 뜻이고, 계속 음수면 결국 멈춰요."
+  },
+  "tipDropRate": {
+    "message": "최근 10초 동안 브라우저가 건너뛴 프레임 비율이에요. 두 번째 값은 세션 전체 수예요. 1%를 넘으면 기기가 이 화질을 디코딩하기 버거울 수 있어요."
+  },
+  "tipAbandoned": {
+    "message": "끝나지 않은 세그먼트 다운로드예요. 낮은 화질로 바꾸느라 포기했거나 재시도 전에 실패한 경우예요. 위 다운로드 수치에는 들어가지 않으니, 낭비된 시간과 데이터는 여기서 봐요."
+  },
+  "tipSeekWait": {
+    "message": "탐색 뒤 재생을 이어 갈 수 있을 때까지 걸린 평균 시간이에요."
+  },
+  "tipPlayedBitrate": {
+    "message": "재생된 화질들의 비트레이트를 재생 시간으로 가중 평균한 값이에요."
+  },
+  "tipDownswitches": {
+    "message": "ABR 전환 중 낮은 비트레이트로 바뀐 횟수예요."
+  },
+  "tipManualSwitches": {
+    "message": "화질 목록에서 직접 고정해서 바뀐 횟수예요."
+  },
+  "tipResolution": {
+    "message": "지금 디코딩되어 표시되는 영상 크기예요."
+  },
+  "tipLatency": {
+    "message": "라이브 끝과 지금 보이는 화면 사이의 시간이고, 플레이어의 목표값을 함께 보여요. 목표 근처에서 유지돼야 하고, 계속 오르면 재생이 밀리고 있다는 뜻이에요."
+  },
+  "tipLatencyTrend": {
+    "message": "최근 1분 동안 라이브 지연이 움직인 정도예요."
+  },
+  "tipPlaybackRate": {
+    "message": "1×보다 크면 플레이어가 라이브 끝을 따라잡는 중이고, 작으면 버퍼를 늘리는 중이에요."
+  },
+  "tipPlaylistLate": {
+    "message": "이전 갱신보다 목표 세그먼트 길이의 1.5배 넘게 늦은 라이브 재생목록 갱신 수예요."
+  },
+  "tipLongestGap": {
+    "message": "가장 긴 간격: $GAP$",
+    "placeholders": {
+      "gap": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipQueued": {
+    "message": "요청이 보내지기 전에 브라우저 대기열에서 기다린 시간의 중앙값이에요. 길면 서버가 느린 게 아니라 서버로 가는 연결이 부족하다는 뜻이에요."
+  },
+  "tipCached": {
+    "message": "브라우저 캐시에서 온 세그먼트 응답 수예요. 시간과 여유율 계산에서는 빼요."
+  },
+  "coreError": {
+    "message": "분석 엔진에 문제가 생겨 다시 시작했어요. 재생은 계속되지만 앞의 측정값 일부가 빠졌을 수 있어요."
+  },
+  "panelError": {
+    "message": "이 영역에 문제가 생겨 표시를 멈췄어요. 페이지의 나머지 부분은 그대로 동작해요."
+  },
+  "panelRetry": {
+    "message": "다시 표시"
+  },
+  "close": {
+    "message": "닫기"
+  },
+  "aboutVersion": {
+    "message": "버전 $VERSION$",
+    "placeholders": {
+      "version": {
+        "content": "$1"
+      }
+    }
+  },
+  "aboutPrivacy": {
+    "message": "SegVue는 브라우저 안에서만 동작해요. 측정 결과를 어디에도 보내지 않고, 사용 통계도 광고도 없어요. 파일은 내보내기를 누를 때만 저장돼요."
+  },
+  "aboutSettings": {
+    "message": "설정"
+  },
+  "aboutSupport": {
+    "message": "SegVue 후원"
+  },
+  "aboutSupportText": {
+    "message": "SegVue는 무료 오픈 소스예요. 시간을 아껴 드렸다면 작은 후원이 계속 관리하는 데 큰 힘이 돼요."
+  },
+  "aboutSupportSoon": {
+    "message": "후원 링크는 곧 여기에 생겨요."
+  },
+  "aboutLinks": {
+    "message": "링크"
+  },
+  "aboutSource": {
+    "message": "소스 코드(GitHub)"
+  },
+  "aboutIssues": {
+    "message": "문제 신고·기능 제안"
+  },
+  "aboutPrivacyPolicy": {
+    "message": "개인정보 처리방침"
+  },
+  "aboutLicense": {
+    "message": "MIT 라이선스"
+  },
+  "sponsorGithub": {
+    "message": "GitHub Sponsors로 후원"
+  },
+  "sponsorPaypal": {
+    "message": "PayPal로 후원"
+  },
+  "supportNote": {
+    "message": "내보내기를 저장했어요. SegVue가 도움이 됐다면 후원으로 응원하실 수 있어요."
+  },
+  "supportNoteLink": {
+    "message": "후원하기"
+  },
+  "kindMain": {
+    "message": "메인"
+  },
+  "kindVideo": {
+    "message": "영상"
+  },
+  "kindAudio": {
+    "message": "음성"
+  },
+  "kindSubtitle": {
+    "message": "자막"
+  },
+  "kindUnknown": {
+    "message": "기타"
+  },
+  "ladderAuto": {
+    "message": "자동(ABR)"
+  },
+  "ladderResolution": {
+    "message": "해상도"
+  },
+  "ladderBitrate": {
+    "message": "비트레이트"
+  },
+  "ladderCodecs": {
+    "message": "코덱"
+  },
+  "ladderFrameRate": {
+    "message": "FPS"
+  },
+  "ladderNoFrameRate": {
+    "message": "이 스트림의 매니페스트에 프레임 수(FRAME-RATE)가 없어 FPS를 표시하지 않아요."
+  },
+  "ladderPlaying": {
+    "message": "재생 중"
+  },
+  "ladderLockHint": {
+    "message": "행을 누르면 그 화질로 고정해요. 자동은 플레이어가 고르게 둬요."
+  },
+  "ladderPlayedTime": {
+    "message": "재생 비중"
+  },
+  "ladderAverage": {
+    "message": "평균 $BITRATE$",
+    "placeholders": {
+      "bitrate": {
+        "content": "$1"
+      }
+    }
+  },
+  "ladderAverageTip": {
+    "message": "최대 비트레이트(BANDWIDTH)이고, 아래는 선언된 평균(AVERAGE-BANDWIDTH)이에요. 실제 비트레이트 비교는 평균 기준이에요."
+  },
+  "summarySegments": {
+    "message": "세그먼트"
+  },
+  "summaryData": {
+    "message": "받은 데이터"
+  },
+  "summaryThroughput": {
+    "message": "처리량"
+  },
+  "summaryTtfb": {
+    "message": "첫 바이트 중앙값"
+  },
+  "summaryP95Download": {
+    "message": "다운로드 95%"
+  },
+  "summaryMinHeadroom": {
+    "message": "최저"
+  },
+  "summaryStartup": {
+    "message": "시작 시간"
+  },
+  "summaryStalls": {
+    "message": "멈춤"
+  },
+  "summaryStallTime": {
+    "message": "멈춘 시간"
+  },
+  "summarySwitches": {
+    "message": "ABR 전환"
+  },
+  "summaryErrors": {
+    "message": "오류"
+  },
+  "summaryTtfbP95": {
+    "message": "첫 바이트 95%"
+  },
+  "summaryHeadroomP10": {
+    "message": "여유율 P10"
+  },
+  "summarySlowShare": {
+    "message": "느린 세그먼트"
+  },
+  "summaryBitrateRatio": {
+    "message": "실제 ÷ 선언"
+  },
+  "summaryBuffer": {
+    "message": "버퍼"
+  },
+  "summaryBufferTrend": {
+    "message": "버퍼 추세"
+  },
+  "summaryDropRate": {
+    "message": "프레임 드롭"
+  },
+  "summaryAbandoned": {
+    "message": "중단한 요청"
+  },
+  "summarySeekWait": {
+    "message": "탐색 대기"
+  },
+  "summaryPlayedBitrate": {
+    "message": "평균 재생 비트레이트"
+  },
+  "summaryDownswitches": {
+    "message": "화질 하락"
+  },
+  "summaryManualSwitches": {
+    "message": "수동 전환"
+  },
+  "summaryPeak": {
+    "message": "최대 $RATIO$",
+    "placeholders": {
+      "ratio": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryResolution": {
+    "message": "표시 해상도"
+  },
+  "summaryLatency": {
+    "message": "라이브 지연"
+  },
+  "summaryLatencyTrend": {
+    "message": "지연 추세"
+  },
+  "summaryPlaybackRate": {
+    "message": "재생 속도"
+  },
+  "summaryPlaylistLate": {
+    "message": "늦은 재생목록 갱신"
+  },
+  "chartBitrate": {
+    "message": "비트레이트"
+  },
+  "chartLevelBitrate": {
+    "message": "재생 중 화질"
+  },
+  "chartBwEstimate": {
+    "message": "대역폭 추정"
+  },
+  "chartBuffer": {
+    "message": "버퍼 길이"
+  },
+  "chartSegments": {
+    "message": "세그먼트 다운로드"
+  },
+  "chartDownloadTime": {
+    "message": "다운로드 시간"
+  },
+  "chartHeadroom": {
+    "message": "다운로드 여유"
+  },
+  "chartLatency": {
+    "message": "라이브 지연"
+  },
+  "logEmpty": {
+    "message": "아직 이벤트가 없어요."
+  },
+  "logTime": {
+    "message": "시각"
+  },
+  "logEvent": {
+    "message": "이벤트"
+  },
+  "logDetail": {
+    "message": "내용"
+  },
+  "logSwitch": {
+    "message": "화질 전환"
+  },
+  "logStall": {
+    "message": "끊김"
+  },
+  "logError": {
+    "message": "오류"
+  },
+  "logFatalError": {
+    "message": "치명적 오류"
+  },
+  "logLowHeadroom": {
+    "message": "느린 세그먼트"
+  },
+  "logStallOngoing": {
+    "message": "진행 중"
+  },
+  "logHeadroomDetail": {
+    "message": "버퍼 $BUFFER$일 때 재생 속도의 $RATIO$배로 받음",
+    "placeholders": {
+      "ratio": {
+        "content": "$1"
+      },
+      "buffer": {
+        "content": "$2"
+      }
+    }
+  },
+  "logStallDetail": {
+    "message": "$POSITION$ 지점에서 $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "position": {
+        "content": "$2"
+      }
+    }
+  },
+  "logSwitchManual": {
+    "message": "수동"
+  },
+  "logAbandoned": {
+    "message": "버려진 다운로드"
+  },
+  "logAbandonedDetail": {
+    "message": "$KIND$ · $DURATION$ 뒤 $REASON$, $BYTES$",
+    "placeholders": {
+      "kind": {
+        "content": "$1"
+      },
+      "reason": {
+        "content": "$2"
+      },
+      "duration": {
+        "content": "$3"
+      },
+      "bytes": {
+        "content": "$4"
+      }
+    }
+  },
+  "logSeek": {
+    "message": "탐색"
+  },
+  "logSeekDetail": {
+    "message": "$DURATION$ 뒤 준비됨",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "logBufferFalling": {
+    "message": "버퍼 감소"
+  },
+  "logBufferFallingDetail": {
+    "message": "$BUFFER$ 남음, $TREND$ 감소",
+    "placeholders": {
+      "buffer": {
+        "content": "$1"
+      },
+      "trend": {
+        "content": "$2"
+      }
+    }
+  },
+  "logPlaylistLate": {
+    "message": "늦은 재생목록 갱신"
+  },
+  "logPlaylistLateDetail": {
+    "message": "이전 갱신 뒤 $GAP$(목표 $TARGET$)",
+    "placeholders": {
+      "gap": {
+        "content": "$1"
+      },
+      "target": {
+        "content": "$2"
+      }
+    }
+  },
+  "logStallReport": {
+    "message": "멈춤 보고"
+  },
+  "startupWaiting": {
+    "message": "재생 대기"
+  },
+  "startupLoading": {
+    "message": "불러오는 중"
+  },
+  "startupFailed": {
+    "message": "실패"
+  },
+  "ofCount": {
+    "message": "$PART$ / $TOTAL$",
+    "placeholders": {
+      "part": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "withTarget": {
+    "message": "목표 $TARGET$",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      }
+    }
+  },
+  "abandonedAborted": {
+    "message": "포기"
+  },
+  "abandonedFailed": {
+    "message": "실패"
   },
   "guideTitle": {
     "message": "스트림 진단"
   },
   "guidePerspective": {
     "message": "목표"
-  },
-  "perspectiveAuto": {
-    "message": "자동($CURRENT$)",
-    "placeholders": {
-      "current": {
-        "content": "$1"
-      }
-    }
-  },
-  "perspectiveGeneral": {
-    "message": "일반"
-  },
-  "perspectiveLive": {
-    "message": "저지연 라이브"
-  },
-  "perspectiveVod": {
-    "message": "끊김 없는 VOD"
-  },
-  "guideWatch": {
-    "message": "볼 것"
   },
   "guideNow": {
     "message": "지금"
@@ -1092,52 +1055,11 @@
       }
     }
   },
-  "perSecond": {
-    "message": "$VALUE$/초",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
-  },
-  "perMinute": {
-    "message": "$VALUE$/분",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
-  },
   "guideAllClear": {
     "message": "모두 기준 안이에요."
   },
   "guideWaiting": {
     "message": "재생 데이터를 기다리는 중이에요."
-  },
-  "badgeWarn": {
-    "message": "주의 $COUNT$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "badgeBad": {
-    "message": "문제 $COUNT$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "levelWarn": {
-    "message": "주의"
-  },
-  "levelBad": {
-    "message": "문제"
-  },
-  "levelInfo": {
-    "message": "참고"
   },
   "guideLive1": {
     "message": "지연: 목표 근처에서 유지"
@@ -1183,6 +1105,56 @@
   },
   "guideDevtools2": {
     "message": "첫 바이트 95%: 중앙값에 가깝게"
+  },
+  "perspectiveAuto": {
+    "message": "자동($CURRENT$)",
+    "placeholders": {
+      "current": {
+        "content": "$1"
+      }
+    }
+  },
+  "perspectiveGeneral": {
+    "message": "일반"
+  },
+  "perspectiveLive": {
+    "message": "저지연 라이브"
+  },
+  "perspectiveVod": {
+    "message": "끊김 없는 VOD"
+  },
+  "perMinute": {
+    "message": "$VALUE$/분",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgeWarn": {
+    "message": "주의 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "badgeBad": {
+    "message": "문제 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "levelWarn": {
+    "message": "주의"
+  },
+  "levelBad": {
+    "message": "문제"
+  },
+  "levelInfo": {
+    "message": "참고"
   },
   "noteStallNow": {
     "message": "$DURATION$째 멈춤",

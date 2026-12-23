@@ -1,10 +1,10 @@
 import { formatBytes, formatDuration, formatInt, formatPercent, formatSeconds, formatSignedSeconds, formatTimes } from '../lib/format';
-import type { Assessment, Note, NoteValue, Perspective, PerspectiveChoice } from '../lib/guide';
+import type { Assessment, Goal, GoalChoice, Note, NoteValue } from '@segvue/core';
 import { t, type MessageKey } from '../lib/i18n';
 import { Icon } from './Icon';
 import { LevelBadge, statId } from './Metric';
 
-const PERSPECTIVE_LABEL: Record<Perspective, MessageKey> = {
+const GOAL_LABEL: Record<Goal, MessageKey> = {
   general: 'perspectiveGeneral',
   live: 'perspectiveLive',
   vod: 'perspectiveVod',
@@ -17,8 +17,7 @@ function formatValue(v: NoteValue): string {
   if ('times' in v) return formatTimes(v.times);
   if ('count' in v) return formatInt(v.count);
   if ('bytes' in v) return formatBytes(v.bytes);
-  if ('perMinute' in v) return t('perMinute', formatSignedSeconds(v.perMinute));
-  return t('perSecond', formatSignedSeconds(v.perSecond));
+  return t('perMinute', formatSignedSeconds(v.perMinute));
 }
 
 /** Brings a figure into view and outlines it for a moment. */
@@ -37,13 +36,14 @@ const LEVEL_TEXT: Record<Note['level'], MessageKey> = { bad: 'levelBad', warn: '
 const LEVEL_PILL: Record<Note['level'], string> = { bad: 'danger', warn: 'warn', info: 'accent' };
 
 interface Props {
-  choice: PerspectiveChoice;
-  perspective: Perspective;
+  choice: GoalChoice;
+  goal: Goal;
   /** What auto would pick now, named in the auto option. */
-  autoPick: Perspective;
-  onChoose: (choice: PerspectiveChoice) => void;
+  autoPick: Goal;
+  onChoose: (choice: GoalChoice) => void;
   assessment: Assessment;
-  watch: MessageKey[];
+  /** Message keys of the lines to watch. */
+  watch: readonly string[];
   /** False until there are figures to judge. */
   ready: boolean;
 }
@@ -52,7 +52,7 @@ interface Props {
  * The reading guide: pick what the viewer is after, see what to watch for
  * it, and jump to any figure outside its limits.
  */
-export function GuidePanel({ choice, perspective, autoPick, onChoose, assessment, watch, ready }: Props) {
+export function GuidePanel({ choice, goal, autoPick, onChoose, assessment, watch, ready }: Props) {
   const { notes } = assessment;
   const warn = notes.filter((n) => n.level === 'warn').length;
   const bad = notes.filter((n) => n.level === 'bad').length;
@@ -66,8 +66,8 @@ export function GuidePanel({ choice, perspective, autoPick, onChoose, assessment
         </h3>
         <label class="guide-select">
           <span>{t('guidePerspective')}</span>
-          <select value={choice} onChange={(e) => onChoose((e.currentTarget as HTMLSelectElement).value as PerspectiveChoice)}>
-            <option value="auto">{t('perspectiveAuto', t(PERSPECTIVE_LABEL[autoPick]))}</option>
+          <select value={choice} onChange={(e) => onChoose((e.currentTarget as HTMLSelectElement).value as GoalChoice)}>
+            <option value="auto">{t('perspectiveAuto', t(GOAL_LABEL[autoPick]))}</option>
             <option value="live">{t('perspectiveLive')}</option>
             <option value="vod">{t('perspectiveVod')}</option>
             <option value="general">{t('perspectiveGeneral')}</option>
@@ -91,7 +91,7 @@ export function GuidePanel({ choice, perspective, autoPick, onChoose, assessment
                   {note.level !== 'info' && <Icon name="alert" size={12} />}
                   {t(LEVEL_TEXT[note.level])}
                 </span>
-                <span class="note-text">{t(note.message, note.values.map(formatValue))}</span>
+                <span class="note-text">{t(note.message as MessageKey, note.values.map(formatValue))}</span>
               </button>
             </li>
           ))}
@@ -100,10 +100,10 @@ export function GuidePanel({ choice, perspective, autoPick, onChoose, assessment
 
       {/* Closed by default: the notes above are what changes; this is the reference. */}
       <details class="guide-watch">
-        <summary>{t('guideWatchFor', t(PERSPECTIVE_LABEL[perspective]))}</summary>
+        <summary>{t('guideWatchFor', t(GOAL_LABEL[goal]))}</summary>
         <ul>
           {watch.map((key) => (
-            <li key={key}>{t(key)}</li>
+            <li key={key}>{t(key as MessageKey)}</li>
           ))}
         </ul>
       </details>
