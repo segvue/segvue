@@ -16,7 +16,7 @@ All five planned stages are built. The Chrome Web Store submission is next.
 | 2 | Open `.m3u8` / `.mpd` links automatically, per-site permission | Done |
 | 3 | Manifest checks, JSON / CSV export | Done |
 | 4 | DevTools panel for streams playing on other sites | Done |
-| 5 | Chrome Web Store release, sponsorship links | Code done; store submission pending |
+| 5 | Chrome Web Store release, sponsorship links | Code done; PayPal link set; store submission pending |
 
 ## What it does
 

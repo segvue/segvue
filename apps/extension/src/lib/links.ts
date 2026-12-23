@@ -15,7 +15,7 @@ export interface SponsorLink {
 /** Leave a url empty to hide that link. */
 export const SPONSOR_LINKS: SponsorLink[] = [
   { id: 'githubSponsors', url: '' },
-  { id: 'paypal', url: '' },
+  { id: 'paypal', url: 'https://paypal.me/meet2u' },
 ];
 
 export function activeSponsorLinks(): SponsorLink[] {
