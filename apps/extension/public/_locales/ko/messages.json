@@ -509,7 +509,7 @@
     "message": "라이브 MPD에 minimumUpdatePeriod가 없어요. 플레이어가 다시 받지 않아요."
   },
   "checkCorsManifest": {
-    "message": "매니페스트에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있고, SegVue는 자체 사이트 권한으로 재생하고 있어요."
+    "message": "매니페스트에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있어요."
   },
   "checkCorsPlaylist": {
     "message": "미디어 재생목록에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있어요."

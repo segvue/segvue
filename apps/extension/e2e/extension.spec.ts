@@ -35,10 +35,11 @@ test.describe('SegVue in Chromium', () => {
   test('flags a stream that other sites cannot read', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const url = `${fixtureOrigin}/nocors/hls/master.m3u8`;
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
-    // SegVue still plays it with its own site access...
-    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
-    // ...and says the manifest, the media playlist and the segments lack CORS, without running the check.
-    await expect(page.locator('.inspection .finding', { hasText: 'CORS' })).toHaveCount(3, { timeout: 20_000 });
+    // Without site access the player itself is refused and offers to ask for it...
+    await expect(page.locator('.access button.primary')).toBeVisible({ timeout: 30_000 });
+    // ...and the check panel says why, without running the manifest check. Playlists and
+    // segments are probed only once the player loads them, which needs the site access.
+    await expect(page.locator('.inspection .finding', { hasText: 'CORS' })).toHaveCount(1, { timeout: 20_000 });
     expect(pageErrors).toEqual([]);
   });
 

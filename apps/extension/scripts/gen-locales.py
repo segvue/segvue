@@ -334,9 +334,9 @@ MESSAGES = {
         None,
     ),
     "checkCorsManifest": (
-        "The manifest has no CORS permission for other sites. A web player on another site may be blocked; SegVue plays it only because of its own site access.",
-        "매니페스트에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있고, SegVue는 자체 사이트 권한으로 재생하고 있어요.",
-        "マニフェストに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があり、SegVueは自身のサイト権限で再生しています。",
+        "The manifest has no CORS permission for other sites. A web player on another site may be blocked.",
+        "매니페스트에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있어요.",
+        "マニフェストに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があります。",
         None,
     ),
     "checkCorsPlaylist": (

@@ -509,7 +509,7 @@
     "message": "Live MPD without minimumUpdatePeriod: players won't reload it."
   },
   "checkCorsManifest": {
-    "message": "The manifest has no CORS permission for other sites. A web player on another site may be blocked; SegVue plays it only because of its own site access."
+    "message": "The manifest has no CORS permission for other sites. A web player on another site may be blocked."
   },
   "checkCorsPlaylist": {
     "message": "A media playlist has no CORS permission for other sites. A web player on another site may be blocked."

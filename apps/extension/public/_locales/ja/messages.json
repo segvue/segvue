@@ -509,7 +509,7 @@
     "message": "ライブMPDにminimumUpdatePeriodがありません。プレーヤーが再読み込みしません。"
   },
   "checkCorsManifest": {
-    "message": "マニフェストに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があり、SegVueは自身のサイト権限で再生しています。"
+    "message": "マニフェストに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があります。"
   },
   "checkCorsPlaylist": {
     "message": "メディアプレイリストに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があります。"
