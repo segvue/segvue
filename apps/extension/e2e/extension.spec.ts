@@ -45,11 +45,12 @@ test.describe('SegVue in Chromium', () => {
     await page.locator('.inspection .panel-head button').click();
     await expect(page.locator('.inspection table').first()).toContainText('160×90', { timeout: 20_000 });
     // The first two segments of the video and the audio representation, fragmented MP4, none flagged.
+    // VP9 and Opus, since the test browser (Chromium) has no H.264 or AAC decoder for dash.js to pick.
     const segments = page.locator('.inspection table.segments tbody tr');
     await expect(segments).toHaveCount(4);
     await expect(segments.first()).toContainText('fMP4');
-    await expect(segments.first()).toContainText('avc');
-    await expect(segments.nth(2)).toContainText('mp4a');
+    await expect(segments.first()).toContainText('vp9');
+    await expect(segments.nth(2)).toContainText('opus');
     await expect(page.locator('.inspection table.segments tr.warn')).toHaveCount(0);
     expect(pageErrors).toEqual([]);
   });
