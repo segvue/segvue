@@ -665,7 +665,7 @@ MESSAGES.update({
     "checkDashLiveDelay": ("Suggested presentation delay: $DELAY$ s behind live.", "권장 재생 지연(suggestedPresentationDelay): 라이브보다 $DELAY$초 뒤.", "推奨再生遅延(suggestedPresentationDelay): ライブより$DELAY$秒後。", ph("delay")),
     "inspectRepresentation": ("Representation", "표현", "Representation", None),
     # Guide
-    "guideTitle": ("Reading guide", "해석 도우미", "読み方ガイド", None),
+    "guideTitle": ("Stream diagnosis", "스트림 진단", "ストリーム診断", None),
     "guidePerspective": ("Perspective", "관점", "観点", None),
     "perspectiveAuto": ("Auto ($CURRENT$)", "자동($CURRENT$)", "自動($CURRENT$)", ph("current")),
     "perspectiveGeneral": ("General", "일반", "一般", None),
@@ -675,9 +675,9 @@ MESSAGES.update({
     "guideNow": ("Now", "지금", "現在", None),
     "guideWatchFor": ("What to watch for $PERSPECTIVE$", "$PERSPECTIVE$에서 볼 것", "$PERSPECTIVE$で見るポイント", ph("perspective")),
     "dtSummaryOnPlayer": (
-        "This tab is SegVue's player, so its summary and reading guide are on the player page.",
-        "이 탭은 SegVue 플레이어라서 요약과 해석 도우미는 플레이어 페이지에 있어요.",
-        "このタブはSegVueのプレーヤーなので、サマリーと読み方ガイドはプレーヤーページにあります。",
+        "This tab is SegVue's player, so its summary and stream diagnosis are on the player page.",
+        "이 탭은 SegVue 플레이어라서 요약과 스트림 진단은 플레이어 페이지에 있어요.",
+        "このタブはSegVueのプレーヤーなので、サマリーとストリーム診断はプレーヤーページにあります。",
         None,
     ),
     "perSecond": ("$VALUE$/s", "$VALUE$/초", "$VALUE$/秒", ph("value")),

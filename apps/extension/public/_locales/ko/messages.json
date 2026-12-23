@@ -1056,7 +1056,7 @@
     "message": "표현"
   },
   "guideTitle": {
-    "message": "해석 도우미"
+    "message": "스트림 진단"
   },
   "guidePerspective": {
     "message": "관점"
@@ -1093,7 +1093,7 @@
     }
   },
   "dtSummaryOnPlayer": {
-    "message": "이 탭은 SegVue 플레이어라서 요약과 해석 도우미는 플레이어 페이지에 있어요."
+    "message": "이 탭은 SegVue 플레이어라서 요약과 스트림 진단은 플레이어 페이지에 있어요."
   },
   "perSecond": {
     "message": "$VALUE$/초",

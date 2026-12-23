@@ -1056,7 +1056,7 @@
     "message": "Representation"
   },
   "guideTitle": {
-    "message": "読み方ガイド"
+    "message": "ストリーム診断"
   },
   "guidePerspective": {
     "message": "観点"
@@ -1093,7 +1093,7 @@
     }
   },
   "dtSummaryOnPlayer": {
-    "message": "このタブはSegVueのプレーヤーなので、サマリーと読み方ガイドはプレーヤーページにあります。"
+    "message": "このタブはSegVueのプレーヤーなので、サマリーとストリーム診断はプレーヤーページにあります。"
   },
   "perSecond": {
     "message": "$VALUE$/秒",

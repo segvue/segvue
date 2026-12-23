@@ -1056,7 +1056,7 @@
     "message": "Representation"
   },
   "guideTitle": {
-    "message": "Reading guide"
+    "message": "Stream diagnosis"
   },
   "guidePerspective": {
     "message": "Perspective"
@@ -1093,7 +1093,7 @@
     }
   },
   "dtSummaryOnPlayer": {
-    "message": "This tab is SegVue's player, so its summary and reading guide are on the player page."
+    "message": "This tab is SegVue's player, so its summary and stream diagnosis are on the player page."
   },
   "perSecond": {
     "message": "$VALUE$/s",
