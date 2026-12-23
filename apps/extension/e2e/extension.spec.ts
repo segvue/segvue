@@ -41,23 +41,12 @@ test.describe('SegVue in Chromium', () => {
   test('plays a DASH stream and reads its segments', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const url = `${fixtureOrigin}/dash/manifest.mpd`;
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
-    const log: string[] = [];
-    page.on('console', (m) => log.push(`console.${m.type()}: ${m.text()}`));
-    page.on('requestfailed', (r) => log.push(`failed: ${r.url()} ${r.failure()?.errorText}`));
-    page.on('response', (r) => log.push(`${r.status()} ${r.url()}`));
-    try {
-      await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
-    } catch (err) {
-      const text = await page.locator('body').innerText().catch(() => '');
-      const types = await page.evaluate(() =>
-        ['video/mp4; codecs="vp09.00.10.08"', 'audio/mp4; codecs="opus"', 'video/mp4; codecs="avc1.42c00b"', 'audio/mp4; codecs="mp4a.40.2"'].map((t) => `${t}=${MediaSource.isTypeSupported(t)}`),
-      );
-      throw new Error(`${String(err)}\n--- page ---\n${text.slice(0, 1500)}\n--- types ---\n${types.join('\n')}\n--- log ---\n${log.slice(0, 60).join('\n')}`);
-    }
+    // Segment downloads have to reach the measurements: the pill shows once the first one is counted.
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
     await page.locator('.inspection .panel-head button').click();
     await expect(page.locator('.inspection table').first()).toContainText('160×90', { timeout: 20_000 });
     // The first two segments of the video and the audio representation, fragmented MP4, none flagged.
-    // VP9 and Opus, since the test browser (Chromium) has no H.264 or AAC decoder for dash.js to pick.
+    // This stream is VP9 and Opus; the core tests cover H.264 and AAC.
     const segments = page.locator('.inspection table.segments tbody tr');
     await expect(segments).toHaveCount(4);
     await expect(segments.first()).toContainText('fMP4');

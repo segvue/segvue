@@ -55,17 +55,22 @@ export function createDashEngine(ctx: EngineContext): Engine {
     readLadder();
   });
 
+  // dash.js 5 sets endDate and representation at run time; its typings still name requestEndDate and representationId.
+  type RuntimeRequest = FragmentRequest & { endDate?: Date | null; representation?: { id?: string } | null };
+  const endOf = (req: FragmentRequest) => rel((req as RuntimeRequest).endDate ?? req.requestEndDate);
+  const repIdOf = (req: FragmentRequest) => (req as RuntimeRequest).representation?.id ?? req.representationId;
+
   // Downloads that never finished: abandoned for a lower rendition, or failed.
   const abandoned = (req: FragmentRequest, reason: 'aborted' | 'failed') => {
     if (req.type !== 'MediaSegment') return;
     const tRequest = rel(req.startDate);
     if (tRequest === null) return;
-    const tEnd = rel(req.requestEndDate) ?? ctx.now();
+    const tEnd = endOf(req) ?? ctx.now();
     ctx.emit({
       type: 'segmentAbandoned',
       t: tEnd,
       kind: kindOf(req.mediaType),
-      level: indexById.get(key(req.mediaType, req.representationId)) ?? null,
+      level: indexById.get(key(req.mediaType, repIdOf(req))) ?? null,
       bytes: req.bytesLoaded ?? 0,
       tRequest,
       tEnd,
@@ -82,7 +87,7 @@ export function createDashEngine(ctx: EngineContext): Engine {
       return;
     }
     const tRequest = rel(req.startDate);
-    const tEnd = rel(req.requestEndDate);
+    const tEnd = endOf(req);
     if (tRequest === null || tEnd === null) return;
     let kbps = NaN;
     try {
@@ -95,7 +100,7 @@ export function createDashEngine(ctx: EngineContext): Engine {
       type: 'segment',
       t: tEnd,
       kind: kindOf(req.mediaType),
-      level: indexById.get(key(req.mediaType, req.representationId)) ?? null,
+      level: indexById.get(key(req.mediaType, repIdOf(req))) ?? null,
       duration: req.type === 'MediaSegment' ? req.duration : null,
       bytes: req.bytesLoaded,
       tRequest,
