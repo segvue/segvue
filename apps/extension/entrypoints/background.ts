@@ -1,4 +1,4 @@
-import { playerUrl } from '@/src/lib/recent';
+import { isRecentMessage, playerUrl, RecentList } from '@/src/lib/recent';
 import { AUTO_OPEN_KEY, setAutoOpen, syncAutoOpenRule } from '@/src/lib/auto-open';
 
 const MENU_ID = 'segvue-open-link';
@@ -6,9 +6,22 @@ const LINK_PATTERNS = ['*://*/*.m3u8*', '*://*/*.m3u*', '*://*/*.mpd*', '*://*/*
 
 /**
  * Background service worker. It only keeps settings in effect (context menu,
- * auto-open rule); it does no measurement, because it can stop at any time.
+ * auto-open rule, recent list); it does no measurement, because it can stop
+ * at any time.
  */
 export default defineBackground(() => {
+  // Pages send recent-list changes here, so they are written one at a time.
+  const recent = new RecentList(browser.storage.local);
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (sender.id !== browser.runtime.id || !isRecentMessage(message)) return false;
+    void recent.apply(message.op, message.url).then(
+      () => sendResponse(true),
+      () => sendResponse(false),
+    );
+    // Keeps the channel open until sendResponse runs.
+    return true;
+  });
+
   browser.runtime.onInstalled.addListener(() => {
     browser.contextMenus.removeAll().then(() => {
       browser.contextMenus.create({
