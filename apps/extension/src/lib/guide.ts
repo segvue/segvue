@@ -133,7 +133,8 @@ export const LIMITS: Record<Perspective, Limits> = {
     latency: { warn: 10, bad: 20 },
     latencyTrend: { warn: 1, bad: 3 },
     playlistLate: { warn: 1, bad: 5 },
-    peakBitrate: { warn: 1.1, bad: 1.5 },
+    // A manifest that understates its peak misleads ABR, but playback may be fine: worth a look, not a problem.
+    peakBitrate: { warn: 1.1, bad: Infinity },
   },
   live: {
     startupMs: { warn: 3000, bad: 6000 },
@@ -151,7 +152,8 @@ export const LIMITS: Record<Perspective, Limits> = {
     latency: { warn: 5, bad: 10 },
     latencyTrend: { warn: 0.5, bad: 2 },
     playlistLate: { warn: 1, bad: 3 },
-    peakBitrate: { warn: 1.1, bad: 1.5 },
+    // A manifest that understates its peak misleads ABR, but playback may be fine: worth a look, not a problem.
+    peakBitrate: { warn: 1.1, bad: Infinity },
   },
   vod: {
     startupMs: { warn: 2000, bad: 5000 },
@@ -169,7 +171,8 @@ export const LIMITS: Record<Perspective, Limits> = {
     latency: OFF,
     latencyTrend: OFF,
     playlistLate: OFF,
-    peakBitrate: { warn: 1.1, bad: 1.5 },
+    // A manifest that understates its peak misleads ABR, but playback may be fine: worth a look, not a problem.
+    peakBitrate: { warn: 1.1, bad: Infinity },
   },
 };
 

@@ -746,22 +746,6 @@
   "startupFailed": {
     "message": "失敗"
   },
-  "perMinute": {
-    "message": "毎分$VALUE$",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
-  },
-  "perSecond": {
-    "message": "毎秒$VALUE$",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
-  },
   "ofCount": {
     "message": "$TOTAL$件中$PART$件",
     "placeholders": {
@@ -1099,6 +1083,33 @@
   },
   "guideNow": {
     "message": "現在"
+  },
+  "guideWatchFor": {
+    "message": "$PERSPECTIVE$で見るポイント",
+    "placeholders": {
+      "perspective": {
+        "content": "$1"
+      }
+    }
+  },
+  "dtSummaryOnPlayer": {
+    "message": "このタブはSegVueのプレーヤーなので、サマリーと読み方ガイドはプレーヤーページにあります。"
+  },
+  "perSecond": {
+    "message": "$VALUE$/秒",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "perMinute": {
+    "message": "$VALUE$/分",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
   },
   "guideAllClear": {
     "message": "今はこの観点の基準を外れた値はありません。"

@@ -746,22 +746,6 @@
   "startupFailed": {
     "message": "실패"
   },
-  "perMinute": {
-    "message": "분당 $VALUE$",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
-  },
-  "perSecond": {
-    "message": "초당 $VALUE$",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
-  },
   "ofCount": {
     "message": "$TOTAL$개 중 $PART$개",
     "placeholders": {
@@ -1099,6 +1083,33 @@
   },
   "guideNow": {
     "message": "지금"
+  },
+  "guideWatchFor": {
+    "message": "$PERSPECTIVE$에서 볼 것",
+    "placeholders": {
+      "perspective": {
+        "content": "$1"
+      }
+    }
+  },
+  "dtSummaryOnPlayer": {
+    "message": "이 탭은 SegVue 플레이어라서 요약과 해석 도우미는 플레이어 페이지에 있어요."
+  },
+  "perSecond": {
+    "message": "$VALUE$/초",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "perMinute": {
+    "message": "$VALUE$/분",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
   },
   "guideAllClear": {
     "message": "지금은 이 관점의 기준을 벗어난 값이 없어요."

@@ -1,4 +1,4 @@
-import { useComputed, type ReadonlySignal } from '@preact/signals';
+import { useComputed, useSignal, type ReadonlySignal } from '@preact/signals';
 import { render } from 'preact';
 import { memo } from '@/src/lib/memo';
 import { useCallback, useEffect } from 'preact/hooks';
@@ -39,8 +39,10 @@ function Panel() {
   const hasData = network.hasData.value;
   const selectedUrl = selected.value;
 
-  // Lets a SegVue player page on this tab hide its segment chart while the panel shows it.
-  useEffect(() => announcePanel(browser.devtools.inspectedWindow.tabId), []);
+  // Lets a SegVue player page on this tab hide its segment chart while the panel shows it,
+  // and tells the panel when the tab is that player, whose page already shows the summary.
+  const onPlayerTab = useSignal(false);
+  useEffect(() => announcePanel(browser.devtools.inspectedWindow.tabId, navigator.locks, (present) => (onPlayerTab.value = present)), [onPlayerTab]);
 
   const selectedManifest = useComputed(() => network.manifests.value.find((m) => m.url === selected.value)).value;
   const { check } = net;
@@ -78,9 +80,16 @@ function Panel() {
       {hasData && (
         <div class="stack">
           <div class="panel">
-            <ErrorBoundary>
-              <NetworkStats summary={network.summary} />
-            </ErrorBoundary>
+            {onPlayerTab.value ? (
+              <p class="notice">
+                <Icon name="chart" size={16} />
+                <span>{t('dtSummaryOnPlayer')}</span>
+              </p>
+            ) : (
+              <ErrorBoundary>
+                <NetworkStats summary={network.summary} />
+              </ErrorBoundary>
+            )}
           </div>
 
           <div class="grid">

@@ -47,6 +47,40 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('panel link', () => {
+  it('tells the panel that its tab is a SegVue player, and when it leaves', async () => {
+    const player: boolean[] = [];
+    const stopPanel = announcePanel(7, locks, (present) => player.push(present));
+    await tick();
+    expect(player).toEqual([]);
+    const stopWatch = await watchPanel(() => undefined, locks);
+    await tick();
+    expect(player).toEqual([true]);
+    stopWatch();
+    await tick();
+    expect(player).toEqual([true, false]);
+    stopPanel();
+  });
+
+  it('answers a panel that opens after the player', async () => {
+    const stopWatch = await watchPanel(() => undefined, locks);
+    const player: boolean[] = [];
+    const stopPanel = announcePanel(7, locks, (present) => player.push(present));
+    await tick();
+    expect(player).toEqual([true]);
+    stopPanel();
+    stopWatch();
+  });
+
+  it('ignores a player on another tab', async () => {
+    const player: boolean[] = [];
+    const stopPanel = announcePanel(8, locks, (present) => player.push(present));
+    const stopWatch = await watchPanel(() => undefined, locks);
+    await tick();
+    expect(player).toEqual([]);
+    stopPanel();
+    stopWatch();
+  });
+
   it('tells the player when the panel on its tab opens and closes', async () => {
     const seen: boolean[] = [];
     const stopWatch = await watchPanel((open) => seen.push(open), locks);

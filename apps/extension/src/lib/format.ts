@@ -98,7 +98,7 @@ export function formatClock(msSinceStart: number): string {
  * number comes back whole as `number`.
  */
 export function splitUnit(text: string): { number: string; unit: string } {
-  const match = /^([-−]?[\d.,\u00a0\u202f]*\d)\s*(.*)$/.exec(text);
+  const match = /^([-+−]?[\d.,\u00a0\u202f]*\d)\s*(.*)$/.exec(text);
   if (!match) return { number: text, unit: '' };
   return { number: match[1] ?? text, unit: (match[2] ?? '').trim() };
 }

@@ -6,23 +6,32 @@
  * releases it when the panel closes or crashes. The player waits on that lock,
  * so it learns of the close at once, with no timers that a hidden DevTools
  * window could slow down. A BroadcastChannel message tells a player that is
- * already open when a panel appears.
+ * already open when a panel appears, and the player answers, so the panel
+ * knows it is inspecting SegVue's own player and can leave the summary to it.
  */
 
 const CHANNEL = 'segvue-panel-link';
 
-type LinkMessage = { type: 'open'; tabId: number };
+type LinkMessage = { type: 'open'; tabId: number } | { type: 'player'; tabId: number; present: boolean };
 
 function isLinkMessage(value: unknown): value is LinkMessage {
-  const m = value as Partial<LinkMessage> | null;
-  return !!m && m.type === 'open' && typeof m.tabId === 'number';
+  const m = value as { type?: unknown; tabId?: unknown; present?: unknown } | null;
+  if (!m || typeof m.tabId !== 'number') return false;
+  return m.type === 'open' || (m.type === 'player' && typeof m.present === 'boolean');
 }
 
 export const panelLockName = (tabId: number) => `segvue-panel-${tabId}`;
 
-/** Called from the DevTools panel for the tab it inspects. Returns a stop function. */
-export function announcePanel(tabId: number, locks: LockManager = navigator.locks): () => void {
+/**
+ * Called from the DevTools panel for the tab it inspects. `onPlayer` learns
+ * whether that tab is a SegVue player page. Returns a stop function.
+ */
+export function announcePanel(tabId: number, locks: LockManager = navigator.locks, onPlayer?: (present: boolean) => void): () => void {
   const channel = new BroadcastChannel(CHANNEL);
+  channel.onmessage = (event) => {
+    const m: unknown = event.data;
+    if (isLinkMessage(m) && m.type === 'player' && m.tabId === tabId) onPlayer?.(m.present);
+  };
   let release: () => void = () => undefined;
   const held = new Promise<void>((resolve) => (release = resolve));
   void locks.request(panelLockName(tabId), () => {
@@ -60,6 +69,7 @@ export async function watchPanel(onChange: (open: boolean) => void, locks: LockM
       const state = await locks.query();
       if (!state.held?.some((lock) => lock.name === name)) return;
       set(true);
+      channel.postMessage({ type: 'player', tabId, present: true } satisfies LinkMessage);
       await locks.request(name, { signal: stop.signal }, () => undefined);
       set(false);
     } catch {
@@ -70,11 +80,17 @@ export async function watchPanel(onChange: (open: boolean) => void, locks: LockM
   };
 
   channel.onmessage = (event) => {
-    if (isLinkMessage(event.data) && event.data.tabId === tabId) void watch();
+    const m: unknown = event.data;
+    if (isLinkMessage(m) && m.type === 'open' && m.tabId === tabId) void watch();
   };
   void watch();
+  // The tab may move on to another page, which runs no cleanup.
+  const leave = () => channel.postMessage({ type: 'player', tabId, present: false } satisfies LinkMessage);
+  globalThis.addEventListener?.('pagehide', leave);
   return () => {
     stop.abort();
+    globalThis.removeEventListener?.('pagehide', leave);
+    leave();
     channel.close();
   };
 }
