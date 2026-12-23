@@ -9,6 +9,11 @@ test.describe('SegVue in Chromium', () => {
     await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
     await expect(page.locator('.summary-panel')).toBeVisible();
     await expect(page.locator('.summary-panel .guide')).toBeVisible();
+    // Export is one button that opens a list of three files.
+    await page.locator('.summary-panel .menu > button').click();
+    await expect(page.locator('.menu-list [role=menuitem]')).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.menu-list')).toHaveCount(0);
     // The ladder from the master playlist, with its frame rate column.
     await expect(page.locator('.ladder table')).toContainText('320×180');
     await expect(page.locator('.chart canvas').first()).toBeVisible();

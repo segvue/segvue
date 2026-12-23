@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { detectProtocol, isStreamUrl, type StreamProtocol } from '@segvue/core';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { EventLog } from '@/src/components/EventLog';
+import { ExportMenu } from '@/src/components/ExportMenu';
 import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { Ladder } from '@/src/components/Ladder';
 import { PlayerCharts } from '@/src/components/PlayerCharts';
@@ -186,20 +187,13 @@ function App() {
             <div class="panel summary-panel">
               <div class="panel-head">
                 <h2>{t('sectionSummary')}</h2>
-                <div class="btn-group" role="group" aria-label={t('exportTitle')} title={t('exportTitle')}>
-                  <button type="button" class="small" onClick={() => player.exportAs('json')}>
-                    <Icon name="download" size={14} />
-                    {t('exportJson')}
-                  </button>
-                  <button type="button" class="small" onClick={() => player.exportAs('segmentsCsv')}>
-                    <Icon name="download" size={14} />
-                    {t('exportSegments')}
-                  </button>
-                  <button type="button" class="small" onClick={() => player.exportAs('samplesCsv')}>
-                    <Icon name="download" size={14} />
-                    {t('exportSamples')}
-                  </button>
-                </div>
+                <ExportMenu
+                  items={[
+                    { id: 'json', label: 'exportJson', onSelect: () => player.exportAs('json') },
+                    { id: 'segments', label: 'exportSegments', onSelect: () => player.exportAs('segmentsCsv') },
+                    { id: 'samples', label: 'exportSamples', onSelect: () => player.exportAs('samplesCsv') },
+                  ]}
+                />
               </div>
               <ErrorBoundary>
                 <SummaryCards summary={playback.summary} />
