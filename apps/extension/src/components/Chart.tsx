@@ -11,6 +11,8 @@ export interface ChartSeries {
   /** Which y scale this series uses. */
   scale: 'y' | 'y2';
   points?: boolean;
+  /** Dash pattern, e.g. [6, 4], to tell lines apart beyond colour. */
+  dash?: number[];
   format: (value: number | null) => string;
 }
 
@@ -31,6 +33,11 @@ export interface ChartProps {
    */
   yLog?: boolean;
 }
+
+const HEIGHT = 220;
+const FONT_FAMILY = "system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', 'Noto Sans JP', sans-serif";
+const AXIS_FONT = `13px ${FONT_FAMILY}`;
+const AXIS_LABEL_FONT = `600 13px ${FONT_FAMILY}`;
 
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
@@ -65,10 +72,23 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
     if (!el) return;
     const axisColor = cssVar('--muted');
     const gridColor = cssVar('--grid');
-    const axis = { stroke: axisColor, grid: { stroke: gridColor, width: 1 }, ticks: { stroke: gridColor } };
+    const axis = {
+      stroke: axisColor,
+      font: AXIS_FONT,
+      labelFont: AXIS_LABEL_FONT,
+      grid: { stroke: gridColor, width: 1 },
+      ticks: { stroke: gridColor },
+    };
+    // With two y scales, colour each axis like its series so it's clear which
+    // axis a line or dot belongs to.
+    const scaleColor = (scale: 'y' | 'y2') => {
+      if (!y2Label) return axisColor;
+      const owners = series.filter((s) => s.scale === scale);
+      return owners.length === 1 && owners[0] ? resolveColor(owners[0].color) : axisColor;
+    };
     const opts: Options = {
       width: el.clientWidth || 600,
-      height: 180,
+      height: HEIGHT,
       legend: { show: true },
       cursor: { drag: { x: true, y: false } },
       scales: {
@@ -80,13 +100,14 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
         {
           ...axis,
           scale: 'y',
+          stroke: scaleColor('y'),
           label: yLabel,
-          size: 64,
+          size: 72,
           // On a log axis, label only 1, 2 and 5 of each decade so labels don't overlap.
           values: (_u, ticks) => ticks.map((v) => (yLog && !isRoundLogTick(v) ? '' : yTick(v))),
         },
         ...(y2Label && y2Tick
-          ? [{ ...axis, scale: 'y2', side: 1 as const, label: y2Label, size: 56, grid: { show: false }, values: (_u: uPlot, ticks: number[]) => ticks.map(y2Tick) }]
+          ? [{ ...axis, scale: 'y2', stroke: scaleColor('y2'), side: 1 as const, label: y2Label, size: 60, grid: { show: false }, values: (_u: uPlot, ticks: number[]) => ticks.map(y2Tick) }]
           : []),
       ],
       series: [
@@ -100,9 +121,10 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
           label: s.label,
           scale: s.scale,
           stroke: color,
-          width: 1.5,
+          width: 2,
+          dash: s.dash,
           spanGaps: true,
-          points: s.points ? { show: true, size: 5, fill: color } : { show: false },
+          points: s.points ? { show: true, size: 7, width: 1, stroke: color, fill: color } : { show: false },
           paths: s.points ? () => null : undefined,
           value: (u: uPlot, raw: number | null, sidx: number, idx: number | null) => s.format(legendValue(u, raw, sidx, idx)),
           };
@@ -114,7 +136,7 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
 
     const stopObserving = observeWidth(el, (width) => {
       const u = plot.current;
-      if (u && u.width !== width) u.setSize({ width, height: 180 });
+      if (u && u.width !== width) u.setSize({ width, height: HEIGHT });
     });
     return () => {
       stopObserving();

@@ -3,7 +3,7 @@
   --bg: #ffffff;
   --panel: #f5f6f8;
   --text: #16181d;
-  --muted: #5f6673;
+  --muted: #4a515d;
   --grid: #e3e6eb;
   --accent: #2563eb;
   --warn: #c2410c;
@@ -19,8 +19,8 @@
     --bg: #14161a;
     --panel: #1d2026;
     --text: #e8eaee;
-    --muted: #9aa1ad;
-    --grid: #2c3038;
+    --muted: #b3bac6;
+    --grid: #343943;
     --accent: #60a5fa;
     --warn: #fb923c;
     --warn-bg: #3a2414;
@@ -32,10 +32,10 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); }
-h2 { font-size: 15px; margin: 0 0 8px; }
-h3 { font-size: 13px; margin: 0 0 4px; color: var(--muted); font-weight: 600; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+h3 { font-size: 14px; margin: 0 0 6px; color: var(--text); font-weight: 600; }
 .muted, .hint { color: var(--muted); }
-.hint { font-size: 12px; margin: 0 0 6px; }
+.hint { font-size: 13px; margin: 0 0 8px; }
 
 input[type='url'], select, button {
   font: inherit;
@@ -52,34 +52,41 @@ button.link { border: none; background: none; color: var(--muted); padding: 2px 
 .error { color: var(--warn); margin: 6px 0 0; }
 .row-form { display: flex; gap: 8px; align-items: center; }
 
-table { border-collapse: collapse; width: 100%; font-size: 13px; }
-th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--grid); }
-th { color: var(--muted); font-weight: 600; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); vertical-align: middle; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; white-space: nowrap; }
+td button { font-size: 13px; padding: 3px 12px; white-space: nowrap; }
 td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-caption { text-align: left; font-weight: 600; padding: 6px 0 2px; color: var(--muted); }
+caption { text-align: left; font-weight: 600; padding: 8px 0 4px; color: var(--text); }
 tr.warn td { color: var(--warn); }
 
 /* Manifest check (shared by player page and DevTools panel) */
 .findings { list-style: none; margin: 0 0 10px; padding: 0; }
-.finding { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
-.finding .sev { flex: none; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; height: fit-content; }
+.finding { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--grid); font-size: 14px; }
+.finding .sev { flex: none; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; height: fit-content; }
 .finding.error .sev { background: var(--warn); color: #fff; }
 .finding.warning .sev { background: var(--warn-bg); color: var(--warn); }
 .finding.info .sev { background: var(--grid); color: var(--muted); }
 .ok { color: var(--series-2); margin: 0 0 10px; }
 .variants { margin-bottom: 10px; }
 .raw summary { cursor: pointer; color: var(--muted); font-weight: 600; margin: 6px 0; }
-.raw select { margin-bottom: 6px; font-size: 12px; }
+.raw select { margin-bottom: 6px; font-size: 13px; }
 .raw-url { word-break: break-all; }
-.raw pre { max-height: 320px; overflow: auto; background: var(--bg); padding: 8px; border-radius: 6px; font-size: 12px; white-space: pre; }
+.raw pre { max-height: 320px; overflow: auto; background: var(--bg); padding: 8px; border-radius: 6px; font-size: 12px; white-space: pre; line-height: 1.5; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
 .panel-head h2 { margin: 0; }
-.panel-head button { font-size: 12px; padding: 4px 8px; }
+.panel-head button { font-size: 13px; padding: 4px 10px; }
 
 .toggle { display: flex; gap: 8px; align-items: center; font-weight: 600; }
 .toggle + .hint { margin-top: 4px; }
-.support-note { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.support-note { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 .support-note a { color: var(--accent); }
 
-/* Chart legends: fixed-width digits so changing values don't shift the layout. */
+/* Charts (player page and DevTools panel) */
+.chart { margin-bottom: 14px; }
+.chart .u-legend { font-size: 13px; text-align: left; color: var(--text); margin-top: 4px; }
+.chart .u-legend th { color: var(--text); font-weight: 600; font-size: 13px; }
+.chart .u-legend th, .chart .u-legend td { border: none; padding: 2px 6px; }
+.chart .u-legend .u-marker { width: 14px; height: 4px; border-radius: 2px; margin-right: 6px; }
+/* Fixed-width digits so changing values don't shift the layout. */
 .chart .u-legend .u-value { font-variant-numeric: tabular-nums; white-space: nowrap; }

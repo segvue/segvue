@@ -269,7 +269,7 @@ function App() {
               yTick={mbpsTick}
               series={[
                 { label: t('chartLevelBitrate'), color: 'var(--series-1)', scale: 'y', format: (v) => formatBitrate(v === null ? null : v * 1e6) },
-                { label: t('chartBwEstimate'), color: 'var(--series-2)', scale: 'y', format: (v) => formatBitrate(v === null ? null : v * 1e6) },
+                { label: t('chartBwEstimate'), color: 'var(--series-2)', scale: 'y', dash: [6, 4], format: (v) => formatBitrate(v === null ? null : v * 1e6) },
               ]}
             />
             <Chart

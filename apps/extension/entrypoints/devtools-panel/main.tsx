@@ -201,7 +201,7 @@ function Panel() {
                           </td>
                           <td class="url" title={m.url}>{shortUrl(m.url)}</td>
                           <td class="num">{m.status || DASH}</td>
-                          <td>
+                          <td class="action">
                             <button type="button" onClick={() => check(m)} disabled={inspecting}>
                               {t('dtCheck')}
                             </button>
