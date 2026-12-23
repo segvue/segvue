@@ -700,6 +700,9 @@
   "checkCorsSegment": {
     "message": "セグメントに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があります。"
   },
+  "checkCorsCmcdHeader": {
+    "message": "サーバーはストリームを他サイトに許可していますが、CMCDヘッダーは許可していません(Access-Control-Allow-Headers)。他サイトのWebプレーヤーがCMCDをヘッダーで送るとブロックされます。CMCDをクエリで送るか、サーバーでCMCD-Object、CMCD-Request、CMCD-Session、CMCD-Statusを許可してください。"
+  },
   "checkDashLiveDelay": {
     "message": "推奨再生遅延(suggestedPresentationDelay): ライブより$DELAY$秒後。",
     "placeholders": {

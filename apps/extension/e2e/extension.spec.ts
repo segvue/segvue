@@ -130,6 +130,19 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('tells CMCD headers apart from a CORS block', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const page = await openPage('player.html');
+    await page.locator('.urlbar .request-toggle').click();
+    await page.locator('.cmcd-mode select').selectOption('header');
+    await page.locator('.urlbar input[type=url]').fill(`${fixtureOrigin}/nocmcd/hls/master.m3u8`);
+    await page.locator('.urlbar button[type=submit]').click();
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    // This server allows the stream to other sites but not the CMCD headers: one finding that says so, no CORS block.
+    await expect(page.locator('.inspection .finding', { hasText: 'CMCD-Session' })).toHaveCount(1, { timeout: 20_000 });
+    await expect(page.locator('.inspection .finding', { hasText: 'CORS' })).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('sends request headers the stream needs', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const page = await openPage('player.html');
     await page.locator('.urlbar .request-toggle').click();
