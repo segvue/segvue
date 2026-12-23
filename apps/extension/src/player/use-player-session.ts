@@ -1,6 +1,6 @@
 import { batch, signal } from '@preact/signals';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
-import type { ExportKind, Inspection, StreamProtocol } from '@segvue/core';
+import type { ExportKind, Finding, Inspection, StreamProtocol } from '@segvue/core';
 import { exportFileName, saveFile } from '../lib/download';
 import { addRecent } from '../lib/recent';
 import { PlaybackStore } from './playback-store';
@@ -21,6 +21,8 @@ function createPlayerState() {
     engineName: signal(''),
     inspection: signal<Inspection | null>(null),
     inspecting: signal(false),
+    /** Stream URLs a web page on another site couldn't read. */
+    cors: signal<Finding[]>([]),
     exported: signal(false),
     locked: signal(-1),
     /** Set when the analysis worker failed a step or had to restart; playback goes on. */
@@ -48,6 +50,7 @@ export function usePlayerSession() {
         state.fatal.value = null;
         state.inspection.value = null;
         state.inspecting.value = false;
+        state.cors.value = [];
         state.locked.value = -1;
         state.engineName.value = '';
         state.coreError.value = false;
@@ -87,6 +90,7 @@ export function usePlayerSession() {
           state.inspection.value = result;
         });
       },
+      onCorsFinding: (f) => current() && (state.cors.value = [...state.cors.value, f]),
       onExport: (file) => {
         saveFile(exportFileName(active.url, s.startedAt, file), file);
         state.exported.value = true;

@@ -46,13 +46,15 @@ interface Props {
   watch: readonly string[];
   /** False until there are figures to judge. */
   ready: boolean;
+  /** What the figures come from, so the verdicts aren't read as the site's own player. */
+  basis: string;
 }
 
 /**
  * The reading guide: pick what the viewer is after, see what to watch for
  * it, and jump to any figure outside its limits.
  */
-export function GuidePanel({ choice, goal, autoPick, onChoose, assessment, watch, ready }: Props) {
+export function GuidePanel({ choice, goal, autoPick, onChoose, assessment, watch, ready, basis }: Props) {
   const { notes } = assessment;
   const warn = notes.filter((n) => n.level === 'warn').length;
   const bad = notes.filter((n) => n.level === 'bad').length;
@@ -74,6 +76,7 @@ export function GuidePanel({ choice, goal, autoPick, onChoose, assessment, watch
           </select>
         </label>
       </div>
+      <p class="guide-basis">{basis}</p>
 
       {!ready ? (
         <p class="hint">{t('guideWaiting')}</p>
@@ -91,7 +94,10 @@ export function GuidePanel({ choice, goal, autoPick, onChoose, assessment, watch
                   {note.level !== 'info' && <Icon name="alert" size={12} />}
                   {t(LEVEL_TEXT[note.level])}
                 </span>
-                <span class="note-text">{t(note.message as MessageKey, note.values.map(formatValue))}</span>
+                <span class="note-text">
+                  {t(note.message as MessageKey, note.values.map(formatValue))}
+                  {note.limit && <span class="note-limit">{t('guideLimit', formatValue(note.limit))}</span>}
+                </span>
               </button>
             </li>
           ))}
@@ -106,6 +112,7 @@ export function GuidePanel({ choice, goal, autoPick, onChoose, assessment, watch
             <li key={key}>{t(key as MessageKey)}</li>
           ))}
         </ul>
+        <p class="guide-limits-note">{t('guideLimitsNote')}</p>
       </details>
     </section>
   );

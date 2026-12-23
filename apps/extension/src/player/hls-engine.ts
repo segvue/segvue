@@ -55,6 +55,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     const loading = stats.loading;
     if (!loading.end) return;
     const isInit = frag.sn === 'initSegment';
+    if (!isInit && frag.url) ctx.sawUrl('segment', frag.url);
     ctx.emit({
       type: 'segment',
       t: rel(loading.end),
@@ -98,6 +99,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
 
   // Playlist reloads, so late live updates show up.
   hls.on(Hls.Events.LEVEL_LOADED, (_e, data) => {
+    if (data.details.url && data.details.url !== ctx.url) ctx.sawUrl('playlist', data.details.url);
     ctx.emit({ type: 'playlist', t: ctx.now(), key: `level:${data.level}`, live: data.details.live, targetDuration: finite(data.details.targetduration) });
   });
   hls.on(Hls.Events.AUDIO_TRACK_LOADED, (_e, data) => {
@@ -158,6 +160,16 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       if (!hls.levels[hls.currentLevel]?.details?.live) return null;
       const value = finite(hls.latency);
       return value !== null && value > 0 ? value : null;
+    },
+    // hls.js measures from the newest segment in the playlist, not from a clock.
+    latencyBasis: 'edge',
+    clockLatency() {
+      if (!hls.levels[hls.currentLevel]?.details?.live) return null;
+      const date = hls.playingDate;
+      if (!date) return null;
+      const value = (Date.now() - date.getTime()) / 1000;
+      // A date in the future or hours old means the clocks disagree, not a real latency.
+      return Number.isFinite(value) && value > 0 && value < 3600 ? value : null;
     },
     targetLatency() {
       if (!hls.levels[hls.currentLevel]?.details?.live) return null;

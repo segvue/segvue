@@ -158,11 +158,23 @@ export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
           items: [
             {
               stat: 'latency',
-              label: t('summaryLatency'),
+              // hls.js measures from the playlist's newest segment, which is not the delay from capture to screen.
+              label: s.latencyBasis === 'edge' ? t('summaryBehindEdge') : t('summaryLatency'),
               value: formatSeconds(s.liveLatency),
               sub: s.targetLatency !== null ? t('withTarget', formatNumber1(s.targetLatency)) : undefined,
-              tip: t('tipLatency'),
+              tip: s.latencyBasis === 'edge' ? t('tipBehindEdge') : t('tipLatency'),
             },
+            ...(s.clockLatency !== null
+              ? [
+                  {
+                    stat: 'clockLatency' as const,
+                    label: t('summaryLatency'),
+                    value: formatSeconds(s.clockLatency),
+                    sub: t('fromProgramDate'),
+                    tip: t('tipClockLatency'),
+                  },
+                ]
+              : []),
             { stat: 'latencyTrend', label: t('summaryLatencyTrend'), value: perMinute(s.latencyTrend), tip: t('tipLatencyTrend') },
             { stat: 'playbackRate', label: t('summaryPlaybackRate'), value: formatTimes(s.playbackRate), tip: t('tipPlaybackRate') },
             {

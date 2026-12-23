@@ -27,6 +27,18 @@ test.describe('SegVue in Chromium', () => {
     await page.locator('.inspection .panel-head button').click();
     // The variant table lists the one rendition from the master playlist.
     await expect(page.locator('.inspection table').first()).toContainText('320×180', { timeout: 20_000 });
+    // The fixtures allow other sites, so the cross-origin probe finds nothing.
+    await expect(page.locator('.inspection .finding', { hasText: 'CORS' })).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('flags a stream that other sites cannot read', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/nocors/hls/master.m3u8`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    // SegVue still plays it with its own site access...
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    // ...and says the manifest, the media playlist and the segments lack CORS, without running the check.
+    await expect(page.locator('.inspection .finding', { hasText: 'CORS' })).toHaveCount(3, { timeout: 20_000 });
     expect(pageErrors).toEqual([]);
   });
 

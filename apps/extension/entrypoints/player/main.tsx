@@ -177,7 +177,13 @@ function App() {
           </div>
           <div class="panel">
             <ErrorBoundary>
-              <InspectionPanel inspection={state.inspection.value} running={state.inspecting.value} canRun={active !== null} onRun={player.inspect} />
+              <InspectionPanel
+                inspection={state.inspection.value}
+                extra={state.cors.value}
+                running={state.inspecting.value}
+                canRun={active !== null}
+                onRun={player.inspect}
+              />
             </ErrorBoundary>
           </div>
         </div>
@@ -196,7 +202,7 @@ function App() {
                 />
               </div>
               <ErrorBoundary>
-                <SummaryCards summary={playback.summary} />
+                <SummaryCards summary={playback.summary} engine={state.engineName} />
               </ErrorBoundary>
               <SupportNote visible={state.exported.value} />
             </div>

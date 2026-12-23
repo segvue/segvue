@@ -9,6 +9,8 @@
 
 export type StreamProtocol = 'hls' | 'dash';
 
+export type LatencyBasis = 'edge' | 'clock';
+
 export type MediaKind = 'video' | 'audio' | 'main' | 'subtitle' | 'unknown';
 
 export interface Rendition {
@@ -145,9 +147,17 @@ export interface SampleEvent {
   /** Frame counters of the video element since the session started. */
   droppedFrames?: number;
   totalFrames?: number;
-  /** Live streams: seconds behind the live edge, and the player's target. */
+  /** Live streams: the player's latency and its target, both measured as `latencyBasis` says. */
   liveLatency?: number | null;
   targetLatency?: number | null;
+  /**
+   * What the player's latency is measured from: 'edge' is the distance to the
+   * newest segment in the playlist (hls.js), 'clock' is wall-clock time minus
+   * the media time being shown (dash.js with the MPD's availability times).
+   */
+  latencyBasis?: LatencyBasis;
+  /** HLS with EXT-X-PROGRAM-DATE-TIME: this computer's clock minus the date of the frame on screen, in seconds. */
+  clockLatency?: number | null;
   /** True for live streams, false for VOD, null while unknown. */
   live?: boolean | null;
   playbackRate?: number;
@@ -267,6 +277,8 @@ export interface Summary {
   live: boolean | null;
   liveLatency: number | null;
   targetLatency: number | null;
+  latencyBasis: LatencyBasis | null;
+  clockLatency: number | null;
   /** How the live latency moved over the last minute, seconds per minute. */
   latencyTrend: number | null;
   playbackRate: number | null;

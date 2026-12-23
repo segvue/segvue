@@ -36,6 +36,8 @@ function summary(over: Partial<Summary> = {}): Summary {
     live: false,
     liveLatency: null,
     targetLatency: null,
+    latencyBasis: null,
+    clockLatency: null,
     latencyTrend: null,
     playbackRate: 1,
     playlistLateCount: 0,
@@ -94,6 +96,20 @@ describe('assessPlayback', () => {
     expect(a.levels.bufferTrend).toBe('bad');
     expect(a.levels.buffer).toBe('bad');
     expect(a.notes.map((n) => n.message)).toEqual(['noteBufferFalling']);
+  });
+
+  it('shows the crossed limit in the unit of the note', () => {
+    const falling = assessPlayback(summary({ bufferAhead: 6, bufferTrend: -0.6 }), 'vod').notes[0];
+    // The trend is judged in s/s but read per minute, so the limit is too.
+    expect(falling?.limit).toEqual({ perMinute: -30 });
+    const slow = assessPlayback(summary({ startupMs: 3000 }), 'vod').notes.find((n) => n.key === 'startup');
+    expect(slow?.limit).toEqual({ duration: 2000 });
+    // The small-buffer note already names its limit in the message.
+    const small = assessPlayback(summary({ bufferAhead: 2, bufferTrend: 0 }), 'vod').notes.find((n) => n.key === 'buffer');
+    expect(small?.limit).toBeUndefined();
+    // Against the target, the limit is a multiple of it.
+    const late = assessPlayback(summary({ live: true, liveLatency: 7, targetLatency: 3 }), 'live').notes.find((n) => n.key === 'latency');
+    expect(late?.limit).toEqual({ times: 2 });
   });
 
   it('checks latency against the target for live', () => {

@@ -508,6 +508,15 @@
   "checkDashLiveNoUpdatePeriod": {
     "message": "ライブMPDにminimumUpdatePeriodがありません。プレーヤーが再読み込みしません。"
   },
+  "checkCorsManifest": {
+    "message": "マニフェストに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があり、SegVueは自身のサイト権限で再生しています。"
+  },
+  "checkCorsPlaylist": {
+    "message": "メディアプレイリストに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があります。"
+  },
+  "checkCorsSegment": {
+    "message": "セグメントに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があります。"
+  },
   "checkDashLiveDelay": {
     "message": "推奨再生遅延(suggestedPresentationDelay): ライブより$DELAY$秒後。",
     "placeholders": {
@@ -630,8 +639,14 @@
   "tipResolution": {
     "message": "現在デコードされ表示されている映像のサイズです。"
   },
+  "tipBehindEdge": {
+    "message": "再生位置がプレイリストの最新セグメントからどれだけ遅れているかと、プレーヤーの目標値です。カメラから画面までの遅延ではなく、エンコード、パッケージング、CDNの時間が加わります。目標付近を保つべきで、上がり続けると再生が遅れています。"
+  },
+  "tipClockLatency": {
+    "message": "このコンピューターの時計から、画面に出ている場面のPROGRAM-DATE-TIMEを引いた値です。エンコーダーが撮影時刻を記録していれば、撮影から画面までの遅延に近くなります。2つの時計がずれていると、その分だけ誤差が出ます。"
+  },
   "tipLatency": {
-    "message": "ライブの最先端と今見ている映像の間の秒数で、プレーヤーの目標値も示します。目標付近を保つべきで、上がり続けると再生が遅れています。"
+    "message": "壁時計の時刻から画面のメディア時刻を引いた値で、マニフェストの提供時刻を基準にしています。プレーヤーの目標値も示します。目標付近を保つべきで、上がり続けると再生が遅れています。"
   },
   "tipLatencyTrend": {
     "message": "直近1分でライブ遅延が動いた量です。"
@@ -854,6 +869,9 @@
   "summaryLatency": {
     "message": "ライブ遅延"
   },
+  "summaryBehindEdge": {
+    "message": "エッジとの差"
+  },
   "summaryLatencyTrend": {
     "message": "遅延の傾向"
   },
@@ -1024,6 +1042,9 @@
       }
     }
   },
+  "fromProgramDate": {
+    "message": "PDT基準"
+  },
   "withTarget": {
     "message": "目標 $TARGET$",
     "placeholders": {
@@ -1037,6 +1058,28 @@
   },
   "abandonedFailed": {
     "message": "失敗"
+  },
+  "guideBasisPlayer": {
+    "message": "SegVue自身のプレーヤー($ENGINE$)で測った結果です。サイトのプレーヤーでは異なる場合があります。",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideBasisNetwork": {
+    "message": "このタブのネットワーク要求だけで判断しています。"
+  },
+  "guideLimit": {
+    "message": "基準 $VALUE$",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "guideLimitsNote": {
+    "message": "基準値は標準ではなく、SegVueが定めた参考値です。サービスの目標に合わせて判断してください。"
   },
   "guideTitle": {
     "message": "ストリーム診断"
