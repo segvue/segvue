@@ -1,9 +1,9 @@
 import { render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect } from 'preact/hooks';
 import { initLanguage, localizeDocument, t, type MessageKey } from '@/src/lib/i18n';
 import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
 import { ISSUES_URL, PRIVACY_URL, REPO_URL, activeSponsorLinks, type SponsorLink } from '@/src/lib/links';
-import { ALL_SITES, getAutoOpen, hasAllSitesAccess, setAutoOpen } from '@/src/lib/auto-open';
+import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
 import '@/src/styles.css';
 import './options.css';
 
@@ -14,31 +14,11 @@ const SPONSOR_LABEL: Record<SponsorLink['id'], MessageKey> = {
 
 function About() {
   useLanguage();
-  const [autoOpen, setAutoOpenState] = useState(false);
-  const [denied, setDenied] = useState(false);
   const sponsors = activeSponsorLinks();
 
   useEffect(() => {
     localizeDocument();
-    void Promise.all([getAutoOpen(), hasAllSitesAccess()]).then(([on, access]) => setAutoOpenState(on && access));
   }, []);
-
-  const toggle = (on: boolean) => {
-    setDenied(false);
-    if (!on) {
-      setAutoOpenState(false);
-      void setAutoOpen(false).then(() => browser.permissions.remove({ origins: ALL_SITES }));
-      return;
-    }
-    void setAutoOpen(true);
-    void browser.permissions.request({ origins: ALL_SITES }).then((granted) => {
-      setAutoOpenState(granted);
-      if (!granted) {
-        setDenied(true);
-        void setAutoOpen(false);
-      }
-    });
-  };
 
   return (
     <div class="about">
@@ -59,12 +39,7 @@ function About() {
 
       <section class="panel">
         <h2>{t('aboutSettings')}</h2>
-        <label class="toggle">
-          <input type="checkbox" checked={autoOpen} onChange={(e) => toggle(e.currentTarget.checked)} />
-          <span>{t('autoOpenLabel')}</span>
-        </label>
-        <p class="hint">{t('autoOpenHint')}</p>
-        {denied && <p class="error">{t('autoOpenDenied')}</p>}
+        <AutoOpenToggle />
       </section>
 
       <section class="panel">

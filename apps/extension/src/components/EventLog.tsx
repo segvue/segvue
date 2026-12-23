@@ -1,3 +1,4 @@
+import { memo } from 'preact/compat';
 import type { LogEntry, Rendition } from '@segvue/core';
 import { formatBitrate, formatClock, formatMs, formatRatio, formatSeconds, DASH } from '../lib/format';
 import { kindLabel, t } from '../lib/i18n';
@@ -6,6 +7,8 @@ interface Props {
   log: LogEntry[];
   ladder: Rendition[];
   stalled: boolean;
+  /** Re-render on language change. */
+  lang: string;
 }
 
 const PILL: Record<LogEntry['kind'], string> = {
@@ -47,7 +50,8 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
   }
 }
 
-export function EventLog({ log, ladder, stalled }: Props) {
+/** Newest first. Pass `log` and `ladder` through useVersioned so unchanged snapshots skip rendering. */
+export const EventLog = memo(function EventLog({ log, ladder, stalled }: Props) {
   if (log.length === 0 && !stalled) return <p class="hint">{t('logEmpty')}</p>;
   const rows = [...log].reverse();
   return (
@@ -69,8 +73,8 @@ export function EventLog({ log, ladder, stalled }: Props) {
             <td>{t('logStallOngoing')}</td>
           </tr>
         )}
-        {rows.map((entry, i) => (
-          <tr key={`${entry.t}-${i}`} >
+        {rows.map((entry) => (
+          <tr key={entry.id}>
             <td class="time">{formatClock(entry.t)}</td>
             <td>
               <span class={`pill ${PILL[entry.kind]}`}>{label(entry)}</span>
@@ -81,4 +85,4 @@ export function EventLog({ log, ladder, stalled }: Props) {
       </tbody>
     </table>
   );
-}
+});

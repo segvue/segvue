@@ -21,6 +21,38 @@ const aggregator = new Aggregator();
 const network = new NetworkModel();
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 let inspection: Inspection | null = null;
+/**
+ * Bumped on every new session, reset or new check. A check that finishes after
+ * the number moved on belongs to an older page or stream and is dropped.
+ */
+let generation = 0;
+
+/** Snapshots copy whole series to the UI, so send at most this often. */
+const SNAPSHOT_MS = 500;
+
+/** Sends one snapshot after a burst of updates instead of one per message. */
+function throttled(send: () => void): { mark(): void; now(): void } {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let last = 0;
+  const fire = () => {
+    timer = null;
+    last = Date.now();
+    send();
+  };
+  return {
+    mark() {
+      if (timer !== null) return;
+      timer = setTimeout(fire, Math.max(0, SNAPSHOT_MS - (Date.now() - last)));
+    },
+    now() {
+      if (timer !== null) clearTimeout(timer);
+      fire();
+    },
+  };
+}
+
+const playerSnapshot = throttled(() => reply({ type: 'snapshot', snapshot: aggregator.snapshot() }));
+const networkSnapshot = throttled(() => reply({ type: 'net', snapshot: network.snapshot() }));
 
 const fetcher: Fetcher = async (url) => {
   // In the DevTools panel, reuse manifests the page already loaded.
@@ -40,29 +72,41 @@ scope.onmessage = async (event: MessageEvent<ToWorker>) => {
     case 'reset':
       aggregator.reset();
       inspection = null;
-      reply({ type: 'snapshot', snapshot: aggregator.snapshot() });
+      generation += 1;
+      playerSnapshot.now();
       return;
     case 'events':
       aggregator.push(msg.events);
-      if (msg.events.some((e) => e.type === 'session')) inspection = null;
-      reply({ type: 'snapshot', snapshot: aggregator.snapshot() });
+      if (msg.events.some((e) => e.type === 'session')) {
+        inspection = null;
+        generation += 1;
+        playerSnapshot.now();
+      } else {
+        playerSnapshot.mark();
+      }
       return;
-    case 'inspect':
+    case 'inspect': {
+      generation += 1;
+      const mine = generation;
       reply({ type: 'inspecting' });
-      inspection = msg.protocol === 'hls' ? await inspectHls(msg.url, fetcher) : await inspectDash(msg.url, fetcher);
-      reply({ type: 'inspection', inspection });
+      const result = msg.protocol === 'hls' ? await inspectHls(msg.url, fetcher) : await inspectDash(msg.url, fetcher);
+      if (mine !== generation) return;
+      inspection = result;
+      reply({ type: 'inspection', inspection: result });
       return;
+    }
     case 'export':
       reply({ type: 'export', file: buildExport(msg.kind, aggregator.snapshot(), msg.meta, inspection) });
       return;
     case 'net':
       network.push(msg.requests);
-      reply({ type: 'net', snapshot: network.snapshot() });
+      networkSnapshot.mark();
       return;
     case 'netReset':
       network.reset();
       inspection = null;
-      reply({ type: 'net', snapshot: network.snapshot() });
+      generation += 1;
+      networkSnapshot.now();
       return;
     case 'netExport':
       reply({ type: 'export', file: networkRequestsCsv(network.snapshot().requests) });

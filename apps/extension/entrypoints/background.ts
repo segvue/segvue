@@ -1,18 +1,14 @@
 import { playerUrl } from '@/src/lib/recent';
 import { AUTO_OPEN_KEY, setAutoOpen, syncAutoOpenRule } from '@/src/lib/auto-open';
-import { servePanelLinks } from '@/src/lib/panel-link';
 
 const MENU_ID = 'segvue-open-link';
 const LINK_PATTERNS = ['*://*/*.m3u8*', '*://*/*.m3u*', '*://*/*.mpd*', '*://*/*.MPD*', '*://*/*.M3U8*'];
 
 /**
  * Background service worker. It only keeps settings in effect (context menu,
- * auto-open rule) and tells the player page when the DevTools panel is open on
- * its tab; it does no measurement, because it can stop at any time.
+ * auto-open rule); it does no measurement, because it can stop at any time.
  */
 export default defineBackground(() => {
-  servePanelLinks();
-
   browser.runtime.onInstalled.addListener(() => {
     browser.contextMenus.removeAll().then(() => {
       browser.contextMenus.create({

@@ -1,55 +1,41 @@
+import { memo } from 'preact/compat';
 import type { Summary } from '@segvue/core';
-import { formatBitrate, formatBytes, formatDuration, formatInt, formatTimes } from '../lib/format';
+import { formatDuration, formatInt } from '../lib/format';
 import { t } from '../lib/i18n';
-import { countTone, headroomTone, StatGroups, type StatGroup } from './Metric';
+import { stat } from '../lib/stat-items';
+import { countTone, StatGroups } from './Metric';
 
-export function SummaryCards({ summary: s }: { summary: Summary }) {
-  const groups: StatGroup[] = [
-    {
-      title: t('statGroupTiming'),
-      icon: 'clock',
-      items: [
-        { label: t('summaryStartup'), value: formatDuration(s.startupMs), tip: t('tipStartup') },
-        { label: t('summaryTtfb'), value: formatDuration(s.medianTtfbMs), tip: t('tipTtfb') },
-        { label: t('summaryP95Download'), value: formatDuration(s.p95DownloadMs), tip: t('tipP95') },
-      ],
-    },
-    {
-      title: t('statGroupThroughput'),
-      icon: 'gauge',
-      items: [
-        { label: t('summaryThroughput'), value: formatBitrate(s.avgThroughputBps), tip: t('tipThroughput') },
+/** Player page summary. */
+export const SummaryCards = memo(function SummaryCards({ summary: s }: { summary: Summary; /** Re-render on language change. */ lang: string }) {
+  return (
+    <StatGroups
+      groups={[
+        { title: t('statGroupTiming'), icon: 'clock', items: [stat.startup(s.startupMs), stat.ttfb(s.medianTtfbMs), stat.p95(s.p95DownloadMs)] },
+        { title: t('statGroupThroughput'), icon: 'gauge', items: [stat.throughput(s.avgThroughputBps), stat.headroom(s.minHeadroom)] },
         {
-          label: t('summaryMinHeadroom'),
-          value: formatTimes(s.minHeadroom),
-          tone: headroomTone(s.minHeadroom),
-          tip: s.minHeadroom === null ? t('tipHeadroomNone') : t('tipHeadroom'),
+          title: t('statGroupStability'),
+          icon: 'shield',
+          items: [
+            stat.count(t('summaryStalls'), s.stallCount, t('tipStalls')),
+            { label: t('summaryStallTime'), value: formatDuration(s.totalStallMs), tone: countTone(s.totalStallMs), tip: t('tipStallTime') },
+            {
+              label: t('summaryErrors'),
+              value: `${formatInt(s.errorCount)}${s.fatalErrorCount ? ` (${formatInt(s.fatalErrorCount)})` : ''}`,
+              tone: countTone(s.errorCount),
+              tip: t('tipErrors'),
+            },
+            { label: t('summarySwitches'), value: formatInt(s.switchCount), tip: t('tipSwitches') },
+          ],
         },
-      ],
-    },
-    {
-      title: t('statGroupStability'),
-      icon: 'shield',
-      items: [
-        { label: t('summaryStalls'), value: formatInt(s.stallCount), tone: countTone(s.stallCount), tip: t('tipStalls') },
-        { label: t('summaryStallTime'), value: formatDuration(s.totalStallMs), tone: countTone(s.totalStallMs), tip: t('tipStallTime') },
-        {
-          label: t('summaryErrors'),
-          value: `${formatInt(s.errorCount)}${s.fatalErrorCount ? ` (${formatInt(s.fatalErrorCount)})` : ''}`,
-          tone: countTone(s.errorCount),
-          tip: t('tipErrors'),
-        },
-        { label: t('summarySwitches'), value: formatInt(s.switchCount), tip: t('tipSwitches') },
-      ],
-    },
-    {
-      title: t('statGroupData'),
-      icon: 'database',
-      items: [
-        { label: t('summarySegments'), value: formatInt(s.segmentCount), tip: t('tipSegments') },
-        { label: t('summaryData'), value: formatBytes(s.totalBytes), tip: t('tipData') },
-      ],
-    },
-  ];
-  return <StatGroups groups={groups} />;
+        { title: t('statGroupData'), icon: 'database', items: [stat.segments(s.segmentCount), stat.data(s.totalBytes)] },
+      ]}
+    />
+  );
+}, sameSummary);
+
+function sameSummary(a: { summary: Summary; lang: string }, b: { summary: Summary; lang: string }): boolean {
+  if (a.lang !== b.lang) return false;
+  const x = a.summary;
+  const y = b.summary;
+  return (Object.keys(x) as Array<keyof Summary>).every((k) => x[k] === y[k]);
 }

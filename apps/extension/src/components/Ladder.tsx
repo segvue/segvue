@@ -1,3 +1,4 @@
+import { memo } from 'preact/compat';
 import type { MediaKind, Rendition } from '@segvue/core';
 import { formatBitrate, formatFps, DASH } from '../lib/format';
 import { kindLabel, t } from '../lib/i18n';
@@ -7,12 +8,15 @@ interface Props {
   currentLevel: Partial<Record<MediaKind, number>>;
   locked: number;
   onLock(index: number): void;
+  /** Re-render on language change. */
+  lang: string;
 }
 
 /** Kinds whose rendition can be locked from the UI. */
 const LOCKABLE: MediaKind[] = ['main', 'video'];
 
-export function Ladder({ ladder, currentLevel, locked, onLock }: Props) {
+/** Pass `ladder` and `currentLevel` through useVersioned and a stable `onLock` so unchanged snapshots skip rendering. */
+export const Ladder = memo(function Ladder({ ladder, currentLevel, locked, onLock }: Props) {
   if (ladder.length === 0) return <p class="muted">{DASH}</p>;
   const kinds = [...new Set(ladder.map((r) => r.kind))];
   return (
@@ -83,4 +87,4 @@ export function Ladder({ ladder, currentLevel, locked, onLock }: Props) {
       })}
     </div>
   );
-}
+});

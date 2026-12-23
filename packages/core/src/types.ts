@@ -132,11 +132,14 @@ export interface SamplePoint {
   bwEstimate: number | null;
 }
 
-export type LogEntry =
+export type LogBody =
   | { kind: 'switch'; t: number; mediaKind: MediaKind; from: number | null; to: number; bitrate: number | null }
   | { kind: 'stall'; t: number; position: number; durationMs: number | null }
   | { kind: 'error'; t: number; fatal: boolean; category: string; code: string; url?: string }
   | { kind: 'lowHeadroom'; t: number; level: number | null; headroom: number };
+
+/** A log entry with an id that stays the same for the whole session, for list keys. */
+export type LogEntry = LogBody & { id: number };
 
 export interface Summary {
   segmentCount: number;
@@ -164,4 +167,16 @@ export interface Snapshot {
   log: LogEntry[];
   summary: Summary;
   stalled: boolean;
+  /**
+   * Change counters per part. The UI can skip work for parts whose counter
+   * did not change since the last snapshot.
+   */
+  versions: SnapshotVersions;
+}
+
+export interface SnapshotVersions {
+  ladder: number;
+  segments: number;
+  samples: number;
+  log: number;
 }

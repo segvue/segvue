@@ -75,7 +75,7 @@ describe('Aggregator', () => {
     expect(snap.summary.startupMs).toBe(800);
     expect(snap.summary.stallCount).toBe(1);
     expect(snap.summary.totalStallMs).toBe(2000);
-    expect(snap.log).toEqual([{ kind: 'stall', t: 10_000, position: 9.5, durationMs: 2000 }]);
+    expect(snap.log).toEqual([{ id: 1, kind: 'stall', t: 10_000, position: 9.5, durationMs: 2000 }]);
   });
 
   it('does not count the first level selection as a switch', () => {
@@ -132,5 +132,48 @@ describe('Aggregator', () => {
     expect(snap.segments).toHaveLength(0);
     expect(snap.summary.stallCount).toBe(0);
     expect(snap.stalled).toBe(false);
+  });
+});
+
+describe('Aggregator bookkeeping', () => {
+  const start = { type: 'session', t: 0, url: 'https://example.com/a.m3u8', protocol: 'hls', engine: '' } as const;
+  const seg = (t: number, downloadMs: number) =>
+    ({ type: 'segment', t, kind: 'main', level: 0, duration: 4, bytes: 1000, tRequest: t - downloadMs, tFirstByte: t - downloadMs + 5, tEnd: t }) as const;
+
+  it('keeps only the most recent values for percentiles', () => {
+    const agg = new Aggregator({ maxStats: 3 });
+    agg.push([start, seg(1000, 900), seg(2000, 100), seg(3000, 100), seg(4000, 100)]);
+    expect(agg.snapshot().summary.p95DownloadMs).toBe(100);
+  });
+
+  it('moves a change counter only when its part changes', () => {
+    const agg = new Aggregator();
+    agg.push([start]);
+    const a = agg.snapshot().versions;
+    agg.push([{ type: 'sample', t: 500, position: 0, bufferAhead: 1, playing: true, levelBitrate: null, bwEstimate: null }]);
+    const b = agg.snapshot().versions;
+    expect(b.samples).toBe(a.samples + 1);
+    expect(b.segments).toBe(a.segments);
+    expect(b.log).toBe(a.log);
+    expect(b.ladder).toBe(a.ladder);
+  });
+
+  it('gives log entries ids that keep counting across sessions', () => {
+    const agg = new Aggregator();
+    agg.push([start, { type: 'error', t: 1, fatal: false, category: 'net', code: 'x' }]);
+    const first = agg.snapshot().log[0]?.id ?? 0;
+    agg.push([start, { type: 'error', t: 1, fatal: false, category: 'net', code: 'y' }]);
+    expect(agg.snapshot().log[0]?.id).toBeGreaterThan(first);
+  });
+});
+
+describe('RollingValues', () => {
+  it('drops the oldest values past its size', async () => {
+    const { RollingValues } = await import('../src');
+    const r = new RollingValues(3);
+    for (const v of [100, 1, 2, 3]) r.push(v);
+    expect(r.size).toBe(3);
+    expect(r.percentile(100)).toBe(3);
+    expect(r.percentile(50)).toBe(2);
   });
 });
