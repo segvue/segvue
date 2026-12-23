@@ -9,7 +9,8 @@ interface Props {
   onPick(kind: TrackKind, id: number): void;
 }
 
-const name = (label: string, language: string | null) => (language && !label.toLowerCase().includes(language.toLowerCase()) ? `${label} (${language})` : label);
+// The language after the name, unless the name is the language code itself.
+const name = (label: string, language: string | null) => (language && label.toLowerCase() !== language.toLowerCase() ? `${label} (${language})` : label);
 
 /** Audio and subtitle menus under the video; hidden when the stream offers no choice. */
 export const TrackPicker = memo(function TrackPicker({ tracks, onPick }: Props) {
