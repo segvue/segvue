@@ -700,6 +700,9 @@
   "checkCorsSegment": {
     "message": "Segments have no CORS permission for other sites. A web player on another site may be blocked."
   },
+  "checkCorsCmcdHeader": {
+    "message": "The server doesn't allow CMCD headers for other sites (Access-Control-Allow-Headers), though it allows the stream. A web player on another site that sends CMCD as headers is blocked; send CMCD as a query, or allow CMCD-Object, CMCD-Request, CMCD-Session and CMCD-Status."
+  },
   "checkDashLiveDelay": {
     "message": "Suggested presentation delay: $DELAY$ s behind live.",
     "placeholders": {
