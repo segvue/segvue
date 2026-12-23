@@ -331,8 +331,65 @@
   "dtEmpty": {
     "message": "このページでHLS・DASHストリームを再生すると、マニフェストとセグメントのリクエストがここに表示されます。"
   },
-  "dtOwnPlayer": {
-    "message": "このタブはSegVueのプレーヤーです。同じセグメントのダウンロードグラフがプレーヤー画面にあるため、ここでは非表示にしています。このパネルは他のサイトの動画ページで使ってください。"
+  "statGroupTiming": {
+    "message": "開始・応答"
+  },
+  "statGroupThroughput": {
+    "message": "スループット"
+  },
+  "statGroupStability": {
+    "message": "安定性"
+  },
+  "statGroupData": {
+    "message": "データ"
+  },
+  "tipStartup": {
+    "message": "再生を押してから最初の映像が出るまでの時間です。"
+  },
+  "tipThroughput": {
+    "message": "セグメントの平均ダウンロード速度です(サイズ÷ダウンロード時間)。"
+  },
+  "tipTtfb": {
+    "message": "各セグメントの最初のバイトが届くまでの時間の中央値です。"
+  },
+  "tipP95": {
+    "message": "セグメントの95%がこの時間内にダウンロードを終えました。"
+  },
+  "tipHeadroom": {
+    "message": "セグメントの長さをダウンロード時間で割った値の最小値です。1×未満だと再生よりダウンロードが遅いです。"
+  },
+  "tipHeadroomNone": {
+    "message": "計算できません。HLSメディアプレイリストのセグメント長が必要ですが、見つかりませんでした。DASHのセグメントはまだ計算しません。"
+  },
+  "tipStalls": {
+    "message": "データ待ちで再生が止まった回数です。"
+  },
+  "tipStallTime": {
+    "message": "再生が止まっていた時間の合計です。"
+  },
+  "tipErrors": {
+    "message": "プレーヤーのエラー数です。括弧内は再生を止めた致命的なエラーです。"
+  },
+  "tipSwitches": {
+    "message": "画質が切り替わった回数です。"
+  },
+  "tipSegments": {
+    "message": "ダウンロードしたメディアセグメントの数です。"
+  },
+  "tipData": {
+    "message": "ストリームのためにダウンロードしたデータの合計です。"
+  },
+  "tipRequests": {
+    "message": "このページで見たストリームのリクエスト数です(マニフェスト、プレイリスト、セグメント)。"
+  },
+  "tipFailed": {
+    "message": "失敗した、またはHTTPエラー(4xx・5xx)になったリクエストの数です。"
+  },
+  "tipSlow": {
+    "message": "再生時間よりダウンロードに時間がかかった(1×未満)セグメントの数です。"
+  },
+  "playerChartInPanel": {
+    "message": "セグメントのダウンロードグラフはデベロッパーツールのSegVueパネルに表示しています。デベロッパーツールを閉じるとここに戻ります。"
   },
   "dtNavigateHint": {
     "message": "ページを移動すると一覧は最初からになります。DevToolsを開く前のリクエストも、Chromeが記録していれば表示されます。"

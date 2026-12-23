@@ -5,8 +5,11 @@ type Formatters = ReturnType<typeof build>;
 function build(locale: string) {
   const nf = (opts: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, opts);
   return {
-    mbps: nf({ style: 'unit', unit: 'megabit-per-second', maximumFractionDigits: 2 }),
-    kbps: nf({ style: 'unit', unit: 'kilobit-per-second', maximumFractionDigits: 0 }),
+    gbps: nf({ style: 'unit', unit: 'gigabit-per-second', maximumSignificantDigits: 3 }),
+    mbps: nf({ style: 'unit', unit: 'megabit-per-second', maximumSignificantDigits: 3 }),
+    kbps: nf({ style: 'unit', unit: 'kilobit-per-second', maximumSignificantDigits: 3 }),
+    sec1: nf({ style: 'unit', unit: 'second', maximumFractionDigits: 1 }),
+    ratio1: nf({ maximumFractionDigits: 1 }),
     ms: nf({ style: 'unit', unit: 'millisecond', maximumFractionDigits: 0 }),
     sec: nf({ style: 'unit', unit: 'second', maximumFractionDigits: 1 }),
     mb: nf({ style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }),
@@ -34,7 +37,8 @@ export const DASH = '–';
 
 export function formatBitrate(bps: number | null | undefined): string {
   if (bps == null || !Number.isFinite(bps)) return DASH;
-  return bps >= 1_000_000 ? f().mbps.format(bps / 1_000_000) : f().kbps.format(bps / 1000);
+  if (bps >= 1e9) return f().gbps.format(bps / 1e9);
+  return bps >= 1e6 ? f().mbps.format(bps / 1e6) : f().kbps.format(bps / 1000);
 }
 
 export function formatBytes(bytes: number | null | undefined): string {
@@ -64,6 +68,18 @@ export function formatInt(value: number): string {
 export function formatFps(value: number | null | undefined): string {
   if (!value || !Number.isFinite(value)) return DASH;
   return f().fps.format(value);
+}
+
+/** A duration for summary figures: seconds from 1 s up (9.6 s), milliseconds below. */
+export function formatDuration(ms: number | null | undefined): string {
+  if (ms == null || !Number.isFinite(ms)) return DASH;
+  return ms >= 1000 ? f().sec1.format(ms / 1000) : f().ms.format(ms);
+}
+
+/** A ratio with one decimal and a × sign, e.g. 5.1×. */
+export function formatTimes(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return DASH;
+  return `${f().ratio1.format(value)}×`;
 }
 
 /** Session clock as m:ss.s */

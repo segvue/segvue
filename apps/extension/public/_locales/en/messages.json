@@ -331,8 +331,65 @@
   "dtEmpty": {
     "message": "Play an HLS or DASH stream on this page. Its manifest and segment requests will show up here."
   },
-  "dtOwnPlayer": {
-    "message": "This tab is SegVue's own player. Its page already charts these segment downloads, so the chart is hidden here. Use this panel on other sites' video pages."
+  "statGroupTiming": {
+    "message": "Start & response"
+  },
+  "statGroupThroughput": {
+    "message": "Throughput"
+  },
+  "statGroupStability": {
+    "message": "Stability"
+  },
+  "statGroupData": {
+    "message": "Data"
+  },
+  "tipStartup": {
+    "message": "Time from pressing Play until the first frame showed."
+  },
+  "tipThroughput": {
+    "message": "Average download speed of segments (size ÷ download time)."
+  },
+  "tipTtfb": {
+    "message": "Median time until the first byte of each segment arrived."
+  },
+  "tipP95": {
+    "message": "95% of segments finished downloading within this time."
+  },
+  "tipHeadroom": {
+    "message": "Lowest ratio of segment length to download time. Below 1× the download is slower than playback."
+  },
+  "tipHeadroomNone": {
+    "message": "Not available: it needs segment lengths from HLS media playlists, and none were seen. DASH segments aren't measured yet."
+  },
+  "tipStalls": {
+    "message": "Times playback stopped to wait for data."
+  },
+  "tipStallTime": {
+    "message": "Total time playback was stopped."
+  },
+  "tipErrors": {
+    "message": "Player errors; fatal ones that stopped playback are in brackets."
+  },
+  "tipSwitches": {
+    "message": "Times the player changed quality."
+  },
+  "tipSegments": {
+    "message": "Media segments downloaded."
+  },
+  "tipData": {
+    "message": "Total size of everything downloaded for the stream."
+  },
+  "tipRequests": {
+    "message": "Stream requests seen on this page: manifests, playlists and segments."
+  },
+  "tipFailed": {
+    "message": "Requests that failed or returned an HTTP error (4xx or 5xx)."
+  },
+  "tipSlow": {
+    "message": "Segments that took longer to download than to play (below 1×)."
+  },
+  "playerChartInPanel": {
+    "message": "The segment download chart is showing in the SegVue panel in DevTools. It comes back here when you close DevTools."
   },
   "dtNavigateHint": {
     "message": "The list starts over when the page navigates. Requests made before DevTools opened are included when Chrome kept them."

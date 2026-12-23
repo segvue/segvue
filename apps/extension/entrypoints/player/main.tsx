@@ -16,7 +16,7 @@ import { addRecent } from '@/src/lib/recent';
 import { positiveOrNull } from '@/src/lib/series';
 import { exportFileName, saveFile } from '@/src/lib/download';
 import { Session } from '@/src/player/session';
-import { markPlayerTab } from '@/src/lib/player-tabs';
+import { watchPanel } from '@/src/lib/panel-link';
 import '@/src/styles.css';
 import './player.css';
 
@@ -53,6 +53,8 @@ function App() {
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [exported, setExported] = useState(false);
+  // True while SegVue's DevTools panel is open on this tab; the chart then shows there.
+  const [panelOpen, setPanelOpen] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const session = useRef<Session | null>(null);
 
@@ -111,6 +113,18 @@ function App() {
       session.current = null;
     };
   }, [active]);
+
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    void watchPanel(setPanelOpen)
+      .then((fn) => (cancelled ? fn() : (stop = fn)))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
 
   useEffect(() => {
     localizeDocument();
@@ -324,6 +338,15 @@ function App() {
               yTick={(v) => formatSeconds(v)}
               series={[{ label: t('chartBuffer'), color: 'var(--series-1)', scale: 'y', format: (v) => formatSeconds(v) }]}
             />
+            {panelOpen ? (
+              <section class="chart">
+                <h3>{t('chartSegments')}</h3>
+                <p class="notice">
+                  <Icon name="chart" size={16} />
+                  <span>{t('playerChartInPanel')}</span>
+                </p>
+              </section>
+            ) : (
             <Chart
               title={t('chartSegments')}
               data={charts.segments as unknown as AlignedData}
@@ -336,6 +359,7 @@ function App() {
                 { label: t('chartHeadroom'), color: 'var(--series-3)', scale: 'y2', points: true, format: (v) => (v === null ? '–' : `${formatRatio(v)}×`) },
               ]}
             />
+            )}
           </div>
           <div class="panel">
             <h2>{t('sectionLog')}</h2>
@@ -349,5 +373,4 @@ function App() {
   );
 }
 
-void markPlayerTab().catch(() => undefined);
 void initLanguage().then(() => render(<App />, document.getElementById('app')!));

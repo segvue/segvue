@@ -6,13 +6,13 @@ import type { Browser } from 'wxt/browser';
 import { Chart } from '@/src/components/Chart';
 import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { exportFileName, saveFile } from '@/src/lib/download';
-import { formatBitrate, formatBytes, formatClock, formatInt, formatMs, formatRatio, DASH } from '@/src/lib/format';
-import { currentLanguage, initLanguage, localizeDocument, t, type MessageKey } from '@/src/lib/i18n';
+import { formatBitrate, formatBytes, formatClock, formatDuration, formatInt, formatMs, formatRatio, formatTimes, DASH } from '@/src/lib/format';
+import { currentLanguage, initLanguage, localizeDocument, t } from '@/src/lib/i18n';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
-import { Metric } from '@/src/components/Metric';
+import { countTone, headroomTone, StatGroups, type StatGroup } from '@/src/components/Metric';
 import { CoreClient } from '@/src/player/core-client';
-import { watchPlayerTab } from '@/src/lib/player-tabs';
+import { announcePanel } from '@/src/lib/panel-link';
 import '@/src/styles.css';
 import './panel.css';
 
@@ -79,10 +79,8 @@ function Panel() {
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  // True when the inspected tab is SegVue's own player page.
-  const [ownPlayer, setOwnPlayer] = useState(false);
-
-  useEffect(() => watchPlayerTab(browser.devtools.inspectedWindow.tabId, setOwnPlayer), []);
+  // Lets a SegVue player page on this tab hide its segment chart while the panel shows it.
+  useEffect(() => announcePanel(browser.devtools.inspectedWindow.tabId), []);
   const core = useRef<CoreClient | null>(null);
   // Names export files after the first manifest seen.
   const firstManifest = useRef<string>('');
@@ -149,17 +147,46 @@ function Panel() {
   const requests = [...(snap?.requests ?? [])].reverse().slice(0, SHOW_ROWS);
   const hasData = (s?.requestCount ?? 0) > 0;
 
-  const cards: Array<[MessageKey, string, boolean?]> = s
+  const groups: StatGroup[] = s
     ? [
-        ['dtRequestsTotal', formatInt(s.requestCount)],
-        ['summarySegments', formatInt(s.segmentCount)],
-        ['dtFailed', formatInt(s.failedCount), s.failedCount > 0],
-        ['summaryData', formatBytes(s.totalBytes)],
-        ['summaryThroughput', formatBitrate(s.avgThroughputBps)],
-        ['summaryTtfb', formatMs(s.medianTtfbMs)],
-        ['summaryP95Download', formatMs(s.p95DownloadMs)],
-        ['summaryMinHeadroom', s.minHeadroom === null ? DASH : `${formatRatio(s.minHeadroom)}×`, (s.minHeadroom ?? 2) < 1],
-        ['dtSlow', formatInt(s.slowCount), s.slowCount > 0],
+        {
+          title: t('statGroupTiming'),
+          icon: 'clock',
+          items: [
+            { label: t('summaryTtfb'), value: formatDuration(s.medianTtfbMs), tip: t('tipTtfb') },
+            { label: t('summaryP95Download'), value: formatDuration(s.p95DownloadMs), tip: t('tipP95') },
+          ],
+        },
+        {
+          title: t('statGroupThroughput'),
+          icon: 'gauge',
+          items: [
+            { label: t('summaryThroughput'), value: formatBitrate(s.avgThroughputBps), tip: t('tipThroughput') },
+            {
+              label: t('summaryMinHeadroom'),
+              value: formatTimes(s.minHeadroom),
+              tone: headroomTone(s.minHeadroom),
+              tip: s.minHeadroom === null ? t('tipHeadroomNone') : t('tipHeadroom'),
+            },
+          ],
+        },
+        {
+          title: t('statGroupStability'),
+          icon: 'shield',
+          items: [
+            { label: t('dtFailed'), value: formatInt(s.failedCount), tone: countTone(s.failedCount), tip: t('tipFailed') },
+            { label: t('dtSlow'), value: formatInt(s.slowCount), tone: countTone(s.slowCount), tip: t('tipSlow') },
+          ],
+        },
+        {
+          title: t('statGroupData'),
+          icon: 'database',
+          items: [
+            { label: t('dtRequestsTotal'), value: formatInt(s.requestCount), tip: t('tipRequests') },
+            { label: t('summarySegments'), value: formatInt(s.segmentCount), tip: t('tipSegments') },
+            { label: t('summaryData'), value: formatBytes(s.totalBytes), tip: t('tipData') },
+          ],
+        },
       ]
     : [];
 
@@ -180,13 +207,6 @@ function Panel() {
         <LanguageMenu />
       </header>
 
-      {ownPlayer && (
-        <p class="notice">
-          <Icon name="alert" size={16} />
-          <span>{t('dtOwnPlayer')}</span>
-        </p>
-      )}
-
       {!hasData && (
         <div class="panel">
           <div class="empty-state">
@@ -200,11 +220,7 @@ function Panel() {
       {hasData && (
         <div class="stack">
           <div class="panel">
-            <dl class="metrics">
-              {cards.map(([key, value, warn]) => (
-                <Metric key={key} label={t(key)} value={value} warn={warn} />
-              ))}
-            </dl>
+            <StatGroups groups={groups} />
           </div>
 
           <div class="grid">
@@ -264,7 +280,6 @@ function Panel() {
             </div>
 
             <div>
-              {!ownPlayer && (
               <div class="panel" key={lang}>
                 <Chart
                   title={t('chartSegments')}
@@ -280,7 +295,6 @@ function Panel() {
                 />
                 <p class="hint">{t('dtHeadroomHint')}</p>
               </div>
-              )}
               <div class="panel">
                 <div class="panel-head">
                   <h2>{t('dtRequests')}</h2>

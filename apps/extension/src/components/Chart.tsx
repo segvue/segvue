@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import uPlot, { type AlignedData, type Options } from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { lastFinite } from '../lib/series';
@@ -35,7 +35,7 @@ export interface ChartProps {
 }
 
 const HEIGHT = 220;
-const FONT_FAMILY = "system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', 'Noto Sans JP', sans-serif";
+const FONT_FAMILY = "'SegVue Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Hiragino Sans', 'Yu Gothic UI', system-ui, sans-serif";
 const AXIS_FONT = `13px ${FONT_FAMILY}`;
 const AXIS_LABEL_FONT = `600 13px ${FONT_FAMILY}`;
 
@@ -125,6 +125,16 @@ function legendValue(u: uPlot, raw: number | null, sidx: number, idx: number | n
 export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLog }: ChartProps) {
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
+  // uPlot sizes its canvas and fonts for the screen's pixel ratio when it is
+  // created. When the ratio changes (browser zoom, moving to another
+  // monitor), build the chart again so lines and text stay sharp.
+  const [pixelRatio, setPixelRatio] = useState(() => devicePixelRatio);
+  useEffect(() => {
+    const onChange = () => setPixelRatio(devicePixelRatio);
+    // uPlot fires this on window when the ratio changes.
+    addEventListener('dppxchange', onChange);
+    return () => removeEventListener('dppxchange', onChange);
+  }, []);
 
   useEffect(() => {
     const el = host.current;
@@ -205,7 +215,7 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
     };
     // Series definitions are static per chart; data updates go through setData below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pixelRatio]);
 
   useEffect(() => {
     const u = plot.current;
