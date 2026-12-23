@@ -290,7 +290,7 @@ MESSAGES = {
     "dtClear": ("Clear", "지우기", "クリア", None),
     "dtManifests": ("Manifests", "매니페스트", "マニフェスト", None),
     "dtRequests": ("Segment requests", "세그먼트 요청", "セグメントのリクエスト", None),
-    "dtShowing": ("Newest $COUNT$ shown.", "최근 $COUNT$개만 보여요.", "新しい$COUNT$件を表示しています。", {"count": 1}),
+    "dtRequestCount": ("$COUNT$ requests, newest first", "요청 $COUNT$개, 최신순", "リクエスト$COUNT$件、新しい順", {"count": 1}),
     "dtStatus": ("Status", "상태", "ステータス", None),
     "dtSize": ("Size", "크기", "サイズ", None),
     "dtTtfb": ("TTFB", "첫 바이트", "TTFB", None),

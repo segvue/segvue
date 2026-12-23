@@ -25,6 +25,11 @@
 .dt table.requests col.c-rate { width: 78px; }
 .dt table.requests col.c-ratio { width: 64px; }
 .dt table.requests td.num { overflow: hidden; text-overflow: ellipsis; }
+/* Virtual scrolling needs one fixed row height (ROW_HEIGHT in RequestTable.tsx). */
+.dt table.requests tbody tr.row { height: 36px; }
+.dt table.requests tbody tr.row td { padding-top: 0; padding-bottom: 0; white-space: nowrap; }
+.dt table.requests tbody tr.spacer td { padding: 0; border: none; }
+.dt table.requests tbody tr.spacer:hover td { background: none; }
 .dt tr.selected td { background: var(--accent-soft); }
 .dt tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .dt .scroll { max-height: 420px; }

@@ -403,8 +403,8 @@
   "dtRequests": {
     "message": "세그먼트 요청"
   },
-  "dtShowing": {
-    "message": "최근 $COUNT$개만 보여요.",
+  "dtRequestCount": {
+    "message": "요청 $COUNT$개, 최신순",
     "placeholders": {
       "count": {
         "content": "$1"

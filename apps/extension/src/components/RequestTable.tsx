@@ -1,12 +1,14 @@
 import { memo } from 'preact/compat';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { RequestRow } from '@segvue/core';
 import { formatBitrate, formatBytes, formatClock, formatMs, formatTimes } from '../lib/format';
 import { t } from '../lib/i18n';
+import { visibleRange } from '../lib/virtual';
 import { StatusPill } from './StatusPill';
 import { UrlCell } from './UrlCell';
 
-/** The newest rows shown; the CSV export has them all. */
-export const SHOW_ROWS = 200;
+/** Must match `.requests tbody tr.row` in panel.css. */
+const ROW_HEIGHT = 36;
 
 interface Props {
   requests: RequestRow[];
@@ -14,11 +16,56 @@ interface Props {
   lang: string;
 }
 
-/** Segment requests, newest first. */
+/**
+ * Segment requests, newest first. All rows are kept (up to the model's
+ * limit), but only those in view are drawn, so long sessions stay light.
+ */
 export const RequestTable = memo(function RequestTable({ requests }: Props) {
-  const rows = requests.slice(-SHOW_ROWS).reverse();
+  const scroller = useRef<HTMLDivElement>(null);
+  const head = useRef<HTMLTableSectionElement>(null);
+  const [view, setView] = useState({ top: 0, height: 420 });
+  const rows = requests.slice().reverse();
+
+  // Redraw on scroll and resize, at most once per frame.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const headHeight = head.current?.offsetHeight ?? 0;
+      setView({ top: Math.max(0, el.scrollTop - headHeight), height: el.clientHeight - headHeight });
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    measure();
+    el.addEventListener('scroll', schedule, { passive: true });
+    const observer = new ResizeObserver(schedule);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener('scroll', schedule);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  // New rows go on top. When the reader has scrolled down, push the scroll
+  // position down by the same amount so the rows they are reading stay put.
+  const newestId = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const previous = newestId.current;
+    newestId.current = rows[0]?.id ?? null;
+    if (!el || previous === null || el.scrollTop === 0) return;
+    const added = rows.findIndex((r) => r.id === previous);
+    if (added > 0) el.scrollTop += added * ROW_HEIGHT;
+  }, [requests]);
+
+  const range = visibleRange(view.top, view.height, ROW_HEIGHT, rows.length);
+
   return (
-    <div class="scroll">
+    <div class="scroll" ref={scroller}>
       <table class="requests">
         {/* Fixed widths for the figures; the URL takes what is left, so the table never scrolls sideways. */}
         <colgroup>
@@ -31,7 +78,7 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
           <col class="c-rate" />
           <col class="c-ratio" />
         </colgroup>
-        <thead>
+        <thead ref={head}>
           <tr>
             <th>{t('logTime')}</th>
             <th>URL</th>
@@ -44,8 +91,13 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
-            <tr key={r.id} class={r.status === 0 || r.status >= 400 || (r.headroom ?? 2) < 1 ? 'warn' : ''}>
+          {range.padTop > 0 && (
+            <tr class="spacer" aria-hidden="true">
+              <td colSpan={8} style={{ height: `${range.padTop}px` }} />
+            </tr>
+          )}
+          {rows.slice(range.start, range.end).map((r) => (
+            <tr key={r.id} class={r.status === 0 || r.status >= 400 || (r.headroom ?? 2) < 1 ? 'row warn' : 'row'}>
               <td class="time">{formatClock(r.t)}</td>
               <UrlCell url={r.url} />
               <td>
@@ -58,6 +110,11 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
               <td class="num">{formatTimes(r.headroom)}</td>
             </tr>
           ))}
+          {range.padBottom > 0 && (
+            <tr class="spacer" aria-hidden="true">
+              <td colSpan={8} style={{ height: `${range.padBottom}px` }} />
+            </tr>
+          )}
         </tbody>
       </table>
     </div>

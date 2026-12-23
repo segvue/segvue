@@ -6,9 +6,10 @@ import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
 import { ManifestTable } from '@/src/components/ManifestTable';
 import { NetworkStats } from '@/src/components/NetworkStats';
-import { RequestTable, SHOW_ROWS } from '@/src/components/RequestTable';
+import { RequestTable } from '@/src/components/RequestTable';
 import { SegmentChart } from '@/src/components/SegmentChart';
 import { useNetworkCapture } from '@/src/devtools/use-network-capture';
+import { formatInt } from '@/src/lib/format';
 import { currentLanguage, initLanguage, localizeDocument, t } from '@/src/lib/i18n';
 import { announcePanel } from '@/src/lib/panel-link';
 import '@/src/styles.css';
@@ -97,7 +98,7 @@ function Panel() {
               <div class="panel">
                 <div class="panel-head">
                   <h2>{t('dtRequests')}</h2>
-                  {snap.requests.length > SHOW_ROWS && <span class="hint">{t('dtShowing', String(SHOW_ROWS))}</span>}
+                  <span class="hint">{t('dtRequestCount', formatInt(snap.requests.length))}</span>
                 </div>
                 <RequestTable requests={snap.requests} lang={lang} />
               </div>

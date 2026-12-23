@@ -403,8 +403,8 @@
   "dtRequests": {
     "message": "セグメントのリクエスト"
   },
-  "dtShowing": {
-    "message": "新しい$COUNT$件を表示しています。",
+  "dtRequestCount": {
+    "message": "リクエスト$COUNT$件、新しい順",
     "placeholders": {
       "count": {
         "content": "$1"
