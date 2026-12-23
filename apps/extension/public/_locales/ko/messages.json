@@ -2039,6 +2039,9 @@
       }
     }
   },
+  "chartElapsed": {
+    "message": "경과"
+  },
   "statGroupDelivery": {
     "message": "CDN · 캐시"
   },

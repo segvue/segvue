@@ -965,6 +965,7 @@ MESSAGES = {
     "noteFailed": ("$COUNT$ failed requests", "실패한 요청 $COUNT$개", "失敗したリクエスト$COUNT$件", {"count": 1}),
     "noteQueued": ("Browser queue $DURATION$ (median)", "브라우저 대기열 $DURATION$ (중앙값)", "ブラウザキュー$DURATION$ (中央値)", {"duration": 1}),
     "noteCached": ("$COUNT$ cached segments left out", "캐시 응답 세그먼트 $COUNT$개 제외", "キャッシュ応答$COUNT$件を除外", {"count": 1}),
+    "chartElapsed": ("Elapsed", "경과", "経過", None),
     # CDN, cache and connection phases (DevTools panel)
     "statGroupDelivery": ("CDN · cache", "CDN · 캐시", "CDN · キャッシュ", None),
     "statGroupConnection": ("Connection", "연결 단계", "接続フェーズ", None),

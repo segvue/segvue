@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { useState } from 'preact/hooks';
 import { isStreamUrl } from '@segvue/core';
-import { initLanguage, t } from '@/src/lib/i18n';
+import { initLanguage, t, type MessageKey } from '@/src/lib/i18n';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { playerUrl, removeRecent } from '@/src/lib/recent';
@@ -18,7 +18,8 @@ async function openPlayer(url: string): Promise<void> {
 
 function Popup() {
   const [input, setInput] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  // A message key, so the text follows a language change.
+  const [error, setError] = useState<MessageKey | null>(null);
   const recent = recentStreams.value.value;
 
   return (
@@ -32,7 +33,7 @@ function Popup() {
           e.preventDefault();
           const url = input.trim();
           if (!isStreamUrl(url)) {
-            setError(t('invalidUrl'));
+            setError('invalidUrl');
             return;
           }
           void openPlayer(url);
@@ -49,7 +50,7 @@ function Popup() {
           <Icon name="play" size={14} />
           {t('popupOpen')}
         </button>
-        {error && <p class="error">{error}</p>}
+        {error && <p class="error">{t(error)}</p>}
       </form>
 
       <AutoOpenToggle />

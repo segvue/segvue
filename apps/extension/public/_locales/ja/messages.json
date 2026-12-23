@@ -2039,6 +2039,9 @@
       }
     }
   },
+  "chartElapsed": {
+    "message": "経過"
+  },
   "statGroupDelivery": {
     "message": "CDN · キャッシュ"
   },

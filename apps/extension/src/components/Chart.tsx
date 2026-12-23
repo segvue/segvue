@@ -3,6 +3,8 @@ import uPlot, { type AlignedData, type Options } from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { lastFinite } from '../lib/series';
 import { observeWidth } from '../lib/resize';
+import { formatSeconds } from '../lib/format';
+import { t } from '../lib/i18n';
 
 export interface ChartSeries {
   label: string;
@@ -93,7 +95,7 @@ function tooltipPlugin(series: ChartSeries[]): uPlot.Plugin {
         tip.replaceChildren();
         const head = document.createElement('div');
         head.className = 'tip-x';
-        head.textContent = typeof x === 'number' ? `${x.toFixed(1)}s` : '';
+        head.textContent = typeof x === 'number' ? formatSeconds(x) : '';
         tip.appendChild(head);
         for (const r of rows) {
           const row = document.createElement('div');
@@ -136,6 +138,11 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
     return () => removeEventListener('dppxchange', onChange);
   }, []);
 
+  // Labels are drawn into the chart when it is built, so build it again when
+  // they change, as when the language changes or its text finishes loading.
+  const elapsed = t('chartElapsed');
+  const labels = [elapsed, yLabel, y2Label ?? '', ...series.map((s) => s.label)].join('\n');
+
   useEffect(() => {
     const el = host.current;
     if (!el) return;
@@ -166,7 +173,7 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
         y: yLog ? { distr: 3, log: 10 } : { range: (_u, _min, max) => [0, Math.max(max, 0) * 1.1 || 1] },
       },
       axes: [
-        { ...axis, values: (_u, ticks) => ticks.map((v) => `${v.toFixed(0)}s`) },
+        { ...axis, values: (_u, ticks) => ticks.map((v) => formatSeconds(v)) },
         {
           ...axis,
           scale: 'y',
@@ -181,9 +188,9 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
           : []),
       ],
       series: [
-        { label: 's', value: (u, raw, sidx, idx) => {
+        { label: elapsed, value: (u, raw, sidx, idx) => {
           const v = legendValue(u, raw, sidx, idx);
-          return v === null ? '–' : `${v.toFixed(1)}s`;
+          return v === null ? '–' : formatSeconds(v);
         } },
         ...series.map((s) => {
           const color = resolveColor(s.color);
@@ -213,9 +220,9 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
       plot.current?.destroy();
       plot.current = null;
     };
-    // Series definitions are static per chart; data updates go through setData below.
+    // Rebuilt for a new pixel ratio or new labels; data updates go through setData below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pixelRatio]);
+  }, [pixelRatio, labels]);
 
   useEffect(() => {
     const u = plot.current;
