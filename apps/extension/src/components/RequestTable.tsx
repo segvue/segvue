@@ -83,10 +83,10 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
             <th>URL</th>
             <th>{t('dtStatus')}</th>
             <th class="num">{t('dtSize')}</th>
-            <th class="num">{t('dtTtfb')}</th>
+            <th class="num" title={t('dtTtfb')}>{t('dtTtfb')}</th>
             <th class="num">{t('dtDownload')}</th>
             <th class="num">{t('dtThroughput')}</th>
-            <th class="num">{t('chartHeadroom')}</th>
+            <th class="num" title={t('chartHeadroom')}>{t('dtHeadroom')}</th>
           </tr>
         </thead>
         <tbody>

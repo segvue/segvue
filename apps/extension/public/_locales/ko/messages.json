@@ -423,6 +423,9 @@
   "dtTtfb": {
     "message": "첫 바이트"
   },
+  "dtHeadroom": {
+    "message": "여유율"
+  },
   "dtDownload": {
     "message": "시간"
   },

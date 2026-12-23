@@ -295,6 +295,7 @@ MESSAGES = {
     "dtStatus": ("Status", "상태", "ステータス", None),
     "dtSize": ("Size", "크기", "サイズ", None),
     "dtTtfb": ("TTFB", "첫 바이트", "TTFB", None),
+    "dtHeadroom": ("Headroom", "여유율", "余裕率", None),
     "dtDownload": ("Time", "시간", "時間", None),
     "dtThroughput": ("Throughput", "처리량", "スループット", None),
     "dtType": ("Type", "종류", "種類", None),

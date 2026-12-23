@@ -147,6 +147,8 @@ a { color: var(--accent-text); }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--sp-4); box-shadow: var(--shadow); min-width: 0; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
 .panel-head h2 { margin: 0; }
+/* Whatever sits right of a section title lines up with it. */
+.panel-head > :not(h2) { margin: 0; }
 
 /* Section titles: bold, with a cyan bar from the logo, separated from the content below. */
 .panel > h2, .panel-head h2, .chart > h3 {
