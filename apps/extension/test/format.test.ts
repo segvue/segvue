@@ -9,6 +9,11 @@ describe('splitUnit', () => {
     expect(splitUnit('5.06×')).toEqual({ number: '5.06', unit: '×' });
   });
 
+  it('keeps the sign of a change', () => {
+    expect(splitUnit('+0.01초/초')).toEqual({ number: '+0.01', unit: '초/초' });
+    expect(splitUnit('-0.4s/s')).toEqual({ number: '-0.4', unit: 's/s' });
+  });
+
   it('keeps plain numbers and text whole', () => {
     expect(splitUnit('56')).toEqual({ number: '56', unit: '' });
     expect(splitUnit('–')).toEqual({ number: '–', unit: '' });

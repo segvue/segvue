@@ -746,22 +746,6 @@
   "startupFailed": {
     "message": "failed"
   },
-  "perMinute": {
-    "message": "$VALUE$/min",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
-  },
-  "perSecond": {
-    "message": "$VALUE$/s",
-    "placeholders": {
-      "value": {
-        "content": "$1"
-      }
-    }
-  },
   "ofCount": {
     "message": "$PART$ of $TOTAL$",
     "placeholders": {
@@ -1099,6 +1083,33 @@
   },
   "guideNow": {
     "message": "Now"
+  },
+  "guideWatchFor": {
+    "message": "What to watch for $PERSPECTIVE$",
+    "placeholders": {
+      "perspective": {
+        "content": "$1"
+      }
+    }
+  },
+  "dtSummaryOnPlayer": {
+    "message": "This tab is SegVue's player, so its summary and reading guide are on the player page."
+  },
+  "perSecond": {
+    "message": "$VALUE$/s",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
+  },
+  "perMinute": {
+    "message": "$VALUE$/min",
+    "placeholders": {
+      "value": {
+        "content": "$1"
+      }
+    }
   },
   "guideAllClear": {
     "message": "Nothing is outside this perspective's limits right now."

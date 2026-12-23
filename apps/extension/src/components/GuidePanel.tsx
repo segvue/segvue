@@ -2,7 +2,7 @@ import { formatBytes, formatDuration, formatInt, formatPercent, formatSeconds, f
 import type { Assessment, Note, NoteValue, Perspective, PerspectiveChoice } from '../lib/guide';
 import { t, type MessageKey } from '../lib/i18n';
 import { Icon } from './Icon';
-import { statId } from './Metric';
+import { LevelBadge, statId } from './Metric';
 
 const PERSPECTIVE_LABEL: Record<Perspective, MessageKey> = {
   general: 'perspectiveGeneral',
@@ -54,12 +54,15 @@ interface Props {
  */
 export function GuidePanel({ choice, perspective, autoPick, onChoose, assessment, watch, ready }: Props) {
   const { notes } = assessment;
+  const warn = notes.filter((n) => n.level === 'warn').length;
+  const bad = notes.filter((n) => n.level === 'bad').length;
   return (
     <section class="guide" aria-label={t('guideTitle')}>
       <div class="guide-head">
         <h3>
           <Icon name="search" size={15} />
           {t('guideTitle')}
+          {ready && <LevelBadge warn={warn} bad={bad} />}
         </h3>
         <label class="guide-select">
           <span>{t('guidePerspective')}</span>
@@ -72,43 +75,38 @@ export function GuidePanel({ choice, perspective, autoPick, onChoose, assessment
         </label>
       </div>
 
-      <div class="guide-body">
-        <div class="guide-now">
-          <h4>{t('guideNow')}</h4>
-          {!ready ? (
-            <p class="hint">{t('guideWaiting')}</p>
-          ) : notes.length === 0 ? (
-            <p class="guide-clear">
-              <Icon name="check" size={14} />
-              {t('guideAllClear')}
-            </p>
-          ) : (
-            <ul class="guide-notes">
-              {notes.map((note) => (
-                <li key={`${note.key}-${note.message}`}>
-                  <button type="button" class={`guide-note ${note.level}`} onClick={() => reveal(note)}>
-                    <span class={`pill ${LEVEL_PILL[note.level]}`}>
-                      {note.level !== 'info' && <Icon name="alert" size={12} />}
-                      {t(LEVEL_TEXT[note.level])}
-                    </span>
-                    <span>{t(note.message, note.values.map(formatValue))}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <details class="guide-watch" open>
-          <summary>
-            {t('guideWatch')} · {t(PERSPECTIVE_LABEL[perspective])}
-          </summary>
-          <ul>
-            {watch.map((key) => (
-              <li key={key}>{t(key)}</li>
-            ))}
-          </ul>
-        </details>
-      </div>
+      {!ready ? (
+        <p class="hint">{t('guideWaiting')}</p>
+      ) : notes.length === 0 ? (
+        <p class="guide-clear">
+          <Icon name="check" size={14} />
+          {t('guideAllClear')}
+        </p>
+      ) : (
+        <ul class="guide-notes" aria-label={t('guideNow')}>
+          {notes.map((note) => (
+            <li key={`${note.key}-${note.message}`}>
+              <button type="button" class="guide-note" onClick={() => reveal(note)}>
+                <span class={`pill ${LEVEL_PILL[note.level]}`}>
+                  {note.level !== 'info' && <Icon name="alert" size={12} />}
+                  {t(LEVEL_TEXT[note.level])}
+                </span>
+                <span class="note-text">{t(note.message, note.values.map(formatValue))}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Closed by default: the notes above are what changes; this is the reference. */}
+      <details class="guide-watch">
+        <summary>{t('guideWatchFor', t(PERSPECTIVE_LABEL[perspective]))}</summary>
+        <ul>
+          {watch.map((key) => (
+            <li key={key}>{t(key)}</li>
+          ))}
+        </ul>
+      </details>
     </section>
   );
 }
