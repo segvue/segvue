@@ -70,10 +70,11 @@ function App() {
   const [licenseUrl, setLicenseUrl] = useState('');
   const [licenseHeaderText, setLicenseHeaderText] = useState('');
   const parsedLicenseHeaders = useMemo(() => parseHeaderLines(licenseHeaderText), [licenseHeaderText]);
-  const requestCount = Object.keys(parsedHeaders.headers).length + (cookies ? 1 : 0) + (licenseSystem ? 1 : 0);
+  const [cmcd, setCmcd] = useState<'' | 'query' | 'header'>('');
+  const requestCount = Object.keys(parsedHeaders.headers).length + (cookies ? 1 : 0) + (licenseSystem ? 1 : 0) + (cmcd ? 1 : 0);
   // Read at Play time, so typing a header doesn't restart the stream that is playing.
-  const requestInput = useRef({ parsed: parsedHeaders, cookies, licenseSystem, licenseUrl, licenseHeaders: parsedLicenseHeaders });
-  requestInput.current = { parsed: parsedHeaders, cookies, licenseSystem, licenseUrl, licenseHeaders: parsedLicenseHeaders };
+  const requestInput = useRef({ parsed: parsedHeaders, cookies, licenseSystem, licenseUrl, licenseHeaders: parsedLicenseHeaders, cmcd });
+  requestInput.current = { parsed: parsedHeaders, cookies, licenseSystem, licenseUrl, licenseHeaders: parsedLicenseHeaders, cmcd };
   const player = usePlayerSession();
   const { state } = player;
   const { playback } = state;
@@ -89,7 +90,7 @@ function App() {
       if (!isStreamUrl(trimmed)) return setProblem(t('invalidUrl'));
       const protocol = type === 'auto' ? detectProtocol(trimmed) : type;
       if (!protocol) return setProblem(t('unknownProtocol'));
-      const { parsed, cookies: withCookies, licenseSystem: system, licenseUrl: serverUrl, licenseHeaders } = requestInput.current;
+      const { parsed, cookies: withCookies, licenseSystem: system, licenseUrl: serverUrl, licenseHeaders, cmcd: cmcdMode } = requestInput.current;
       const first = parsed.problems[0] ?? (system ? licenseHeaders.problems[0] : undefined);
       if (first) {
         setShowRequest(true);
@@ -104,7 +105,7 @@ function App() {
       if (type !== 'auto') params.set('type', type);
       history.replaceState(null, '', `?${params.toString()}`);
       const license: LicenseOptions | undefined = system ? { system, url: serverUrl.trim(), headers: licenseHeaders.headers } : undefined;
-      const request: RequestOptions = { headers: parsed.headers, cookies: withCookies, ...(license ? { license } : {}) };
+      const request: RequestOptions = { headers: parsed.headers, cookies: withCookies, ...(license ? { license } : {}), ...(cmcdMode ? { cmcd: cmcdMode } : {}) };
       player.start(trimmed, protocol, request);
     },
     [player.start],
@@ -223,6 +224,15 @@ function App() {
             </ul>
           )}
           <p class="hint">{t('licenseHint')}</p>
+          <label class="cmcd-mode">
+            <span>CMCD</span>
+            <select value={cmcd} onChange={(e) => setCmcd(e.currentTarget.value as '' | 'query' | 'header')}>
+              <option value="">{t('licenseNone')}</option>
+              <option value="query">{t('cmcdQuery')}</option>
+              <option value="header">{t('cmcdHeader')}</option>
+            </select>
+          </label>
+          <p class="hint">{t('cmcdHint')}</p>
         </section>
       )}
       {problem && <p class="error">{problem}</p>}
@@ -263,6 +273,7 @@ function App() {
                 </span>
               )}
               {active?.request.license && <span class="pill accent">DRM · {KEY_SYSTEM_NAME[active.request.license.system]}</span>}
+              {active?.request.cmcd && <span class="pill accent">CMCD · {active.request.cmcd === 'header' ? t('cmcdHeader') : t('cmcdQuery')}</span>}
               {active && hasRequestOptions(active.request) && (
                 <span class="pill accent" title={t('requestOptions')}>
                   {[

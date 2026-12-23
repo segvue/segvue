@@ -1188,6 +1188,286 @@
       }
     }
   },
+  "cmcdQuery": {
+    "message": "query"
+  },
+  "cmcdHeader": {
+    "message": "headers"
+  },
+  "cmcdMixed": {
+    "message": "query and headers"
+  },
+  "cmcdHint": {
+    "message": "Sends Common Media Client Data (CTA-5004) with each request, to test how the CDN takes it. Headers make the browser ask the server first (CORS preflight)."
+  },
+  "cmcdSent": {
+    "message": "Requests with CMCD"
+  },
+  "cmcdStarvation": {
+    "message": "Buffer starvation"
+  },
+  "cmcdInvalid": {
+    "message": "Invalid CMCD"
+  },
+  "cmcdSessions": {
+    "message": "Sessions"
+  },
+  "cmcdProblems": {
+    "message": "CMCD problems"
+  },
+  "tipCmcdSent": {
+    "message": "Share of the page's stream requests that carry CMCD. Keys seen: $KEYS$.",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipCmcdStarvation": {
+    "message": "Requests where the page's own player reported its buffer ran dry (bs), the player's view of a stall."
+  },
+  "tipCmcdInvalid": {
+    "message": "Requests whose CMCD breaks CTA-5004: unknown keys, wrong types or values, or keys in the wrong header."
+  },
+  "tipCmcdSessions": {
+    "message": "Distinct session ids (sid). One playback should keep one."
+  },
+  "cmcdProblemMalformed": {
+    "message": "$KEY$: can't read “$DETAIL$”.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemUnknownKey": {
+    "message": "$KEY$ isn't a CMCD key; custom keys need a hyphen.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "cmcdProblemBadValue": {
+    "message": "$KEY$ has a value of the wrong type: $DETAIL$.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemBadToken": {
+    "message": "$KEY$=$DETAIL$ isn't one of the allowed values.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemTooLong": {
+    "message": "$KEY$ is longer than 64 characters.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "cmcdProblemWrongHeader": {
+    "message": "$KEY$ belongs in the $DETAIL$ header.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemDuplicate": {
+    "message": "$KEY$ is sent twice.",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdStarvation": {
+    "message": "The page's player reported buffer starvation in $COUNT$ requests (CMCD bs).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdInvalid": {
+    "message": "$COUNT$ requests carry CMCD that breaks CTA-5004; the CDN may drop it.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryLowLatency": {
+    "message": "Low latency"
+  },
+  "summaryParts": {
+    "message": "parts $TARGET$ s · $COUNT$",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "llOff": {
+    "message": "Off"
+  },
+  "tipLowLatency": {
+    "message": "Low-Latency HLS: the stream offers parts shorter than a segment, and the player loads them to stay close to live. Parts are counted but left out of throughput and headroom, since the player asks for them before they exist."
+  },
+  "checkLlFound": {
+    "message": "Low-Latency HLS: part target $PART$ s, part hold-back $HOLDBACK$ s.",
+    "placeholders": {
+      "part": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkLlNoPartInf": {
+    "message": "$WHERE$ has EXT-X-PART but no EXT-X-PART-INF.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlPartOverTarget": {
+    "message": "$WHERE$: $COUNT$ parts are longer than PART-TARGET $TARGET$ s (longest $MAX$ s).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      },
+      "max": {
+        "content": "$3"
+      },
+      "target": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkLlNoBlockingReload": {
+    "message": "$WHERE$ has parts but no CAN-BLOCK-RELOAD=YES, which Low-Latency HLS requires.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlNoPartHoldBack": {
+    "message": "$WHERE$ has parts but no PART-HOLD-BACK in EXT-X-SERVER-CONTROL.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlPartHoldBackLow": {
+    "message": "$WHERE$: PART-HOLD-BACK $HOLDBACK$ s is under twice the part target ($MIN$ s). Players will stall.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      },
+      "min": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkLlPartHoldBackTight": {
+    "message": "$WHERE$: PART-HOLD-BACK $HOLDBACK$ s is under the recommended three part targets ($RECOMMENDED$ s).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      },
+      "recommended": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkLlNoPreloadHint": {
+    "message": "$WHERE$ has no EXT-X-PRELOAD-HINT, so players learn of each part one reload late.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlNoIndependentParts": {
+    "message": "$WHERE$: no part is marked INDEPENDENT=YES, so players can start or switch only at segment boundaries.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlNoRenditionReport": {
+    "message": "$WHERE$ has no EXT-X-RENDITION-REPORT, so switching quality costs an extra playlist request.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsHoldBackLow": {
+    "message": "$WHERE$: HOLD-BACK $HOLDBACK$ s is under three target durations ($MIN$ s).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      },
+      "min": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkDashLowLatency": {
+    "message": "Low-latency DASH: target latency $TARGET$ s, availabilityTimeOffset $OFFSET$ s.",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      },
+      "offset": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDashLlNoTarget": {
+    "message": "Low-latency MPD without a ServiceDescription latency target; each player picks its own."
+  },
   "logLicense": {
     "message": "License"
   },

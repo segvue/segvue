@@ -55,6 +55,12 @@ export interface SegmentEvent {
   tEnd: number;
   /** Player bandwidth estimate (bits per second) right after this load. */
   bwEstimate?: number | null;
+  /**
+   * A Low-Latency HLS part. Parts are often asked for before they exist (preload
+   * hints), so their download time includes waiting for the encoder: they are
+   * counted, but left out of the throughput and headroom figures.
+   */
+  part?: boolean;
 }
 
 export interface LevelSwitchEvent {
@@ -107,6 +113,9 @@ export interface PlaylistEvent {
   targetDuration: number | null;
   /** Rendition (or track) the playlist belongs to, so reloads of different playlists aren't compared. */
   key: string;
+  /** Low-Latency HLS: EXT-X-PART-INF PART-TARGET in seconds, and whether the player runs in low-latency mode. */
+  partTarget?: number | null;
+  lowLatencyMode?: boolean;
 }
 
 export interface StallStartEvent {
@@ -311,6 +320,10 @@ export interface Summary {
   peakBitrateRatio: number | null;
   videoWidth: number | null;
   videoHeight: number | null;
+  /** Low-Latency HLS parts loaded, the part target, and whether the player plays in low-latency mode. */
+  partCount: number;
+  partTarget: number | null;
+  lowLatencyMode: boolean | null;
   /** EME key system the player picked (com.widevine.alpha…); null for clear streams. */
   keySystem: string | null;
   licenseCount: number;

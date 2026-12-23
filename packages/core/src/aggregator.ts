@@ -91,6 +91,7 @@ export class Aggregator {
         return;
       case 'playlist':
         this.playlists.loaded(e.t, e.key, e.live, e.targetDuration);
+        this.playlists.lowLatency(e.partTarget, e.lowLatencyMode);
         return;
       default:
         this.playback.apply(e);

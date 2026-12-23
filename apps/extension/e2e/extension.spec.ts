@@ -76,6 +76,26 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('sends CMCD with each request', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const page = await openPage('player.html');
+    const sent: string[] = [];
+    page.on('request', (r) => {
+      if (r.url().startsWith(fixtureOrigin)) sent.push(r.url());
+    });
+    await page.locator('.urlbar .request-toggle').click();
+    await page.locator('.cmcd-mode select').selectOption('query');
+    await page.locator('.urlbar input[type=url]').fill(`${fixtureOrigin}/hls/master.m3u8`);
+    await page.locator('.urlbar button[type=submit]').click();
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.status .pill.accent', { hasText: 'CMCD' })).toBeVisible();
+    // Segment requests carry the CMCD query parameter with an object type and a session id.
+    const segment = sent.find((u) => u.includes('.ts') && u.includes('CMCD='));
+    expect(segment).toBeTruthy();
+    expect(decodeURIComponent(segment ?? '')).toMatch(/ot=(v|av)/);
+    expect(decodeURIComponent(segment ?? '')).toMatch(/sid="/);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('flags a stream that other sites cannot read', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const url = `${fixtureOrigin}/nocors/hls/master.m3u8`;
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);

@@ -41,12 +41,17 @@ export type StatKey =
   | 'latencyTrend'
   | 'playbackRate'
   | 'playlistLate'
+  | 'parts'
   | 'segments'
   | 'data'
   | 'requests'
   | 'failed'
   | 'queued'
-  | 'cached';
+  | 'cached'
+  | 'cmcdShare'
+  | 'cmcdStarvation'
+  | 'cmcdInvalid'
+  | 'cmcdSessions';
 
 /** A value in a note, formatted by the app in its own language. */
 export type NoteValue =
@@ -396,6 +401,22 @@ function emptiesWithin(s: Summary, seconds: number): boolean {
 
 /** DevTools panel rules: only network figures. */
 export const NETWORK_RULES: AnyRule<NetworkSummary>[] = [
+  // The page's own player reports buffer starvation in CMCD (bs): a stall seen from the player's side.
+  netLimited({
+    key: 'cmcdStarvation',
+    message: 'noteCmcdStarvation',
+    direction: 'above',
+    limits: { general: { warn: 1, bad: 3 }, live: { warn: 1, bad: 3 }, vod: { warn: 1, bad: 2 } },
+    measure: (s) => s.cmcd?.starvation ?? null,
+    values: (s) => [{ count: s.cmcd?.starvation ?? 0 }],
+  }),
+  netFixed({
+    key: 'cmcdInvalid',
+    message: 'noteCmcdInvalid',
+    level: 'warn',
+    when: (s) => (s.cmcd?.invalid ?? 0) > 0,
+    values: (s) => [{ count: s.cmcd?.invalid ?? 0 }],
+  }),
   netFixed({
     key: 'failed',
     message: 'noteFailed',

@@ -7,7 +7,7 @@ import { SegmentStats } from './segment-stats';
 
 type DownloadFigures = Pick<
   Summary,
-  'segmentCount' | 'totalBytes' | 'avgThroughputBps' | 'medianTtfbMs' | 'p95TtfbMs' | 'p95DownloadMs' | 'minHeadroom' | 'p10Headroom' | 'slowShare' | 'slowCount'
+  'segmentCount' | 'partCount' | 'totalBytes' | 'avgThroughputBps' | 'medianTtfbMs' | 'p95TtfbMs' | 'p95DownloadMs' | 'minHeadroom' | 'p10Headroom' | 'slowShare' | 'slowCount'
 >;
 
 /** Segment downloads: the chart points and the shared download figures. */
@@ -15,6 +15,7 @@ export class DownloadCollector {
   readonly points: RingBuffer<SegmentPoint>;
   private readonly stats: SegmentStats;
   private segmentCount = 0;
+  private partCount = 0;
   private totalBytes = 0;
 
   constructor(
@@ -30,13 +31,16 @@ export class DownloadCollector {
     const ttfbMs = Math.max(0, e.tFirstByte - e.tRequest);
     const downloadMs = Math.max(0, e.tEnd - e.tRequest);
     const duration = e.duration !== null && e.duration > 0 ? e.duration : null;
-    const throughputBps = downloadMs > 0 ? (e.bytes * 8 * 1000) / downloadMs : null;
-    const bitrateBps = duration !== null ? (e.bytes * 8) / duration : null;
+    // A part's download time can include waiting for the encoder, so it says little about the network.
+    const timed = !e.part;
+    const throughputBps = downloadMs > 0 && timed ? (e.bytes * 8 * 1000) / downloadMs : null;
+    const bitrateBps = duration !== null && timed ? (e.bytes * 8) / duration : null;
 
-    this.segmentCount += 1;
+    if (e.part) this.partCount += 1;
+    else this.segmentCount += 1;
     this.totalBytes += e.bytes;
     // Only media segments (with a duration) count towards the download figures.
-    const headroom = duration !== null ? this.stats.add({ startMs: e.tRequest, ttfbMs, downloadMs, bytes: e.bytes, duration }) : null;
+    const headroom = duration !== null && timed ? this.stats.add({ startMs: e.tRequest, ttfbMs, downloadMs, bytes: e.bytes, duration }) : null;
     if (headroom !== null && headroom < this.ctx.opts.lowHeadroomThreshold) {
       // With a full buffer one slow segment is harmless; log only when it can lead to a stall.
       const buffer = this.samples.last?.bufferAhead ?? null;
@@ -63,6 +67,6 @@ export class DownloadCollector {
 
   figures(): DownloadFigures {
     const { medianQueuedMs: _queued, ...figures } = this.stats.figures();
-    return { segmentCount: this.segmentCount, totalBytes: this.totalBytes, ...figures };
+    return { segmentCount: this.segmentCount, partCount: this.partCount, totalBytes: this.totalBytes, ...figures };
   }
 }

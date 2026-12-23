@@ -50,6 +50,9 @@ function summary(over: Partial<Summary> = {}): Summary {
     peakBitrateRatio: 0.9,
     videoWidth: 1280,
     videoHeight: 720,
+    partCount: 0,
+    partTarget: null,
+    lowLatencyMode: null,
     keySystem: null,
     licenseCount: 0,
     licenseMs: null,
@@ -164,6 +167,7 @@ describe('assessNetwork', () => {
     slowShare: 0,
     slowCount: 0,
     cachedCount: 0,
+    cmcd: null,
   };
 
   it('flags failures, a long queue and a TTFB tail', () => {

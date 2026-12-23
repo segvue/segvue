@@ -1188,6 +1188,286 @@
       }
     }
   },
+  "cmcdQuery": {
+    "message": "クエリ"
+  },
+  "cmcdHeader": {
+    "message": "ヘッダー"
+  },
+  "cmcdMixed": {
+    "message": "クエリ・ヘッダー"
+  },
+  "cmcdHint": {
+    "message": "リクエストごとにCMCD(CTA-5004)を送り、CDNが受け付けるか確認します。ヘッダー方式ではブラウザーが先にサーバーへ許可を求めます(CORSプリフライト)。"
+  },
+  "cmcdSent": {
+    "message": "CMCD付きリクエスト"
+  },
+  "cmcdStarvation": {
+    "message": "バッファ枯渇"
+  },
+  "cmcdInvalid": {
+    "message": "不正なCMCD"
+  },
+  "cmcdSessions": {
+    "message": "セッション"
+  },
+  "cmcdProblems": {
+    "message": "CMCDの問題"
+  },
+  "tipCmcdSent": {
+    "message": "ページのストリームリクエストのうちCMCD付きの割合です。見つかったキー: $KEYS$。",
+    "placeholders": {
+      "keys": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipCmcdStarvation": {
+    "message": "ページのプレーヤーがバッファ切れを知らせた(bs)リクエスト数です。プレーヤーから見た停止です。"
+  },
+  "tipCmcdInvalid": {
+    "message": "CTA-5004に合わないCMCDのリクエスト数です。未知のキー、誤った値、別ヘッダーのキーなどです。"
+  },
+  "tipCmcdSessions": {
+    "message": "異なるセッションID(sid)の数です。1回の再生では1つを保つべきです。"
+  },
+  "cmcdProblemMalformed": {
+    "message": "$KEY$: “$DETAIL$”を読めません。",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemUnknownKey": {
+    "message": "$KEY$はCMCDのキーではありません。独自キーにはハイフンが必要です。",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "cmcdProblemBadValue": {
+    "message": "$KEY$の値の型が誤っています: $DETAIL$。",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemBadToken": {
+    "message": "$KEY$=$DETAIL$は許可された値ではありません。",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemTooLong": {
+    "message": "$KEY$が64文字を超えています。",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "cmcdProblemWrongHeader": {
+    "message": "$KEY$は$DETAIL$ヘッダーに入れるべきです。",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      },
+      "detail": {
+        "content": "$2"
+      }
+    }
+  },
+  "cmcdProblemDuplicate": {
+    "message": "$KEY$が2回入っています。",
+    "placeholders": {
+      "key": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdStarvation": {
+    "message": "ページのプレーヤーが$COUNT$件のリクエストでバッファ枯渇を知らせました(CMCD bs)。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdInvalid": {
+    "message": "$COUNT$件のリクエストのCMCDがCTA-5004に合いません。CDNが無視することがあります。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryLowLatency": {
+    "message": "低遅延"
+  },
+  "summaryParts": {
+    "message": "パート$TARGET$秒・$COUNT$個",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "llOff": {
+    "message": "オフ"
+  },
+  "tipLowLatency": {
+    "message": "LL-HLS: ストリームがセグメントより短いパートを提供し、プレーヤーはそれを読み込んでライブ近くで再生します。パートは作られる前に要求されるため、取得速度・余裕率からは外し、数だけ数えます。"
+  },
+  "checkLlFound": {
+    "message": "LL-HLS: パート目標$PART$秒、パートホールドバック$HOLDBACK$秒。",
+    "placeholders": {
+      "part": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkLlNoPartInf": {
+    "message": "$WHERE$にEXT-X-PARTはありますがEXT-X-PART-INFがありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlPartOverTarget": {
+    "message": "$WHERE$: $COUNT$個のパートがPART-TARGET $TARGET$秒より長いです(最長$MAX$秒)。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      },
+      "max": {
+        "content": "$3"
+      },
+      "target": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkLlNoBlockingReload": {
+    "message": "$WHERE$にパートはありますが、LL-HLSに必要なCAN-BLOCK-RELOAD=YESがありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlNoPartHoldBack": {
+    "message": "$WHERE$にパートはありますが、EXT-X-SERVER-CONTROLにPART-HOLD-BACKがありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlPartHoldBackLow": {
+    "message": "$WHERE$: PART-HOLD-BACK $HOLDBACK$秒がパート目標の2倍($MIN$秒)未満です。プレーヤーが止まります。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      },
+      "min": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkLlPartHoldBackTight": {
+    "message": "$WHERE$: PART-HOLD-BACK $HOLDBACK$秒が推奨値のパート目標3倍($RECOMMENDED$秒)未満です。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      },
+      "recommended": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkLlNoPreloadHint": {
+    "message": "$WHERE$にEXT-X-PRELOAD-HINTがないため、プレーヤーはパートを1回遅れて知ります。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlNoIndependentParts": {
+    "message": "$WHERE$: INDEPENDENT=YESのパートがないため、プレーヤーはセグメント境界でしか開始・切り替えできません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkLlNoRenditionReport": {
+    "message": "$WHERE$にEXT-X-RENDITION-REPORTがないため、画質切り替えでプレイリストを1回余分に取得します。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsHoldBackLow": {
+    "message": "$WHERE$: HOLD-BACK $HOLDBACK$秒が目標長の3倍($MIN$秒)未満です。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "holdback": {
+        "content": "$2"
+      },
+      "min": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkDashLowLatency": {
+    "message": "低遅延DASH: 目標遅延$TARGET$秒、availabilityTimeOffset $OFFSET$秒。",
+    "placeholders": {
+      "target": {
+        "content": "$1"
+      },
+      "offset": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDashLlNoTarget": {
+    "message": "低遅延MPDにServiceDescriptionの目標遅延がないため、プレーヤーごとに異なります。"
+  },
   "logLicense": {
     "message": "ライセンス"
   },

@@ -73,6 +73,21 @@ export const CHECKS = {
   segTimestampGap: { severity: 'warning', message: 'checkSegTimestampGap', args: [where, num('sequence'), num('gap')] },
   segTimestampGapMpd: { severity: 'warning', message: 'checkSegTimestampGapMpd', args: [where, num('sequence'), num('gap')] },
   segMisaligned: { severity: 'warning', message: 'checkSegMisaligned', args: [num('sequence'), num('spread')] },
+  // Low-Latency HLS (RFC 8216bis): parts, blocking reload and hold-back.
+  llFound: { severity: 'info', message: 'checkLlFound', args: [text('part'), text('holdBack')] },
+  llNoPartInf: { severity: 'error', message: 'checkLlNoPartInf', args: [where] },
+  llPartOverTarget: { severity: 'error', message: 'checkLlPartOverTarget', args: [where, num('count'), num('max'), num('target')] },
+  llNoBlockingReload: { severity: 'error', message: 'checkLlNoBlockingReload', args: [where] },
+  llNoPartHoldBack: { severity: 'error', message: 'checkLlNoPartHoldBack', args: [where] },
+  llPartHoldBackLow: { severity: 'error', message: 'checkLlPartHoldBackLow', args: [where, num('holdBack'), num('min')] },
+  llPartHoldBackTight: { severity: 'warning', message: 'checkLlPartHoldBackTight', args: [where, num('holdBack'), num('recommended')] },
+  llNoPreloadHint: { severity: 'info', message: 'checkLlNoPreloadHint', args: [where] },
+  llNoIndependentParts: { severity: 'warning', message: 'checkLlNoIndependentParts', args: [where] },
+  llNoRenditionReport: { severity: 'warning', message: 'checkLlNoRenditionReport', args: [where] },
+  hlsHoldBackLow: { severity: 'warning', message: 'checkHlsHoldBackLow', args: [where, num('holdBack'), num('min')] },
+  // Low-latency DASH.
+  dashLowLatency: { severity: 'info', message: 'checkDashLowLatency', args: [text('target'), text('offset')] },
+  dashLlNoTarget: { severity: 'warning', message: 'checkDashLlNoTarget', args: [] },
   // DRM: what the manifest signals, and whether the segments agree with it.
   drmFound: { severity: 'info', message: 'checkDrmFound', args: [text('systems'), text('scheme')] },
   drmNoChromeSystem: { severity: 'warning', message: 'checkDrmNoChromeSystem', args: [text('systems')] },

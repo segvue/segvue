@@ -187,6 +187,18 @@ export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
               : []),
             { stat: 'latencyTrend', label: t('summaryLatencyTrend'), value: perMinute(s.latencyTrend), tip: t('tipLatencyTrend') },
             { stat: 'playbackRate', label: t('summaryPlaybackRate'), value: formatTimes(s.playbackRate), tip: t('tipPlaybackRate') },
+            ...(s.partTarget !== null
+              ? [
+                  {
+                    stat: 'parts' as const,
+                    label: t('summaryLowLatency'),
+                    value: s.lowLatencyMode === false ? t('llOff') : 'LL-HLS',
+                    tone: s.lowLatencyMode === false ? ('warn' as const) : undefined,
+                    sub: t('summaryParts', [formatNumber1(s.partTarget), formatInt(s.partCount)]),
+                    tip: t('tipLowLatency'),
+                  },
+                ]
+              : []),
             {
               stat: 'playlistLate',
               label: t('summaryPlaylistLate'),
@@ -235,6 +247,38 @@ export function networkGroups(s: NetworkSummary): StatGroup[] {
         { stat: 'cached', label: t('dtCached'), value: formatInt(s.cachedCount), tip: t('tipCached') },
       ],
     },
+    ...(s.cmcd
+      ? [
+          {
+            title: 'CMCD',
+            icon: 'gauge' as const,
+            items: [
+              {
+                stat: 'cmcdShare' as const,
+                label: t('cmcdSent'),
+                value: formatPercent(s.cmcd.requests ? s.cmcd.withCmcd / s.cmcd.requests : null),
+                sub: [s.cmcd.mode === 'header' ? t('cmcdHeader') : s.cmcd.mode === 'query' ? t('cmcdQuery') : t('cmcdMixed'), t('ofCount', [formatInt(s.cmcd.withCmcd), formatInt(s.cmcd.requests)])].join(' · '),
+                tip: t('tipCmcdSent', s.cmcd.keys.join(', ')),
+              },
+              {
+                stat: 'cmcdStarvation' as const,
+                label: t('cmcdStarvation'),
+                value: formatInt(s.cmcd.starvation),
+                tone: countTone(s.cmcd.starvation),
+                tip: t('tipCmcdStarvation'),
+              },
+              {
+                stat: 'cmcdInvalid' as const,
+                label: t('cmcdInvalid'),
+                value: formatInt(s.cmcd.invalid),
+                tone: s.cmcd.invalid ? ('warn' as const) : ('ok' as const),
+                tip: t('tipCmcdInvalid'),
+              },
+              { stat: 'cmcdSessions' as const, label: t('cmcdSessions'), value: formatInt(s.cmcd.sessions), tip: t('tipCmcdSessions') },
+            ],
+          },
+        ]
+      : []),
     {
       title: t('statGroupData'),
       icon: 'database',

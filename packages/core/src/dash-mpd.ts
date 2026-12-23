@@ -146,6 +146,8 @@ export interface DashManifest {
   hasUtcTiming: boolean;
   periodCount: number;
   representations: DashRepresentation[];
+  /** Low-latency DASH: ServiceDescription target latency (seconds) and the largest availabilityTimeOffset. */
+  lowLatency: { targetLatency: number | null; availabilityTimeOffset: number | null };
 }
 
 function frameRate(value: string | undefined): number | null {
@@ -211,11 +213,23 @@ function contentTypeOf(rep: XmlNode, set: XmlNode): DashRepresentation['contentT
   return 'other';
 }
 
+/** ServiceDescription > Latency @target, in seconds (the MPD gives milliseconds). */
+function serviceTarget(mpd: XmlNode): number | null {
+  const service = kid(mpd, 'ServiceDescription') ?? kids(mpd, 'Period').map((p) => kid(p, 'ServiceDescription')).find(Boolean);
+  const target = num(kid(service, 'Latency')?.attrs.target);
+  return target === null ? null : target / 1000;
+}
+
 export function parseMpd(text: string, url: string): DashManifest | null {
   const mpd = parseXml(text);
   if (!mpd) return null;
   const representations: DashRepresentation[] = [];
   const periods = kids(mpd, 'Period');
+  let availabilityTimeOffset: number | null = null;
+  const offsetFrom = (node: XmlNode | undefined) => {
+    const v = node?.attrs.availabilityTimeOffset === 'INF' ? Infinity : num(node?.attrs.availabilityTimeOffset);
+    if (v !== null && v !== undefined) availabilityTimeOffset = Math.max(availabilityTimeOffset ?? 0, v);
+  };
   const mpdBase = resolve(url, kid(mpd, 'BaseURL')?.text);
   for (const period of periods) {
     const periodBase = resolve(mpdBase, kid(period, 'BaseURL')?.text);
@@ -233,6 +247,7 @@ export function parseMpd(text: string, url: string): DashManifest | null {
         const attrs = Object.assign({}, ...info.map((n) => n.attrs)) as Record<string, string>;
         const timelineNode = [...info].reverse().map((n) => kid(n, 'SegmentTimeline')).find(Boolean);
         const initNode = [...info].reverse().map((n) => kid(n, 'Initialization')).find(Boolean);
+        for (const n of [...templates, kid(rep, 'BaseURL'), kid(set, 'BaseURL'), kid(period, 'BaseURL')]) offsetFrom(n);
         const listNode = lists[lists.length - 1];
         const baseNode = bases[bases.length - 1];
         const indexRange = parseRange(baseNode?.attrs.indexRange);
@@ -276,6 +291,7 @@ export function parseMpd(text: string, url: string): DashManifest | null {
     hasUtcTiming: kids(mpd, 'UTCTiming').length > 0,
     periodCount: periods.length,
     representations,
+    lowLatency: { targetLatency: serviceTarget(mpd), availabilityTimeOffset: availabilityTimeOffset === Infinity ? null : availabilityTimeOffset },
   };
 }
 
