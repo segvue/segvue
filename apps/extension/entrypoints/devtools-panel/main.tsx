@@ -12,6 +12,7 @@ import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
 import { Metric } from '@/src/components/Metric';
 import { CoreClient } from '@/src/player/core-client';
+import { watchPlayerTab } from '@/src/lib/player-tabs';
 import '@/src/styles.css';
 import './panel.css';
 
@@ -78,6 +79,10 @@ function Panel() {
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [inspecting, setInspecting] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
+  // True when the inspected tab is SegVue's own player page.
+  const [ownPlayer, setOwnPlayer] = useState(false);
+
+  useEffect(() => watchPlayerTab(browser.devtools.inspectedWindow.tabId, setOwnPlayer), []);
   const core = useRef<CoreClient | null>(null);
   // Names export files after the first manifest seen.
   const firstManifest = useRef<string>('');
@@ -175,6 +180,13 @@ function Panel() {
         <LanguageMenu />
       </header>
 
+      {ownPlayer && (
+        <p class="notice">
+          <Icon name="alert" size={16} />
+          <span>{t('dtOwnPlayer')}</span>
+        </p>
+      )}
+
       {!hasData && (
         <div class="panel">
           <div class="empty-state">
@@ -252,6 +264,7 @@ function Panel() {
             </div>
 
             <div>
+              {!ownPlayer && (
               <div class="panel" key={lang}>
                 <Chart
                   title={t('chartSegments')}
@@ -267,6 +280,7 @@ function Panel() {
                 />
                 <p class="hint">{t('dtHeadroomHint')}</p>
               </div>
+              )}
               <div class="panel">
                 <div class="panel-head">
                   <h2>{t('dtRequests')}</h2>

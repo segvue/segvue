@@ -16,6 +16,7 @@ import { addRecent } from '@/src/lib/recent';
 import { positiveOrNull } from '@/src/lib/series';
 import { exportFileName, saveFile } from '@/src/lib/download';
 import { Session } from '@/src/player/session';
+import { markPlayerTab } from '@/src/lib/player-tabs';
 import '@/src/styles.css';
 import './player.css';
 
@@ -348,4 +349,5 @@ function App() {
   );
 }
 
+void markPlayerTab().catch(() => undefined);
 void initLanguage().then(() => render(<App />, document.getElementById('app')!));
