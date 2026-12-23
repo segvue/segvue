@@ -16,14 +16,24 @@ export class TooLargeError extends Error {
 
 /**
  * Fetches a manifest as text, giving up after `timeoutMs` or once more than
- * `maxBytes` arrive. Rejects on a timeout, a network failure or a body over the limit.
+ * `maxBytes` arrive, or when `signal` aborts. Rejects on a timeout, a
+ * cancel, a network failure or a body over the limit.
  */
 export async function fetchText(
   url: string,
-  { timeoutMs = FETCH_TIMEOUT_MS, maxBytes = MAX_MANIFEST_BYTES, fetchFn = fetch }: { timeoutMs?: number; maxBytes?: number; fetchFn?: typeof fetch } = {},
+  {
+    timeoutMs = FETCH_TIMEOUT_MS,
+    maxBytes = MAX_MANIFEST_BYTES,
+    fetchFn = fetch,
+    signal,
+  }: { timeoutMs?: number; maxBytes?: number; fetchFn?: typeof fetch; signal?: AbortSignal } = {},
 ): Promise<FetchedText> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  // A newer check cancels this one's requests.
+  const cancel = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  signal?.addEventListener('abort', cancel);
   try {
     const res = await fetchFn(url, { cache: 'no-store', credentials: 'omit', signal: controller.signal });
     if (!res.ok) return { ok: false, status: res.status, text: '' };
@@ -52,5 +62,6 @@ export async function fetchText(
     return { ok: true, status: res.status, text: new TextDecoder().decode(bytes) };
   } finally {
     clearTimeout(timer);
+    signal?.removeEventListener('abort', cancel);
   }
 }

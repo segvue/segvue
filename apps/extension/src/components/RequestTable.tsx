@@ -1,5 +1,5 @@
 import { useComputed, type ReadonlySignal } from '@preact/signals';
-import { memo } from 'preact/compat';
+import { memo } from '../lib/memo';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { RequestRow } from '@segvue/core';
 import { formatBitrate, formatBytes, formatClock, formatMs, formatTimes } from '../lib/format';

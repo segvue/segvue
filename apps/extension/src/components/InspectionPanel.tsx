@@ -1,4 +1,4 @@
-import { memo } from 'preact/compat';
+import { memo } from '../lib/memo';
 import { useState } from 'preact/hooks';
 import { sortFindings, type Finding, type Inspection, type VariantReport } from '@segvue/core';
 import { formatBitrate, formatInt, formatSeconds, DASH } from '../lib/format';
@@ -71,9 +71,7 @@ function message(f: Finding, variants: VariantReport[]): string {
 
 /** Pass a stable `onRun` so the panel skips rendering when nothing it shows changed. */
 export const InspectionPanel = memo(function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
-  const [rawIndex, setRawIndex] = useState(0);
   const findings = inspection ? sortFindings(inspection.findings) : [];
-  const raw = inspection?.raw[Math.min(rawIndex, (inspection?.raw.length ?? 1) - 1)];
 
   return (
     <div class="inspection">
@@ -95,7 +93,8 @@ export const InspectionPanel = memo(function InspectionPanel({ inspection, runni
           ) : (
             <ul class="findings">
               {findings.map((f, i) => (
-                <li key={i} class={`finding ${f.severity}`}>
+                // Code and variant name a finding; the index only tells apart the rare repeat.
+                <li key={`${f.code}:${f.variant ?? 'all'}:${i}`} class={`finding ${f.severity}`}>
                   <span class="sev">{t(SEVERITY[f.severity])}</span>
                   <span>{message(f, inspection.variants)}</span>
                 </li>
@@ -137,25 +136,34 @@ export const InspectionPanel = memo(function InspectionPanel({ inspection, runni
             </div>
           )}
 
-          {inspection.raw.length > 0 && raw && (
-            <details class="raw">
-              <summary>{t('inspectRaw')}</summary>
-              {inspection.raw.length > 1 && (
-                <select value={rawIndex} onChange={(e) => setRawIndex(Number(e.currentTarget.value))}>
-                  {inspection.raw.map((r, i) => (
-                    <option key={i} value={i}>
-                      {r.label === 'master' ? t('inspectMaster') : variantLabel(inspection.variants[r.label], r.label)}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <p class="hint raw-url">{raw.url}</p>
-              <pre>{raw.text}</pre>
-              {raw.truncated && <p class="hint">{t('inspectTruncated')}</p>}
-            </details>
-          )}
+          {/* A new check starts the raw view again at the master playlist. */}
+          {inspection.raw.length > 0 && <RawPlaylists key={inspection.checkedAt} inspection={inspection} />}
         </>
       )}
     </div>
   );
 });
+
+/** The playlists as fetched, one at a time. */
+function RawPlaylists({ inspection }: { inspection: Inspection }) {
+  const [rawIndex, setRawIndex] = useState(0);
+  const raw = inspection.raw[Math.min(rawIndex, inspection.raw.length - 1)];
+  if (!raw) return null;
+  return (
+    <details class="raw">
+      <summary>{t('inspectRaw')}</summary>
+      {inspection.raw.length > 1 && (
+        <select value={rawIndex} onChange={(e) => setRawIndex(Number(e.currentTarget.value))}>
+          {inspection.raw.map((r, i) => (
+            <option key={i} value={i}>
+              {r.label === 'master' ? t('inspectMaster') : variantLabel(inspection.variants[r.label], r.label)}
+            </option>
+          ))}
+        </select>
+      )}
+      <p class="hint raw-url">{raw.url}</p>
+      <pre>{raw.text}</pre>
+      {raw.truncated && <p class="hint">{t('inspectTruncated')}</p>}
+    </details>
+  );
+}

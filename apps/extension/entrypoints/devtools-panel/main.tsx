@@ -1,6 +1,6 @@
 import { useComputed, type ReadonlySignal } from '@preact/signals';
 import { render } from 'preact';
-import { memo } from 'preact/compat';
+import { memo } from '@/src/lib/memo';
 import { useCallback, useEffect } from 'preact/hooks';
 import type { AlignedData } from 'uplot';
 import type { RequestRow } from '@segvue/core';
