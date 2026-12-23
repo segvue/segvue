@@ -700,6 +700,9 @@
   "checkCorsSegment": {
     "message": "세그먼트에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어에서는 막힐 수 있어요."
   },
+  "checkCorsCmcdHeader": {
+    "message": "서버가 스트림은 다른 사이트에 허용하지만 CMCD 헤더는 허용하지 않아요(Access-Control-Allow-Headers). 다른 사이트의 웹 플레이어가 CMCD를 헤더로 보내면 막혀요. CMCD를 쿼리로 보내거나, 서버에서 CMCD-Object, CMCD-Request, CMCD-Session, CMCD-Status를 허용하세요."
+  },
   "checkDashLiveDelay": {
     "message": "권장 재생 지연(suggestedPresentationDelay): 라이브보다 $DELAY$초 뒤.",
     "placeholders": {

@@ -62,6 +62,8 @@ export class Session {
   private cors: CorsProbe | null = null;
   /** Which kinds of URL have been probed; one of each is enough. */
   private readonly probed = new Set<keyof typeof CORS_CODE>();
+  /** The CDN refused only the CMCD headers; reported once for all kinds of URL. */
+  private cmcdBlocked = false;
   /** Events a new worker needs to make sense of what follows: the session, the ladder and the playing renditions. */
   private readonly replay = new Map<string, RawEvent>();
 
@@ -208,11 +210,24 @@ export class Session {
     if (this.disposed || this.probed.has(kind)) return;
     this.probed.add(kind);
     this.cors ??= new CorsProbe(browser.runtime.getURL('/cors-probe.html'));
-    this.cors
-      // CMCD headers make the browser ask the server first (preflight), like any custom header.
-      .check(url, this.request.cmcd === 'header' ? { ...this.request.headers, 'CMCD-Session': 'sf=h' } : this.request.headers)
-      .then((result) => {
-        if (!this.disposed && result === 'blocked') this.callbacks.onCorsFinding(finding(CORS_CODE[kind]));
+    const headers = this.request.headers;
+    // CMCD headers make the browser ask the server first (preflight), like any custom header.
+    const cmcd = this.request.cmcd === 'header';
+    const probe = this.cors;
+    probe
+      .check(url, cmcd ? { ...headers, 'CMCD-Session': 'sf=h' } : headers)
+      .then(async (result) => {
+        if (this.disposed || result !== 'blocked') return;
+        // Ask again without CMCD: the CDN may refuse only the CMCD headers, which query mode avoids.
+        const plain = cmcd ? await probe.check(url, headers) : 'blocked';
+        if (plain === 'open') {
+          if (!this.disposed && !this.cmcdBlocked) {
+            this.cmcdBlocked = true;
+            this.callbacks.onCorsFinding(finding('corsCmcdHeader'));
+          }
+          return;
+        }
+        if (!this.disposed && plain === 'blocked') this.callbacks.onCorsFinding(finding(CORS_CODE[kind]));
       })
       .catch(() => undefined);
   }

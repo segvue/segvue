@@ -417,6 +417,12 @@ MESSAGES = {
         "セグメントに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーではブロックされる場合があります。",
         None,
     ),
+    "checkCorsCmcdHeader": (
+        "The server doesn't allow CMCD headers for other sites (Access-Control-Allow-Headers), though it allows the stream. A web player on another site that sends CMCD as headers is blocked; send CMCD as a query, or allow CMCD-Object, CMCD-Request, CMCD-Session and CMCD-Status.",
+        "서버가 스트림은 다른 사이트에 허용하지만 CMCD 헤더는 허용하지 않아요(Access-Control-Allow-Headers). 다른 사이트의 웹 플레이어가 CMCD를 헤더로 보내면 막혀요. CMCD를 쿼리로 보내거나, 서버에서 CMCD-Object, CMCD-Request, CMCD-Session, CMCD-Status를 허용하세요.",
+        "サーバーはストリームを他サイトに許可していますが、CMCDヘッダーは許可していません(Access-Control-Allow-Headers)。他サイトのWebプレーヤーがCMCDをヘッダーで送るとブロックされます。CMCDをクエリで送るか、サーバーでCMCD-Object、CMCD-Request、CMCD-Session、CMCD-Statusを許可してください。",
+        None,
+    ),
     "checkDashLiveDelay": (
         "Suggested presentation delay: $DELAY$ s behind live.",
         "권장 재생 지연(suggestedPresentationDelay): 라이브보다 $DELAY$초 뒤.",

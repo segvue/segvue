@@ -130,6 +130,7 @@ export const CHECKS = {
   corsManifest: { severity: 'warning', message: 'checkCorsManifest', args: [] },
   corsPlaylist: { severity: 'warning', message: 'checkCorsPlaylist', args: [] },
   corsSegment: { severity: 'warning', message: 'checkCorsSegment', args: [] },
+  corsCmcdHeader: { severity: 'warning', message: 'checkCorsCmcdHeader', args: [] },
 } satisfies Record<string, CheckSpec>;
 
 export type CheckCode = keyof typeof CHECKS;
