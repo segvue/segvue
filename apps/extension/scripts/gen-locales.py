@@ -660,7 +660,7 @@ MESSAGES.update({
     "inspectRepresentation": ("Representation", "표현", "Representation", None),
     # Guide
     "guideTitle": ("Stream diagnosis", "스트림 진단", "ストリーム診断", None),
-    "guidePerspective": ("Perspective", "관점", "観点", None),
+    "guidePerspective": ("Goal", "목표", "目標", None),
     "perspectiveAuto": ("Auto ($CURRENT$)", "자동($CURRENT$)", "自動($CURRENT$)", ph("current")),
     "perspectiveGeneral": ("General", "일반", "一般", None),
     "perspectiveLive": ("Low-latency live", "저지연 라이브", "低遅延ライブ", None),

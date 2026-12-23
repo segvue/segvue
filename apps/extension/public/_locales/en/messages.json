@@ -1056,7 +1056,7 @@
     "message": "Stream diagnosis"
   },
   "guidePerspective": {
-    "message": "Perspective"
+    "message": "Goal"
   },
   "perspectiveAuto": {
     "message": "Auto ($CURRENT$)",
