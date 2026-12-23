@@ -13,9 +13,9 @@ MESSAGES = {
     "extName": ("SegVue – HLS & DASH Player and Analyzer", "SegVue – HLS·DASH 플레이어 겸 분석기", "SegVue – HLS・DASH プレーヤー&アナライザー", None),
     "extShortName": ("SegVue", "SegVue", "SegVue", None),
     "extDescription": (
-        "Play HLS and DASH streams and watch segment downloads, buffer, bitrate and stalls live.",
-        "HLS·DASH 스트림을 재생하며 세그먼트 다운로드, 버퍼, 비트레이트, 끊김을 실시간으로 보여 줍니다.",
-        "HLS・DASHストリームを再生し、セグメントのダウンロード、バッファ、ビットレート、停止をリアルタイムで表示します。",
+        "Play and diagnose HLS and DASH streams: segments, buffer, bitrate, stalls, DRM, CMCD, and CDN cache in DevTools.",
+        "HLS·DASH 스트림을 재생하며 진단해요. 세그먼트, 버퍼, 비트레이트, 끊김, DRM, CMCD, DevTools에서 CDN 캐시까지.",
+        "HLS・DASHストリームを再生して診断。セグメント、バッファ、ビットレート、停止、DRM、CMCD、DevToolsでCDNキャッシュまで。",
         None,
     ),
 

@@ -6,7 +6,7 @@
     "message": "SegVue"
   },
   "extDescription": {
-    "message": "Play HLS and DASH streams and watch segment downloads, buffer, bitrate and stalls live."
+    "message": "Play and diagnose HLS and DASH streams: segments, buffer, bitrate, stalls, DRM, CMCD, and CDN cache in DevTools."
   },
   "urlPlaceholder": {
     "message": "HLS (.m3u8) or DASH (.mpd) URL"
