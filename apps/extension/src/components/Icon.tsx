@@ -1,0 +1,45 @@
+/** Small line icons (24×24 grid, 2px stroke), drawn in the current text colour. */
+const PATHS = {
+  play: 'M7 4.5v15l12-7.5z',
+  download: 'M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14',
+  refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
+  trash: 'M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13',
+  check: 'M5 12.5l4.5 4.5L19 7',
+  alert: 'M12 4l9 16H3zM12 10v4m0 3v.5',
+  search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16.5 16.5L21 21',
+  chart: 'M4 19h16M7 15l4-5 3 3 5-7',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
+  const filled = name === 'play';
+  return (
+    <svg
+      class="icon"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      stroke-width={filled ? 0 : 2}
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+/** The SegVue mark next to its name, used in page headers. */
+export function Brand({ compact = false }: { compact?: boolean }) {
+  return (
+    <span class={compact ? 'brand compact' : 'brand'}>
+      <img src="/icon/32.png" width={compact ? 20 : 24} height={compact ? 20 : 24} alt="" />
+      <span class="brand-name">
+        Seg<span class="brand-accent">Vue</span>
+      </span>
+    </span>
+  );
+}

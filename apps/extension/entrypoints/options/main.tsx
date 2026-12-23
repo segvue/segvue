@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { localizeDocument, t, type MessageKey } from '@/src/lib/i18n';
+import { initLanguage, localizeDocument, t, type MessageKey } from '@/src/lib/i18n';
+import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
 import { ISSUES_URL, PRIVACY_URL, REPO_URL, activeSponsorLinks, type SponsorLink } from '@/src/lib/links';
 import { ALL_SITES, getAutoOpen, hasAllSitesAccess, setAutoOpen } from '@/src/lib/auto-open';
 import '@/src/styles.css';
@@ -12,6 +13,7 @@ const SPONSOR_LABEL: Record<SponsorLink['id'], MessageKey> = {
 };
 
 function About() {
+  useLanguage();
   const [autoOpen, setAutoOpenState] = useState(false);
   const [denied, setDenied] = useState(false);
   const sponsors = activeSponsorLinks();
@@ -46,14 +48,16 @@ function About() {
           <h1>SegVue</h1>
           <span class="version">{t('aboutVersion', browser.runtime.getManifest().version)}</span>
         </div>
+        <span class="spacer" />
+        <LanguageMenu />
       </header>
 
-      <section>
+      <section class="panel">
         <p>{t('extDescription')}</p>
         <p class="hint">{t('aboutPrivacy')}</p>
       </section>
 
-      <section>
+      <section class="panel">
         <h2>{t('aboutSettings')}</h2>
         <label class="toggle">
           <input type="checkbox" checked={autoOpen} onChange={(e) => toggle(e.currentTarget.checked)} />
@@ -63,13 +67,13 @@ function About() {
         {denied && <p class="error">{t('autoOpenDenied')}</p>}
       </section>
 
-      <section>
+      <section class="panel">
         <h2>{t('aboutSupport')}</h2>
         <p>{t('aboutSupportText')}</p>
         {sponsors.length > 0 ? (
           <div class="sponsors">
             {sponsors.map((s) => (
-              <a key={s.id} class="button primary" href={s.url} target="_blank" rel="noopener noreferrer">
+              <a key={s.id} class="btn primary" href={s.url} target="_blank" rel="noopener noreferrer">
                 {t(SPONSOR_LABEL[s.id])}
               </a>
             ))}
@@ -79,7 +83,7 @@ function About() {
         )}
       </section>
 
-      <section>
+      <section class="panel">
         <h2>{t('aboutLinks')}</h2>
         <ul class="links">
           <li>
@@ -98,4 +102,4 @@ function About() {
   );
 }
 
-render(<About />, document.getElementById('app')!);
+void initLanguage().then(() => render(<About />, document.getElementById('app')!));

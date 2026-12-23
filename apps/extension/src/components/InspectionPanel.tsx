@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { sortFindings, type Finding, type Inspection, type VariantReport } from '@segvue/core';
 import { formatBitrate, formatInt, formatSeconds, DASH } from '../lib/format';
 import { t, type MessageKey } from '../lib/i18n';
+import { Icon } from './Icon';
 
 interface Props {
   inspection: Inspection | null;
@@ -76,7 +77,8 @@ export function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
     <div class="inspection">
       <div class="panel-head">
         <h2>{t('sectionInspect')}</h2>
-        <button type="button" disabled={!canRun || running} onClick={onRun}>
+        <button type="button" class="small" disabled={!canRun || running} onClick={onRun}>
+          {running ? <span class="spinner" /> : <Icon name={inspection ? 'refresh' : 'search'} size={14} />}
           {running ? t('inspectRunning') : inspection ? t('inspectRerun') : t('inspectRun')}
         </button>
       </div>
@@ -84,7 +86,10 @@ export function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
       {inspection && (
         <>
           {findings.length === 0 ? (
-            <p class="ok">{t('inspectNone')}</p>
+            <p class="ok">
+              <Icon name="check" />
+              {t('inspectNone')}
+            </p>
           ) : (
             <ul class="findings">
               {findings.map((f, i) => (
@@ -101,13 +106,13 @@ export function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
               <caption>{t('inspectVariants')}</caption>
               <thead>
                 <tr>
-                  <th>#</th>
+                  <th class="num">#</th>
                   <th>{t('ladderResolution')}</th>
-                  <th>{t('ladderBitrate')}</th>
-                  <th>{t('inspectSegments')}</th>
-                  <th>{t('inspectLength')}</th>
-                  <th>{t('inspectTarget')}</th>
-                  <th>{t('inspectMaxSegment')}</th>
+                  <th class="num">{t('ladderBitrate')}</th>
+                  <th class="num">{t('inspectSegments')}</th>
+                  <th class="num">{t('inspectLength')}</th>
+                  <th class="num">{t('inspectTarget')}</th>
+                  <th class="num">{t('inspectMaxSegment')}</th>
                 </tr>
               </thead>
               <tbody>

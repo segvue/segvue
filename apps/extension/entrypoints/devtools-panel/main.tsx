@@ -7,7 +7,10 @@ import { Chart } from '@/src/components/Chart';
 import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { exportFileName, saveFile } from '@/src/lib/download';
 import { formatBitrate, formatBytes, formatClock, formatInt, formatMs, formatRatio, DASH } from '@/src/lib/format';
-import { localizeDocument, t, type MessageKey } from '@/src/lib/i18n';
+import { currentLanguage, initLanguage, localizeDocument, t, type MessageKey } from '@/src/lib/i18n';
+import { Brand, Icon } from '@/src/components/Icon';
+import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
+import { Metric } from '@/src/components/Metric';
 import { CoreClient } from '@/src/player/core-client';
 import '@/src/styles.css';
 import './panel.css';
@@ -52,6 +55,12 @@ async function toNetRequest(entry: HarEntry): Promise<NetRequest | null> {
   };
 }
 
+/** Status code as a pill: green for 2xx/3xx, red for errors and failed requests. */
+function StatusPill({ status }: { status: number }) {
+  const tone = status === 0 || status >= 400 ? 'danger' : 'ok';
+  return <span class={`pill ${tone}`}>{status || DASH}</span>;
+}
+
 function shortUrl(url: string): string {
   try {
     const u = new URL(url);
@@ -63,6 +72,8 @@ function shortUrl(url: string): string {
 }
 
 function Panel() {
+  useLanguage();
+  const lang = currentLanguage();
   const [snap, setSnap] = useState<NetworkSnapshot | null>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [inspecting, setInspecting] = useState(false);
@@ -150,28 +161,36 @@ function Panel() {
   return (
     <div class="dt">
       <header>
-        <span class="brand">SegVue</span>
+        <Brand compact />
         <span class="hint">{t('dtNavigateHint')}</span>
         <span class="spacer" />
-        <button type="button" disabled={!hasData} onClick={() => core.current?.exportNetwork()}>
+        <button type="button" class="small" disabled={!hasData} onClick={() => core.current?.exportNetwork()}>
+          <Icon name="download" size={14} />
           {t('exportRequests')}
         </button>
-        <button type="button" onClick={clear}>
+        <button type="button" class="small" onClick={clear}>
+          <Icon name="trash" size={14} />
           {t('dtClear')}
         </button>
+        <LanguageMenu />
       </header>
 
-      {!hasData && <p class="empty">{t('dtEmpty')}</p>}
+      {!hasData && (
+        <div class="panel">
+          <div class="empty-state">
+            <span class="spinner" />
+            <strong>{t('dtEmptyTitle')}</strong>
+            <p>{t('dtEmpty')}</p>
+          </div>
+        </div>
+      )}
 
       {hasData && (
-        <>
+        <div class="stack">
           <div class="panel">
-            <dl class="cards">
+            <dl class="metrics">
               {cards.map(([key, value, warn]) => (
-                <div key={key} class={warn ? 'card warn' : 'card'}>
-                  <dt>{t(key)}</dt>
-                  <dd>{value}</dd>
-                </div>
+                <Metric key={key} label={t(key)} value={value} warn={warn} />
               ))}
             </dl>
           </div>
@@ -188,21 +207,26 @@ function Panel() {
                         <th>{t('dtType')}</th>
                         <th>URL</th>
                         <th>{t('dtStatus')}</th>
-                        <th />
+                        <th class="action">
+                          <span class="sr-only">{t('dtCheck')}</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {[...manifests].reverse().map((m, i) => (
                         <tr key={`${m.url}-${i}`} class={m.url === selected ? 'selected' : m.status >= 400 || m.status === 0 ? 'warn' : ''}>
-                          <td class="num">{formatClock(m.t)}</td>
-                          <td>
+                          <td class="time">{formatClock(m.t)}</td>
+                          <td class="nowrap">
                             {m.kind === 'dashManifest' ? 'DASH' : 'HLS'}
                             {m.playlistType ? ` · ${t(m.playlistType === 'master' ? 'dtMaster' : 'dtMedia')}` : ''}
                           </td>
                           <td class="url" title={m.url}>{shortUrl(m.url)}</td>
-                          <td class="num">{m.status || DASH}</td>
                           <td>
-                            <button type="button" onClick={() => check(m)} disabled={inspecting}>
+                            <StatusPill status={m.status} />
+                          </td>
+                          <td class="action">
+                            <button type="button" class="small" onClick={() => check(m)} disabled={inspecting}>
+                              <Icon name="search" size={14} />
                               {t('dtCheck')}
                             </button>
                           </td>
@@ -228,7 +252,7 @@ function Panel() {
             </div>
 
             <div>
-              <div class="panel">
+              <div class="panel" key={lang}>
                 <Chart
                   title={t('chartSegments')}
                   data={chart}
@@ -255,19 +279,21 @@ function Panel() {
                         <th>{t('logTime')}</th>
                         <th>URL</th>
                         <th>{t('dtStatus')}</th>
-                        <th>{t('dtSize')}</th>
-                        <th>{t('dtTtfb')}</th>
-                        <th>{t('dtDownload')}</th>
-                        <th>{t('dtThroughput')}</th>
-                        <th>{t('chartHeadroom')}</th>
+                        <th class="num">{t('dtSize')}</th>
+                        <th class="num">{t('dtTtfb')}</th>
+                        <th class="num">{t('dtDownload')}</th>
+                        <th class="num">{t('dtThroughput')}</th>
+                        <th class="num">{t('chartHeadroom')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {requests.map((r, i) => (
                         <tr key={`${r.t}-${i}`} class={r.status === 0 || r.status >= 400 || (r.headroom ?? 2) < 1 ? 'warn' : ''}>
-                          <td class="num">{formatClock(r.t)}</td>
+                          <td class="time">{formatClock(r.t)}</td>
                           <td class="url" title={r.url}>{shortUrl(r.url)}</td>
-                          <td class="num">{r.status || DASH}</td>
+                          <td>
+                            <StatusPill status={r.status} />
+                          </td>
                           <td class="num">{formatBytes(r.bytes)}</td>
                           <td class="num">{formatMs(r.ttfbMs)}</td>
                           <td class="num">{formatMs(r.downloadMs)}</td>
@@ -281,10 +307,10 @@ function Panel() {
               </div>
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );
 }
 
-render(<Panel />, document.getElementById('app')!);
+void initLanguage().then(() => render(<Panel />, document.getElementById('app')!));

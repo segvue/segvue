@@ -26,6 +26,21 @@
   "remove": {
     "message": "삭제"
   },
+  "languageLabel": {
+    "message": "언어"
+  },
+  "languageAuto": {
+    "message": "자동(크롬 언어)"
+  },
+  "playerLoading": {
+    "message": "스트림을 불러오는 중…"
+  },
+  "playerEmptyTitle": {
+    "message": "아직 연 스트림이 없어요"
+  },
+  "dtEmptyTitle": {
+    "message": "스트림 요청을 기다리는 중"
+  },
   "playerPlay": {
     "message": "재생"
   },

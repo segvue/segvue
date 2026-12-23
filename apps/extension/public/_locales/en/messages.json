@@ -26,6 +26,21 @@
   "remove": {
     "message": "Remove"
   },
+  "languageLabel": {
+    "message": "Language"
+  },
+  "languageAuto": {
+    "message": "Auto (Chrome)"
+  },
+  "playerLoading": {
+    "message": "Loading stream…"
+  },
+  "playerEmptyTitle": {
+    "message": "No stream yet"
+  },
+  "dtEmptyTitle": {
+    "message": "Waiting for stream requests"
+  },
   "playerPlay": {
     "message": "Play"
   },

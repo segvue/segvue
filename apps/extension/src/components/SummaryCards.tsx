@@ -1,6 +1,7 @@
 import type { Summary } from '@segvue/core';
 import { formatBitrate, formatBytes, formatInt, formatMs, formatRatio } from '../lib/format';
 import { t, type MessageKey } from '../lib/i18n';
+import { Metric } from './Metric';
 
 export function SummaryCards({ summary }: { summary: Summary }) {
   const items: Array<[MessageKey, string, boolean?]> = [
@@ -17,12 +18,9 @@ export function SummaryCards({ summary }: { summary: Summary }) {
     ['summaryData', formatBytes(summary.totalBytes)],
   ];
   return (
-    <dl class="cards">
+    <dl class="metrics">
       {items.map(([key, value, warn]) => (
-        <div key={key} class={warn ? 'card warn' : 'card'}>
-          <dt>{t(key)}</dt>
-          <dd>{value}</dd>
-        </div>
+        <Metric key={key} label={t(key)} value={value} warn={warn} />
       ))}
     </dl>
   );

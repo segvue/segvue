@@ -1,51 +1,69 @@
 import { uiLocale } from './i18n';
 
-const nf = (opts: Intl.NumberFormatOptions) => new Intl.NumberFormat(uiLocale, opts);
+type Formatters = ReturnType<typeof build>;
 
-const mbps = nf({ style: 'unit', unit: 'megabit-per-second', maximumFractionDigits: 2 });
-const kbps = nf({ style: 'unit', unit: 'kilobit-per-second', maximumFractionDigits: 0 });
-const ms = nf({ style: 'unit', unit: 'millisecond', maximumFractionDigits: 0 });
-const sec = nf({ style: 'unit', unit: 'second', maximumFractionDigits: 1 });
-const mb = nf({ style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 });
-const kb = nf({ style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 });
-const ratio = nf({ maximumFractionDigits: 2 });
-const integer = nf({ maximumFractionDigits: 0 });
-const fps = nf({ maximumFractionDigits: 3 });
+function build(locale: string) {
+  const nf = (opts: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale, opts);
+  return {
+    mbps: nf({ style: 'unit', unit: 'megabit-per-second', maximumFractionDigits: 2 }),
+    kbps: nf({ style: 'unit', unit: 'kilobit-per-second', maximumFractionDigits: 0 }),
+    ms: nf({ style: 'unit', unit: 'millisecond', maximumFractionDigits: 0 }),
+    sec: nf({ style: 'unit', unit: 'second', maximumFractionDigits: 1 }),
+    mb: nf({ style: 'unit', unit: 'megabyte', maximumFractionDigits: 1 }),
+    kb: nf({ style: 'unit', unit: 'kilobyte', maximumFractionDigits: 0 }),
+    ratio: nf({ maximumFractionDigits: 2 }),
+    integer: nf({ maximumFractionDigits: 0 }),
+    fps: nf({ maximumFractionDigits: 3 }),
+  };
+}
+
+const cache = new Map<string, Formatters>();
+
+/** Number formatters for the current UI language, which the user can change. */
+function f(): Formatters {
+  const locale = uiLocale();
+  let found = cache.get(locale);
+  if (!found) {
+    found = build(locale);
+    cache.set(locale, found);
+  }
+  return found;
+}
 
 export const DASH = '–';
 
 export function formatBitrate(bps: number | null | undefined): string {
   if (bps == null || !Number.isFinite(bps)) return DASH;
-  return bps >= 1_000_000 ? mbps.format(bps / 1_000_000) : kbps.format(bps / 1000);
+  return bps >= 1_000_000 ? f().mbps.format(bps / 1_000_000) : f().kbps.format(bps / 1000);
 }
 
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes == null || !Number.isFinite(bytes)) return DASH;
-  return bytes >= 1_000_000 ? mb.format(bytes / 1_000_000) : kb.format(bytes / 1000);
+  return bytes >= 1_000_000 ? f().mb.format(bytes / 1_000_000) : f().kb.format(bytes / 1000);
 }
 
 export function formatMs(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return DASH;
-  return value >= 10_000 ? sec.format(value / 1000) : ms.format(value);
+  return value >= 10_000 ? f().sec.format(value / 1000) : f().ms.format(value);
 }
 
 export function formatSeconds(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return DASH;
-  return sec.format(value);
+  return f().sec.format(value);
 }
 
 export function formatRatio(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return DASH;
-  return ratio.format(value);
+  return f().ratio.format(value);
 }
 
 export function formatInt(value: number): string {
-  return integer.format(value);
+  return f().integer.format(value);
 }
 
 export function formatFps(value: number | null | undefined): string {
   if (!value || !Number.isFinite(value)) return DASH;
-  return fps.format(value);
+  return f().fps.format(value);
 }
 
 /** Session clock as m:ss.s */
@@ -54,4 +72,15 @@ export function formatClock(msSinceStart: number): string {
   const m = Math.floor(total / 60);
   const s = total - m * 60;
   return `${m}:${s.toFixed(1).padStart(4, '0')}`;
+}
+
+/**
+ * Splits a formatted value like "32.02Mb/s", "196 ms" or "5.06×" into its number
+ * and unit, so the unit can be shown smaller. Text that doesn't start with a
+ * number comes back whole as `number`.
+ */
+export function splitUnit(text: string): { number: string; unit: string } {
+  const match = /^([-−]?[\d.,\u00a0\u202f]*\d)\s*(.*)$/.exec(text);
+  if (!match) return { number: text, unit: '' };
+  return { number: match[1] ?? text, unit: (match[2] ?? '').trim() };
 }

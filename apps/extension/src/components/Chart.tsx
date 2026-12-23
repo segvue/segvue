@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import uPlot, { type AlignedData, type Options } from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { lastFinite } from '../lib/series';
+import { observeWidth } from '../lib/resize';
 
 export interface ChartSeries {
   label: string;
@@ -10,6 +11,8 @@ export interface ChartSeries {
   /** Which y scale this series uses. */
   scale: 'y' | 'y2';
   points?: boolean;
+  /** Dash pattern, e.g. [6, 4], to tell lines apart beyond colour. */
+  dash?: number[];
   format: (value: number | null) => string;
 }
 
@@ -31,6 +34,11 @@ export interface ChartProps {
   yLog?: boolean;
 }
 
+const HEIGHT = 220;
+const FONT_FAMILY = "system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', 'Noto Sans JP', sans-serif";
+const AXIS_FONT = `13px ${FONT_FAMILY}`;
+const AXIS_LABEL_FONT = `600 13px ${FONT_FAMILY}`;
+
 function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
 }
@@ -51,6 +59,65 @@ function isRoundLogTick(v: number): boolean {
  * Legend value: the hovered point, or the latest value when the cursor is off
  * the chart, so the legend always shows something useful.
  */
+/**
+ * A tooltip next to the hovered point with the time and each series' value.
+ * The legend under the chart shows the same values; the tooltip keeps them
+ * next to the cursor.
+ */
+function tooltipPlugin(series: ChartSeries[]): uPlot.Plugin {
+  let tip: HTMLDivElement | null = null;
+  return {
+    hooks: {
+      init: (u) => {
+        tip = document.createElement('div');
+        tip.className = 'chart-tip';
+        tip.hidden = true;
+        u.over.appendChild(tip);
+      },
+      setCursor: (u) => {
+        if (!tip) return;
+        const idx = u.cursor.idx;
+        const left = u.cursor.left ?? -1;
+        if (idx == null || left < 0) {
+          tip.hidden = true;
+          return;
+        }
+        const x = u.data[0][idx];
+        const rows = series
+          .map((s, i) => ({ s, v: (u.data[i + 1] as ArrayLike<number | null>)[idx] ?? null, color: resolveColor(s.color) }))
+          .filter((r) => r.v !== null);
+        if (rows.length === 0) {
+          tip.hidden = true;
+          return;
+        }
+        tip.replaceChildren();
+        const head = document.createElement('div');
+        head.className = 'tip-x';
+        head.textContent = typeof x === 'number' ? `${x.toFixed(1)}s` : '';
+        tip.appendChild(head);
+        for (const r of rows) {
+          const row = document.createElement('div');
+          row.className = 'tip-row';
+          const dot = document.createElement('span');
+          dot.className = 'tip-dot';
+          dot.style.background = r.color;
+          const text = document.createElement('span');
+          text.textContent = `${r.s.label} ${r.s.format(r.v)}`;
+          row.append(dot, text);
+          tip.appendChild(row);
+        }
+        tip.hidden = false;
+        // Keep the tooltip inside the plot: flip to the left near the right edge.
+        const top = Math.max(0, (u.cursor.top ?? 0) - tip.offsetHeight - 10);
+        const width = tip.offsetWidth;
+        const flip = left + 14 + width > u.over.clientWidth;
+        tip.style.left = `${flip ? left - width - 14 : left + 14}px`;
+        tip.style.top = `${top}px`;
+      },
+    },
+  };
+}
+
 function legendValue(u: uPlot, raw: number | null, sidx: number, idx: number | null): number | null {
   return idx === null ? lastFinite(u.data[sidx] as ArrayLike<number | null>) : raw;
 }
@@ -64,11 +131,25 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
     if (!el) return;
     const axisColor = cssVar('--muted');
     const gridColor = cssVar('--grid');
-    const axis = { stroke: axisColor, grid: { stroke: gridColor, width: 1 }, ticks: { stroke: gridColor } };
+    const axis = {
+      stroke: axisColor,
+      font: AXIS_FONT,
+      labelFont: AXIS_LABEL_FONT,
+      grid: { stroke: gridColor, width: 1 },
+      ticks: { stroke: gridColor },
+    };
+    // With two y scales, colour each axis like its series so it's clear which
+    // axis a line or dot belongs to.
+    const scaleColor = (scale: 'y' | 'y2') => {
+      if (!y2Label) return axisColor;
+      const owners = series.filter((s) => s.scale === scale);
+      return owners.length === 1 && owners[0] ? resolveColor(owners[0].color) : axisColor;
+    };
     const opts: Options = {
       width: el.clientWidth || 600,
-      height: 180,
+      height: HEIGHT,
       legend: { show: true },
+      plugins: [tooltipPlugin(series)],
       cursor: { drag: { x: true, y: false } },
       scales: {
         x: { time: false },
@@ -79,13 +160,14 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
         {
           ...axis,
           scale: 'y',
+          stroke: scaleColor('y'),
           label: yLabel,
-          size: 64,
+          size: 72,
           // On a log axis, label only 1, 2 and 5 of each decade so labels don't overlap.
           values: (_u, ticks) => ticks.map((v) => (yLog && !isRoundLogTick(v) ? '' : yTick(v))),
         },
         ...(y2Label && y2Tick
-          ? [{ ...axis, scale: 'y2', side: 1 as const, label: y2Label, size: 56, grid: { show: false }, values: (_u: uPlot, ticks: number[]) => ticks.map(y2Tick) }]
+          ? [{ ...axis, scale: 'y2', stroke: scaleColor('y2'), side: 1 as const, label: y2Label, size: 60, grid: { show: false }, values: (_u: uPlot, ticks: number[]) => ticks.map(y2Tick) }]
           : []),
       ],
       series: [
@@ -99,9 +181,10 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
           label: s.label,
           scale: s.scale,
           stroke: color,
-          width: 1.5,
+          width: 2,
+          dash: s.dash,
           spanGaps: true,
-          points: s.points ? { show: true, size: 5, fill: color } : { show: false },
+          points: s.points ? { show: true, size: 7, width: 1, stroke: color, fill: color } : { show: false },
           paths: s.points ? () => null : undefined,
           value: (u: uPlot, raw: number | null, sidx: number, idx: number | null) => s.format(legendValue(u, raw, sidx, idx)),
           };
@@ -111,12 +194,12 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
     if (y2Label) opts.scales!.y2 = { range: (_u, _min, max) => [0, Math.max(max, 1) * 1.1] };
     plot.current = new uPlot(opts, data, el);
 
-    const observer = new ResizeObserver(() => {
-      plot.current?.setSize({ width: el.clientWidth, height: 180 });
+    const stopObserving = observeWidth(el, (width) => {
+      const u = plot.current;
+      if (u && u.width !== width) u.setSize({ width, height: HEIGHT });
     });
-    observer.observe(el);
     return () => {
-      observer.disconnect();
+      stopObserving();
       plot.current?.destroy();
       plot.current = null;
     };

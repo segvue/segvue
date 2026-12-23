@@ -9,7 +9,9 @@ import { Ladder } from '@/src/components/Ladder';
 import { SummaryCards } from '@/src/components/SummaryCards';
 import { SupportNote } from '@/src/components/SupportNote';
 import { formatBitrate, formatMs, formatRatio, formatSeconds } from '@/src/lib/format';
-import { localizeDocument, t } from '@/src/lib/i18n';
+import { currentLanguage, initLanguage, localizeDocument, t } from '@/src/lib/i18n';
+import { Brand, Icon } from '@/src/components/Icon';
+import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
 import { addRecent } from '@/src/lib/recent';
 import { positiveOrNull } from '@/src/lib/series';
 import { exportFileName, saveFile } from '@/src/lib/download';
@@ -33,6 +35,8 @@ function readParams(): { url: string; type: ProtocolChoice } {
 }
 
 function App() {
+  useLanguage();
+  const lang = currentLanguage();
   const initial = useMemo(readParams, []);
   const [input, setInput] = useState(initial.url);
   const [choice, setChoice] = useState<ProtocolChoice>(initial.type);
@@ -182,9 +186,9 @@ function App() {
   return (
     <div class="player">
       <header class="top">
-        <span class="brand">SegVue</span>
+        <Brand />
         <form
-          class="row-form"
+          class="urlbar"
           onSubmit={(e) => {
             e.preventDefault();
             play(input, choice);
@@ -192,29 +196,62 @@ function App() {
         >
           <input
             type="url"
+            aria-label={t('urlPlaceholder')}
+            spellcheck={false}
             value={input}
             placeholder={t('urlPlaceholder')}
             onInput={(e) => setInput(e.currentTarget.value)}
             autoFocus={!initial.url}
           />
-          <select value={choice} onChange={(e) => setChoice(e.currentTarget.value as ProtocolChoice)}>
+          <select aria-label={t('protocolAuto')} value={choice} onChange={(e) => setChoice(e.currentTarget.value as ProtocolChoice)}>
             <option value="auto">{t('protocolAuto')}</option>
             <option value="hls">{t('protocolHls')}</option>
             <option value="dash">{t('protocolDash')}</option>
           </select>
           <button class="primary" type="submit">
+            <Icon name="play" size={14} />
             {t('playerPlay')}
           </button>
         </form>
+        <LanguageMenu />
       </header>
       {problem && <p class="error">{problem}</p>}
 
       <div class="layout">
         <div>
-          <div class="panel">
-            <video ref={video} controls muted playsInline />
+          <div class="panel video-panel">
+            <div class="stage">
+              <video ref={video} controls muted playsInline />
+              {!active && (
+                <div class="overlay">
+                  <div class="empty-state">
+                    <Icon name="play" size={28} />
+                    <strong>{t('playerEmptyTitle')}</strong>
+                    <p>{t('playerEmpty')}</p>
+                  </div>
+                </div>
+              )}
+              {active && !fatal && (snapshot?.summary.segmentCount ?? 0) === 0 && !failure && (
+                <div class="overlay">
+                  <span class="loading">
+                    <span class="spinner" />
+                    {t('playerLoading')}
+                  </span>
+                </div>
+              )}
+            </div>
             <div class="status">
-              {snapshot?.stalled && <span class="pill">{t('stalled')}</span>}
+              {active && !snapshot?.stalled && !fatal && (snapshot?.summary.segmentCount ?? 0) > 0 && (
+                <span class="pill ok live">
+                  {t('ladderPlaying')} · {active.protocol.toUpperCase()}
+                </span>
+              )}
+              {snapshot?.stalled && <span class="pill danger live">{t('stalled')}</span>}
+              {active && (
+                <span class="stream-url" title={active.url}>
+                  {active.url}
+                </span>
+              )}
               {engineName && <span class="engine">{engineName}</span>}
             </div>
             {fatal && <p class="error">{t('fatalError', fatal)}</p>}
@@ -228,7 +265,6 @@ function App() {
               </div>
             )}
             {failure && missing.length === 0 && <p class="hint">{t('corsHint')}</p>}
-            {!active && <p class="empty">{t('playerEmpty')}</p>}
           </div>
           <div class="panel">
             <h2>{t('sectionLadder')}</h2>
@@ -246,21 +282,29 @@ function App() {
 
         <div>
           {snapshot && (
-            <div class="panel">
+            <div class="panel summary-panel">
               <div class="panel-head">
                 <h2>{t('sectionSummary')}</h2>
-                <div class="export" role="group" aria-label={t('exportTitle')}>
-                  <span class="hint">{t('exportTitle')}</span>
-                  <button type="button" onClick={() => exportAs('json')}>{t('exportJson')}</button>
-                  <button type="button" onClick={() => exportAs('segmentsCsv')}>{t('exportSegments')}</button>
-                  <button type="button" onClick={() => exportAs('samplesCsv')}>{t('exportSamples')}</button>
+                <div class="btn-group" role="group" aria-label={t('exportTitle')} title={t('exportTitle')}>
+                  <button type="button" class="small" onClick={() => exportAs('json')}>
+                    <Icon name="download" size={14} />
+                    {t('exportJson')}
+                  </button>
+                  <button type="button" class="small" onClick={() => exportAs('segmentsCsv')}>
+                    <Icon name="download" size={14} />
+                    {t('exportSegments')}
+                  </button>
+                  <button type="button" class="small" onClick={() => exportAs('samplesCsv')}>
+                    <Icon name="download" size={14} />
+                    {t('exportSamples')}
+                  </button>
                 </div>
               </div>
               <SummaryCards summary={snapshot.summary} />
               <SupportNote visible={exported} />
             </div>
           )}
-          <div class="panel" key={active?.id ?? 0}>
+          <div class="panel" key={`${active?.id ?? 0}-${lang}`}>
             <Chart
               title={t('chartBitrate')}
               data={charts.bitrate as unknown as AlignedData}
@@ -269,7 +313,7 @@ function App() {
               yTick={mbpsTick}
               series={[
                 { label: t('chartLevelBitrate'), color: 'var(--series-1)', scale: 'y', format: (v) => formatBitrate(v === null ? null : v * 1e6) },
-                { label: t('chartBwEstimate'), color: 'var(--series-2)', scale: 'y', format: (v) => formatBitrate(v === null ? null : v * 1e6) },
+                { label: t('chartBwEstimate'), color: 'var(--series-2)', scale: 'y', dash: [6, 4], format: (v) => formatBitrate(v === null ? null : v * 1e6) },
               ]}
             />
             <Chart
@@ -304,4 +348,4 @@ function App() {
   );
 }
 
-render(<App />, document.getElementById('app')!);
+void initLanguage().then(() => render(<App />, document.getElementById('app')!));

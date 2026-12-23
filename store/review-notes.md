@@ -10,7 +10,7 @@ SegVue helps people play and troubleshoot HLS and DASH video streams: it plays a
 
 | Permission | Justification |
 | --- | --- |
-| `storage` | Saves the user's settings (auto-open on or off) and the addresses of the last 10 streams they opened, locally. |
+| `storage` | Saves the user's settings (auto-open on or off, display language) and the addresses of the last 10 streams they opened, locally. |
 | `contextMenus` | Adds "Open in SegVue" to the right-click menu of `.m3u8` and `.mpd` links. |
 | `declarativeNetRequest` | When the user turns on auto-open, one dynamic rule redirects top-level navigations to `.m3u8` / `.mpd` addresses to the extension's player page. No rule exists while auto-open is off. |
 | Host permissions (optional, `http://*/*`, `https://*/*`) | Requested at runtime only. Per site when a stream server refuses cross-origin requests, so the player can load that stream. All sites only when the user turns on auto-open, because redirect rules apply only on hosts the extension can access; released when auto-open is turned off. Not used to read or modify page content. |
