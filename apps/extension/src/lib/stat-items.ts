@@ -53,6 +53,19 @@ function perMinute(value: number | null): string {
   return value === null ? DASH : t('perMinute', formatSignedSeconds(value));
 }
 
+/** Figures shown large on the player page for each goal, after any outside their limits. */
+export const PLAYER_HERO: Record<Goal, string[]> = {
+  live: ['latency', 'buffer', 'stalls', 'headroom', 'playedBitrate'],
+  vod: ['startup', 'stalls', 'buffer', 'headroom', 'playedBitrate'],
+  general: ['startup', 'stalls', 'buffer', 'throughput', 'playedBitrate'],
+};
+
+/** Figures shown large in the DevTools panel, after any outside their limits. */
+export const NETWORK_HERO: string[] = ['ttfb', 'throughput', 'headroom', 'failed', 'cacheHit'];
+
+/** On SegVue's own player tab the panel shows delivery only. */
+export const DELIVERY_HERO: string[] = ['cacheHit', 'missTtfb', 'connections', 'playlistCache'];
+
 type GroupId = 'timing' | 'throughput' | 'buffer' | 'stability' | 'quality' | 'live' | 'data';
 
 /** The groups that matter most for each goal come first. */

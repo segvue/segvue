@@ -93,6 +93,95 @@ export function StatGroups({ groups, levels = {} }: { groups: StatGroup[]; level
   );
 }
 
+/** Key of a figure for picking it out: its stat key, else its label. */
+export function itemKey(item: StatItem): string {
+  return item.stat ?? item.label;
+}
+
+/**
+ * The figures shown large: those outside their limits first (problems,
+ * then those worth a look), then the goal's key figures, up to `max`.
+ */
+export function pickHero(groups: StatGroup[], levels: Levels, preferred: readonly string[], max = 5): string[] {
+  const items = groups.flatMap((g) => g.items);
+  const keys = new Set(items.map(itemKey));
+  const flagged = (level: Level) => items.filter((i) => i.stat && levels[i.stat] === level).map(itemKey);
+  const picked: string[] = [];
+  for (const key of [...flagged('bad'), ...flagged('warn'), ...preferred]) {
+    if (picked.length >= max) break;
+    if (keys.has(key) && !picked.includes(key)) picked.push(key);
+  }
+  return picked;
+}
+
+function MetricRow({ label, value, tone, tip, sub, stat, level }: StatItem & { level?: Level }) {
+  const { number, unit } = splitUnit(value);
+  const shownTone = level === 'bad' ? 'danger' : level === 'warn' ? 'warn' : tone;
+  const levelText = level === 'bad' ? t('levelBad') : level === 'warn' ? t('levelWarn') : '';
+  return (
+    <div class={['stat-line', shownTone].filter(Boolean).join(' ')} id={stat ? statId(stat) : undefined} title={levelText ? `${levelText}: ${tip}` : tip}>
+      <dt>
+        {level && (
+          <span class="metric-flag" aria-label={levelText}>
+            <Icon name="alert" size={12} />
+          </span>
+        )}
+        {label}
+      </dt>
+      <dd>
+        <span class="stat-line-value">
+          {number}
+          {unit && <span class="metric-unit">{unit}</span>}
+        </span>
+        {sub && <span class="stat-line-sub">{sub}</span>}
+      </dd>
+    </div>
+  );
+}
+
+/**
+ * Key figures large on top, the rest as a compact list by group, so a few
+ * figures don't leave a group half empty and problems stand out first.
+ */
+export function StatSummary({ groups, levels = {}, hero }: { groups: StatGroup[]; levels?: Levels; hero: readonly string[] }) {
+  const top = hero
+    .map((key) => groups.flatMap((g) => g.items).find((i) => itemKey(i) === key))
+    .filter((i): i is StatItem => i !== undefined);
+  const rest = groups.map((g) => ({ ...g, items: g.items.filter((i) => !hero.includes(itemKey(i))) })).filter((g) => g.items.length > 0);
+  return (
+    <div class="stat-summary">
+      {top.length > 0 && (
+        <dl class="stat-hero">
+          {top.map((item) => (
+            <Metric key={itemKey(item)} {...item} level={item.stat ? levels[item.stat] : undefined} />
+          ))}
+        </dl>
+      )}
+      {rest.length > 0 && (
+        <div class="stat-list">
+          {rest.map((g) => {
+            const counts = countLevels(levels, g.items.flatMap((i) => (i.stat ? [i.stat] : [])));
+            return (
+              <section key={g.title} class="stat-list-group">
+                <h4>
+                  <Icon name={g.icon} size={13} />
+                  {g.title}
+                  <LevelBadge {...counts} />
+                </h4>
+                <dl>
+                  {g.items.map((item) => (
+                    <MetricRow key={itemKey(item)} {...item} level={item.stat ? levels[item.stat] : undefined} />
+                  ))}
+                </dl>
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Tone for a count where zero is good. */
 export function countTone(n: number): Tone {
   return n > 0 ? 'danger' : 'ok';

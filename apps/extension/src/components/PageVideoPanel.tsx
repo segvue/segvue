@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { formatDuration, formatInt, formatPercent, formatResolution, formatSeconds, formatTimes } from '../lib/format';
 import { t, type MessageKey } from '../lib/i18n';
 import { droppedShare, pageVideoState, readPageVideo, upscale, type PageVideo, type PageVideoState } from '../devtools/page-video';
-import { StatGroups, type StatItem, type Tone } from './Metric';
+import { itemKey, StatSummary, type StatItem, type Tone } from './Metric';
 
 const POLL_MS = 1000;
 
@@ -98,7 +98,8 @@ export function PageVideoPanel({ active }: { active: boolean }) {
         <p class="hint">{t('pvNotFound')}</p>
       ) : (
         <>
-          <StatGroups groups={[{ title: t('statGroupPageVideo'), icon: 'video', items: items(video) }]} />
+          <h3 class="page-video-title">{t('statGroupPageVideo')}</h3>
+          <StatSummary groups={[{ title: t('statGroupPageVideo'), icon: 'video', items: items(video) }]} hero={items(video).map(itemKey)} />
           <p class="hint">{video.mse ? t('pvHint') : t('pvHintFile')}</p>
         </>
       )}
