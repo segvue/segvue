@@ -5,7 +5,7 @@ import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { DASH, formatBitrate, formatBytes, formatDuration, formatInt, formatNumber1, formatPercent, formatSeconds, formatTimes } from '@/src/lib/format';
-import { initLanguage, t, type MessageKey } from '@/src/lib/i18n';
+import { initLanguage, t, uiLocale, type MessageKey } from '@/src/lib/i18n';
 import { listSaved, newSessionId, onSavedChange, removeSaved, storeSaved } from '@/src/lib/saved-sessions';
 import '@/src/styles.css';
 import './compare.css';
@@ -40,6 +40,8 @@ function change(row: CompareRow, index: number): { text: string; tone: 'ok' | 'd
   const base = row.values[0];
   const value = row.values[index];
   if (index === 0 || base === null || base === undefined || value === null || value === undefined || base === value) return null;
+  // Values that read the same once rounded (0.2 ms and 0.4 ms both show 0 ms) are no change.
+  if (formatValue(row.format, base) === formatValue(row.format, value)) return null;
   if (base === 0) return null;
   const ratio = (value - base) / Math.abs(base);
   const better = row.better === null ? null : row.better === 'lower' ? value < base : value > base;
@@ -58,7 +60,7 @@ function shortUrl(url: string | null): string {
   }
 }
 
-const when = (ms: number) => new Date(ms).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' });
+const when = (ms: number) => new Date(ms).toLocaleString(uiLocale(), { dateStyle: 'short', timeStyle: 'short' });
 
 function Compare() {
   const [sessions, setSessions] = useState<SavedSession[] | null>(null);
@@ -173,20 +175,25 @@ function Compare() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
-                  <tr key={row.key}>
-                    <th scope="row">{t(row.label as MessageKey)}</th>
-                    {row.values.map((value, i) => {
-                      const diff = change(row, i);
-                      return (
-                        <td key={i} class={`num${row.best === i ? ' best' : row.worst === i ? ' worst' : ''}`}>
-                          {formatValue(row.format, value)}
-                          {diff && <span class={`diff ${diff.tone}`}>{diff.text}</span>}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                ))}
+                {rows.map((row) => {
+                  // Best and worst mean nothing when every column shows the same rounded value.
+                  const alike = new Set(row.values.map((v) => formatValue(row.format, v))).size === 1;
+                  return (
+                    <tr key={row.key}>
+                      <th scope="row">{t(row.label as MessageKey)}</th>
+                      {row.values.map((value, i) => {
+                        const diff = change(row, i);
+                        const mark = alike ? '' : row.best === i ? ' best' : row.worst === i ? ' worst' : '';
+                        return (
+                          <td key={i} class={`num${mark}`}>
+                            {formatValue(row.format, value)}
+                            {diff && <span class={`diff ${diff.tone}`}>{diff.text}</span>}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
