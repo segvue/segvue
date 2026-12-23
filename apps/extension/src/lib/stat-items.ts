@@ -1,4 +1,4 @@
-import { emeSystemName, type NetworkSummary, type Summary } from '@segvue/core';
+import { emeSystemName, type DeliveryFigures, type NetworkSummary, type Summary } from '@segvue/core';
 import type { StatGroup, StatItem } from '../components/Metric';
 import { countTone, headroomTone } from '../components/Metric';
 import { DASH, formatBitrate, formatBytes, formatDuration, formatInt, formatNumber1, formatPercent, formatResolution, formatSeconds, formatSignedSeconds, formatTimes } from './format';
@@ -310,6 +310,7 @@ export function networkGroups(s: NetworkSummary): StatGroup[] {
           },
         ]
       : []),
+    ...deliveryGroups(s.delivery),
     {
       title: t('statGroupData'),
       icon: 'database',
@@ -317,6 +318,70 @@ export function networkGroups(s: NetworkSummary): StatGroup[] {
         { stat: 'requests', label: t('dtRequestsTotal'), value: formatInt(s.requestCount), tip: t('tipRequests') },
         stat.segments(s.segmentCount),
         stat.data(s.totalBytes),
+      ],
+    },
+  ];
+}
+
+/**
+ * What only the browser's network log shows: the CDN and its cache, and the
+ * phases of each request. Shown in the DevTools panel, also on SegVue's own
+ * player tab, where the page already shows the download figures.
+ */
+export function deliveryGroups(d: DeliveryFigures | null): StatGroup[] {
+  if (!d) return [];
+  const known = d.hit + d.miss + d.stale;
+  const http = d.http.map((h) => h.version).join(' · ');
+  return [
+    {
+      title: t('statGroupDelivery'),
+      icon: 'globe',
+      items: [
+        {
+          label: t('dtCdn'),
+          value: d.cdns.length ? d.cdns.slice(0, 2).join(', ') : t('dtCdnUnknown'),
+          sub: http || undefined,
+          tip: t('tipCdn'),
+        },
+        {
+          stat: 'cacheHit',
+          label: t('dtCacheHit'),
+          value: formatPercent(d.hitRatio),
+          sub: known ? t('dtHitMiss', [formatInt(d.hit + d.stale), formatInt(d.miss)]) : undefined,
+          tip: known ? t('tipCacheHit') : t('tipCacheHitNone'),
+        },
+        {
+          stat: 'missTtfb',
+          label: t('dtMissTtfb'),
+          value: formatDuration(d.medianMissTtfbMs),
+          sub: d.medianHitTtfbMs !== null ? t('dtHitTtfb', formatDuration(d.medianHitTtfbMs)) : undefined,
+          tip: t('tipMissTtfb'),
+        },
+        {
+          stat: 'playlistCache',
+          label: t('dtPlaylistCache'),
+          value: d.playlistMaxAge === null ? DASH : formatSeconds(d.playlistMaxAge),
+          sub: d.playlistTarget !== null ? t('dtTargetDuration', formatSeconds(d.playlistTarget)) : undefined,
+          tip: t('tipPlaylistCache'),
+        },
+      ],
+    },
+    {
+      title: t('statGroupConnection'),
+      icon: 'link',
+      items: [
+        {
+          stat: 'connections',
+          label: t('dtNewConnections'),
+          value: formatInt(d.newConnections),
+          sub: t('ofCount', [formatInt(d.newConnections), formatInt(d.networkRequests)]),
+          tip: t('tipNewConnections'),
+        },
+        { label: 'DNS', value: formatDuration(d.medianDnsMs), tip: t('tipPhaseDns') },
+        { label: t('dtPhaseConnect'), value: formatDuration(d.medianConnectMs), tip: t('tipPhaseConnect') },
+        { label: 'TLS', value: formatDuration(d.medianTlsMs), tip: t('tipPhaseTls') },
+        { label: t('dtPhaseWait'), value: formatDuration(d.medianWaitMs), tip: t('tipPhaseWait') },
+        { label: t('dtPhaseReceive'), value: formatDuration(d.medianReceiveMs), tip: t('tipPhaseReceive') },
       ],
     },
   ];

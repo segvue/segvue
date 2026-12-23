@@ -56,6 +56,21 @@ export {
   type RequestKind,
   type RequestRow,
 } from './network';
+export {
+  DELIVERY_HEADERS,
+  pickDeliveryHeaders,
+  cacheStatus,
+  cdnOf,
+  maxAgeOf,
+  phasesOf,
+  httpVersionOf,
+  playlistCachedTooLong,
+  DeliveryStats,
+  type CacheStatus,
+  type DeliveryFigures,
+  type DeliveryRequest,
+  type RequestPhases,
+} from './delivery';
 export { SegmentStats, type SegmentFigures, type TimedSegment } from './metrics/segment-stats';
 export {
   assess,

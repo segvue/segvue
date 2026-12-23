@@ -119,10 +119,10 @@
     "message": "キュー中央値"
   },
   "dtCached": {
-    "message": "キャッシュ応答"
+    "message": "ブラウザキャッシュ"
   },
   "dtCachedMark": {
-    "message": "キャッシュ"
+    "message": "ブラウザ"
   },
   "dtTtfbTip": {
     "message": "送信前のキュー $QUEUE$",
@@ -2038,6 +2038,235 @@
         "content": "$1"
       }
     }
+  },
+  "statGroupDelivery": {
+    "message": "CDN · キャッシュ"
+  },
+  "statGroupConnection": {
+    "message": "接続フェーズ"
+  },
+  "dtCdn": {
+    "message": "CDN"
+  },
+  "dtCdnUnknown": {
+    "message": "不明"
+  },
+  "tipCdn": {
+    "message": "応答したCDN(そのCDNだけが送るヘッダーで判断)と使われたHTTPバージョンです。"
+  },
+  "dtCacheHit": {
+    "message": "エッジキャッシュヒット率"
+  },
+  "dtHitMiss": {
+    "message": "ヒット$HIT$ · ミス$MISS$",
+    "placeholders": {
+      "hit": {
+        "content": "$1"
+      },
+      "miss": {
+        "content": "$2"
+      }
+    }
+  },
+  "tipCacheHit": {
+    "message": "CDNがキャッシュから返したセグメントの割合です(X-Cache、CF-Cache-Status、Ageヘッダー基準)。ミスはオリジンまで行くので遅くなります。"
+  },
+  "tipCacheHitNone": {
+    "message": "読めるキャッシュヘッダーが応答にありません。サーバーがこのページに送っていない可能性もあります。"
+  },
+  "dtMissTtfb": {
+    "message": "ミスTTFB"
+  },
+  "dtHitTtfb": {
+    "message": "ヒット$DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipMissTtfb": {
+    "message": "キャッシュミスの最初のバイトまでの時間の中央値です。ヒットとの差が大きければ、エッジではなくオリジンが遅いということです。"
+  },
+  "dtPlaylistCache": {
+    "message": "ライブプレイリストのキャッシュ"
+  },
+  "dtTargetDuration": {
+    "message": "目標長$SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipPlaylistCache": {
+    "message": "ライブのメディアプレイリストのCache-Control max-ageの最大値です。目標長の半分を超えると、プレーヤーが新しいセグメントを遅れて受け取ります。"
+  },
+  "dtNewConnections": {
+    "message": "新規接続"
+  },
+  "tipNewConnections": {
+    "message": "新しい接続を開いたリクエスト数です(接続時間が0超)。多ければ接続を維持・再利用できていません。"
+  },
+  "dtPhaseConnect": {
+    "message": "接続"
+  },
+  "dtPhaseSend": {
+    "message": "送信"
+  },
+  "dtPhaseWait": {
+    "message": "サーバー待ち"
+  },
+  "dtPhaseReceive": {
+    "message": "受信"
+  },
+  "tipPhaseDns": {
+    "message": "名前解決をしたリクエストの解決時間の中央値です。"
+  },
+  "tipPhaseConnect": {
+    "message": "新規接続のTCP/QUIC接続時間の中央値です(TLSを除く)。"
+  },
+  "tipPhaseTls": {
+    "message": "新規接続のTLSハンドシェイク時間の中央値です。"
+  },
+  "tipPhaseWait": {
+    "message": "リクエスト送信後、サーバーが応答を始めるまでの時間の中央値です。"
+  },
+  "tipPhaseReceive": {
+    "message": "最初のバイトから最後のバイトまでの時間の中央値です。"
+  },
+  "dtPhases": {
+    "message": "フェーズ"
+  },
+  "dtPhasesTip": {
+    "message": "リクエストのフェーズ別の時間の割合です: DNS、接続、TLS、送信、サーバー待ち、受信。ホバーで数値を表示します。"
+  },
+  "dtCdnCacheTip": {
+    "message": "CDNのキャッシュにこのセグメントがあったか"
+  },
+  "dtDeliveryTitle": {
+    "message": "配信経路"
+  },
+  "dtDeliveryHint": {
+    "message": "ネットワークログにしかない情報です。残りはプレーヤー画面にあります。"
+  },
+  "notePlaylistCached": {
+    "message": "ライブプレイリストのキャッシュ$MAXAGE$、目標長$TARGET$",
+    "placeholders": {
+      "maxage": {
+        "content": "$1"
+      },
+      "target": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteCacheHitLow": {
+    "message": "エッジキャッシュヒット率$SHARE$",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteMissSlow": {
+    "message": "キャッシュミスの応答$MISS$、ヒット$HIT$: オリジンが遅い",
+    "placeholders": {
+      "miss": {
+        "content": "$1"
+      },
+      "hit": {
+        "content": "$2"
+      }
+    }
+  },
+  "noteNewConnections": {
+    "message": "リクエストの$SHARE$が新しい接続を開いています",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteHttp1": {
+    "message": "ほとんどがHTTP/1.1のため、少ない接続の後ろでリクエストが待ちます"
+  },
+  "statGroupPageVideo": {
+    "message": "サイトのプレーヤー"
+  },
+  "pvState": {
+    "message": "状態"
+  },
+  "pvNone": {
+    "message": "動画なし"
+  },
+  "pvError": {
+    "message": "エラー"
+  },
+  "pvEnded": {
+    "message": "終了"
+  },
+  "pvStalled": {
+    "message": "バッファリング"
+  },
+  "pvPaused": {
+    "message": "一時停止"
+  },
+  "pvPlaying": {
+    "message": "再生中"
+  },
+  "pvLoading": {
+    "message": "読み込み中"
+  },
+  "pvLive": {
+    "message": "ライブ"
+  },
+  "tipPvState": {
+    "message": "ページのvideo要素の現在の状態と再生位置です。"
+  },
+  "pvBuffer": {
+    "message": "先行バッファ"
+  },
+  "tipPvBuffer": {
+    "message": "ページのvideo要素で再生位置より先に読み込まれている秒数です。"
+  },
+  "pvStalls": {
+    "message": "途切れ"
+  },
+  "tipPvStalls": {
+    "message": "パネルが最初に動画を読んでから、バッファリングで止まった回数と合計時間です(シークを除く)。"
+  },
+  "pvResolution": {
+    "message": "解像度"
+  },
+  "pvOnScreen": {
+    "message": "画面$SIZE$ ($TIMES$)",
+    "placeholders": {
+      "size": {
+        "content": "$1"
+      },
+      "times": {
+        "content": "$2"
+      }
+    }
+  },
+  "tipPvResolution": {
+    "message": "デコードされた映像サイズと画面上のサイズ(デバイスピクセル)です。1.5倍を超えて拡大するとぼやけます。"
+  },
+  "pvDropped": {
+    "message": "ドロップフレーム"
+  },
+  "tipPvDropped": {
+    "message": "ブラウザが遅れてデコードし、表示できなかったフレームです(getVideoPlaybackQuality)。1%を超えるとカクついて見えます。"
+  },
+  "pvNotFound": {
+    "message": "このページにはまだvideo要素がありません。動画が再生されるとサイトのプレーヤーの数値が出ます。"
+  },
+  "pvHint": {
+    "message": "サイトがどのプレーヤーを使っていても、ページのvideo要素を1秒ごとに読んだ値です。"
+  },
+  "pvHintFile": {
+    "message": "ページのvideo要素を1秒ごとに読んだ値です。ストリームではなくファイルの再生なので、セグメントは表示されません。"
   },
   "trackAudio": {
     "message": "音声"

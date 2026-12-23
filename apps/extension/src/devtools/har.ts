@@ -1,4 +1,4 @@
-import { classifyRequest, type NetRequest } from '@segvue/core';
+import { classifyRequest, pickDeliveryHeaders, type NetRequest } from '@segvue/core';
 import type { Browser } from 'wxt/browser';
 
 export type HarEntry = Browser.devtools.network.Request;
@@ -32,8 +32,16 @@ export async function toNetRequest(entry: HarEntry, readBody = true): Promise<Ne
   const size = entry.response.content?.size ?? -1;
   // CMCD sent as headers: keep only those, the rest of the request headers aren't needed.
   const cmcdHeaders = Object.fromEntries((entry.request.headers ?? []).filter((h) => /^cmcd-/i.test(h.name)).map((h) => [h.name, h.value]));
+  // Only the response headers about caching and the CDN; cookies and the rest are never kept.
+  const responseHeaders = pickDeliveryHeaders(entry.response.headers ?? []);
+  const httpVersion = entry.response.httpVersion || undefined;
+  // Chrome marks responses from its own cache with _fromCache.
+  const fromCache = (entry as { _fromCache?: string })._fromCache !== undefined;
   return {
     ...(Object.keys(cmcdHeaders).length ? { cmcdHeaders } : {}),
+    ...(Object.keys(responseHeaders).length ? { responseHeaders } : {}),
+    ...(httpVersion ? { httpVersion } : {}),
+    ...(fromCache ? { fromCache } : {}),
     url,
     status: entry.response.status,
     mimeType,

@@ -1,3 +1,4 @@
+import { playlistCachedTooLong } from './delivery';
 import type { NetworkSummary } from './network';
 import type { Summary } from './types';
 
@@ -54,7 +55,12 @@ export type StatKey =
   | 'cmcdShare'
   | 'cmcdStarvation'
   | 'cmcdInvalid'
-  | 'cmcdSessions';
+  | 'cmcdSessions'
+  | 'cacheHit'
+  | 'missTtfb'
+  | 'playlistCache'
+  | 'connections'
+  | 'http';
 
 /** A value in a note, formatted by the app in its own language. */
 export type NoteValue =
@@ -491,6 +497,51 @@ export const NETWORK_RULES: AnyRule<NetworkSummary>[] = [
     limits: { general: { warn: 200, bad: 1000 }, live: { warn: 200, bad: 1000 }, vod: { warn: 200, bad: 1000 } },
     measure: (s) => s.medianQueuedMs,
     values: (s) => [{ duration: s.medianQueuedMs ?? 0 }],
+  }),
+  // A live playlist cached past half its target duration reaches players late.
+  netFixed({
+    key: 'playlistCache',
+    message: 'notePlaylistCached',
+    level: 'warn',
+    when: (s) => (s.delivery ? playlistCachedTooLong(s.delivery) : false),
+    values: (s) => [{ seconds: s.delivery?.playlistMaxAge ?? 0 }, { seconds: s.delivery?.playlistTarget ?? 0 }],
+  }),
+  netLimited({
+    key: 'cacheHit',
+    message: 'noteCacheHitLow',
+    direction: 'below',
+    limits: { general: { warn: 0.8, bad: 0.5 }, live: { warn: 0.9, bad: 0.7 }, vod: { warn: 0.8, bad: 0.5 } },
+    measure: (s) => s.delivery?.hitRatio ?? null,
+    values: (s) => [{ share: s.delivery?.hitRatio ?? 0 }],
+  }),
+  // Misses that take far longer than hits: the origin, not the edge, is slow.
+  netFixed({
+    key: 'missTtfb',
+    message: 'noteMissSlow',
+    level: 'info',
+    when: (s) => {
+      const d = s.delivery;
+      return !!d && d.miss >= 3 && d.medianMissTtfbMs !== null && d.medianHitTtfbMs !== null && d.medianMissTtfbMs >= 300 && d.medianMissTtfbMs >= 3 * d.medianHitTtfbMs;
+    },
+    values: (s) => [{ duration: s.delivery?.medianMissTtfbMs ?? 0 }, { duration: s.delivery?.medianHitTtfbMs ?? 0 }],
+  }),
+  // Most requests opening a connection: keep-alive or connection reuse isn't working.
+  netFixed({
+    key: 'connections',
+    message: 'noteNewConnections',
+    level: 'warn',
+    when: (s) => {
+      const d = s.delivery;
+      return !!d && d.networkRequests >= 10 && d.newConnections / d.networkRequests > 0.5;
+    },
+    values: (s) => [{ share: s.delivery && s.delivery.networkRequests ? s.delivery.newConnections / s.delivery.networkRequests : 0 }],
+  }),
+  netFixed({
+    key: 'http',
+    message: 'noteHttp1',
+    level: 'info',
+    when: (s) => s.delivery?.http[0]?.version === 'HTTP/1.1',
+    values: () => [],
   }),
   netFixed({
     key: 'cached',

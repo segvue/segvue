@@ -10,7 +10,8 @@ import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { ManifestTable } from '@/src/components/ManifestTable';
-import { NetworkStats } from '@/src/components/NetworkStats';
+import { DeliveryStats, NetworkStats } from '@/src/components/NetworkStats';
+import { PageVideoPanel } from '@/src/components/PageVideoPanel';
 import { RequestTable } from '@/src/components/RequestTable';
 import { SegmentChart } from '@/src/components/SegmentChart';
 import { useNetworkCapture } from '@/src/devtools/use-network-capture';
@@ -83,6 +84,11 @@ function Panel() {
 
       {net.state.coreError.value && <p class="hint">{t('coreError')}</p>}
 
+      {/* The site's own player, as the viewer sees it; SegVue's player page shows its own. */}
+      <ErrorBoundary>
+        <PageVideoPanel active={!onPlayerTab.value} />
+      </ErrorBoundary>
+
       {!hasData && playerChart && (
         <div class="panel" key={currentLanguage()}>
           <ErrorBoundary>
@@ -104,14 +110,10 @@ function Panel() {
 
       {hasData && (
         <div class="stack">
-          {/* On SegVue's own player tab the page already shows the summary and diagnosis. */}
-          {!onPlayerTab.value && (
-            <div class="panel">
-              <ErrorBoundary>
-                <NetworkStats summary={network.summary} />
-              </ErrorBoundary>
-            </div>
-          )}
+          {/* On SegVue's own player tab the page already shows the summary and diagnosis: show only what the network log adds. */}
+          <div class="panel">
+            <ErrorBoundary>{onPlayerTab.value ? <DeliveryStats summary={network.summary} /> : <NetworkStats summary={network.summary} />}</ErrorBoundary>
+          </div>
 
           <div class="grid">
             <div>

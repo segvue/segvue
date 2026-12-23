@@ -19,11 +19,23 @@
 .dt table.requests th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
 .dt table.requests td.url { max-width: none; }
 .dt table.requests col.c-time { width: 62px; }
-.dt table.requests col.c-status { width: 54px; }
+.dt table.requests col.c-status { width: 96px; }
 .dt table.requests col.c-size { width: 66px; }
 .dt table.requests col.c-ms { width: 70px; }
 .dt table.requests col.c-rate { width: 78px; }
 .dt table.requests col.c-ratio { width: 62px; }
+.dt table.requests col.c-phase { width: 84px; }
+.dt .phase-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--surface-2); }
+.dt .phase { display: block; height: 100%; min-width: 2px; }
+.dt .ph-dns { background: #a78bfa; }
+.dt .ph-connect { background: #f59e0b; }
+.dt .ph-tls { background: #f472b6; }
+.dt .ph-send { background: #94a3b8; }
+.dt .ph-wait { background: #22d3ee; }
+.dt .ph-receive { background: #34d399; }
+.dt .pill.cdn-mark { font-size: 10px; padding: 0 4px; margin-left: 3px; }
+.dt .pill.cdn-mark.hit { color: var(--ok); }
+.dt .pill.cdn-mark.miss { color: var(--warn); }
 .dt table.requests td.num { overflow: hidden; text-overflow: ellipsis; }
 /* Virtual scrolling needs one fixed row height (ROW_HEIGHT in RequestTable.tsx). */
 .dt table.requests tbody tr.row { height: 36px; }
