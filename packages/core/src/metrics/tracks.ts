@@ -16,6 +16,8 @@ export class TrackCollector {
   private current: Record<TrackKind, string | null> = { audio: null, subtitle: null };
   private picked: Record<TrackKind, boolean> = { audio: false, subtitle: false };
   private pending: Record<TrackKind, number | null> = { audio: null, subtitle: null };
+  /** The pending switch is one the viewer asked for, not the player's own. */
+  private requested: Record<TrackKind, boolean> = { audio: false, subtitle: false };
   private switchCount = 0;
   private maxSwitchMs: number | null = null;
   private failCount = 0;
@@ -30,17 +32,22 @@ export class TrackCollector {
         this.counts[e.kind] = e.count;
         return;
       case 'switching':
-        this.pending[e.kind] = e.t;
+        // The player reports the viewer's switch again as its own; keep the time it was asked for.
+        if (e.requested) {
+          this.pending[e.kind] = e.t;
+          this.requested[e.kind] = true;
+        } else if (!this.requested[e.kind]) this.pending[e.kind] = e.t;
         return;
       case 'switched': {
         const start = this.pending[e.kind];
+        const requested = this.requested[e.kind];
         this.pending[e.kind] = null;
+        this.requested[e.kind] = false;
         this.current[e.kind] = e.label;
-        // The player's own pick at start-up is not a change.
-        if (!this.picked[e.kind]) {
-          this.picked[e.kind] = true;
-          return;
-        }
+        const first = !this.picked[e.kind];
+        this.picked[e.kind] = true;
+        // The player's own pick at start-up is not a change; one the viewer asked for is, even during start-up.
+        if (first && !requested) return;
         const durationMs = start === null ? null : Math.max(0, e.t - start);
         this.switchCount += 1;
         if (durationMs !== null) this.maxSwitchMs = Math.max(this.maxSwitchMs ?? 0, durationMs);
@@ -50,6 +57,7 @@ export class TrackCollector {
       case 'failed':
         this.failCount += 1;
         this.pending[e.kind] = null;
+        this.requested[e.kind] = false;
         this.ctx.log({ kind: 'trackFailed', t: e.t, trackKind: e.kind, label: e.label, detail: e.detail });
         return;
     }

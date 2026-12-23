@@ -323,6 +323,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       };
     },
     setTrack(kind, id) {
+      ctx.emit({ type: 'track', t: ctx.now(), phase: 'switching', kind, label: labelOf(kind, id), requested: true });
       if (kind === 'audio') hls.audioTrack = id;
       else {
         hls.subtitleDisplay = true;
