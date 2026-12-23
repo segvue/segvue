@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'preact/hooks';
 import uPlot, { type AlignedData, type Options } from 'uplot';
 import 'uplot/dist/uPlot.min.css';
+import { lastFinite } from '../lib/series';
 
 export interface ChartSeries {
   label: string;
@@ -22,6 +23,12 @@ export interface ChartProps {
   /** Formats axis ticks for each scale. */
   yTick: (value: number) => string;
   y2Tick?: (value: number) => string;
+  /**
+   * Log scale for the left axis, for series whose values differ by orders of
+   * magnitude (e.g. a 2 Mb/s rendition next to a 150 Mb/s bandwidth estimate).
+   * Values must be positive; pass null for gaps.
+   */
+  yLog?: boolean;
 }
 
 function cssVar(name: string): string {
@@ -34,7 +41,21 @@ function resolveColor(color: string): string {
   return match?.[1] ? cssVar(match[1]) : color;
 }
 
-export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick }: ChartProps) {
+function isRoundLogTick(v: number): boolean {
+  if (!(v > 0)) return false;
+  const mantissa = Math.round((v / 10 ** Math.floor(Math.log10(v) + 1e-9)) * 1000) / 1000;
+  return mantissa === 1 || mantissa === 2 || mantissa === 5;
+}
+
+/**
+ * Legend value: the hovered point, or the latest value when the cursor is off
+ * the chart, so the legend always shows something useful.
+ */
+function legendValue(u: uPlot, raw: number | null, sidx: number, idx: number | null): number | null {
+  return idx === null ? lastFinite(u.data[sidx] as ArrayLike<number | null>) : raw;
+}
+
+export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLog }: ChartProps) {
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
 
@@ -49,16 +70,29 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick }: C
       height: 180,
       legend: { show: true },
       cursor: { drag: { x: true, y: false } },
-      scales: { x: { time: false }, y: { range: (_u, _min, max) => [0, Math.max(max, 0) * 1.1 || 1] } },
+      scales: {
+        x: { time: false },
+        y: yLog ? { distr: 3, log: 10 } : { range: (_u, _min, max) => [0, Math.max(max, 0) * 1.1 || 1] },
+      },
       axes: [
         { ...axis, values: (_u, ticks) => ticks.map((v) => `${v.toFixed(0)}s`) },
-        { ...axis, scale: 'y', label: yLabel, size: 64, values: (_u, ticks) => ticks.map(yTick) },
+        {
+          ...axis,
+          scale: 'y',
+          label: yLabel,
+          size: 64,
+          // On a log axis, label only 1, 2 and 5 of each decade so labels don't overlap.
+          values: (_u, ticks) => ticks.map((v) => (yLog && !isRoundLogTick(v) ? '' : yTick(v))),
+        },
         ...(y2Label && y2Tick
           ? [{ ...axis, scale: 'y2', side: 1 as const, label: y2Label, size: 56, grid: { show: false }, values: (_u: uPlot, ticks: number[]) => ticks.map(y2Tick) }]
           : []),
       ],
       series: [
-        { label: 's' },
+        { label: 's', value: (u, raw, sidx, idx) => {
+          const v = legendValue(u, raw, sidx, idx);
+          return v === null ? '–' : `${v.toFixed(1)}s`;
+        } },
         ...series.map((s) => {
           const color = resolveColor(s.color);
           return {
@@ -69,7 +103,7 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick }: C
           spanGaps: true,
           points: s.points ? { show: true, size: 5, fill: color } : { show: false },
           paths: s.points ? () => null : undefined,
-          value: (_u: uPlot, v: number | null) => s.format(v),
+          value: (u: uPlot, raw: number | null, sidx: number, idx: number | null) => s.format(legendValue(u, raw, sidx, idx)),
           };
         }),
       ],
@@ -91,7 +125,11 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick }: C
   }, []);
 
   useEffect(() => {
-    plot.current?.setData(data);
+    const u = plot.current;
+    if (!u) return;
+    u.setData(data);
+    // Refresh the legend with the latest values unless the cursor is on a point.
+    if (u.cursor.idx == null) u.setLegend({ idxs: u.series.map(() => null) });
   }, [data]);
 
   return (

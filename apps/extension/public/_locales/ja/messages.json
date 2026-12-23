@@ -464,6 +464,9 @@
   "ladderFrameRate": {
     "message": "FPS"
   },
+  "ladderNoFrameRate": {
+    "message": "このストリームのマニフェストにフレームレート(FRAME-RATE)がないため、FPSは表示しません。"
+  },
   "ladderPlaying": {
     "message": "再生中"
   },

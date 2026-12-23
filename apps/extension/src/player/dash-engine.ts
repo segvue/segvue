@@ -4,6 +4,17 @@ import type { Engine, EngineContext } from './engine';
 
 const TRACK_TYPES = ['video', 'audio'] as const;
 
+/** dash.js may hand over frameRate as a number or as the MPD's "30000/1001" text. */
+function frameRateOf(value: unknown): number | undefined {
+  if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? value : undefined;
+  if (typeof value === 'string') {
+    const [num, den] = value.split('/').map(Number);
+    const fps = den ? (num as number) / den : (num as number);
+    return Number.isFinite(fps) && fps > 0 ? fps : undefined;
+  }
+  return undefined;
+}
+
 function kindOf(type: MediaType | string): MediaKind {
   if (type === 'video' || type === 'audio') return type;
   if (type === 'text') return 'subtitle';
@@ -30,7 +41,7 @@ export function createDashEngine(ctx: EngineContext): Engine {
           width: rep.width || undefined,
           height: rep.height || undefined,
           codecs: rep.codecs ?? undefined,
-          frameRate: rep.frameRate || undefined,
+          frameRate: frameRateOf(rep.frameRate),
         });
       });
     }

@@ -464,6 +464,9 @@
   "ladderFrameRate": {
     "message": "FPS"
   },
+  "ladderNoFrameRate": {
+    "message": "This stream's manifest doesn't list a frame rate (FRAME-RATE), so FPS isn't shown."
+  },
   "ladderPlaying": {
     "message": "Playing"
   },
