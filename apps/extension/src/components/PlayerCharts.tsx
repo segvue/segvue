@@ -5,7 +5,6 @@ import type { SampleColumns, SegmentColumns } from '@segvue/core';
 import { formatBitrate, formatSeconds } from '../lib/format';
 import { t } from '../lib/i18n';
 import { Chart } from './Chart';
-import { Icon } from './Icon';
 import { SegmentChart } from './SegmentChart';
 
 const mbpsTick = (v: number) => formatBitrate(v * 1_000_000);
@@ -68,17 +67,8 @@ export const PlayerCharts = memo(function PlayerCharts({ samples, segments, pane
           series={[{ label: t('chartLatency'), color: 'var(--series-2)', scale: 'y', format: (v) => formatSeconds(v) }]}
         />
       )}
-      {!panelOpen ? (
-        <SegmentChart data={segmentData.value} />
-      ) : (
-        <section class="chart">
-          <h3>{t('chartSegments')}</h3>
-          <p class="notice">
-            <Icon name="chart" size={16} />
-            <span>{t('playerChartInPanel')}</span>
-          </p>
-        </section>
-      )}
+      {/* While the DevTools panel is open it shows this chart, so the page leaves it out. */}
+      {!panelOpen && <SegmentChart data={segmentData.value} />}
     </>
   );
 });

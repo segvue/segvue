@@ -32,7 +32,7 @@ All five planned stages are built. The Chrome Web Store submission is next.
   - **Stability:** stalls (also ones the `<video>` element doesn't announce, found from playback progress; buffering after a seek is counted separately), stall time including a stall in progress, errors with fatal ones in brackets (the player's own stall reports are left out), dropped frames over the last 10 s, and abandoned downloads with the time and data they wasted.
   - **Quality:** time-weighted played bitrate, decoded resolution, ABR switches, quality drops, and manual switches kept apart from ABR ones.
   - **Live:** latency with the player's target, latency trend, playback rate (catch-up), and late playlist reloads.
-- **Reading guide:** pick a perspective (low-latency live, smooth VOD, or general; Auto picks live or VOD from the stream). The summary reorders around it, figures outside that perspective's limits get a border and a warning icon, each group shows a "Watch n" or "Problem n" badge, and the guide lists what is wrong right now in plain sentences. Click a sentence to jump to the figure. It also says what to watch for that perspective and how the values should move.
+- **Stream diagnosis:** pick a perspective (low-latency live, smooth VOD, or general; Auto picks live or VOD from the stream). The summary reorders around it, figures outside that perspective's limits get a border and a warning icon, each group shows a "Watch n" or "Problem n" badge, and the guide lists what is wrong right now in plain sentences. Click a sentence to jump to the figure. It also says what to watch for that perspective and how the values should move.
 - Event log of switches (direction, manual or ABR), stalls, seeks, slow segments with the buffer at the time, a draining buffer, abandoned downloads, late playlist reloads and player errors.
 - Export: the whole session as JSON, segment downloads as CSV, buffer and bitrate samples as CSV.
 
@@ -46,7 +46,7 @@ All five planned stages are built. The Chrome Web Store submission is next.
 
 - Open DevTools on any page that plays HLS or DASH and pick the **SegVue** tab. It lists the page's manifest and segment requests with status, size, time to first byte (the browser's own queue is shown apart), download time and throughput.
 - Headroom comes from the HLS media playlists or DASH manifests the page loaded. Responses from the browser cache are marked and left out of timing figures; byte-range segments are measured one by one.
-- The same reading guide, with limits for downloads: failed requests, long browser queues, a slow tail of first bytes, and slow segments.
+- The same stream diagnosis, with limits for downloads: failed requests, long browser queues, a slow tail of first bytes, and slow segments.
 - Any manifest can be checked with the same rules as the player page, reusing the text the page already received. Requests can be exported as CSV.
 
 ### Everywhere
@@ -84,7 +84,7 @@ The UI thread only drives playback, timestamps player and `<video>` events, and 
 - The DevTools panel tells the player tab it is open with a BroadcastChannel message and holds a Web Lock while open, so the player learns of a close at once, with no timers.
 - Each section of the page is wrapped in an error boundary, so one failing part doesn't blank the page.
 
-The core returns codes and numbers only; all text is translated in the UI from `_locales`. The reading guide's limits are in `apps/extension/src/lib/guide.ts`.
+The core returns codes and numbers only; all text is translated in the UI from `_locales`. The stream diagnosis limits are in `apps/extension/src/lib/guide.ts`.
 
 ## Development
 
@@ -134,7 +134,7 @@ The UI font is a subset of [Pretendard](https://github.com/orioncactus/pretendar
 SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세그먼트 다운로드, 버퍼, 비트레이트, 끊김을 실시간으로 보여 주는 무료 오픈 소스 확장입니다. 측정 데이터는 브라우저 밖으로 나가지 않습니다.
 
 - **플레이어 페이지:** 화질 목록(최대·평균 비트레이트, 화질별 재생 비중), 비트레이트·버퍼·라이브 지연·세그먼트 차트, 시작·응답, 처리량·여유율, 버퍼, 안정성, 화질, 라이브로 묶은 요약, 이벤트 기록, JSON·CSV 내보내기.
-- **해석 도우미:** 저지연 라이브, 끊김 없는 VOD, 일반 중 관점을 고르면 요약이 그 관점에 맞게 정렬되고, 기준을 벗어난 지표에 테두리와 경고 아이콘, 섹션에 "주의 n"·"문제 n" 배지가 붙습니다. 지금 문제를 문장으로 보여 주고, 누르면 해당 지표로 이동합니다.
+- **스트림 진단:** 저지연 라이브, 끊김 없는 VOD, 일반 중 관점을 고르면 요약이 그 관점에 맞게 정렬되고, 기준을 벗어난 지표에 테두리와 경고 아이콘, 섹션에 "주의 n"·"문제 n" 배지가 붙습니다. 지금 문제를 문장으로 보여 주고, 누르면 해당 지표로 이동합니다.
 - **매니페스트 검사:** HLS(변형, 대체 렌디션, I-frame 재생목록)와 DASH MPD를 검사합니다.
 - **DevTools 패널:** 다른 사이트에서 재생 중인 스트림의 요청을 보고, 브라우저 대기열·캐시 응답을 구분해 측정합니다.
 
@@ -145,7 +145,7 @@ SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세�
 SegVueは、HLS(`.m3u8`)・DASH(`.mpd`)ストリームをChromeで再生し、セグメントのダウンロード、バッファ、ビットレート、停止をリアルタイムで表示する無料のオープンソース拡張機能です。計測データはブラウザの外に送信されません。
 
 - **プレーヤーページ:** 画質一覧(最大・平均ビットレート、画質ごとの再生割合)、ビットレート・バッファ・ライブ遅延・セグメントのグラフ、開始・応答、スループット・余裕、バッファ、安定性、画質、ライブに分けたサマリー、イベント記録、JSON・CSVエクスポート。
-- **読み方ガイド:** 低遅延ライブ、途切れないVOD、一般から観点を選ぶと、サマリーがその観点に合わせて並び替わり、基準を外れた指標に枠線と警告アイコン、セクションに「注意 n」「問題 n」のバッジが付きます。今の問題を文章で示し、クリックするとその指標に移動します。
+- **ストリーム診断:** 低遅延ライブ、途切れないVOD、一般から観点を選ぶと、サマリーがその観点に合わせて並び替わり、基準を外れた指標に枠線と警告アイコン、セクションに「注意 n」「問題 n」のバッジが付きます。今の問題を文章で示し、クリックするとその指標に移動します。
 - **マニフェスト検査:** HLS(バリアント、代替レンディション、Iフレームプレイリスト)とDASH MPDを検査します。
 - **DevToolsパネル:** 他のサイトで再生中のストリームのリクエストを表示し、ブラウザのキューとキャッシュ応答を分けて計測します。
 

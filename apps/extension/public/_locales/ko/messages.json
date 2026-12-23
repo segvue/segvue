@@ -385,9 +385,6 @@
   "tipSlow": {
     "message": "재생 시간보다 다운로드가 오래 걸린(1× 미만) 세그먼트 수예요."
   },
-  "playerChartInPanel": {
-    "message": "세그먼트 다운로드 그래프는 개발자 도구의 SegVue 패널에 표시하고 있어요. 개발자 도구를 닫으면 여기에 다시 나와요."
-  },
   "dtNavigateHint": {
     "message": "페이지를 이동하면 목록이 새로 시작돼요. DevTools를 열기 전의 요청도 크롬이 기록해 두었다면 함께 보여요."
   },
@@ -1056,7 +1053,7 @@
     "message": "표현"
   },
   "guideTitle": {
-    "message": "해석 도우미"
+    "message": "스트림 진단"
   },
   "guidePerspective": {
     "message": "관점"
@@ -1085,15 +1082,12 @@
     "message": "지금"
   },
   "guideWatchFor": {
-    "message": "$PERSPECTIVE$에서 볼 것",
+    "message": "$PERSPECTIVE$ 기준",
     "placeholders": {
       "perspective": {
         "content": "$1"
       }
     }
-  },
-  "dtSummaryOnPlayer": {
-    "message": "이 탭은 SegVue 플레이어라서 요약과 해석 도우미는 플레이어 페이지에 있어요."
   },
   "perSecond": {
     "message": "$VALUE$/초",
@@ -1112,10 +1106,10 @@
     }
   },
   "guideAllClear": {
-    "message": "지금은 이 관점의 기준을 벗어난 값이 없어요."
+    "message": "모두 기준 안이에요."
   },
   "guideWaiting": {
-    "message": "재생 데이터가 들어오면 안내가 나와요."
+    "message": "재생 데이터를 기다리는 중이에요."
   },
   "badgeWarn": {
     "message": "주의 $COUNT$",
@@ -1143,52 +1137,52 @@
     "message": "참고"
   },
   "guideLive1": {
-    "message": "라이브 지연은 목표 근처에서 평평해야 해요. 계속 오르면 재생이 라이브에서 밀리고 있어요."
+    "message": "지연: 목표 근처에서 유지"
   },
   "guideLive2": {
-    "message": "여기서는 작은 버퍼(1~3초)가 정상이에요. 0 가까이 떨어지면 멈춤이 가까워요."
+    "message": "버퍼: 1~3초 정상, 0에 가까우면 멈춤 직전"
   },
   "guideLive3": {
-    "message": "재생 속도가 1×보다 크면 지연을 따라잡는 중이에요. 계속 바뀌면 지연 목표가 너무 빠듯할 수 있어요."
+    "message": "재생 속도: 1× 초과는 따라잡는 중"
   },
   "guideLive4": {
-    "message": "재생목록은 목표 세그먼트 길이마다 한 번쯤 갱신돼야 해요. 늦은 갱신은 오리진이나 CDN 쪽 문제예요."
+    "message": "재생목록 갱신: 목표 길이마다 한 번"
   },
   "guideLive5": {
-    "message": "버퍼가 작아서 느린 세그먼트(여유율 1× 미만) 하나하나가 멈춤으로 이어질 수 있어요."
+    "message": "여유율: 모든 세그먼트 1× 이상"
   },
   "guideVod1": {
-    "message": "멈춤은 0이어야 해요. 생기면 기록에서 직전의 버퍼와 여유율을 보세요."
+    "message": "멈춤: 0"
   },
   "guideVod2": {
-    "message": "재생 중 버퍼는 유지되거나 늘어야 해요. 계속 줄면 결국 멈춰요."
+    "message": "버퍼: 유지되거나 증가"
   },
   "guideVod3": {
-    "message": "가장 느린 10% 세그먼트의 여유율이 1.5× 이상이면 여유가 충분해요."
+    "message": "여유율 하위 10%: 1.5× 이상"
   },
   "guideVod4": {
-    "message": "화질 하락이나 버려진 다운로드가 잦으면 화질 단계 간격이나 ABR 설정을 살펴볼 때예요."
+    "message": "화질 하락·버려진 다운로드: 드묾"
   },
   "guideVod5": {
-    "message": "프레임 드롭이 1%를 넘으면 기기가 이 화질을 디코딩하기 버거울 수 있어요."
+    "message": "프레임 드롭: 1% 미만"
   },
   "guideGeneral1": {
-    "message": "시작 시간, 멈춤, 오류부터 보세요. 시청자가 가장 먼저 느끼는 부분이에요."
+    "message": "시작 시간·멈춤·오류 먼저"
   },
   "guideGeneral2": {
-    "message": "느린 세그먼트와 처리량으로 네트워크 여유를 볼 수 있어요."
+    "message": "느린 세그먼트·처리량: 네트워크 여유"
   },
   "guideGeneral3": {
-    "message": "실제 ÷ 선언 비트레이트로 인코더 설정과 매니페스트가 맞는지 알 수 있어요."
+    "message": "실제 ÷ 선언 비트레이트: 1× 근처"
   },
   "guideDevtools1": {
-    "message": "실패한 요청과 긴 브라우저 대기열부터 확인해 보세요."
+    "message": "실패 요청: 0, 브라우저 대기열: 짧게"
   },
   "guideDevtools2": {
-    "message": "첫 바이트 중앙값은 정상인데 95% 값만 높으면 CDN 캐시 미스처럼 가끔 느린 응답이 있다는 뜻이에요."
+    "message": "첫 바이트 95%: 중앙값에 가깝게"
   },
   "noteStallNow": {
-    "message": "재생이 $DURATION$째 멈춰 있어요.",
+    "message": "$DURATION$째 멈춤",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1196,7 +1190,7 @@
     }
   },
   "noteStalls": {
-    "message": "지금까지 멈춤이 $COUNT$번, 모두 $DURATION$였어요.",
+    "message": "멈춤 $COUNT$번, 총 $DURATION$",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1207,7 +1201,7 @@
     }
   },
   "noteBufferFalling": {
-    "message": "버퍼가 $TREND$ 줄고 있어요(남은 버퍼 $BUFFER$). 이대로면 멈춰요.",
+    "message": "버퍼 감소 $TREND$ (남은 $BUFFER$)",
     "placeholders": {
       "trend": {
         "content": "$1"
@@ -1218,7 +1212,7 @@
     }
   },
   "noteBufferLow": {
-    "message": "버퍼가 $BUFFER$뿐이에요. 이 관점에서는 $LIMIT$ 이상을 기대해요.",
+    "message": "버퍼 $BUFFER$, 기준 $LIMIT$ 미만",
     "placeholders": {
       "buffer": {
         "content": "$1"
@@ -1229,7 +1223,7 @@
     }
   },
   "noteLatencyHigh": {
-    "message": "라이브 지연이 $LATENCY$로 목표 $TARGET$보다 커요.",
+    "message": "지연 $LATENCY$, 목표 $TARGET$",
     "placeholders": {
       "latency": {
         "content": "$1"
@@ -1240,7 +1234,7 @@
     }
   },
   "noteLatencyRising": {
-    "message": "라이브 지연이 $TREND$ 늘고 있어요.",
+    "message": "지연 증가 $TREND$",
     "placeholders": {
       "trend": {
         "content": "$1"
@@ -1248,7 +1242,7 @@
     }
   },
   "noteCatchUp": {
-    "message": "플레이어가 라이브 끝을 따라잡으려고 $RATE$로 재생하고 있어요.",
+    "message": "$RATE$로 따라잡는 중",
     "placeholders": {
       "rate": {
         "content": "$1"
@@ -1256,7 +1250,7 @@
     }
   },
   "notePlaylistLate": {
-    "message": "재생목록 갱신이 $COUNT$번 늦었어요(가장 긴 간격 $GAP$).",
+    "message": "늦은 재생목록 갱신 $COUNT$번 (최대 $GAP$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1267,7 +1261,7 @@
     }
   },
   "noteSlowShare": {
-    "message": "세그먼트의 $SHARE$가 재생보다 느리게 받아졌어요.",
+    "message": "느린 세그먼트 $SHARE$",
     "placeholders": {
       "share": {
         "content": "$1"
@@ -1275,7 +1269,7 @@
     }
   },
   "noteHeadroomLow": {
-    "message": "가장 느린 10% 세그먼트가 재생 속도의 $RATIO$로만 받아져요.",
+    "message": "여유율 하위 10% $RATIO$",
     "placeholders": {
       "ratio": {
         "content": "$1"
@@ -1283,7 +1277,7 @@
     }
   },
   "noteDownswitches": {
-    "message": "화질이 $COUNT$번 낮아졌어요.",
+    "message": "화질 하락 $COUNT$번",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1291,7 +1285,7 @@
     }
   },
   "noteAbandoned": {
-    "message": "다운로드 $COUNT$개가 중간에 버려져 $BYTES$가 낭비됐어요.",
+    "message": "버려진 다운로드 $COUNT$개 ($BYTES$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1302,7 +1296,7 @@
     }
   },
   "noteDrops": {
-    "message": "최근 10초 동안 프레임의 $SHARE$를 놓쳤어요.",
+    "message": "프레임 드롭 $SHARE$ (최근 10초)",
     "placeholders": {
       "share": {
         "content": "$1"
@@ -1310,7 +1304,7 @@
     }
   },
   "noteErrors": {
-    "message": "오류 $COUNT$개, 그중 치명적 오류 $FATAL$개가 있었어요.",
+    "message": "오류 $COUNT$개 (치명적 $FATAL$개)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1321,7 +1315,7 @@
     }
   },
   "noteStartupSlow": {
-    "message": "시작에 $DURATION$ 걸렸어요.",
+    "message": "시작 $DURATION$",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1329,10 +1323,10 @@
     }
   },
   "noteStartupFailed": {
-    "message": "재생이 시작되지 못했어요."
+    "message": "재생 시작 실패"
   },
   "noteBitratePeak": {
-    "message": "세그먼트가 선언된 최대 비트레이트의 $RATIO$까지 올라가요. 플레이어가 감당 못 할 화질을 고를 수 있어요.",
+    "message": "세그먼트 비트레이트가 선언 최대값의 $RATIO$",
     "placeholders": {
       "ratio": {
         "content": "$1"
@@ -1340,7 +1334,7 @@
     }
   },
   "noteTtfbTail": {
-    "message": "느린 5%의 첫 바이트가 $DURATION$ 이상 걸려요. CDN 캐시 미스일 수 있어요.",
+    "message": "첫 바이트 95% $DURATION$",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1348,7 +1342,7 @@
     }
   },
   "noteSeekSlow": {
-    "message": "탐색 뒤 재생이 이어지기까지 평균 $DURATION$ 걸려요.",
+    "message": "탐색 대기 평균 $DURATION$",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1356,7 +1350,7 @@
     }
   },
   "noteFailed": {
-    "message": "요청 $COUNT$개가 실패했어요.",
+    "message": "실패한 요청 $COUNT$개",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -1364,7 +1358,7 @@
     }
   },
   "noteQueued": {
-    "message": "요청이 브라우저 대기열에서 $DURATION$ 기다려요(중앙값). 연결이 부족할 수 있어요.",
+    "message": "브라우저 대기열 $DURATION$ (중앙값)",
     "placeholders": {
       "duration": {
         "content": "$1"
@@ -1372,7 +1366,7 @@
     }
   },
   "noteCached": {
-    "message": "세그먼트 $COUNT$개는 브라우저 캐시에서 와서 수치에서 뺐어요.",
+    "message": "캐시 응답 세그먼트 $COUNT$개 제외",
     "placeholders": {
       "count": {
         "content": "$1"
