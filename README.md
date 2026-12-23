@@ -71,7 +71,7 @@ No data leaves your browser: no analytics, no ads, no remote server. See the [pr
 ## Architecture
 
 ```
-packages/core/      DOM-free TypeScript: metric aggregation, HLS playlist and DASH MPD parsers and checks, export (runs in a Web Worker)
+packages/core/      DOM-free TypeScript: metric collectors, stream diagnosis rules, HLS playlist and DASH MPD parsers and checks, export (runs in a Web Worker)
 apps/extension/     WXT + Preact extension: popup, player page, DevTools panel, hls.js / dash.js adapters
 ```
 
@@ -84,7 +84,14 @@ The UI thread only drives playback, timestamps player and `<video>` events, and 
 - The DevTools panel tells the player tab it is open with a BroadcastChannel message and holds a Web Lock while open, so the player learns of a close at once, with no timers.
 - Each section of the page is wrapped in an error boundary, so one failing part doesn't blank the page.
 
-The core returns codes and numbers only; all text is translated in the UI from `_locales`. The stream diagnosis limits are in `apps/extension/src/lib/guide.ts`.
+Inside the core:
+
+- `metrics/`: one collector per group of figures (downloads, playback, quality, samples, playlists). The aggregator routes events to them and assembles the summary. A new figure goes in the collector it belongs to.
+- `metrics/segment-stats.ts`: throughput, first byte and headroom, shared by the player page and the DevTools panel so both compute them the same way.
+- `diagnosis.ts`: the stream diagnosis as a table of rules, each with its figure, direction and limits per goal. Tune limits there.
+- `checks.ts`: every manifest check with its severity, message and the values its message shows. A new check is one row there plus its message.
+
+The core returns codes and numbers only; all text is translated in the UI from `_locales`. Each language's text is its own chunk, loaded only when picked; with Auto, pages use Chrome's own copy.
 
 ## Development
 
@@ -107,7 +114,7 @@ To try a build by hand: open `chrome://extensions`, turn on Developer mode, choo
 
 The logo is drawn by `apps/extension/scripts/gen-icons.mjs`, which writes the SVG sources in `assets/brand/` and the PNG icons in `apps/extension/public/icon/` (`pnpm --filter @segvue/extension gen:icons`).
 
-UI text lives in `apps/extension/scripts/gen-locales.py`. Edit the table there, then run `python3 apps/extension/scripts/gen-locales.py`.
+UI text lives in `apps/extension/scripts/gen-locales.py`, one table grouped by key prefix. Edit the table there, then run `python3 apps/extension/scripts/gen-locales.py`. Tests check that all three languages have the same keys and that every diagnosis note and manifest check has a message.
 
 ### Known limits
 
