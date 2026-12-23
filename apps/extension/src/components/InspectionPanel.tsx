@@ -102,6 +102,7 @@ export function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
           )}
 
           {inspection.variants.length > 0 && (
+            <div class="table-wrap">
             <table class="variants">
               <caption>{t('inspectVariants')}</caption>
               <thead>
@@ -131,6 +132,7 @@ export function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
 
           {inspection.raw.length > 0 && raw && (

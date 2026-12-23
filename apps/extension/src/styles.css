@@ -283,3 +283,12 @@ tr.warn td, tr.warn td.time { color: var(--danger); }
 .chart-tip .tip-row { display: flex; align-items: center; gap: 6px; }
 .chart-tip .tip-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 td.nowrap { white-space: nowrap; }
+
+/* Wide tables scroll sideways inside their card instead of being cut off. */
+.table-wrap { overflow-x: auto; margin-bottom: var(--sp-3); }
+.table-wrap > table { margin-bottom: 0; }
+.table-wrap td, .table-wrap th { white-space: nowrap; }
+
+/* A note at the top of a page, e.g. when the DevTools panel inspects SegVue's own player. */
+.notice { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0 0 var(--sp-3); padding: 10px var(--sp-3); border-radius: var(--radius); background: var(--accent-soft); color: var(--text); font-size: var(--fs-sm); }
+.notice .icon { color: var(--accent-text); margin-top: 1px; }

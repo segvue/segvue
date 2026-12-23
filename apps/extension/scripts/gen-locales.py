@@ -256,6 +256,12 @@ MESSAGES = {
         "このページでHLS・DASHストリームを再生すると、マニフェストとセグメントのリクエストがここに表示されます。",
         None,
     ),
+    "dtOwnPlayer": (
+        "This tab is SegVue's own player. Its page already charts these segment downloads, so the chart is hidden here. Use this panel on other sites' video pages.",
+        "이 탭은 SegVue 플레이어예요. 플레이어 화면에 같은 세그먼트 다운로드 그래프가 있어서 여기서는 숨겼어요. 이 패널은 다른 사이트의 영상 페이지에서 쓰세요.",
+        "このタブはSegVueのプレーヤーです。同じセグメントのダウンロードグラフがプレーヤー画面にあるため、ここでは非表示にしています。このパネルは他のサイトの動画ページで使ってください。",
+        None,
+    ),
     "dtNavigateHint": (
         "The list starts over when the page navigates. Requests made before DevTools opened are included when Chrome kept them.",
         "페이지를 이동하면 목록이 새로 시작돼요. DevTools를 열기 전의 요청도 크롬이 기록해 두었다면 함께 보여요.",

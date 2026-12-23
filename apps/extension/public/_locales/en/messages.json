@@ -331,6 +331,9 @@
   "dtEmpty": {
     "message": "Play an HLS or DASH stream on this page. Its manifest and segment requests will show up here."
   },
+  "dtOwnPlayer": {
+    "message": "This tab is SegVue's own player. Its page already charts these segment downloads, so the chart is hidden here. Use this panel on other sites' video pages."
+  },
   "dtNavigateHint": {
     "message": "The list starts over when the page navigates. Requests made before DevTools opened are included when Chrome kept them."
   },
