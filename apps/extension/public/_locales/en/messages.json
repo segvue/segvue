@@ -778,7 +778,7 @@
     "message": "Data received"
   },
   "summaryThroughput": {
-    "message": "Download throughput"
+    "message": "Throughput"
   },
   "summaryTtfb": {
     "message": "Median TTFB"
@@ -808,7 +808,7 @@
     "message": "P95 TTFB"
   },
   "summaryHeadroomP10": {
-    "message": "Headroom, lowest 10%"
+    "message": "Headroom P10"
   },
   "summarySlowShare": {
     "message": "Slow segments"
@@ -826,7 +826,7 @@
     "message": "Dropped frames"
   },
   "summaryAbandoned": {
-    "message": "Abandoned downloads"
+    "message": "Aborted requests"
   },
   "summarySeekWait": {
     "message": "Seek wait"
@@ -1014,7 +1014,7 @@
     "message": "failed"
   },
   "ofCount": {
-    "message": "$PART$ of $TOTAL$",
+    "message": "$PART$ / $TOTAL$",
     "placeholders": {
       "part": {
         "content": "$1"

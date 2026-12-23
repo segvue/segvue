@@ -778,7 +778,7 @@
     "message": "받은 데이터"
   },
   "summaryThroughput": {
-    "message": "다운로드 처리량"
+    "message": "처리량"
   },
   "summaryTtfb": {
     "message": "첫 바이트 중앙값"
@@ -808,7 +808,7 @@
     "message": "첫 바이트 95%"
   },
   "summaryHeadroomP10": {
-    "message": "여유율 하위 10%"
+    "message": "여유율 P10"
   },
   "summarySlowShare": {
     "message": "느린 세그먼트"
@@ -826,7 +826,7 @@
     "message": "프레임 드롭"
   },
   "summaryAbandoned": {
-    "message": "버려진 다운로드"
+    "message": "중단한 요청"
   },
   "summarySeekWait": {
     "message": "탐색 대기"
@@ -1014,7 +1014,7 @@
     "message": "실패"
   },
   "ofCount": {
-    "message": "$TOTAL$개 중 $PART$개",
+    "message": "$PART$ / $TOTAL$",
     "placeholders": {
       "part": {
         "content": "$1"

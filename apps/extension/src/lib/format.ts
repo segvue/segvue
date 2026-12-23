@@ -84,6 +84,12 @@ export function formatTimes(value: number | null | undefined): string {
   return `${f().ratio1.format(value)}×`;
 }
 
+/** One decimal and no unit, for a card's second line when the value above already shows the unit. */
+export function formatNumber1(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return DASH;
+  return f().ratio1.format(value);
+}
+
 /** Session clock as m:ss.s */
 export function formatClock(msSinceStart: number): string {
   const total = Math.max(0, msSinceStart) / 1000;

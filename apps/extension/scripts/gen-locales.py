@@ -600,7 +600,7 @@ MESSAGES = {
     # Summary figures
     "summarySegments": ("Segments", "세그먼트", "セグメント", None),
     "summaryData": ("Data received", "받은 데이터", "受信データ", None),
-    "summaryThroughput": ("Download throughput", "다운로드 처리량", "ダウンロード速度", None),
+    "summaryThroughput": ("Throughput", "처리량", "取得速度", None),
     "summaryTtfb": ("Median TTFB", "첫 바이트 중앙값", "TTFB中央値", None),
     "summaryP95Download": ("P95 download", "다운로드 95%", "ダウンロード P95", None),
     "summaryMinHeadroom": ("lowest", "최저", "最低", None),
@@ -610,13 +610,13 @@ MESSAGES = {
     "summarySwitches": ("ABR switches", "ABR 전환", "ABR切替", None),
     "summaryErrors": ("Errors", "오류", "エラー", None),
     "summaryTtfbP95": ("P95 TTFB", "첫 바이트 95%", "TTFB P95", None),
-    "summaryHeadroomP10": ("Headroom, lowest 10%", "여유율 하위 10%", "余裕率 下位10%", None),
+    "summaryHeadroomP10": ("Headroom P10", "여유율 P10", "余裕率 P10", None),
     "summarySlowShare": ("Slow segments", "느린 세그먼트", "遅いセグメント", None),
     "summaryBitrateRatio": ("Actual ÷ declared", "실제 ÷ 선언", "実測 ÷ 宣言", None),
     "summaryBuffer": ("Buffer", "버퍼", "バッファ", None),
     "summaryBufferTrend": ("Buffer trend", "버퍼 추세", "バッファ傾向", None),
     "summaryDropRate": ("Dropped frames", "프레임 드롭", "フレーム落ち", None),
-    "summaryAbandoned": ("Abandoned downloads", "버려진 다운로드", "破棄したダウンロード", None),
+    "summaryAbandoned": ("Aborted requests", "중단한 요청", "中断した取得", None),
     "summarySeekWait": ("Seek wait", "탐색 대기", "シーク待ち", None),
     "summaryPlayedBitrate": ("Avg played bitrate", "평균 재생 비트레이트", "平均再生ビットレート", None),
     "summaryDownswitches": ("Quality drops", "화질 하락", "画質低下", None),
@@ -678,7 +678,7 @@ MESSAGES = {
     "startupFailed": ("failed", "실패", "失敗", None),
 
     # of
-    "ofCount": ("$PART$ of $TOTAL$", "$TOTAL$개 중 $PART$개", "$TOTAL$件中$PART$件", {"part": 1, "total": 2}),
+    "ofCount": ("$PART$ / $TOTAL$", "$PART$ / $TOTAL$", "$PART$ / $TOTAL$", {"part": 1, "total": 2}),
 
     # with
     "withTarget": ("target $TARGET$", "목표 $TARGET$", "目標 $TARGET$", {"target": 1}),

@@ -1,18 +1,7 @@
 import type { NetworkSummary, Summary } from '@segvue/core';
 import type { StatGroup, StatItem } from '../components/Metric';
 import { countTone, headroomTone } from '../components/Metric';
-import {
-  DASH,
-  formatBitrate,
-  formatBytes,
-  formatDuration,
-  formatInt,
-  formatPercent,
-  formatResolution,
-  formatSeconds,
-  formatSignedSeconds,
-  formatTimes,
-} from './format';
+import { DASH, formatBitrate, formatBytes, formatDuration, formatInt, formatNumber1, formatPercent, formatResolution, formatSeconds, formatSignedSeconds, formatTimes } from './format';
 import type { Goal } from '@segvue/core';
 import { t } from './i18n';
 
@@ -30,7 +19,7 @@ export const stat = {
     label: t('summaryHeadroomP10'),
     value: formatTimes(p10),
     tone: headroomTone(p10),
-    sub: min !== null ? `${t('summaryMinHeadroom')} ${formatTimes(min)}` : undefined,
+    sub: min !== null ? `${t('summaryMinHeadroom')} ${formatNumber1(min)}` : undefined,
     tip: p10 === null ? t('tipHeadroomNone') : t('tipHeadroomP10'),
   }),
   slowShare: (share: number | null, slow: number, total: number): StatItem => ({
@@ -113,7 +102,7 @@ export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
           stat: 'bitrateRatio',
           label: t('summaryBitrateRatio'),
           value: formatTimes(s.bitrateRatio),
-          sub: s.peakBitrateRatio !== null ? t('summaryPeak', formatTimes(s.peakBitrateRatio)) : undefined,
+          sub: s.peakBitrateRatio !== null ? t('summaryPeak', formatNumber1(s.peakBitrateRatio)) : undefined,
           tip: t('tipBitrateRatio'),
         },
       ],
@@ -171,7 +160,7 @@ export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
               stat: 'latency',
               label: t('summaryLatency'),
               value: formatSeconds(s.liveLatency),
-              sub: s.targetLatency !== null ? t('withTarget', formatSeconds(s.targetLatency)) : undefined,
+              sub: s.targetLatency !== null ? t('withTarget', formatNumber1(s.targetLatency)) : undefined,
               tip: t('tipLatency'),
             },
             { stat: 'latencyTrend', label: t('summaryLatencyTrend'), value: perMinute(s.latencyTrend), tip: t('tipLatencyTrend') },
