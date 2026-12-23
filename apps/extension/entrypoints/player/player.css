@@ -15,6 +15,9 @@ header.top form { flex: 1; min-width: 0; display: flex; }
 .request-problems { margin: 0; padding-left: 1.1em; color: var(--danger); font-size: var(--fs-sm); }
 .request-cookies { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text); }
 .request-options .hint { margin: 0; }
+.license-options { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: end; margin-top: var(--sp-2); }
+.license-system { display: grid; gap: 6px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.license-url { flex: 1 1 320px; min-width: 0; font-family: var(--mono); font-size: var(--fs-sm); }
 
 .layout { display: grid; grid-template-columns: minmax(340px, 560px) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
 .layout > div { display: grid; gap: var(--sp-4); min-width: 0; }

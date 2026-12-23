@@ -73,6 +73,14 @@ export const CHECKS = {
   segTimestampGap: { severity: 'warning', message: 'checkSegTimestampGap', args: [where, num('sequence'), num('gap')] },
   segTimestampGapMpd: { severity: 'warning', message: 'checkSegTimestampGapMpd', args: [where, num('sequence'), num('gap')] },
   segMisaligned: { severity: 'warning', message: 'checkSegMisaligned', args: [num('sequence'), num('spread')] },
+  // DRM: what the manifest signals, and whether the segments agree with it.
+  drmFound: { severity: 'info', message: 'checkDrmFound', args: [text('systems'), text('scheme')] },
+  drmNoChromeSystem: { severity: 'warning', message: 'checkDrmNoChromeSystem', args: [text('systems')] },
+  drmKidMismatch: { severity: 'error', message: 'checkDrmKidMismatch', args: [where, text('listed'), text('found')] },
+  drmSchemeMismatch: { severity: 'error', message: 'checkDrmSchemeMismatch', args: [where, text('listed'), text('found')] },
+  drmNoPssh: { severity: 'warning', message: 'checkDrmNoPssh', args: [where] },
+  drmUnsignalled: { severity: 'error', message: 'checkDrmUnsignalled', args: [where] },
+  drmMixedClear: { severity: 'info', message: 'checkDrmMixedClear', args: [num('clear'), num('protected')] },
   // Cross-origin reads, probed by the player from a page without extension privileges.
   corsManifest: { severity: 'warning', message: 'checkCorsManifest', args: [] },
   corsPlaylist: { severity: 'warning', message: 'checkCorsPlaylist', args: [] },

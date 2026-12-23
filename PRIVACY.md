@@ -1,6 +1,6 @@
 # SegVue privacy policy
 
-Last updated: 2026-12-22
+Last updated: 2026-12-23
 
 SegVue is a browser extension that plays HLS and DASH streams and shows how they load. It is built to work without collecting anything about you.
 
@@ -18,7 +18,7 @@ SegVue is a browser extension that plays HLS and DASH streams and shows how they
 
 ## Network requests
 
-SegVue requests only the stream addresses you open, and the playlists and segments those streams point to, directly from the servers that host them, just as any video player would. When you run a manifest check, SegVue loads each variant playlist of that stream once.
+SegVue requests only the stream addresses you open, and the playlists and segments those streams point to, directly from the servers that host them, just as any video player would. When you run a manifest check, SegVue loads each variant playlist of that stream once and a few of its segments. Request headers and a DRM license server you enter are kept only in the open player page and are never saved or exported; when you enter a license server, the player sends license requests to it, as the stream's own player would.
 
 ## Permissions
 
@@ -36,7 +36,7 @@ Questions about this policy: open an issue at https://github.com/segvue/segvue/i
 
 # SegVue 개인정보 처리방침
 
-최종 수정: 2026-12-22
+최종 수정: 2026-12-23
 
 SegVue는 HLS·DASH 스트림을 재생하고 불러오는 과정을 보여 주는 브라우저 확장이에요. 사용자에 대한 정보를 모으지 않고 동작하도록 만들었어요.
 
@@ -44,7 +44,8 @@ SegVue는 HLS·DASH 스트림을 재생하고 불러오는 과정을 보여 주�
 - 사용 통계, 추적, 광고가 없고, 데이터를 팔거나 공유하지 않아요.
 - 최근 연 스트림 주소 10개와 설정은 사용자 컴퓨터의 확장 저장소에만 남아요. 팝업에서 지우거나 확장을 제거하면 사라져요.
 - 측정 결과는 열려 있는 플레이어 페이지나 DevTools 패널 안에만 있고, 닫으면 사라져요. 내보내기를 누를 때만 파일로 저장돼요.
-- 네트워크 요청은 사용자가 연 스트림과 그 스트림이 가리키는 플레이리스트·세그먼트로만 가요.
+- 네트워크 요청은 사용자가 연 스트림과 그 스트림이 가리키는 플레이리스트·세그먼트로만 가요. DRM 라이선스 서버를 입력하면 그 서버로 라이선스 요청도 보내요.
+- 입력한 요청 헤더와 라이선스 서버는 열려 있는 플레이어 페이지에만 있고 저장하거나 내보내지 않아요.
 - 권한별 용도는 위 영어 본문의 Permissions 항목과 같아요.
 
 문의: https://github.com/segvue/segvue/issues
@@ -53,7 +54,7 @@ SegVue는 HLS·DASH 스트림을 재생하고 불러오는 과정을 보여 주�
 
 # SegVue プライバシーポリシー
 
-最終更新: 2026-12-22
+最終更新: 2026-12-23
 
 SegVueは、HLS・DASHストリームを再生し、その読み込みの様子を表示するブラウザ拡張機能です。利用者の情報を収集せずに動作するよう設計しています。
 
@@ -61,7 +62,8 @@ SegVueは、HLS・DASHストリームを再生し、その読み込みの様子�
 - 利用統計、トラッキング、広告はなく、データを販売・共有しません。
 - 最近開いたストリームのアドレス10件と設定は、お使いのコンピューターの拡張機能ストレージにのみ保存されます。ポップアップから削除するか、拡張機能を削除すると消えます。
 - 計測結果は開いているプレーヤーページまたはDevToolsパネル内にのみあり、閉じると消えます。エクスポートしたときだけファイルとして保存されます。
-- ネットワークリクエストは、開いたストリームと、そのストリームが参照するプレイリスト・セグメントにのみ送られます。
+- ネットワークリクエストは、開いたストリームと、そのストリームが参照するプレイリスト・セグメントにのみ送られます。DRMライセンスサーバーを入力した場合は、そのサーバーにライセンス要求も送ります。
+- 入力したリクエストヘッダーとライセンスサーバーは開いているプレーヤーページにのみあり、保存やエクスポートはしません。
 - 各権限の用途は、上の英語本文のPermissionsと同じです。
 
 お問い合わせ: https://github.com/segvue/segvue/issues

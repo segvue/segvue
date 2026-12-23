@@ -32,9 +32,20 @@ export interface HlsIframeStream {
   bandwidth: number | null;
 }
 
+/** An EXT-X-KEY or EXT-X-SESSION-KEY: how segments are encrypted and which DRM system holds the key. */
+export interface HlsKey {
+  /** AES-128 (whole segment), SAMPLE-AES or SAMPLE-AES-CTR (samples only). */
+  method: string;
+  /** KEYFORMAT; "identity" when absent. */
+  keyFormat: string;
+  uri: string | null;
+}
+
 export interface HlsMasterPlaylist {
   type: 'master';
   variants: HlsVariant[];
+  /** EXT-X-SESSION-KEY entries, so a player can set up DRM before the first media playlist. */
+  sessionKeys: HlsKey[];
   /** Number of #EXT-X-MEDIA renditions (alternate audio, subtitles…). */
   mediaCount: number;
   media: HlsMediaRendition[];
@@ -68,7 +79,10 @@ export interface HlsMediaPlaylist {
   endList: boolean;
   playlistType: string | null;
   discontinuities: number;
+  /** Whole segments are encrypted (METHOD=AES-128), so their contents can't be read. */
   encrypted: boolean;
+  /** Distinct keys the playlist uses, METHOD=NONE left out. */
+  keys: HlsKey[];
   /** #EXT-X-I-FRAMES-ONLY: every segment is one I-frame. */
   iframesOnly: boolean;
 }
@@ -110,9 +124,11 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
     const media: HlsMediaRendition[] = [];
     const iframes: HlsIframeStream[] = [];
     let independentSegments = false;
+    const sessionKeys: HlsKey[] = [];
     for (let i = 1; i < lines.length; i += 1) {
       const line = lines[i] as string;
       if (line === '#EXT-X-INDEPENDENT-SEGMENTS') independentSegments = true;
+      else if (line.startsWith('#EXT-X-SESSION-KEY:')) addKey(sessionKeys, line.slice('#EXT-X-SESSION-KEY:'.length));
       else if (line.startsWith('#EXT-X-MEDIA:')) {
         const attrs = parseAttributes(line.slice('#EXT-X-MEDIA:'.length));
         media.push({
@@ -151,7 +167,7 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
         });
       }
     }
-    return { type: 'master', variants, mediaCount: media.length, media, iframes, independentSegments };
+    return { type: 'master', variants, sessionKeys, mediaCount: media.length, media, iframes, independentSegments };
   }
 
   const playlist: HlsMediaPlaylist = {
@@ -164,6 +180,7 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
     playlistType: null,
     discontinuities: 0,
     encrypted: false,
+    keys: [],
     iframesOnly: false,
   };
   let pendingDuration: number | null = null;
@@ -189,8 +206,8 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
       map = attrs.URI ? { uri: attrs.URI, byteRange: range ? { length: range.length, offset: range.offset ?? 0 } : null } : null;
     }
     else if (line.startsWith('#EXT-X-KEY:')) {
-      const method = parseAttributes(line.slice('#EXT-X-KEY:'.length)).METHOD;
-      if (method && method !== 'NONE') playlist.encrypted = true;
+      const key = addKey(playlist.keys, line.slice('#EXT-X-KEY:'.length));
+      if (key?.method === 'AES-128') playlist.encrypted = true;
     } else if (line.startsWith('#EXTINF:')) {
       pendingDuration = num(line.slice('#EXTINF:'.length).split(',')[0]);
     } else if (line && !line.startsWith('#') && pendingDuration !== null) {
@@ -207,6 +224,18 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
     }
   }
   return playlist;
+}
+
+/** Adds a key from an attribute list unless it's METHOD=NONE or already listed; returns it. */
+function addKey(keys: HlsKey[], attrText: string): HlsKey | null {
+  const attrs = parseAttributes(attrText);
+  const method = (attrs.METHOD ?? '').toUpperCase();
+  if (!method || method === 'NONE') return null;
+  const key: HlsKey = { method, keyFormat: attrs.KEYFORMAT || 'identity', uri: attrs.URI || null };
+  const same = keys.find((k) => k.method === key.method && k.keyFormat === key.keyFormat);
+  if (same) return same;
+  keys.push(key);
+  return key;
 }
 
 /** "length[@offset]" from EXT-X-BYTERANGE or a BYTERANGE attribute. */

@@ -1,6 +1,6 @@
 import type { ReadonlySignal } from '@preact/signals';
 import { memo } from '../lib/memo';
-import type { LogEntry, Rendition } from '@segvue/core';
+import { emeSystemName, type LogEntry, type Rendition } from '@segvue/core';
 import { formatBitrate, formatBytes, formatClock, formatDuration, formatMs, formatRatio, formatSeconds, formatSignedSeconds, DASH } from '../lib/format';
 import { kindLabel, t } from '../lib/i18n';
 
@@ -19,6 +19,9 @@ const PILL: Record<LogEntry['kind'], string> = {
   seek: '',
   bufferFalling: 'warn',
   playlistLate: 'warn',
+  license: '',
+  licenseFailed: 'danger',
+  keyStatus: 'danger',
 };
 
 function pill(entry: LogEntry): string {
@@ -46,6 +49,12 @@ function label(entry: LogEntry): string {
       return t('logBufferFalling');
     case 'playlistLate':
       return t('logPlaylistLate');
+    case 'license':
+      return t('logLicense');
+    case 'licenseFailed':
+      return t('logLicenseFailed');
+    case 'keyStatus':
+      return t('logKeyStatus');
   }
 }
 
@@ -80,6 +89,12 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
       return t('logBufferFallingDetail', [formatSeconds(entry.bufferAhead), t('perMinute', formatSignedSeconds(entry.trend * 60))]);
     case 'playlistLate':
       return t('logPlaylistLateDetail', [formatDuration(entry.gapMs), formatDuration(entry.targetMs)]);
+    case 'license':
+      return [entry.system ? emeSystemName(entry.system) : null, formatDuration(entry.durationMs)].filter(Boolean).join(' · ');
+    case 'licenseFailed':
+      return [entry.system ? emeSystemName(entry.system) : null, entry.status ? `HTTP ${entry.status}` : t('licenseNoAnswer')].filter(Boolean).join(' · ');
+    case 'keyStatus':
+      return entry.status;
   }
 }
 

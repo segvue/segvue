@@ -1188,6 +1188,131 @@
       }
     }
   },
+  "logLicense": {
+    "message": "ライセンス"
+  },
+  "logLicenseFailed": {
+    "message": "ライセンス失敗"
+  },
+  "logKeyStatus": {
+    "message": "キー使用不可"
+  },
+  "licenseNoAnswer": {
+    "message": "応答なし"
+  },
+  "summaryLicense": {
+    "message": "ライセンス"
+  },
+  "summaryLicenseCount": {
+    "message": "$COUNT$回",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipLicense": {
+    "message": "最初のDRMライセンス要求を送ってから応答までの時間です。保護されたストリームはこの応答を待って再生を始めます。"
+  },
+  "noteLicenseSlow": {
+    "message": "ライセンス応答に$DURATION$かかりました。再生開始がその分遅れます。",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteLicenseFailed": {
+    "message": "ライセンス要求が$COUNT$回失敗しました。サーバーのアドレス、ヘッダー、DRMの種類を確認してください。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteKeyOutputRestricted": {
+    "message": "この画面ではキーを使えません(HDCP)。外部モニターや画面キャプチャが原因の場合があります。"
+  },
+  "noteKeyExpired": {
+    "message": "ライセンスの期限が切れました。プレーヤーは新しいライセンスが必要です。"
+  },
+  "noteKeyInternal": {
+    "message": "ブラウザーのDRMモジュールがキーを使えませんでした。"
+  },
+  "checkDrmFound": {
+    "message": "DRM: $SYSTEMS$、方式 $SCHEME$。",
+    "placeholders": {
+      "systems": {
+        "content": "$1"
+      },
+      "scheme": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDrmNoChromeSystem": {
+    "message": "$SYSTEMS$だけがあります。ChromeにはWidevineかClearKeyが必要なため、このストリームは再生できません。",
+    "placeholders": {
+      "systems": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDrmKidMismatch": {
+    "message": "$WHERE$: initセグメントのキーIDは$FOUND$ですが、マニフェストは$LISTED$です。ライセンスで解除できません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "listed": {
+        "content": "$2"
+      },
+      "found": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkDrmSchemeMismatch": {
+    "message": "$WHERE$: セグメントは$FOUND$方式ですが、マニフェストは$LISTED$です。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "listed": {
+        "content": "$2"
+      },
+      "found": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkDrmNoPssh": {
+    "message": "$WHERE$: MPDにもinitセグメントにもpsshがないため、ライセンス要求を作れません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDrmUnsignalled": {
+    "message": "$WHERE$: セグメントは暗号化されていますが、マニフェストにキーやDRMの情報がないため、プレーヤーは復号できません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDrmMixedClear": {
+    "message": "映像表現$CLEAR$個は暗号化されておらず、$PROTECTED$個は保護されています。切り替え時にキーのせいで止まることがあります。",
+    "placeholders": {
+      "clear": {
+        "content": "$1"
+      },
+      "protected": {
+        "content": "$2"
+      }
+    }
+  },
   "logPlaylistLate": {
     "message": "遅れたプレイリスト更新"
   },
@@ -1272,6 +1397,24 @@
   },
   "requestHint": {
     "message": "1行に名前: 値の形式で書きます。このタブでのみ使い、保存やエクスポートはしません。RefererとCookieはブラウザーが禁止しているため、Cookieは上のオプションを使ってください。"
+  },
+  "requestPanel": {
+    "message": "リクエストヘッダー・DRM"
+  },
+  "licenseServer": {
+    "message": "DRMライセンスサーバー"
+  },
+  "licenseNone": {
+    "message": "なし"
+  },
+  "licenseHeaders": {
+    "message": "ライセンス要求ヘッダー"
+  },
+  "licenseHint": {
+    "message": "保護されたストリーム用です。このヘッダーはライセンスサーバーにだけ送ります。ChromeはWidevineとClearKeyを再生でき、PlayReadyにはWindowsのEdgeが必要です。"
+  },
+  "licenseUrlInvalid": {
+    "message": "ライセンスサーバーをhttp(s)のアドレスで入力してください。"
   },
   "requestActive": {
     "message": "ヘッダー$COUNT$件",

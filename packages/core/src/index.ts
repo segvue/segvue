@@ -18,6 +18,7 @@ export {
   type HlsVariant,
   type HlsMediaRendition,
   type HlsIframeStream,
+  type HlsKey,
 } from './hls-playlist';
 export {
   inspectHls,
@@ -77,5 +78,6 @@ export {
   type StatKey,
 } from './diagnosis';
 export * from './request';
+export { EME_KEY_SYSTEM, KEY_SYSTEM_NAME, emeSystemName, dashDrm, hlsDrm, systemOfId, systemOfKeyFormat, type DrmSummary, type InitProtection, type KeySystem } from './drm';
 export * from './media-probe';
 export * from './segment-check';

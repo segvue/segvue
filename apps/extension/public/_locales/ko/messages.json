@@ -1188,6 +1188,131 @@
       }
     }
   },
+  "logLicense": {
+    "message": "라이선스"
+  },
+  "logLicenseFailed": {
+    "message": "라이선스 실패"
+  },
+  "logKeyStatus": {
+    "message": "키 사용 불가"
+  },
+  "licenseNoAnswer": {
+    "message": "응답 없음"
+  },
+  "summaryLicense": {
+    "message": "라이선스"
+  },
+  "summaryLicenseCount": {
+    "message": "$COUNT$회",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipLicense": {
+    "message": "첫 DRM 라이선스 요청을 보낸 뒤 응답까지 걸린 시간이에요. 보호된 스트림은 이 응답을 받아야 재생을 시작해요."
+  },
+  "noteLicenseSlow": {
+    "message": "라이선스 응답에 $DURATION$ 걸렸어요. 재생 시작이 이만큼 늦어요.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteLicenseFailed": {
+    "message": "라이선스 요청 $COUNT$회가 실패했어요. 서버 주소, 헤더, DRM 종류를 확인하세요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteKeyOutputRestricted": {
+    "message": "이 화면에서는 키를 쓸 수 없어요(HDCP). 외부 모니터나 화면 캡처가 원인일 수 있어요."
+  },
+  "noteKeyExpired": {
+    "message": "라이선스가 만료됐어요. 플레이어가 새 라이선스를 받아야 해요."
+  },
+  "noteKeyInternal": {
+    "message": "브라우저의 DRM 모듈이 키를 쓰지 못했어요."
+  },
+  "checkDrmFound": {
+    "message": "DRM: $SYSTEMS$, 방식 $SCHEME$.",
+    "placeholders": {
+      "systems": {
+        "content": "$1"
+      },
+      "scheme": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDrmNoChromeSystem": {
+    "message": "$SYSTEMS$만 있어요. 크롬은 Widevine이나 ClearKey가 필요해서 이 스트림을 재생하지 못해요.",
+    "placeholders": {
+      "systems": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDrmKidMismatch": {
+    "message": "$WHERE$: init 세그먼트의 키 ID는 $FOUND$인데 매니페스트는 $LISTED$예요. 라이선스로 풀 수 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "listed": {
+        "content": "$2"
+      },
+      "found": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkDrmSchemeMismatch": {
+    "message": "$WHERE$: 세그먼트는 $FOUND$ 방식인데 매니페스트는 $LISTED$라고 해요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "listed": {
+        "content": "$2"
+      },
+      "found": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkDrmNoPssh": {
+    "message": "$WHERE$: MPD와 init 세그먼트 모두에 pssh가 없어 라이선스 요청을 만들 수 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDrmUnsignalled": {
+    "message": "$WHERE$: 세그먼트는 암호화됐는데 매니페스트에 키나 DRM 정보가 없어 플레이어가 풀지 못해요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDrmMixedClear": {
+    "message": "영상 표현 $CLEAR$개는 암호화되지 않았고 $PROTECTED$개는 보호돼 있어요. 둘 사이를 바꿀 때 키 때문에 멈출 수 있어요.",
+    "placeholders": {
+      "clear": {
+        "content": "$1"
+      },
+      "protected": {
+        "content": "$2"
+      }
+    }
+  },
   "logPlaylistLate": {
     "message": "늦은 재생목록 갱신"
   },
@@ -1272,6 +1397,24 @@
   },
   "requestHint": {
     "message": "한 줄에 이름: 값 형식으로 적어요. 이 탭에서만 쓰고 저장하거나 내보내지 않아요. Referer와 Cookie는 브라우저가 막으니, 쿠키는 위 옵션을 쓰세요."
+  },
+  "requestPanel": {
+    "message": "요청 헤더·DRM"
+  },
+  "licenseServer": {
+    "message": "DRM 라이선스 서버"
+  },
+  "licenseNone": {
+    "message": "없음"
+  },
+  "licenseHeaders": {
+    "message": "라이선스 요청 헤더"
+  },
+  "licenseHint": {
+    "message": "보호된 스트림용이에요. 이 헤더는 라이선스 서버에만 보내요. 크롬은 Widevine과 ClearKey를 재생하고, PlayReady는 Windows의 Edge가 필요해요."
+  },
+  "licenseUrlInvalid": {
+    "message": "라이선스 서버를 http(s) 주소로 적어 주세요."
   },
   "requestActive": {
     "message": "헤더 $COUNT$개",

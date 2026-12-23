@@ -1188,6 +1188,131 @@
       }
     }
   },
+  "logLicense": {
+    "message": "License"
+  },
+  "logLicenseFailed": {
+    "message": "License failed"
+  },
+  "logKeyStatus": {
+    "message": "Key unusable"
+  },
+  "licenseNoAnswer": {
+    "message": "no answer"
+  },
+  "summaryLicense": {
+    "message": "License"
+  },
+  "summaryLicenseCount": {
+    "message": "$COUNT$ requests",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipLicense": {
+    "message": "Time of the first DRM license request, from sending it to the answer. Playback of a protected stream waits for it."
+  },
+  "noteLicenseSlow": {
+    "message": "The license took $DURATION$; the start waits for it.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteLicenseFailed": {
+    "message": "$COUNT$ license requests failed. Check the server address, its headers and the key system.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteKeyOutputRestricted": {
+    "message": "The key can't be used on this display (HDCP). An external screen or screen capture can cause it."
+  },
+  "noteKeyExpired": {
+    "message": "The license has expired; the player needs a new one."
+  },
+  "noteKeyInternal": {
+    "message": "The browser's DRM module failed to use the key."
+  },
+  "checkDrmFound": {
+    "message": "DRM: $SYSTEMS$, scheme $SCHEME$.",
+    "placeholders": {
+      "systems": {
+        "content": "$1"
+      },
+      "scheme": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDrmNoChromeSystem": {
+    "message": "Only $SYSTEMS$ is signalled. Chrome needs Widevine or ClearKey, so it can't play this stream.",
+    "placeholders": {
+      "systems": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDrmKidMismatch": {
+    "message": "$WHERE$: the key ID is $FOUND$ in the init segment but $LISTED$ in the manifest. The license won't unlock it.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "listed": {
+        "content": "$2"
+      },
+      "found": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkDrmSchemeMismatch": {
+    "message": "$WHERE$: segments use $FOUND$ but the manifest says $LISTED$.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "listed": {
+        "content": "$2"
+      },
+      "found": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkDrmNoPssh": {
+    "message": "$WHERE$: no pssh in the MPD or the init segment, so the player can't build a license request.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDrmUnsignalled": {
+    "message": "$WHERE$: segments are encrypted but the manifest names no key or DRM, so players won't decrypt them.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDrmMixedClear": {
+    "message": "$CLEAR$ video representations are clear and $PROTECTED$ protected. Switching between them can stall on the key.",
+    "placeholders": {
+      "clear": {
+        "content": "$1"
+      },
+      "protected": {
+        "content": "$2"
+      }
+    }
+  },
   "logPlaylistLate": {
     "message": "Late playlist reload"
   },
@@ -1272,6 +1397,24 @@
   },
   "requestHint": {
     "message": "One per line as Name: value. Used in this tab only, never saved or exported. Browsers don't let pages set Referer or Cookie, so use the cookie option instead."
+  },
+  "requestPanel": {
+    "message": "Request headers and DRM"
+  },
+  "licenseServer": {
+    "message": "DRM license server"
+  },
+  "licenseNone": {
+    "message": "None"
+  },
+  "licenseHeaders": {
+    "message": "License request headers"
+  },
+  "licenseHint": {
+    "message": "For protected streams. These headers go to the license server only. Chrome plays Widevine and ClearKey; PlayReady needs Edge on Windows."
+  },
+  "licenseUrlInvalid": {
+    "message": "Enter the license server as an http(s) address."
   },
   "requestActive": {
     "message": "$COUNT$ headers",

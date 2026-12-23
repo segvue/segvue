@@ -1,7 +1,7 @@
 import { useComputed } from '@preact/signals';
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { detectProtocol, hasRequestOptions, isStreamUrl, parseHeaderLines, type HeaderProblem, type RequestOptions, type StreamProtocol } from '@segvue/core';
+import { detectProtocol, hasRequestOptions, isStreamUrl, KEY_SYSTEM_NAME, parseHeaderLines, type HeaderProblem, type LicenseOptions, type LicenseSystem, type RequestOptions, type StreamProtocol } from '@segvue/core';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { EventLog } from '@/src/components/EventLog';
 import { ExportMenu } from '@/src/components/ExportMenu';
@@ -53,6 +53,8 @@ function headerProblemText(p: HeaderProblem): string {
   return p.reason === 'forbidden' ? t('headerForbidden', [String(p.line), p.name]) : t('headerFormat', String(p.line));
 }
 
+const LICENSE_SYSTEMS: LicenseSystem[] = ['widevine', 'playready', 'clearkey'];
+
 function App() {
   const initial = useMemo(readParams, []);
   const [input, setInput] = useState(initial.url);
@@ -63,10 +65,15 @@ function App() {
   const [headerText, setHeaderText] = useState('');
   const [cookies, setCookies] = useState(false);
   const parsedHeaders = useMemo(() => parseHeaderLines(headerText), [headerText]);
-  const requestCount = Object.keys(parsedHeaders.headers).length + (cookies ? 1 : 0);
+  // DRM license server: also kept in memory only.
+  const [licenseSystem, setLicenseSystem] = useState<LicenseSystem | ''>('');
+  const [licenseUrl, setLicenseUrl] = useState('');
+  const [licenseHeaderText, setLicenseHeaderText] = useState('');
+  const parsedLicenseHeaders = useMemo(() => parseHeaderLines(licenseHeaderText), [licenseHeaderText]);
+  const requestCount = Object.keys(parsedHeaders.headers).length + (cookies ? 1 : 0) + (licenseSystem ? 1 : 0);
   // Read at Play time, so typing a header doesn't restart the stream that is playing.
-  const requestInput = useRef({ parsed: parsedHeaders, cookies });
-  requestInput.current = { parsed: parsedHeaders, cookies };
+  const requestInput = useRef({ parsed: parsedHeaders, cookies, licenseSystem, licenseUrl, licenseHeaders: parsedLicenseHeaders });
+  requestInput.current = { parsed: parsedHeaders, cookies, licenseSystem, licenseUrl, licenseHeaders: parsedLicenseHeaders };
   const player = usePlayerSession();
   const { state } = player;
   const { playback } = state;
@@ -82,17 +89,22 @@ function App() {
       if (!isStreamUrl(trimmed)) return setProblem(t('invalidUrl'));
       const protocol = type === 'auto' ? detectProtocol(trimmed) : type;
       if (!protocol) return setProblem(t('unknownProtocol'));
-      const { parsed, cookies: withCookies } = requestInput.current;
-      const first = parsed.problems[0];
+      const { parsed, cookies: withCookies, licenseSystem: system, licenseUrl: serverUrl, licenseHeaders } = requestInput.current;
+      const first = parsed.problems[0] ?? (system ? licenseHeaders.problems[0] : undefined);
       if (first) {
         setShowRequest(true);
         return setProblem(headerProblemText(first));
+      }
+      if (system && !isStreamUrl(serverUrl.trim())) {
+        setShowRequest(true);
+        return setProblem(t('licenseUrlInvalid'));
       }
       setProblem(null);
       const params = new URLSearchParams({ url: trimmed });
       if (type !== 'auto') params.set('type', type);
       history.replaceState(null, '', `?${params.toString()}`);
-      const request: RequestOptions = { headers: parsed.headers, cookies: withCookies };
+      const license: LicenseOptions | undefined = system ? { system, url: serverUrl.trim(), headers: licenseHeaders.headers } : undefined;
+      const request: RequestOptions = { headers: parsed.headers, cookies: withCookies, ...(license ? { license } : {}) };
       player.start(trimmed, protocol, request);
     },
     [player.start],
@@ -135,7 +147,7 @@ function App() {
             class={`request-toggle${requestCount > 0 ? ' set' : ''}`}
             aria-expanded={showRequest}
             aria-controls="request-options"
-            title={t('requestOptions')}
+            title={t('requestPanel')}
             onClick={() => setShowRequest((v) => !v)}
           >
             <Icon name="key" size={14} />
@@ -150,7 +162,7 @@ function App() {
       </header>
 
       {showRequest && (
-        <section class="panel request-options" id="request-options" aria-label={t('requestOptions')}>
+        <section class="panel request-options" id="request-options" aria-label={t('requestPanel')}>
           <label class="request-headers">
             <span>{t('requestOptions')}</span>
             <textarea
@@ -173,6 +185,44 @@ function App() {
             {t('requestCookies')}
           </label>
           <p class="hint">{t('requestHint')}</p>
+          <div class="license-options">
+            <label class="license-system">
+              <span>{t('licenseServer')}</span>
+              <select value={licenseSystem} onChange={(e) => setLicenseSystem(e.currentTarget.value as LicenseSystem | '')}>
+                <option value="">{t('licenseNone')}</option>
+                {LICENSE_SYSTEMS.map((sys) => (
+                  <option key={sys} value={sys}>
+                    {KEY_SYSTEM_NAME[sys]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {licenseSystem && (
+              <input
+                type="url"
+                class="license-url"
+                aria-label={t('licenseServer')}
+                spellcheck={false}
+                placeholder="https://license.example.com/…"
+                value={licenseUrl}
+                onInput={(e) => setLicenseUrl(e.currentTarget.value)}
+              />
+            )}
+          </div>
+          {licenseSystem && (
+            <label class="request-headers">
+              <span>{t('licenseHeaders')}</span>
+              <textarea rows={2} spellcheck={false} placeholder="X-Auth-Token: …" value={licenseHeaderText} onInput={(e) => setLicenseHeaderText(e.currentTarget.value)} />
+            </label>
+          )}
+          {licenseSystem && parsedLicenseHeaders.problems.length > 0 && (
+            <ul class="request-problems">
+              {parsedLicenseHeaders.problems.map((p) => (
+                <li key={p.line}>{headerProblemText(p)}</li>
+              ))}
+            </ul>
+          )}
+          <p class="hint">{t('licenseHint')}</p>
         </section>
       )}
       {problem && <p class="error">{problem}</p>}
@@ -212,6 +262,7 @@ function App() {
                   {active.url}
                 </span>
               )}
+              {active?.request.license && <span class="pill accent">DRM · {KEY_SYSTEM_NAME[active.request.license.system]}</span>}
               {active && hasRequestOptions(active.request) && (
                 <span class="pill accent" title={t('requestOptions')}>
                   {[

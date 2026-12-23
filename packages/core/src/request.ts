@@ -8,6 +8,17 @@ export interface RequestOptions {
   headers: Record<string, string>;
   /** Send the stream site's cookies (XHR withCredentials / fetch credentials: 'include'). */
   cookies: boolean;
+  /** License server for a DRM-protected stream; its headers go to the license server only. */
+  license?: LicenseOptions;
+}
+
+/** DRM systems a license server can be set for. */
+export type LicenseSystem = 'widevine' | 'playready' | 'clearkey';
+
+export interface LicenseOptions {
+  system: LicenseSystem;
+  url: string;
+  headers: Record<string, string>;
 }
 
 export const NO_REQUEST_OPTIONS: RequestOptions = { headers: {}, cookies: false };

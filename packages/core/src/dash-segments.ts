@@ -42,6 +42,7 @@ const playlist = (mediaSequence: number, segments: HlsSegment[], live: boolean):
   discontinuities: 0,
   // CENC encrypts sample data only; boxes, timing and keyframe flags stay readable.
   encrypted: false,
+  keys: [],
   iframesOnly: false,
 });
 

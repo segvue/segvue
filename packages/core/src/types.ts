@@ -133,6 +133,17 @@ export interface ErrorEvent {
   url?: string;
 }
 
+/**
+ * DRM steps the player reports: the key system it picked, each license
+ * request with its time, a failed license request, and key statuses that
+ * stop playback (output-restricted for HDCP, expired, internal-error).
+ */
+export type DrmEvent =
+  | { type: 'drm'; t: number; phase: 'keySystem'; system: string }
+  | { type: 'drm'; t: number; phase: 'license'; durationMs: number }
+  | { type: 'drm'; t: number; phase: 'licenseFailed'; status: number }
+  | { type: 'drm'; t: number; phase: 'keyStatus'; status: string };
+
 export interface SampleEvent {
   type: 'sample';
   t: number;
@@ -179,6 +190,7 @@ export type RawEvent =
   | StallStartEvent
   | StallEndEvent
   | ErrorEvent
+  | DrmEvent
   | SampleEvent;
 
 export interface SegmentPoint {
@@ -215,7 +227,10 @@ export type LogBody =
   | { kind: 'abandoned'; t: number; mediaKind: MediaKind; level: number | null; reason: 'aborted' | 'failed'; bytes: number; durationMs: number }
   | { kind: 'seek'; t: number; durationMs: number }
   | { kind: 'bufferFalling'; t: number; bufferAhead: number; trend: number }
-  | { kind: 'playlistLate'; t: number; gapMs: number; targetMs: number };
+  | { kind: 'playlistLate'; t: number; gapMs: number; targetMs: number }
+  | { kind: 'license'; t: number; durationMs: number; system: string | null }
+  | { kind: 'licenseFailed'; t: number; status: number; system: string | null }
+  | { kind: 'keyStatus'; t: number; status: string };
 
 /** A log entry with an id that stays the same for the whole session, for list keys. */
 export type LogEntry = LogBody & { id: number };
@@ -296,6 +311,15 @@ export interface Summary {
   peakBitrateRatio: number | null;
   videoWidth: number | null;
   videoHeight: number | null;
+  /** EME key system the player picked (com.widevine.alpha…); null for clear streams. */
+  keySystem: string | null;
+  licenseCount: number;
+  /** Time of the first license request, which the start waits for. */
+  licenseMs: number | null;
+  maxLicenseMs: number | null;
+  licenseFailCount: number;
+  /** A key status that stops playback (output-restricted, expired, internal-error), the last one seen. */
+  keyIssue: string | null;
 }
 
 export interface Snapshot {
