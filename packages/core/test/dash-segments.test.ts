@@ -34,7 +34,7 @@ const single = (segmentInfo: string) => `<?xml version="1.0"?>
 <MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static" mediaPresentationDuration="PT6S">
   <Period>
     <AdaptationSet contentType="video">
-      <Representation id="v" mimeType="video/mp4" codecs="avc1.f4000b" bandwidth="60000" width="160" height="90">
+      <Representation id="v" mimeType="video/mp4" codecs="avc1.42c00b" bandwidth="60000" width="160" height="90">
         <BaseURL>single.mp4</BaseURL>
         ${segmentInfo}
       </Representation>
@@ -52,12 +52,12 @@ describe('DASH segment addressing', () => {
   });
 
   it('reads a sidx into byte ranges and durations', () => {
-    const data = file('single.mp4').slice(798, 874);
-    const refs = parseSidx(data, 798);
+    const data = file('single.mp4').slice(792, 868);
+    const refs = parseSidx(data, 792);
     expect(refs?.map((r) => [r.range.offset, r.range.length, r.duration])).toEqual([
-      [874, 10363 - 874, 2],
-      [10363, 21641 - 10363, 2],
-      [21641, 34683 - 21641, 2],
+      [868, 9653 - 868, 2],
+      [9653, 21281 - 9653, 2],
+      [21281, 34281 - 21281, 2],
     ]);
   });
 
@@ -99,10 +99,10 @@ describe('DASH segment checks', () => {
   it('reads SegmentList byte ranges', async () => {
     const s = server(
       single(`<SegmentList timescale="1000" duration="2000">
-          <Initialization range="0-797"/>
-          <SegmentURL mediaRange="874-10362"/>
-          <SegmentURL mediaRange="10363-21640"/>
-          <SegmentURL mediaRange="21641-34682"/>
+          <Initialization range="0-791"/>
+          <SegmentURL mediaRange="868-9652"/>
+          <SegmentURL mediaRange="9653-21280"/>
+          <SegmentURL mediaRange="21281-34280"/>
         </SegmentList>`),
     );
     const result = await inspectDash(BASE + 'list.mpd', s.fetcher, () => 0, s.fetchBytes);
@@ -111,22 +111,22 @@ describe('DASH segment checks', () => {
       [1, 0, 2, true],
       [2, 2, 2, true],
     ]);
-    expect(s.asked).toEqual(['single.mp4@0+798', 'single.mp4@874+9489', 'single.mp4@10363+11278']);
+    expect(s.asked).toEqual(['single.mp4@0+792', 'single.mp4@868+8785', 'single.mp4@9653+11628']);
   });
 
   it('follows the sidx of a SegmentBase representation', async () => {
-    const s = server(single('<SegmentBase indexRange="798-873"><Initialization range="0-797"/></SegmentBase>'));
+    const s = server(single('<SegmentBase indexRange="792-867"><Initialization range="0-791"/></SegmentBase>'));
     const result = await inspectDash(BASE + 'base.mpd', s.fetcher, () => 0, s.fetchBytes);
     expect(segFindings(result.findings)).toEqual([]);
     expect(result.segments?.map((r) => [r.sequence, r.start, r.duration, r.listedDuration])).toEqual([
       [1, 0, 2, 2],
       [2, 2, 2, 2],
     ]);
-    expect(s.asked[0]).toBe('single.mp4@798+76');
+    expect(s.asked[0]).toBe('single.mp4@792+76');
   });
 
   it('says so when the segment index cannot be fetched', async () => {
-    const s = server(single('<SegmentBase indexRange="798-873"/>'), ['single.mp4']);
+    const s = server(single('<SegmentBase indexRange="792-867"/>'), ['single.mp4']);
     const result = await inspectDash(BASE + 'base.mpd', s.fetcher, () => 0, s.fetchBytes);
     expect(segFindings(result.findings)).toEqual(['segIndexFailed']);
     expect(result.segments).toEqual([]);
@@ -135,8 +135,8 @@ describe('DASH segment checks', () => {
   it('names the MPD when a segment is longer than it says', async () => {
     const s = server(
       single(`<SegmentList timescale="1000" duration="4000">
-          <Initialization range="0-797"/>
-          <SegmentURL mediaRange="874-10362"/>
+          <Initialization range="0-791"/>
+          <SegmentURL mediaRange="868-9652"/>
         </SegmentList>`),
     );
     const result = await inspectDash(BASE + 'list.mpd', s.fetcher, () => 0, s.fetchBytes);
