@@ -1,6 +1,7 @@
-import type { NetworkSummary, Summary } from '@segvue/core';
+import type { NetworkSummary } from '../src/network';
+import type { Summary } from '../src/types';
 import { describe, expect, it } from 'vitest';
-import { assessNetwork, assessPlayback, countLevels, parsePerspective, resolvePerspective } from '../src/lib/guide';
+import { assessNetwork, assessPlayback, countLevels, parseGoal, resolveGoal } from '../src/diagnosis';
 
 function summary(over: Partial<Summary> = {}): Summary {
   return {
@@ -51,14 +52,14 @@ function summary(over: Partial<Summary> = {}): Summary {
   } as Summary;
 }
 
-describe('perspective', () => {
+describe('goal', () => {
   it('parses and resolves the choice', () => {
-    expect(parsePerspective('live')).toBe('live');
-    expect(parsePerspective('nope')).toBe('auto');
-    expect(resolvePerspective('auto', true)).toBe('live');
-    expect(resolvePerspective('auto', false)).toBe('vod');
-    expect(resolvePerspective('auto', null)).toBe('general');
-    expect(resolvePerspective('vod', true)).toBe('vod');
+    expect(parseGoal('live')).toBe('live');
+    expect(parseGoal('nope')).toBe('auto');
+    expect(resolveGoal('auto', true)).toBe('live');
+    expect(resolveGoal('auto', false)).toBe('vod');
+    expect(resolveGoal('auto', null)).toBe('general');
+    expect(resolveGoal('vod', true)).toBe('vod');
   });
 });
 

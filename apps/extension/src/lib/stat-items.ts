@@ -13,7 +13,7 @@ import {
   formatSignedSeconds,
   formatTimes,
 } from './format';
-import type { Perspective } from './guide';
+import type { Goal } from '@segvue/core';
 import { t } from './i18n';
 
 /**
@@ -37,7 +37,7 @@ export const stat = {
     stat: 'slowShare',
     label: t('summarySlowShare'),
     value: formatPercent(share),
-    // Above zero, the reading guide decides whether the share matters for the perspective.
+    // Above zero, the reading guide decides whether the share matters for the goal.
     tone: share === 0 ? 'ok' : undefined,
     sub: share === null ? undefined : t('ofCount', [formatInt(slow), formatInt(total)]),
     tip: share === null ? t('tipHeadroomNone') : t('tipSlowShare'),
@@ -69,15 +69,15 @@ function perMinute(value: number | null): string {
 
 type GroupId = 'timing' | 'throughput' | 'buffer' | 'stability' | 'quality' | 'live' | 'data';
 
-/** The groups that matter most for each perspective come first. */
-const ORDER: Record<Perspective, GroupId[]> = {
+/** The groups that matter most for each goal come first. */
+const ORDER: Record<Goal, GroupId[]> = {
   live: ['live', 'buffer', 'stability', 'throughput', 'timing', 'quality', 'data'],
   vod: ['stability', 'buffer', 'throughput', 'timing', 'quality', 'live', 'data'],
   general: ['timing', 'stability', 'throughput', 'buffer', 'quality', 'live', 'data'],
 };
 
-/** Player page figures, ordered for the perspective. Live figures show only for a live stream. */
-export function playerGroups(s: Summary, perspective: Perspective): StatGroup[] {
+/** Player page figures, ordered for the goal. Live figures show only for a live stream. */
+export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
   const timing: StatItem[] = [
     {
       stat: 'startup',
@@ -191,7 +191,7 @@ export function playerGroups(s: Summary, perspective: Perspective): StatGroup[] 
       : null,
     data: { title: t('statGroupData'), icon: 'database', items: [stat.segments(s.segmentCount), stat.data(s.totalBytes)] },
   };
-  return ORDER[perspective].flatMap((id) => {
+  return ORDER[goal].flatMap((id) => {
     const g = groups[id];
     return g ? [g] : [];
   });

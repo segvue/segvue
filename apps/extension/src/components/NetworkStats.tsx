@@ -1,30 +1,30 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { NetworkSummary } from '@segvue/core';
-import { assessNetwork, resolvePerspective, WATCH, WATCH_DEVTOOLS } from '../lib/guide';
+import { assessNetwork, resolveGoal, WATCH, WATCH_DEVTOOLS } from '@segvue/core';
 import { memo } from '../lib/memo';
-import { perspectiveSetting } from '../lib/settings';
+import { goalSetting } from '../lib/settings';
 import { networkGroups } from '../lib/stat-items';
 import { GuidePanel } from './GuidePanel';
 import { StatGroups } from './Metric';
 
 /**
  * DevTools panel summary with the reading guide. The panel sees only
- * requests, so auto means general; a picked perspective sets the limits.
+ * requests, so auto means general; a picked goal sets the limits.
  */
 export const NetworkStats = memo(function NetworkStats({ summary }: { summary: ReadonlySignal<NetworkSummary | null> }) {
   const s = summary.value;
-  const choice = perspectiveSetting.value.value;
+  const choice = goalSetting.value.value;
   if (!s) return null;
-  const perspective = resolvePerspective(choice, null);
-  const assessment = assessNetwork(s, perspective);
-  const watch = perspective === 'general' ? WATCH_DEVTOOLS : WATCH[perspective];
+  const goal = resolveGoal(choice, null);
+  const assessment = assessNetwork(s, goal);
+  const watch = goal === 'general' ? WATCH_DEVTOOLS : WATCH[goal];
   return (
     <>
       <GuidePanel
         choice={choice}
-        perspective={perspective}
+        goal={goal}
         autoPick="general"
-        onChoose={(next) => void perspectiveSetting.save(next)}
+        onChoose={(next) => void goalSetting.save(next)}
         assessment={assessment}
         watch={watch}
         ready={s.segmentCount > 0}

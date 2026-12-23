@@ -51,3 +51,27 @@ export {
   type RequestKind,
   type RequestRow,
 } from './network';
+export { SegmentStats, type SegmentFigures, type TimedSegment } from './metrics/segment-stats';
+export {
+  assess,
+  assessPlayback,
+  assessNetwork,
+  countLevels,
+  parseGoal,
+  resolveGoal,
+  PLAYBACK_RULES,
+  NETWORK_RULES,
+  WATCH,
+  WATCH_DEVTOOLS,
+  type AnyRule,
+  type Assessment,
+  type FixedRule,
+  type Goal,
+  type GoalChoice,
+  type Level,
+  type Limit,
+  type Note,
+  type NoteValue,
+  type Rule,
+  type StatKey,
+} from './diagnosis';

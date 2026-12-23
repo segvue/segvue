@@ -1,8 +1,7 @@
 import { parseHlsPlaylist } from './hls-playlist';
 import { parseMpd, segmentMatchers, type DashSegmentMatcher } from './dash-mpd';
 import { RingBuffer, setCapped } from './ring';
-import { RollingValues } from './stats';
-import { BusyTime } from './trend';
+import { SegmentStats } from './metrics/segment-stats';
 
 /**
  * Model for the DevTools panel: requests that another page's player made,
@@ -191,18 +190,11 @@ export class NetworkModel {
   private segmentCount = 0;
   private failedCount = 0;
   private totalBytes = 0;
-  private bits = 0;
-  private busy = new BusyTime();
-  private ttfbs = new RollingValues(5000);
-  private queued = new RollingValues(5000);
-  private downloads = new RollingValues(5000);
-  private headrooms = new RollingValues(5000);
-  private timedSegments = 0;
+  /** Download figures, computed the same way as on the player page. */
+  private stats = new SegmentStats();
   private cachedCount = 0;
   /** Ids for manifest and request rows, stable for list keys. */
   private seq = 0;
-  private minHeadroom: number | null = null;
-  private slowCount = 0;
 
   constructor(options: NetworkModelOptions = {}) {
     this.maxRequests = options.maxRequests ?? 2000;
@@ -266,26 +258,10 @@ export class NetworkModel {
     const timed = !failed && !cached;
     const throughputBps = downloadMs > 0 && timed ? (bytes * 8 * 1000) / downloadMs : null;
     const duration = this.durationOf(e);
-    const headroom = duration !== null && downloadMs > 0 && timed ? (duration * 1000) / downloadMs : null;
 
     if (!failed) this.segmentCount += 1;
     if (cached) this.cachedCount += 1;
-    if (timed) {
-      this.ttfbs.push(ttfbMs);
-      this.queued.push(queuedMs);
-      this.downloads.push(downloadMs);
-      if (downloadMs > 0) {
-        this.bits += bytes * 8;
-        const start = e.startedAt + queuedMs;
-        this.busy.add(start, start + downloadMs);
-      }
-    }
-    if (headroom !== null) {
-      this.timedSegments += 1;
-      this.headrooms.push(headroom);
-      this.minHeadroom = this.minHeadroom === null ? headroom : Math.min(this.minHeadroom, headroom);
-      if (headroom < 1) this.slowCount += 1;
-    }
+    const headroom = timed ? this.stats.add({ startMs: e.startedAt + queuedMs, ttfbMs, downloadMs, bytes, duration, queuedMs }) : null;
 
     this.requests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, bytes, ttfbMs, queuedMs, downloadMs, throughputBps, duration, headroom, cached });
   }
@@ -367,15 +343,7 @@ export class NetworkModel {
       segmentCount: this.segmentCount,
       failedCount: this.failedCount,
       totalBytes: this.totalBytes,
-      avgThroughputBps: this.busy.ms > 0 ? (this.bits * 1000) / this.busy.ms : null,
-      medianTtfbMs: this.ttfbs.percentile(50),
-      p95TtfbMs: this.ttfbs.percentile(95),
-      medianQueuedMs: this.queued.percentile(50),
-      p95DownloadMs: this.downloads.percentile(95),
-      minHeadroom: this.minHeadroom,
-      p10Headroom: this.headrooms.percentile(10),
-      slowShare: this.timedSegments > 0 ? this.slowCount / this.timedSegments : null,
-      slowCount: this.slowCount,
+      ...this.stats.figures(),
       cachedCount: this.cachedCount,
     };
   }
