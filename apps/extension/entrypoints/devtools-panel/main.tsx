@@ -3,6 +3,7 @@ import { render } from 'preact';
 import { memo } from '@/src/lib/memo';
 import { useCallback, useEffect } from 'preact/hooks';
 import type { AlignedData } from 'uplot';
+import type { ChartColumns } from '@/src/lib/panel-link';
 import type { RequestRow } from '@segvue/core';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { InspectionPanel } from '@/src/components/InspectionPanel';
@@ -42,7 +43,22 @@ function Panel() {
   // Lets a SegVue player page on this tab hide its segment chart while the panel shows it,
   // and tells the panel when the tab is that player, whose page already shows the summary.
   const onPlayerTab = useSignal(false);
-  useEffect(() => announcePanel(browser.devtools.inspectedWindow.tabId, navigator.locks, (present) => (onPlayerTab.value = present)), [onPlayerTab]);
+  // That player's own segment history: complete, also before DevTools opened.
+  const playerSegments = useSignal<ChartColumns | null>(null);
+  useEffect(
+    () =>
+      announcePanel(
+        browser.devtools.inspectedWindow.tabId,
+        navigator.locks,
+        (present) => {
+          onPlayerTab.value = present;
+          if (!present) playerSegments.value = null;
+        },
+        (data) => (playerSegments.value = data),
+      ),
+    [onPlayerTab, playerSegments],
+  );
+  const playerChart = onPlayerTab.value ? playerSegments.value : null;
 
   const selectedManifest = useComputed(() => network.manifests.value.find((m) => m.url === selected.value)).value;
   const { check } = net;
@@ -67,7 +83,16 @@ function Panel() {
 
       {net.state.coreError.value && <p class="hint">{t('coreError')}</p>}
 
-      {!hasData && (
+      {!hasData && playerChart && (
+        <div class="panel" key={currentLanguage()}>
+          <ErrorBoundary>
+            <SegmentChart data={playerChart as unknown as AlignedData} />
+          </ErrorBoundary>
+          <p class="hint">{t('dtPlayerHistory')}</p>
+        </div>
+      )}
+
+      {!hasData && !playerChart && (
         <div class="panel">
           <div class="empty-state">
             <span class="spinner" />
@@ -114,9 +139,9 @@ function Panel() {
               {/* Rebuilt on language change, since chart labels are set when it is created. */}
               <div class="panel" key={currentLanguage()}>
                 <ErrorBoundary>
-                  <RequestChart requests={network.requests} />
+                  {playerChart ? <SegmentChart data={playerChart as unknown as AlignedData} /> : <RequestChart requests={network.requests} />}
                 </ErrorBoundary>
-                <p class="hint">{t('dtHeadroomHint')}</p>
+                <p class="hint">{playerChart ? t('dtPlayerHistory') : t('dtHeadroomHint')}</p>
               </div>
               <div class="panel">
                 <div class="panel-head">

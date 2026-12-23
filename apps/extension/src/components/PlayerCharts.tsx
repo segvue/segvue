@@ -1,5 +1,7 @@
 import { memo } from '../lib/memo';
-import { useComputed, type ReadonlySignal } from '@preact/signals';
+import { useComputed, useSignal, useSignalEffect, type ReadonlySignal } from '@preact/signals';
+import { useEffect, useMemo } from 'preact/hooks';
+import { segmentFeed } from '../lib/panel-link';
 import type { AlignedData } from 'uplot';
 import type { SampleColumns, SegmentColumns } from '@segvue/core';
 import { formatBitrate, formatSeconds } from '../lib/format';
@@ -36,6 +38,19 @@ export const PlayerCharts = memo(function PlayerCharts({ samples, segments, pane
   const segmentData = useComputed(() => {
     const c = segments.value;
     return [c.t, c.downloadMs, c.headroom] as AlignedData;
+  });
+
+  // While the panel is open it draws the player's own segments, including those
+  // loaded before DevTools opened, which its network capture never saw.
+  const feed = useMemo(segmentFeed, []);
+  useEffect(() => feed.stop, [feed]);
+  const open = useSignal(panelOpen);
+  useEffect(() => {
+    open.value = panelOpen;
+  }, [open, panelOpen]);
+  useSignalEffect(() => {
+    const data = segmentData.value;
+    if (open.value) feed.send(data as unknown as Array<ArrayLike<number | null>>);
   });
 
   return (
