@@ -1,5 +1,5 @@
 import Hls, { type ErrorData, type HlsConfig, type FragLoadedData, type Fragment, type Level, type LoaderStats } from 'hls.js';
-import { EME_KEY_SYSTEM, hasRequestOptions, type MediaKind, type Rendition } from '@segvue/core';
+import { EME_KEY_SYSTEM, hasRequestOptions, type MediaKind, type PlayerTrack, type Rendition, type TrackKind } from '@segvue/core';
 import type { Engine, EngineContext } from './engine';
 import { RetryBudget } from './recovery';
 
@@ -187,6 +187,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     if (data.frag && (data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR || data.details === Hls.ErrorDetails.FRAG_LOAD_TIMEOUT)) {
       abandoned(data.frag, data.stats, 'failed');
     }
+    trackError(data);
     const keyStatus = KEY_STATUS_ERRORS[String(data.details)];
     if (keyStatus) ctx.emit({ type: 'drm', t: ctx.now(), phase: 'keyStatus', status: keyStatus });
     const recovering = data.fatal && recover(data);
@@ -200,6 +201,81 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     });
     if (data.fatal && !recovering) ctx.onFatal(String(data.details));
   });
+
+  // Audio and subtitle tracks: the lists, the player's pick, and switches timed from the request to the loaded track.
+  const listOf = (kind: TrackKind): PlayerTrack[] =>
+    (kind === 'audio' ? hls.audioTracks : hls.subtitleTracks).map((track, id) => ({
+      id,
+      kind,
+      label: track.name || track.lang || `#${id + 1}`,
+      language: track.lang ?? null,
+    }));
+  const labelOf = (kind: TrackKind, id: number) => (id < 0 ? null : (listOf(kind)[id]?.label ?? null));
+  hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, (_e, data) => {
+    ctx.emit({ type: 'track', t: ctx.now(), phase: 'list', kind: 'audio', count: data.audioTracks.length });
+    ctx.onTracks();
+  });
+  hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_e, data) => {
+    ctx.emit({ type: 'track', t: ctx.now(), phase: 'list', kind: 'subtitle', count: data.subtitleTracks.length });
+    ctx.onTracks();
+  });
+  hls.on(Hls.Events.AUDIO_TRACK_SWITCHING, (_e, data) => {
+    ctx.emit({ type: 'track', t: ctx.now(), phase: 'switching', kind: 'audio', label: labelOf('audio', data.id) });
+    ctx.onTracks();
+  });
+  hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, (_e, data) => {
+    ctx.emit({ type: 'track', t: ctx.now(), phase: 'switched', kind: 'audio', label: labelOf('audio', data.id) });
+    ctx.onTracks();
+  });
+  // A subtitle switch is done once the new track's playlist has loaded; turning them off is done at once.
+  let subtitlePending: number | null = null;
+  hls.on(Hls.Events.SUBTITLE_TRACK_SWITCH, (_e, data) => {
+    const t = ctx.now();
+    if (data.id < 0) {
+      subtitlePending = null;
+      ctx.emit({ type: 'track', t, phase: 'switched', kind: 'subtitle', label: null });
+    } else {
+      subtitlePending = data.id;
+      ctx.emit({ type: 'track', t, phase: 'switching', kind: 'subtitle', label: labelOf('subtitle', data.id) });
+    }
+    ctx.onTracks();
+  });
+  hls.on(Hls.Events.SUBTITLE_TRACK_LOADED, (_e, data) => {
+    if (subtitlePending === null || data.id !== subtitlePending) return;
+    subtitlePending = null;
+    ctx.emit({ type: 'track', t: ctx.now(), phase: 'switched', kind: 'subtitle', label: labelOf('subtitle', data.id) });
+  });
+  const TRACK_ERRORS: Record<string, TrackKind> = {
+    [Hls.ErrorDetails.AUDIO_TRACK_LOAD_ERROR]: 'audio',
+    [Hls.ErrorDetails.AUDIO_TRACK_LOAD_TIMEOUT]: 'audio',
+    [Hls.ErrorDetails.SUBTITLE_LOAD_ERROR]: 'subtitle',
+    [Hls.ErrorDetails.SUBTITLE_TRACK_LOAD_TIMEOUT]: 'subtitle',
+  };
+  const trackError = (data: ErrorData) => {
+    let kind = TRACK_ERRORS[String(data.details)];
+    if (!kind && data.frag?.type === 'subtitle' && (data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR || data.details === Hls.ErrorDetails.FRAG_LOAD_TIMEOUT)) kind = 'subtitle';
+    if (!kind) return;
+    if (kind === 'subtitle') subtitlePending = null;
+    const id = kind === 'audio' ? hls.audioTrack : hls.subtitleTrack;
+    const status = data.response?.code;
+    ctx.emit({ type: 'track', t: ctx.now(), phase: 'failed', kind, label: labelOf(kind, id), detail: status ? `HTTP ${status}` : String(data.details) });
+  };
+
+  // Ad breaks: EXT-X-DATERANGE with SCTE-35 or an ad class, and EXT-X-CUE-OUT tags, each once.
+  const adBreaks = (details: { dateRanges?: Record<string, { id: string; class: string; startTime: number; duration: number | null; attr: Record<string, unknown> }>; fragments: Fragment[] }) => {
+    for (const range of Object.values(details.dateRanges ?? {})) {
+      const ad = range.attr['SCTE35-OUT'] !== undefined || range.attr['SCTE35-CMD'] !== undefined || /ad|interstitial/i.test(range.class ?? '');
+      if (!ad) continue;
+      ctx.emit({ type: 'adBreak', t: ctx.now(), id: `daterange:${range.id}`, start: finite(range.startTime), duration: finite(range.duration), source: 'daterange' });
+    }
+    for (const frag of details.fragments) {
+      const cue = frag.tagList?.find((tag) => tag[0] === 'EXT-X-CUE-OUT');
+      if (!cue) continue;
+      const value = (cue[1] ?? '').replace(/^DURATION=/, '');
+      ctx.emit({ type: 'adBreak', t: ctx.now(), id: `cue:${frag.programDateTime ?? Math.round(frag.start)}`, start: finite(frag.start), duration: finite(Number.parseFloat(value)), source: 'cue' });
+    }
+  };
+  hls.on(Hls.Events.LEVEL_UPDATED, (_e, data) => adBreaks(data.details as unknown as Parameters<typeof adBreaks>[0]));
 
   hls.loadSource(ctx.url);
   hls.attachMedia(ctx.video);
@@ -237,6 +313,21 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     bandwidthEstimate() {
       const value = hls.bandwidthEstimate;
       return Number.isFinite(value) ? value : null;
+    },
+    tracks() {
+      return {
+        audio: listOf('audio'),
+        subtitle: listOf('subtitle'),
+        audioId: hls.audioTrack >= 0 ? hls.audioTrack : null,
+        subtitleId: hls.subtitleTrack >= 0 ? hls.subtitleTrack : null,
+      };
+    },
+    setTrack(kind, id) {
+      if (kind === 'audio') hls.audioTrack = id;
+      else {
+        hls.subtitleDisplay = true;
+        hls.subtitleTrack = id;
+      }
     },
     setLevel(index) {
       // currentLevel switches immediately and flushes the buffer; -1 is automatic.

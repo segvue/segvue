@@ -2035,5 +2035,390 @@
         "content": "$1"
       }
     }
+  },
+  "trackAudio": {
+    "message": "Audio"
+  },
+  "trackSubtitles": {
+    "message": "Subtitles"
+  },
+  "trackCaptions": {
+    "message": "Captions"
+  },
+  "subtitlesOff": {
+    "message": "Off"
+  },
+  "trackDefault": {
+    "message": "default"
+  },
+  "trackAutoselect": {
+    "message": "auto-select"
+  },
+  "trackForced": {
+    "message": "forced"
+  },
+  "trackChannels": {
+    "message": "$CHANNELS$ ch",
+    "placeholders": {
+      "channels": {
+        "content": "$1"
+      }
+    }
+  },
+  "inspectTracks": {
+    "message": "Tracks"
+  },
+  "inspectLanguage": {
+    "message": "Language"
+  },
+  "inspectGroup": {
+    "message": "Group"
+  },
+  "inspectTrackFlags": {
+    "message": "Details"
+  },
+  "logTrackSwitch": {
+    "message": "Track change"
+  },
+  "logTrackFailed": {
+    "message": "Track failed"
+  },
+  "logAdBreak": {
+    "message": "Ad break"
+  },
+  "logAdBreakDetail": {
+    "message": "at $START$, $DURATION$ long",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryTracks": {
+    "message": "Audio track"
+  },
+  "tipTracks": {
+    "message": "The audio track playing now and the subtitles shown. Change them in the menus under the video."
+  },
+  "summaryTrackSwitch": {
+    "message": "Track change"
+  },
+  "summaryTrackSwitchCount": {
+    "message": "$COUNT$ changes, longest",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipTrackSwitch": {
+    "message": "The longest audio or subtitle change, from picking the track to the player loading it."
+  },
+  "summaryAdBreaks": {
+    "message": "Ad breaks"
+  },
+  "summaryAdBoundaryStalls": {
+    "message": "$COUNT$ stalls at a break edge",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipAdBreaks": {
+    "message": "Ad breaks the player saw in the stream (EXT-X-DATERANGE, EXT-X-CUE-OUT, SCTE-35 events), and stalls that began within a few seconds of a break's start or end."
+  },
+  "noteTrackFailed": {
+    "message": "$COUNT$ audio or subtitle loads failed; the track may be silent or missing.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteTrackSwitchSlow": {
+    "message": "A track change took $DURATION$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteAdBoundaryStall": {
+    "message": "$COUNT$ stalls began at an ad break's edge. Check timestamps and codecs where the ad is spliced in.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackFound": {
+    "message": "Tracks: audio $AUDIO$, subtitles $SUBTITLES$, captions $CAPTIONS$ ($LANGUAGES$).",
+    "placeholders": {
+      "audio": {
+        "content": "$1"
+      },
+      "subtitles": {
+        "content": "$2"
+      },
+      "captions": {
+        "content": "$3"
+      },
+      "languages": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkTrackNoLanguage": {
+    "message": "$WHERE$: no language, so players can't match it to the viewer's language.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackBadLanguage": {
+    "message": "$WHERE$: \"$LANGUAGE$\" isn't a BCP 47 language tag (like en or pt-BR).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "language": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTrackDefaultNotAutoselect": {
+    "message": "$WHERE$: DEFAULT=YES needs AUTOSELECT=YES.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackForcedNotSubtitles": {
+    "message": "$WHERE$: FORCED is only for subtitles.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackSubtitlesNoUri": {
+    "message": "$WHERE$: a subtitle track needs a URI.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackCaptionsUri": {
+    "message": "$WHERE$: closed captions are in the video and can't have a URI.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackCaptionsNoInstream": {
+    "message": "$WHERE$: closed captions need INSTREAM-ID (CC1–CC4 or SERVICEn).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackNoChannels": {
+    "message": "$WHERE$: no CHANNELS, so players can't tell stereo from surround.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackDuplicateName": {
+    "message": "Group $GROUP$ has more than one track named \"$NAME$\"; names in a group have to differ.",
+    "placeholders": {
+      "group": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTrackManyDefaults": {
+    "message": "Group $GROUP$ has more than one DEFAULT=YES track.",
+    "placeholders": {
+      "group": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackGroupsDiffer": {
+    "message": "The $TYPE$ groups offer different tracks, so the menu changes as the player switches quality.",
+    "placeholders": {
+      "type": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackAudioGroupUneven": {
+    "message": "$WITHOUT$ of $TOTAL$ video variants name no audio group, so they play without the alternate audio.",
+    "placeholders": {
+      "without": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTrackNoAudioCodec": {
+    "message": "$WHERE$: uses an audio group but CODECS lists no audio codec.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkVttNotWebvtt": {
+    "message": "$WHERE$: the first subtitle segment doesn't start with WEBVTT.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkVttNoTimestampMap": {
+    "message": "$WHERE$: no X-TIMESTAMP-MAP, so subtitles can show at the wrong time next to TS video.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashTextFormat": {
+    "message": "$WHERE$: subtitle format $FORMAT$ isn't WebVTT or IMSC, which browser players show.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "format": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDashAudioNoMain": {
+    "message": "$COUNT$ audio adaptation sets and none has Role main, so each player picks its own default.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkAdFound": {
+    "message": "Ad markers: $KINDS$, $BREAKS$ breaks.",
+    "placeholders": {
+      "kinds": {
+        "content": "$1"
+      },
+      "breaks": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkAdScte35Bad": {
+    "message": "$COUNT$ of $TOTAL$ SCTE-35 payloads can't be read as a splice_info_section.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkAdCueNoDuration": {
+    "message": "$WHERE$: EXT-X-CUE-OUT without a length, so players can't tell when the programme comes back.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkAdCueUnclosed": {
+    "message": "$WHERE$: an ad break starts (EXT-X-CUE-OUT) but never ends (EXT-X-CUE-IN).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkAdCueNoDiscontinuity": {
+    "message": "$WHERE$: $COUNT$ ad break edges have no EXT-X-DISCONTINUITY; a spliced ad's timestamps read as a jump.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkAdVariantMismatch": {
+    "message": "Variants mark different numbers of ad breaks ($MIN$ to $MAX$), so ads come and go as quality changes.",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsDaterangeNoPdt": {
+    "message": "$WHERE$: EXT-X-DATERANGE needs at least one EXT-X-PROGRAM-DATE-TIME.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsDaterangeBad": {
+    "message": "$WHERE$: EXT-X-DATERANGE $ID$ has a missing or wrong $ATTRIBUTE$.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "id": {
+        "content": "$2"
+      },
+      "attribute": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkHlsDaterangeConflict": {
+    "message": "$WHERE$: EXT-X-DATERANGE $ID$ appears again with another START-DATE.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "id": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDashEventNoId": {
+    "message": "$COUNT$ SCTE-35 events have no id, so a player can act on the same event twice.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

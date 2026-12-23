@@ -44,6 +44,8 @@ const playlist = (mediaSequence: number, segments: HlsSegment[], live: boolean):
   encrypted: false,
   keys: [],
   lowLatency: NO_LOW_LATENCY,
+  programDateTime: false,
+  ads: { dateRanges: [], cues: [], scte35: [] },
   iframesOnly: false,
 });
 

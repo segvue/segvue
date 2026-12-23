@@ -42,6 +42,9 @@ export type StatKey =
   | 'playbackRate'
   | 'playlistLate'
   | 'parts'
+  | 'tracks'
+  | 'trackSwitch'
+  | 'ads'
   | 'segments'
   | 'data'
   | 'requests'
@@ -205,6 +208,30 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     when: (s) => s.keyIssue === 'internal-error',
     values: () => [],
     replaces: ['license'],
+  }),
+  playFixed({
+    key: 'tracks',
+    message: 'noteTrackFailed',
+    level: 'warn',
+    when: (s) => s.trackFailCount > 0,
+    values: (s) => [{ count: s.trackFailCount }],
+  }),
+  playLimited({
+    key: 'trackSwitch',
+    message: 'noteTrackSwitchSlow',
+    direction: 'above',
+    // A language change the viewer asked for; past a few seconds it reads as broken.
+    limits: { general: { warn: 2000, bad: 5000 }, live: { warn: 2000, bad: 5000 }, vod: { warn: 1500, bad: 4000 } },
+    measure: (s) => s.maxTrackSwitchMs,
+    values: (s) => [{ duration: s.maxTrackSwitchMs ?? 0 }],
+  }),
+  playFixed({
+    key: 'ads',
+    message: 'noteAdBoundaryStall',
+    level: 'bad',
+    when: (s) => s.adBoundaryStallCount > 0,
+    values: (s) => [{ count: s.adBoundaryStallCount }],
+    marks: () => ['stalls'],
   }),
   playLimited({
     key: 'license',

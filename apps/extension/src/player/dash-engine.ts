@@ -1,5 +1,5 @@
-import { MediaPlayer, type FragmentLoadingAbandonedEvent, type FragmentLoadingCompletedEvent, type FragmentRequest, type MediaType, type QualityChangeRenderedEvent, type Representation } from 'dashjs';
-import { EME_KEY_SYSTEM, hasRequestOptions, type MediaKind, type Rendition } from '@segvue/core';
+import { MediaPlayer, type FragmentLoadingAbandonedEvent, type FragmentLoadingCompletedEvent, type FragmentRequest, type MediaInfo, type MediaType, type QualityChangeRenderedEvent, type Representation } from 'dashjs';
+import { EME_KEY_SYSTEM, hasRequestOptions, type MediaKind, type PlayerTrack, type Rendition, type TrackKind } from '@segvue/core';
 import { isFatalDashError } from './dash-errors';
 import type { Engine, EngineContext } from './engine';
 
@@ -49,11 +49,73 @@ export function createDashEngine(ctx: EngineContext): Engine {
     ctx.emit({ type: 'ladder', t: ctx.now(), renditions });
   };
 
+  // Audio and subtitle tracks. dash.js shows text tracks by their index in the order it added them.
+  const safe = <T,>(fn: () => T, fallback: T): T => {
+    try {
+      return fn();
+    } catch {
+      return fallback;
+    }
+  };
+  const labelOf = (info: MediaInfo | null | undefined, id: number) => info?.labels?.[0]?.text || info?.lang || info?.id || `#${id + 1}`;
+  const audioInfos = () => safe(() => player.getTracksFor('audio'), [] as MediaInfo[]);
+  let textInfos: MediaInfo[] = [];
+  const listOf = (kind: TrackKind): PlayerTrack[] =>
+    (kind === 'audio' ? audioInfos() : textInfos).map((info, id) => ({ id, kind, label: labelOf(info, id), language: info.lang ?? null }));
+  const currentAudio = (): number | null => {
+    const current = safe(() => player.getCurrentTrackFor('audio'), null);
+    if (!current) return null;
+    const index = audioInfos().findIndex((info) => info === current || (info.id !== null && info.id === current.id && info.lang === current.lang));
+    return index >= 0 ? index : null;
+  };
+  const currentText = (): number | null => {
+    if (!safe(() => player.isTextEnabled(), false)) return null;
+    const index = safe(() => player.getCurrentTextTrackIndex(), -1);
+    return index >= 0 ? index : null;
+  };
+
   let started = false;
   player.on(MediaPlayer.events.STREAM_INITIALIZED, () => {
     started = true;
     readLadder();
+    const audio = audioInfos();
+    ctx.emit({ type: 'track', t: ctx.now(), phase: 'list', kind: 'audio', count: audio.length });
+    const id = currentAudio();
+    if (id !== null) ctx.emit({ type: 'track', t: ctx.now(), phase: 'switched', kind: 'audio', label: labelOf(audio[id], id) });
+    ctx.onTracks();
   });
+  player.on(MediaPlayer.events.TEXT_TRACKS_ADDED, (e: { tracks?: MediaInfo[] }) => {
+    textInfos = e.tracks ?? [];
+    ctx.emit({ type: 'track', t: ctx.now(), phase: 'list', kind: 'subtitle', count: textInfos.length });
+    const id = currentText();
+    ctx.emit({ type: 'track', t: ctx.now(), phase: 'switched', kind: 'subtitle', label: id === null ? null : labelOf(textInfos[id], id) });
+    ctx.onTracks();
+  });
+  player.on(MediaPlayer.events.TRACK_CHANGE_RENDERED, (e: { mediaType?: string; newMediaInfo?: MediaInfo }) => {
+    if (e.mediaType !== 'audio') return;
+    const id = audioInfos().findIndex((info) => info.id === e.newMediaInfo?.id && info.lang === e.newMediaInfo?.lang);
+    ctx.emit({ type: 'track', t: ctx.now(), phase: 'switched', kind: 'audio', label: labelOf(e.newMediaInfo, Math.max(0, id)) });
+    ctx.onTracks();
+  });
+
+  // Ad breaks: SCTE-35 events from MPD EventStreams and inband emsg boxes, as dash.js receives them.
+  const SCTE_SCHEMES = ['urn:scte:scte35:2013:xml', 'urn:scte:scte35:2014:xml+bin', 'urn:scte:scte35:2013:bin', 'urn:scte:scte35:2014:bin'];
+  const onEvent = player.on.bind(player) as (type: string, listener: (e: never) => void, scope?: object | null, options?: { mode?: string }) => void;
+  for (const scheme of SCTE_SCHEMES) {
+    onEvent(
+      scheme,
+      (e: { event?: { id?: number | string; calculatedPresentationTime?: number; presentationTime?: number; duration?: number; eventStream?: { timescale?: number } } }) => {
+        const ev = e.event;
+        if (!ev) return;
+        const timescale = ev.eventStream?.timescale || 1;
+        const start = ev.calculatedPresentationTime ?? (ev.presentationTime !== undefined ? ev.presentationTime / timescale : null);
+        const duration = ev.duration !== undefined ? ev.duration / timescale : null;
+        ctx.emit({ type: 'adBreak', t: ctx.now(), id: `event:${scheme}:${ev.id ?? start}`, start: start ?? null, duration: duration && Number.isFinite(duration) && duration > 0 ? duration : null, source: 'event' });
+      },
+      null,
+      { mode: 'eventModeOnReceive' },
+    );
+  }
 
   // dash.js 5 sets endDate and representation at run time; its typings still name requestEndDate and representationId.
   type RuntimeRequest = FragmentRequest & { endDate?: Date | null; representation?: { id?: string } | null };
@@ -221,6 +283,24 @@ export function createDashEngine(ctx: EngineContext): Engine {
       } catch {
         return null;
       }
+    },
+    tracks() {
+      return { audio: listOf('audio'), subtitle: listOf('subtitle'), audioId: currentAudio(), subtitleId: currentText() };
+    },
+    setTrack(kind, id) {
+      const t = ctx.now();
+      if (kind === 'audio') {
+        const info = audioInfos()[id];
+        if (!info) return;
+        ctx.emit({ type: 'track', t, phase: 'switching', kind, label: labelOf(info, id) });
+        player.setCurrentTrack(info);
+        return;
+      }
+      // dash.js shows text from the buffer it already has, so a subtitle change is done at once.
+      if (id >= 0) player.enableText(true);
+      player.setTextTrack(id);
+      ctx.emit({ type: 'track', t, phase: 'switched', kind, label: id < 0 ? null : labelOf(textInfos[id], id) });
+      ctx.onTracks();
     },
     setLevel(index) {
       const auto = index < 0;

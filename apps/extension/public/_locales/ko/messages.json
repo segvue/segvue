@@ -2035,5 +2035,390 @@
         "content": "$1"
       }
     }
+  },
+  "trackAudio": {
+    "message": "오디오"
+  },
+  "trackSubtitles": {
+    "message": "자막"
+  },
+  "trackCaptions": {
+    "message": "캡션"
+  },
+  "subtitlesOff": {
+    "message": "끔"
+  },
+  "trackDefault": {
+    "message": "기본"
+  },
+  "trackAutoselect": {
+    "message": "자동 선택"
+  },
+  "trackForced": {
+    "message": "강제"
+  },
+  "trackChannels": {
+    "message": "$CHANNELS$채널",
+    "placeholders": {
+      "channels": {
+        "content": "$1"
+      }
+    }
+  },
+  "inspectTracks": {
+    "message": "트랙"
+  },
+  "inspectLanguage": {
+    "message": "언어"
+  },
+  "inspectGroup": {
+    "message": "그룹"
+  },
+  "inspectTrackFlags": {
+    "message": "속성"
+  },
+  "logTrackSwitch": {
+    "message": "트랙 변경"
+  },
+  "logTrackFailed": {
+    "message": "트랙 실패"
+  },
+  "logAdBreak": {
+    "message": "광고 구간"
+  },
+  "logAdBreakDetail": {
+    "message": "$START$부터 $DURATION$",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryTracks": {
+    "message": "오디오 트랙"
+  },
+  "tipTracks": {
+    "message": "지금 재생 중인 오디오 트랙과 표시 중인 자막이에요. 영상 아래 메뉴에서 바꿀 수 있어요."
+  },
+  "summaryTrackSwitch": {
+    "message": "트랙 변경 시간"
+  },
+  "summaryTrackSwitchCount": {
+    "message": "$COUNT$회 중 가장 긴 시간",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipTrackSwitch": {
+    "message": "오디오나 자막을 고른 뒤 플레이어가 그 트랙을 불러오기까지 걸린 가장 긴 시간이에요."
+  },
+  "summaryAdBreaks": {
+    "message": "광고 구간"
+  },
+  "summaryAdBoundaryStalls": {
+    "message": "경계에서 멈춤 $COUNT$회",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipAdBreaks": {
+    "message": "플레이어가 스트림에서 본 광고 구간(EXT-X-DATERANGE, EXT-X-CUE-OUT, SCTE-35 이벤트)이에요. 구간 시작이나 끝 몇 초 안에 생긴 멈춤도 세요."
+  },
+  "noteTrackFailed": {
+    "message": "오디오나 자막 불러오기가 $COUNT$회 실패했어요. 소리나 자막이 빠질 수 있어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteTrackSwitchSlow": {
+    "message": "트랙 변경에 $DURATION$ 걸렸어요.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteAdBoundaryStall": {
+    "message": "광고 구간 경계에서 $COUNT$번 멈췄어요. 광고를 이어 붙인 곳의 타임스탬프와 코덱을 확인하세요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackFound": {
+    "message": "트랙: 오디오 $AUDIO$, 자막 $SUBTITLES$, 캡션 $CAPTIONS$ ($LANGUAGES$).",
+    "placeholders": {
+      "audio": {
+        "content": "$1"
+      },
+      "subtitles": {
+        "content": "$2"
+      },
+      "captions": {
+        "content": "$3"
+      },
+      "languages": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkTrackNoLanguage": {
+    "message": "$WHERE$: 언어가 없어 플레이어가 시청자 언어에 맞출 수 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackBadLanguage": {
+    "message": "$WHERE$: \"$LANGUAGE$\"는 BCP 47 언어 태그(en, pt-BR 같은)가 아니에요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "language": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTrackDefaultNotAutoselect": {
+    "message": "$WHERE$: DEFAULT=YES이면 AUTOSELECT=YES여야 해요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackForcedNotSubtitles": {
+    "message": "$WHERE$: FORCED는 자막에만 쓸 수 있어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackSubtitlesNoUri": {
+    "message": "$WHERE$: 자막 트랙에는 URI가 있어야 해요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackCaptionsUri": {
+    "message": "$WHERE$: 캡션은 영상 안에 있어서 URI를 쓸 수 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackCaptionsNoInstream": {
+    "message": "$WHERE$: 캡션에는 INSTREAM-ID(CC1~CC4 또는 SERVICEn)가 있어야 해요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackNoChannels": {
+    "message": "$WHERE$: CHANNELS가 없어 플레이어가 스테레오와 서라운드를 구분하지 못해요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackDuplicateName": {
+    "message": "그룹 $GROUP$에 이름이 \"$NAME$\"인 트랙이 여럿이에요. 한 그룹 안에서는 이름이 달라야 해요.",
+    "placeholders": {
+      "group": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTrackManyDefaults": {
+    "message": "그룹 $GROUP$에 DEFAULT=YES 트랙이 여럿이에요.",
+    "placeholders": {
+      "group": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackGroupsDiffer": {
+    "message": "$TYPE$ 그룹마다 트랙 구성이 달라서 화질이 바뀔 때 메뉴도 바뀌어요.",
+    "placeholders": {
+      "type": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackAudioGroupUneven": {
+    "message": "영상 변형 $TOTAL$개 중 $WITHOUT$개가 오디오 그룹을 지정하지 않아 대체 오디오 없이 재생돼요.",
+    "placeholders": {
+      "without": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTrackNoAudioCodec": {
+    "message": "$WHERE$: 오디오 그룹을 쓰는데 CODECS에 오디오 코덱이 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkVttNotWebvtt": {
+    "message": "$WHERE$: 첫 자막 세그먼트가 WEBVTT로 시작하지 않아요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkVttNoTimestampMap": {
+    "message": "$WHERE$: X-TIMESTAMP-MAP이 없어 TS 영상과 자막 시점이 어긋날 수 있어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashTextFormat": {
+    "message": "$WHERE$: 자막 형식 $FORMAT$은 브라우저 플레이어가 보여 주는 WebVTT나 IMSC가 아니에요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "format": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDashAudioNoMain": {
+    "message": "오디오 적응 세트가 $COUNT$개인데 Role main이 없어 플레이어마다 기본 오디오가 달라요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkAdFound": {
+    "message": "광고 표시: $KINDS$, 구간 $BREAKS$개.",
+    "placeholders": {
+      "kinds": {
+        "content": "$1"
+      },
+      "breaks": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkAdScte35Bad": {
+    "message": "SCTE-35 값 $TOTAL$개 중 $COUNT$개를 splice_info_section으로 읽을 수 없어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkAdCueNoDuration": {
+    "message": "$WHERE$: EXT-X-CUE-OUT에 길이가 없어 플레이어가 본방송 복귀 시점을 알 수 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkAdCueUnclosed": {
+    "message": "$WHERE$: 광고 구간이 시작(EXT-X-CUE-OUT)만 되고 끝(EXT-X-CUE-IN)이 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkAdCueNoDiscontinuity": {
+    "message": "$WHERE$: 광고 구간 경계 $COUNT$곳에 EXT-X-DISCONTINUITY가 없어요. 이어 붙인 광고의 타임스탬프가 튄 것으로 읽혀요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkAdVariantMismatch": {
+    "message": "변형마다 광고 구간 수가 달라요($MIN$~$MAX$). 화질이 바뀌면 광고가 생기거나 사라져요.",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsDaterangeNoPdt": {
+    "message": "$WHERE$: EXT-X-DATERANGE를 쓰려면 EXT-X-PROGRAM-DATE-TIME이 하나 이상 있어야 해요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsDaterangeBad": {
+    "message": "$WHERE$: EXT-X-DATERANGE $ID$의 $ATTRIBUTE$가 없거나 잘못됐어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "id": {
+        "content": "$2"
+      },
+      "attribute": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkHlsDaterangeConflict": {
+    "message": "$WHERE$: EXT-X-DATERANGE $ID$가 다른 START-DATE로 다시 나와요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "id": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDashEventNoId": {
+    "message": "SCTE-35 이벤트 $COUNT$개에 id가 없어 플레이어가 같은 이벤트를 두 번 처리할 수 있어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

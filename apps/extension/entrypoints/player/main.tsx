@@ -7,6 +7,7 @@ import { EventLog } from '@/src/components/EventLog';
 import { ExportMenu } from '@/src/components/ExportMenu';
 import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { Ladder } from '@/src/components/Ladder';
+import { TrackPicker } from '@/src/components/TrackPicker';
 import { PlayerCharts } from '@/src/components/PlayerCharts';
 import { SummaryCards } from '@/src/components/SummaryCards';
 import { SupportNote } from '@/src/components/SupportNote';
@@ -286,6 +287,9 @@ function App() {
               )}
               {state.engineName.value && <span class="engine">{state.engineName.value}</span>}
             </div>
+            <ErrorBoundary>
+              <TrackPicker tracks={state.tracks} onPick={player.track} />
+            </ErrorBoundary>
             {fatal && <p class="error">{t('fatalError', fatal)}</p>}
             {state.coreError.value && <p class="hint">{t('coreError')}</p>}
             {access.failed && access.missing.length > 0 && (

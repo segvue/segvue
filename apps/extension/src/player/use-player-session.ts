@@ -1,8 +1,9 @@
 import { batch, signal } from '@preact/signals';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
-import type { ExportKind, Finding, Inspection, RequestOptions, StreamProtocol } from '@segvue/core';
+import type { ExportKind, Finding, Inspection, RequestOptions, StreamProtocol, TrackKind } from '@segvue/core';
 import { exportFileName, saveFile } from '../lib/download';
 import { addRecent } from '../lib/recent';
+import { NO_TRACKS, type EngineTracks } from './engine';
 import { PlaybackStore } from './playback-store';
 import { Session } from './session';
 
@@ -27,6 +28,8 @@ function createPlayerState() {
     cors: signal<Finding[]>([]),
     exported: signal(false),
     locked: signal(-1),
+    /** Audio and subtitle tracks the player offers, and the ones playing. */
+    tracks: signal<EngineTracks>(NO_TRACKS),
     /** Set when the analysis worker failed a step or had to restart; playback goes on. */
     coreError: signal(false),
     playback: new PlaybackStore(),
@@ -54,6 +57,7 @@ export function usePlayerSession() {
         state.inspecting.value = false;
         state.cors.value = [];
         state.locked.value = -1;
+        state.tracks.value = NO_TRACKS;
         state.engineName.value = '';
         state.coreError.value = false;
         state.playback.reset();
@@ -97,6 +101,7 @@ export function usePlayerSession() {
           });
         },
         onCorsFinding: (f) => current() && (state.cors.value = [...state.cors.value, f]),
+        onTracks: (tracks) => current() && (state.tracks.value = tracks),
         onExport: (file) => {
           saveFile(exportFileName(active.url, s.startedAt, file), file);
           state.exported.value = true;
@@ -129,8 +134,9 @@ export function usePlayerSession() {
     },
     [state],
   );
+  const track = useCallback((kind: TrackKind, id: number) => session.current?.setTrack(kind, id), []);
   const exportAs = useCallback((kind: ExportKind) => session.current?.requestExport(kind), []);
   const inspect = useCallback(() => session.current?.inspect(), []);
 
-  return { video, state, start, lock, exportAs, inspect };
+  return { video, state, start, lock, track, exportAs, inspect };
 }

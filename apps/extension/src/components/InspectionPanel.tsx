@@ -1,6 +1,6 @@
 import { memo } from '../lib/memo';
 import { useState } from 'preact/hooks';
-import { CHECKS, sortFindings, type CheckArg, type Finding, type Inspection, type SegmentReport, type VariantReport } from '@segvue/core';
+import { CHECKS, sortFindings, type CheckArg, type Finding, type Inspection, type SegmentReport, type TrackReport, type VariantReport } from '@segvue/core';
 import { formatBitrate, formatInt, formatNumber1, formatSeconds, DASH } from '../lib/format';
 import { t, type MessageKey } from '../lib/i18n';
 import { Icon } from './Icon';
@@ -148,6 +148,8 @@ export const InspectionPanel = memo(function InspectionPanel({ inspection, extra
             </div>
           )}
 
+          {inspection.tracks && inspection.tracks.length > 0 && <TrackTable tracks={inspection.tracks} />}
+
           {inspection.segments && inspection.segments.length > 0 && <SegmentTable inspection={inspection} segments={inspection.segments} />}
 
           {/* A new check starts the raw view again at the master playlist. */}
@@ -157,6 +159,50 @@ export const InspectionPanel = memo(function InspectionPanel({ inspection, extra
     </div>
   );
 });
+
+const TRACK_TYPE: Record<TrackReport['type'], MessageKey> = { audio: 'kindAudio', subtitles: 'trackSubtitles', captions: 'trackCaptions' };
+
+/** Audio, subtitle and caption tracks the manifest lists, with what a player uses to choose among them. */
+function TrackTable({ tracks }: { tracks: readonly TrackReport[] }) {
+  return (
+    <div class="table-wrap">
+      <table class="variants tracks-table">
+        <caption>{t('inspectTracks')}</caption>
+        <thead>
+          <tr>
+            <th>{t('inspectRenditionType')}</th>
+            <th>{t('inspectRenditionName')}</th>
+            <th>{t('inspectLanguage')}</th>
+            <th>{t('inspectGroup')}</th>
+            <th>{t('inspectTrackFlags')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tracks.map((track, i) => (
+            <tr key={i}>
+              <td>{t(TRACK_TYPE[track.type])}</td>
+              <td>{track.name || DASH}</td>
+              <td>{track.language ?? DASH}</td>
+              <td class="mono">{track.group}</td>
+              <td>
+                {[
+                  track.default ? t('trackDefault') : null,
+                  track.autoselect ? t('trackAutoselect') : null,
+                  track.forced ? t('trackForced') : null,
+                  track.channels ? t('trackChannels', track.channels) : null,
+                  track.format,
+                  ...track.roles,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || DASH}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 const CONTAINER: Record<SegmentReport['container'], string> = { ts: 'TS', fmp4: 'fMP4', unknown: DASH };
 

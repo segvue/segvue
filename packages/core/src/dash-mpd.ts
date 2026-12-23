@@ -115,6 +115,30 @@ export interface DashRepresentation {
   base: { indexRange: ByteRange; init: ByteRange | null } | null;
   /** ContentProtection of the adaptation set and the representation (DRM). */
   protection: DashProtection[];
+  /** @lang of the representation or its adaptation set. */
+  lang: string | null;
+  /** Role values (main, alternate, subtitle, caption, commentary, dub…). */
+  roles: string[];
+  mimeType: string | null;
+  /** Label text, when the MPD gives one. */
+  label: string | null;
+  /** AudioChannelConfiguration value. */
+  channels: string | null;
+  /** Accessibility values, like "description" or a CEA-608 channel list. */
+  accessibility: string[];
+}
+
+/** An MPD EventStream (in a Period) or InbandEventStream (in the segments): timed metadata such as SCTE-35 ad markers. */
+export interface DashEventStream {
+  schemeIdUri: string;
+  inband: boolean;
+  period: number;
+  /** Events in the MPD; 0 for inband streams, whose events are in the segments. */
+  events: number;
+  /** Events without an id, which a player can't tell apart when it sees them again. */
+  noId: number;
+  /** SCTE-35 payloads (base64 Binary) of the events. */
+  scte35: string[];
 }
 
 /** One ContentProtection element. */
@@ -148,6 +172,7 @@ export interface DashManifest {
   representations: DashRepresentation[];
   /** Low-latency DASH: ServiceDescription target latency (seconds) and the largest availabilityTimeOffset. */
   lowLatency: { targetLatency: number | null; availabilityTimeOffset: number | null };
+  eventStreams: DashEventStream[];
 }
 
 function frameRate(value: string | undefined): number | null {
@@ -211,6 +236,38 @@ function contentTypeOf(rep: XmlNode, set: XmlNode): DashRepresentation['contentT
   if (type === 'video' || type === 'audio' || type === 'text') return type;
   if (/stpp|wvtt/.test(rep.attrs.codecs ?? set.attrs.codecs ?? '')) return 'text';
   return 'other';
+}
+
+/** EventStreams of each Period, and InbandEventStreams named by adaptation sets and representations (each scheme once per period). */
+function eventStreams(periods: XmlNode[]): DashEventStream[] {
+  const out: DashEventStream[] = [];
+  periods.forEach((period, index) => {
+    for (const stream of kids(period, 'EventStream')) {
+      const events = kids(stream, 'Event');
+      const scte35: string[] = [];
+      for (const e of events) {
+        // SCTE 214: <scte35:Signal><scte35:Binary>base64</scte35:Binary></scte35:Signal>, or the binary as the event's own text.
+        const binary = kid(kid(e, 'Signal'), 'Binary')?.text.trim() || (/scte35:2014:xml\+bin|scte35:2013:bin/.test(stream.attrs.schemeIdUri ?? '') ? e.text.trim() : '');
+        if (binary) scte35.push(binary);
+      }
+      out.push({
+        schemeIdUri: (stream.attrs.schemeIdUri ?? '').trim(),
+        inband: false,
+        period: index,
+        events: events.length,
+        noId: events.filter((e) => e.attrs.id === undefined).length,
+        scte35,
+      });
+    }
+    const inband = new Set<string>();
+    for (const set of kids(period, 'AdaptationSet')) {
+      for (const node of [...kids(set, 'InbandEventStream'), ...kids(set, 'Representation').flatMap((r) => kids(r, 'InbandEventStream'))]) {
+        inband.add((node.attrs.schemeIdUri ?? '').trim());
+      }
+    }
+    for (const schemeIdUri of inband) out.push({ schemeIdUri, inband: true, period: index, events: 0, noId: 0, scte35: [] });
+  });
+  return out;
 }
 
 /** ServiceDescription > Latency @target, in seconds (the MPD gives milliseconds). */
@@ -278,6 +335,12 @@ export function parseMpd(text: string, url: string): DashManifest | null {
               : null,
           base: !templates.length && !listNode && indexRange ? { indexRange, init: parseRange(initNode?.attrs.range) } : null,
           protection: [...kids(set, 'ContentProtection'), ...kids(rep, 'ContentProtection')].map(protectionOf),
+          lang: rep.attrs.lang ?? set.attrs.lang ?? null,
+          roles: [...kids(set, 'Role'), ...kids(rep, 'Role')].map((n) => n.attrs.value ?? '').filter(Boolean),
+          mimeType: rep.attrs.mimeType ?? set.attrs.mimeType ?? null,
+          label: (kid(rep, 'Label') ?? kid(set, 'Label'))?.text.trim() || set.attrs.label || null,
+          channels: (kid(rep, 'AudioChannelConfiguration') ?? kid(set, 'AudioChannelConfiguration'))?.attrs.value ?? null,
+          accessibility: [...kids(set, 'Accessibility'), ...kids(rep, 'Accessibility')].map((n) => n.attrs.value ?? n.attrs.schemeIdUri ?? '').filter(Boolean),
         });
       }
     }
@@ -291,6 +354,7 @@ export function parseMpd(text: string, url: string): DashManifest | null {
     hasUtcTiming: kids(mpd, 'UTCTiming').length > 0,
     periodCount: periods.length,
     representations,
+    eventStreams: eventStreams(periods),
     lowLatency: { targetLatency: serviceTarget(mpd), availabilityTimeOffset: availabilityTimeOffset === Infinity ? null : availabilityTimeOffset },
   };
 }

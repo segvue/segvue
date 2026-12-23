@@ -7,7 +7,7 @@ import { SegmentStats } from './segment-stats';
 
 type DownloadFigures = Pick<
   Summary,
-  'segmentCount' | 'partCount' | 'totalBytes' | 'avgThroughputBps' | 'medianTtfbMs' | 'p95TtfbMs' | 'p95DownloadMs' | 'minHeadroom' | 'p10Headroom' | 'slowShare' | 'slowCount'
+  'segmentCount' | 'partCount' | 'subtitleSegmentCount' | 'totalBytes' | 'avgThroughputBps' | 'medianTtfbMs' | 'p95TtfbMs' | 'p95DownloadMs' | 'minHeadroom' | 'p10Headroom' | 'slowShare' | 'slowCount'
 >;
 
 /** Segment downloads: the chart points and the shared download figures. */
@@ -16,6 +16,7 @@ export class DownloadCollector {
   private readonly stats: SegmentStats;
   private segmentCount = 0;
   private partCount = 0;
+  private subtitleCount = 0;
   private totalBytes = 0;
 
   constructor(
@@ -32,11 +33,13 @@ export class DownloadCollector {
     const downloadMs = Math.max(0, e.tEnd - e.tRequest);
     const duration = e.duration !== null && e.duration > 0 ? e.duration : null;
     // A part's download time can include waiting for the encoder, so it says little about the network.
-    const timed = !e.part;
+    // Subtitle files are a few kilobytes of text: their speed says nothing about the video's.
+    const timed = !e.part && e.kind !== 'subtitle';
     const throughputBps = downloadMs > 0 && timed ? (e.bytes * 8 * 1000) / downloadMs : null;
     const bitrateBps = duration !== null && timed ? (e.bytes * 8) / duration : null;
 
     if (e.part) this.partCount += 1;
+    else if (e.kind === 'subtitle') this.subtitleCount += 1;
     else this.segmentCount += 1;
     this.totalBytes += e.bytes;
     // Only media segments (with a duration) count towards the download figures.
@@ -67,6 +70,6 @@ export class DownloadCollector {
 
   figures(): DownloadFigures {
     const { medianQueuedMs: _queued, ...figures } = this.stats.figures();
-    return { segmentCount: this.segmentCount, partCount: this.partCount, totalBytes: this.totalBytes, ...figures };
+    return { segmentCount: this.segmentCount, partCount: this.partCount, subtitleSegmentCount: this.subtitleCount, totalBytes: this.totalBytes, ...figures };
   }
 }

@@ -76,6 +76,29 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('switches audio and subtitle tracks and sees the ad break', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/tracks/master.m3u8`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    // Two audio tracks and one subtitle track from EXT-X-MEDIA, in menus under the video.
+    const audio = page.locator('.tracks select').first();
+    await expect(audio.locator('option')).toHaveCount(2);
+    await audio.selectOption({ label: 'Korean (ko)' });
+    const subtitles = page.locator('.tracks select').nth(1);
+    await subtitles.selectOption({ label: 'English (en)' });
+    await expect
+      .poll(() => page.evaluate(() => [...(document.querySelector('video')?.textTracks ?? [])].some((track) => track.mode === 'showing')), { timeout: 15_000 })
+      .toBe(true);
+    // The audio change and the EXT-X-DATERANGE ad break are in the event log.
+    await expect(page.locator('table.log')).toContainText('Korean', { timeout: 15_000 });
+    await expect(page.locator('table.log')).toContainText('DATERANGE');
+    // The manifest check lists the three tracks and reads the WebVTT segment without a finding.
+    await page.locator('.inspection .panel-head button').click();
+    await expect(page.locator('.inspection table.tracks-table tbody tr')).toHaveCount(3, { timeout: 20_000 });
+    await expect(page.locator('.inspection .finding.warning, .inspection .finding.error')).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('sends CMCD with each request', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const page = await openPage('player.html');
     const sent: string[] = [];

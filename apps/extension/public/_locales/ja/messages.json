@@ -2035,5 +2035,390 @@
         "content": "$1"
       }
     }
+  },
+  "trackAudio": {
+    "message": "音声"
+  },
+  "trackSubtitles": {
+    "message": "字幕"
+  },
+  "trackCaptions": {
+    "message": "クローズドキャプション"
+  },
+  "subtitlesOff": {
+    "message": "オフ"
+  },
+  "trackDefault": {
+    "message": "既定"
+  },
+  "trackAutoselect": {
+    "message": "自動選択"
+  },
+  "trackForced": {
+    "message": "強制"
+  },
+  "trackChannels": {
+    "message": "$CHANNELS$ch",
+    "placeholders": {
+      "channels": {
+        "content": "$1"
+      }
+    }
+  },
+  "inspectTracks": {
+    "message": "トラック"
+  },
+  "inspectLanguage": {
+    "message": "言語"
+  },
+  "inspectGroup": {
+    "message": "グループ"
+  },
+  "inspectTrackFlags": {
+    "message": "属性"
+  },
+  "logTrackSwitch": {
+    "message": "トラック変更"
+  },
+  "logTrackFailed": {
+    "message": "トラック失敗"
+  },
+  "logAdBreak": {
+    "message": "広告枠"
+  },
+  "logAdBreakDetail": {
+    "message": "$START$から$DURATION$",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryTracks": {
+    "message": "音声トラック"
+  },
+  "tipTracks": {
+    "message": "再生中の音声トラックと表示中の字幕です。映像の下のメニューで変えられます。"
+  },
+  "summaryTrackSwitch": {
+    "message": "トラック変更時間"
+  },
+  "summaryTrackSwitchCount": {
+    "message": "$COUNT$回中の最長",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipTrackSwitch": {
+    "message": "音声や字幕を選んでから、プレーヤーがそのトラックを読み込むまでの最長時間です。"
+  },
+  "summaryAdBreaks": {
+    "message": "広告枠"
+  },
+  "summaryAdBoundaryStalls": {
+    "message": "境界で停止$COUNT$回",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipAdBreaks": {
+    "message": "プレーヤーがストリームで見た広告枠(EXT-X-DATERANGE、EXT-X-CUE-OUT、SCTE-35イベント)です。枠の開始や終了の数秒以内に起きた停止も数えます。"
+  },
+  "noteTrackFailed": {
+    "message": "音声や字幕の読み込みが$COUNT$回失敗しました。音や字幕が欠けることがあります。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteTrackSwitchSlow": {
+    "message": "トラック変更に$DURATION$かかりました。",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteAdBoundaryStall": {
+    "message": "広告枠の境界で$COUNT$回停止しました。広告をつないだ箇所のタイムスタンプとコーデックを確認してください。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackFound": {
+    "message": "トラック: 音声$AUDIO$、字幕$SUBTITLES$、キャプション$CAPTIONS$ ($LANGUAGES$)。",
+    "placeholders": {
+      "audio": {
+        "content": "$1"
+      },
+      "subtitles": {
+        "content": "$2"
+      },
+      "captions": {
+        "content": "$3"
+      },
+      "languages": {
+        "content": "$4"
+      }
+    }
+  },
+  "checkTrackNoLanguage": {
+    "message": "$WHERE$: 言語がないため、プレーヤーが視聴者の言語に合わせられません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackBadLanguage": {
+    "message": "$WHERE$: 「$LANGUAGE$」はBCP 47の言語タグ(en、pt-BRなど)ではありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "language": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTrackDefaultNotAutoselect": {
+    "message": "$WHERE$: DEFAULT=YESならAUTOSELECT=YESが必要です。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackForcedNotSubtitles": {
+    "message": "$WHERE$: FORCEDは字幕にだけ使えます。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackSubtitlesNoUri": {
+    "message": "$WHERE$: 字幕トラックにはURIが必要です。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackCaptionsUri": {
+    "message": "$WHERE$: キャプションは映像の中にあるため、URIは使えません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackCaptionsNoInstream": {
+    "message": "$WHERE$: キャプションにはINSTREAM-ID(CC1〜CC4またはSERVICEn)が必要です。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackNoChannels": {
+    "message": "$WHERE$: CHANNELSがないため、プレーヤーがステレオとサラウンドを区別できません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackDuplicateName": {
+    "message": "グループ$GROUP$に「$NAME$」という名前のトラックが複数あります。グループ内の名前は別々にする必要があります。",
+    "placeholders": {
+      "group": {
+        "content": "$1"
+      },
+      "name": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTrackManyDefaults": {
+    "message": "グループ$GROUP$にDEFAULT=YESのトラックが複数あります。",
+    "placeholders": {
+      "group": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackGroupsDiffer": {
+    "message": "$TYPE$グループごとにトラック構成が違うため、画質が変わるとメニューも変わります。",
+    "placeholders": {
+      "type": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkTrackAudioGroupUneven": {
+    "message": "映像バリアント$TOTAL$個のうち$WITHOUT$個が音声グループを指定していないため、代替音声なしで再生されます。",
+    "placeholders": {
+      "without": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTrackNoAudioCodec": {
+    "message": "$WHERE$: 音声グループを使っていますが、CODECSに音声コーデックがありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkVttNotWebvtt": {
+    "message": "$WHERE$: 最初の字幕セグメントがWEBVTTで始まっていません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkVttNoTimestampMap": {
+    "message": "$WHERE$: X-TIMESTAMP-MAPがないため、TS映像と字幕の時刻がずれることがあります。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkDashTextFormat": {
+    "message": "$WHERE$: 字幕形式$FORMAT$は、ブラウザーのプレーヤーが表示するWebVTTやIMSCではありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "format": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDashAudioNoMain": {
+    "message": "音声アダプテーションセットが$COUNT$個ありますがRole mainがないため、プレーヤーごとに既定の音声が違います。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkAdFound": {
+    "message": "広告マーカー: $KINDS$、枠$BREAKS$個。",
+    "placeholders": {
+      "kinds": {
+        "content": "$1"
+      },
+      "breaks": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkAdScte35Bad": {
+    "message": "SCTE-35の値$TOTAL$個のうち$COUNT$個をsplice_info_sectionとして読めません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkAdCueNoDuration": {
+    "message": "$WHERE$: EXT-X-CUE-OUTに長さがないため、プレーヤーが本編に戻る時点を判断できません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkAdCueUnclosed": {
+    "message": "$WHERE$: 広告枠の開始(EXT-X-CUE-OUT)だけで、終了(EXT-X-CUE-IN)がありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkAdCueNoDiscontinuity": {
+    "message": "$WHERE$: 広告枠の境界$COUNT$か所にEXT-X-DISCONTINUITYがありません。つないだ広告のタイムスタンプが飛んだと読まれます。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkAdVariantMismatch": {
+    "message": "バリアントごとに広告枠の数が違います($MIN$〜$MAX$)。画質が変わると広告が現れたり消えたりします。",
+    "placeholders": {
+      "min": {
+        "content": "$1"
+      },
+      "max": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkHlsDaterangeNoPdt": {
+    "message": "$WHERE$: EXT-X-DATERANGEを使うにはEXT-X-PROGRAM-DATE-TIMEが1つ以上必要です。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkHlsDaterangeBad": {
+    "message": "$WHERE$: EXT-X-DATERANGE $ID$の$ATTRIBUTE$がないか、誤っています。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "id": {
+        "content": "$2"
+      },
+      "attribute": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkHlsDaterangeConflict": {
+    "message": "$WHERE$: EXT-X-DATERANGE $ID$が別のSTART-DATEで再び出てきます。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "id": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkDashEventNoId": {
+    "message": "SCTE-35イベント$COUNT$個にidがないため、プレーヤーが同じイベントを2回処理することがあります。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }
