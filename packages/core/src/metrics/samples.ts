@@ -25,6 +25,7 @@ type SampleFigures = Pick<
   | 'playbackRate'
   | 'bufferAhead'
   | 'bufferTrend'
+  | 'bufferedToEnd'
   | 'videoWidth'
   | 'videoHeight'
 >;
@@ -40,6 +41,7 @@ export class SampleCollector {
   private playbackRate: number | null = null;
   private size: { width: number; height: number } | null = null;
   private bufferFalling = false;
+  private bufferedToEnd = false;
 
   constructor(
     private readonly ctx: MetricContext,
@@ -69,12 +71,14 @@ export class SampleCollector {
     if (e.clockLatency !== undefined) this.clockLatency = e.clockLatency;
     if (e.playbackRate !== undefined) this.playbackRate = e.playbackRate;
     if (e.width && e.height) this.size = { width: e.width, height: e.height };
+    this.bufferedToEnd = e.bufferedToEnd === true;
     this.ctx.changed('samples');
 
     // A buffer that keeps falling while low is logged once until it recovers.
     const low = this.ctx.opts.lowBufferSeconds;
     const trend = this.bufferTrend();
-    const falling = e.playing && trend !== null && trend < FALLING_TREND && point.bufferAhead < low;
+    // With the rest of the stream loaded the buffer can only drain: that is the end, not a problem.
+    const falling = e.playing && !this.bufferedToEnd && trend !== null && trend < FALLING_TREND && point.bufferAhead < low;
     if (falling && !this.bufferFalling) this.ctx.log({ kind: 'bufferFalling', t: e.t, bufferAhead: point.bufferAhead, trend });
     this.bufferFalling = falling || (this.bufferFalling && (trend ?? 0) < 0 && point.bufferAhead < low);
   }
@@ -127,6 +131,7 @@ export class SampleCollector {
       playbackRate: this.playbackRate,
       bufferAhead: last?.bufferAhead ?? null,
       bufferTrend: this.bufferTrend(),
+      bufferedToEnd: this.bufferedToEnd,
       videoWidth: this.size?.width ?? null,
       videoHeight: this.size?.height ?? null,
     };

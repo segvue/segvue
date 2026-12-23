@@ -44,6 +44,7 @@ function summary(over: Partial<Summary> = {}): Summary {
     maxPlaylistGapMs: null,
     bufferAhead: 20,
     bufferTrend: 0.5,
+    bufferedToEnd: false,
     avgPlayedBitrate: 3e6,
     renditionTime: [],
     bitrateRatio: 0.95,
@@ -201,5 +202,14 @@ describe('assessNetwork', () => {
 describe('countLevels', () => {
   it('counts the flags of a section', () => {
     expect(countLevels({ stalls: 'bad', errors: 'warn', drops: 'warn', buffer: 'bad' }, ['stalls', 'errors', 'drops'])).toEqual({ warn: 2, bad: 1 });
+  });
+});
+
+describe('a stream buffered to its end', () => {
+  it('does not flag the buffer draining once nothing is left to load', () => {
+    expect(assessPlayback(summary({ bufferAhead: 3, bufferTrend: -1 }), 'vod').levels.bufferTrend).toBe('bad');
+    const done = assessPlayback(summary({ bufferAhead: 3, bufferTrend: -1, bufferedToEnd: true }), 'vod');
+    expect(done.levels.bufferTrend).toBeUndefined();
+    expect(done.levels.buffer).toBeUndefined();
   });
 });
