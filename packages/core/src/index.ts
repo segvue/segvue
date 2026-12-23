@@ -3,6 +3,8 @@ export * from './protocol';
 export { Aggregator, type AggregatorOptions } from './aggregator';
 export { detectProtocol, isStreamUrl, originPatterns } from './detect';
 export { median, percentile, RollingValues } from './stats';
+export { RingBuffer, setCapped } from './ring';
+export { sampleColumns, segmentColumns } from './columns';
 export {
   parseHlsPlaylist,
   parseAttributes,
@@ -35,7 +37,9 @@ export {
   type ManifestRow,
   type NetRequest,
   type NetworkModelOptions,
+  type NetworkSent,
   type NetworkSnapshot,
+  type NetworkView,
   type NetworkSummary,
   type RequestKind,
   type RequestRow,

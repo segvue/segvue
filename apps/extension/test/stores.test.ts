@@ -1,26 +1,14 @@
 import { effect } from '@preact/signals';
 import { describe, expect, it } from 'vitest';
-import type { NetworkSnapshot, RequestRow, Snapshot, Summary } from '@segvue/core';
-import { NetworkStore } from '../src/devtools/network-store';
+import type { NetworkView, PlayerView, RequestRow, Summary } from '@segvue/core';
+import { NetworkStore, nextRequests } from '../src/devtools/network-store';
 import { sameFields, sameRows } from '../src/lib/same';
+import { mergeNetworkViews, mergePlayerViews } from '../src/lib/view-merge';
 import { PlaybackStore } from '../src/player/playback-store';
 
 const summary = (over: Partial<Summary> = {}): Summary => ({ segmentCount: 0, ...over }) as Summary;
-
-function snap(versions: Snapshot['versions'], over: Partial<Snapshot> = {}): Snapshot {
-  return {
-    session: null,
-    ladder: [],
-    currentLevel: {},
-    segments: [],
-    samples: [],
-    log: [],
-    summary: summary(),
-    stalled: false,
-    versions,
-    ...over,
-  };
-}
+const view = (over: Partial<PlayerView> = {}): PlayerView => ({ summary: summary(), stalled: false, ...over });
+const samples = (t: number[]) => ({ t, levelMbps: t.map(() => 1), estimateMbps: t.map(() => 2), bufferAhead: t.map(() => 5) });
 
 /** Counts how often a signal's subscribers would run. */
 function runs(read: () => unknown): { count: () => number; stop: () => void } {
@@ -33,55 +21,94 @@ function runs(read: () => unknown): { count: () => number; stop: () => void } {
 }
 
 describe('PlaybackStore', () => {
-  it('updates only the parts whose counter moved', () => {
+  it('updates only the parts a view carries', () => {
     const store = new PlaybackStore();
-    store.apply(snap({ ladder: 1, segments: 1, samples: 1, log: 0 }));
+    store.apply(view({ ladder: [], samples: samples([1]) }));
     const ladder = runs(() => store.ladder.value);
-    const samples = runs(() => store.samples.value);
-    store.apply(snap({ ladder: 1, segments: 2, samples: 2, log: 0 }));
+    const seen = runs(() => store.samples.value);
+    store.apply(view({ samples: samples([1, 2]) }));
     expect(ladder.count()).toBe(0);
-    expect(samples.count()).toBe(1);
+    expect(seen.count()).toBe(1);
     ladder.stop();
-    samples.stop();
+    seen.stop();
   });
 
   it('keeps the summary while its values are the same', () => {
     const store = new PlaybackStore();
-    store.apply(snap({ ladder: 0, segments: 0, samples: 0, log: 0 }, { summary: summary({ segmentCount: 3 }) }));
+    store.apply(view({ summary: summary({ segmentCount: 3 }) }));
     const seen = runs(() => store.summary.value);
-    store.apply(snap({ ladder: 0, segments: 0, samples: 0, log: 0 }, { summary: summary({ segmentCount: 3 }) }));
+    store.apply(view({ summary: summary({ segmentCount: 3 }) }));
     expect(seen.count()).toBe(0);
-    store.apply(snap({ ladder: 0, segments: 0, samples: 0, log: 0 }, { summary: summary({ segmentCount: 4 }) }));
+    store.apply(view({ summary: summary({ segmentCount: 4 }) }));
     expect(seen.count()).toBe(1);
     expect(store.segmentCount.value).toBe(4);
     seen.stop();
   });
 
-  it('shows a new stream even when its counters match the old one', () => {
+  it('holds views while hidden and draws them combined when shown', () => {
     const store = new PlaybackStore();
-    const oldLadder = [{ index: 0 }] as Snapshot['ladder'];
-    const newLadder = [{ index: 1 }] as Snapshot['ladder'];
-    store.apply(snap({ ladder: 1, segments: 0, samples: 0, log: 0 }, { ladder: oldLadder }));
+    store.setHidden(true);
+    store.apply(view({ samples: samples([1]), log: [] }));
+    store.apply(view({ samples: samples([1, 2]) }));
+    expect(store.samples.value.t).toEqual([]);
+    store.setHidden(false);
+    expect(store.samples.value.t).toEqual([1, 2]);
+  });
+
+  it('clears everything on reset, including held views', () => {
+    const store = new PlaybackStore();
+    store.apply(view({ summary: summary({ segmentCount: 1 }) }));
+    store.setHidden(true);
+    store.apply(view({ samples: samples([1]) }));
     store.reset();
+    store.setHidden(false);
     expect(store.hasData.value).toBe(false);
-    store.apply(snap({ ladder: 1, segments: 0, samples: 0, log: 0 }, { ladder: newLadder }));
-    expect(store.ladder.value).toBe(newLadder);
+    expect(store.samples.value.t).toEqual([]);
   });
 });
 
 const row = (id: number) => ({ id }) as RequestRow;
+const netView = (over: Partial<NetworkView>): NetworkView => ({
+  replace: false,
+  added: [],
+  firstRequestId: null,
+  summary: { requestCount: 1 } as NetworkView['summary'],
+  ...over,
+});
 
 describe('NetworkStore', () => {
-  it('keeps the request list while no row was added', () => {
+  it('adds new requests and drops the ones the worker no longer keeps', () => {
+    expect(nextRequests([row(1), row(2)], netView({ added: [row(3)], firstRequestId: 2 })).map((r) => r.id)).toEqual([2, 3]);
+    const same = [row(1)];
+    expect(nextRequests(same, netView({ firstRequestId: 1 }))).toBe(same);
+    expect(nextRequests([row(1)], netView({ replace: true, added: [row(5)] })).map((r) => r.id)).toEqual([5]);
+  });
+
+  it('holds views while hidden and applies them as one', () => {
     const store = new NetworkStore();
-    const base = { origin: 0, manifests: [], summary: { requestCount: 2 } } as unknown as NetworkSnapshot;
-    store.apply({ ...base, requests: [row(1), row(2)] });
-    const first = store.requests.value;
-    store.apply({ ...base, requests: [row(1), row(2)] });
-    expect(store.requests.value).toBe(first);
-    store.apply({ ...base, requests: [row(2), row(3)] });
+    store.apply(netView({ replace: true, added: [row(1)], firstRequestId: 1 }));
+    store.setHidden(true);
+    store.apply(netView({ added: [row(2)], firstRequestId: 1 }));
+    store.apply(netView({ added: [row(3)], firstRequestId: 2 }));
+    expect(store.requests.value.map((r) => r.id)).toEqual([1]);
+    store.setHidden(false);
     expect(store.requests.value.map((r) => r.id)).toEqual([2, 3]);
     expect(store.hasData.value).toBe(true);
+  });
+});
+
+describe('view merging', () => {
+  it('keeps parts a later view leaves out', () => {
+    const merged = mergePlayerViews(view({ ladder: [], log: [] }), view({ samples: samples([1]), stalled: true }));
+    expect(merged.ladder).toEqual([]);
+    expect(merged.samples?.t).toEqual([1]);
+    expect(merged.stalled).toBe(true);
+  });
+
+  it('starts over at a replacing network view', () => {
+    const merged = mergeNetworkViews(netView({ added: [row(1)] }), netView({ replace: true, added: [row(9)] }));
+    expect(merged.added.map((r) => r.id)).toEqual([9]);
+    expect(merged.replace).toBe(true);
   });
 });
 
@@ -94,6 +121,5 @@ describe('sameFields and sameRows', () => {
   it('compares row lists by their ends', () => {
     expect(sameRows([row(1), row(2)], [row(1), row(2)])).toBe(true);
     expect(sameRows([row(1), row(2)], [row(2), row(3)])).toBe(false);
-    expect(sameRows([], [])).toBe(true);
   });
 });

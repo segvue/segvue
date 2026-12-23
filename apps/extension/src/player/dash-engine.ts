@@ -1,5 +1,6 @@
 import { MediaPlayer, type FragmentLoadingCompletedEvent, type MediaType, type QualityChangeRenderedEvent, type Representation } from 'dashjs';
 import type { MediaKind, Rendition } from '@segvue/core';
+import { isFatalDashError } from './dash-errors';
 import type { Engine, EngineContext } from './engine';
 
 const TRACK_TYPES = ['video', 'audio'] as const;
@@ -48,7 +49,11 @@ export function createDashEngine(ctx: EngineContext): Engine {
     ctx.emit({ type: 'ladder', t: ctx.now(), renditions });
   };
 
-  player.on(MediaPlayer.events.STREAM_INITIALIZED, readLadder);
+  let started = false;
+  player.on(MediaPlayer.events.STREAM_INITIALIZED, () => {
+    started = true;
+    readLadder();
+  });
 
   player.on(MediaPlayer.events.FRAGMENT_LOADING_COMPLETED, (e: FragmentLoadingCompletedEvent) => {
     const req = e.request;
@@ -81,14 +86,21 @@ export function createDashEngine(ctx: EngineContext): Engine {
     ctx.emit({ type: 'levelSwitch', t: ctx.now(), kind: kindOf(e.mediaType), to: index });
   });
 
-  const onError = (e: unknown) => {
+  // dash.js retries most failures itself; only some codes mean playback can't go on.
+  player.on(MediaPlayer.events.ERROR, (e: unknown) => {
     const err = (e as { error?: { code?: number | string; message?: string } }).error;
     const code = String(err?.code ?? 'unknown');
-    ctx.emit({ type: 'error', t: ctx.now(), fatal: true, category: 'dash', code });
+    const fatal = isFatalDashError(err?.code, started);
+    ctx.emit({ type: 'error', t: ctx.now(), fatal, category: 'dash', code });
+    if (fatal) ctx.onFatal(code);
+  });
+  // The video element itself failed: nothing to recover.
+  player.on(MediaPlayer.events.PLAYBACK_ERROR, (e: unknown) => {
+    const err = (e as { error?: { code?: number | string } }).error;
+    const code = `media-${String(err?.code ?? 'unknown')}`;
+    ctx.emit({ type: 'error', t: ctx.now(), fatal: true, category: 'media', code });
     ctx.onFatal(code);
-  };
-  player.on(MediaPlayer.events.ERROR, onError);
-  player.on(MediaPlayer.events.PLAYBACK_ERROR, onError);
+  });
 
   player.initialize(ctx.video, ctx.url, true);
 

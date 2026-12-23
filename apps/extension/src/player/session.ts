@@ -1,4 +1,4 @@
-import type { ExportFile, ExportKind, Inspection, RawEvent, Snapshot, StreamProtocol } from '@segvue/core';
+import type { ExportFile, ExportKind, Inspection, PlayerView, RawEvent, StreamProtocol, ToWorker } from '@segvue/core';
 import { CoreClient } from './core-client';
 import { createEngine, type Engine } from './engine';
 
@@ -6,7 +6,11 @@ const FLUSH_MS = 250;
 const SAMPLE_MS = 500;
 
 export interface SessionCallbacks {
-  onSnapshot(snapshot: Snapshot): void;
+  onView(view: PlayerView): void;
+  /** The analysis worker failed a step or was restarted; playback goes on. */
+  onCoreError(during: ToWorker['type'], message: string): void;
+  /** The worker was replaced; what it knew so far is gone. */
+  onCoreRestart(): void;
   onFatal(code: string): void;
   onInspecting(): void;
   onInspection(inspection: Inspection): void;
@@ -37,6 +41,8 @@ export class Session {
   private stalled = false;
   private disposed = false;
   private readonly listeners: Array<[string, EventListener]> = [];
+  /** Events a new worker needs to make sense of what follows: the session, the ladder and the playing renditions. */
+  private readonly replay = new Map<string, RawEvent>();
 
   constructor(
     private readonly video: HTMLVideoElement,
@@ -45,10 +51,15 @@ export class Session {
     private readonly callbacks: SessionCallbacks,
   ) {
     this.core = new CoreClient({
-      onSnapshot: callbacks.onSnapshot,
+      onView: callbacks.onView,
       onInspecting: callbacks.onInspecting,
       onInspection: callbacks.onInspection,
       onExport: callbacks.onExport,
+      onError: callbacks.onCoreError,
+      onRestart: () => {
+        callbacks.onCoreRestart();
+        this.core.send([...this.replay.values()]);
+      },
     });
   }
 
@@ -141,6 +152,8 @@ export class Session {
   }
 
   private emit(event: RawEvent): void {
+    if (event.type === 'session' || event.type === 'ladder') this.replay.set(event.type, event);
+    else if (event.type === 'levelSwitch') this.replay.set(`level:${event.kind}`, event);
     this.queue.push(event);
   }
 

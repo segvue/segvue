@@ -23,6 +23,8 @@ function createPlayerState() {
     inspecting: signal(false),
     exported: signal(false),
     locked: signal(-1),
+    /** Set when the analysis worker failed a step or had to restart; playback goes on. */
+    coreError: signal(false),
     playback: new PlaybackStore(),
   };
 }
@@ -48,6 +50,7 @@ export function usePlayerSession() {
         state.inspecting.value = false;
         state.locked.value = -1;
         state.engineName.value = '';
+        state.coreError.value = false;
         state.playback.reset();
         state.active.value = { url, protocol, id: Date.now() };
       });
@@ -60,7 +63,21 @@ export function usePlayerSession() {
     if (!active || !video.current) return;
     const current = () => session.current === s;
     const s: Session = new Session(video.current, active.url, active.protocol, {
-      onSnapshot: (next) => current() && state.playback.apply(next),
+      onView: (view) => current() && state.playback.apply(view),
+      onCoreError: (during) => {
+        if (!current()) return;
+        batch(() => {
+          state.coreError.value = true;
+          if (during === 'inspect') state.inspecting.value = false;
+        });
+      },
+      onCoreRestart: () => {
+        if (!current()) return;
+        batch(() => {
+          state.playback.reset();
+          state.inspecting.value = false;
+        });
+      },
       onFatal: (code) => current() && (state.fatal.value = code),
       onInspecting: () => current() && (state.inspecting.value = true),
       onInspection: (result) => {
@@ -84,6 +101,14 @@ export function usePlayerSession() {
       if (current()) session.current = null;
     };
   }, [active, state]);
+
+  // Hidden tabs don't redraw; what arrives meanwhile is drawn when the tab shows again.
+  useEffect(() => {
+    const sync = () => state.playback.setHidden(document.hidden);
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [state]);
 
   const lock = useCallback(
     (index: number) => {

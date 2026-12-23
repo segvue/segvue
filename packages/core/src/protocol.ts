@@ -1,7 +1,7 @@
 import type { ExportFile, ExportKind, ExportMeta } from './export';
 import type { Inspection } from './inspect';
-import type { NetRequest, NetworkSnapshot } from './network';
-import type { RawEvent, Snapshot, StreamProtocol } from './types';
+import type { NetRequest, NetworkView } from './network';
+import type { PlayerView, RawEvent, StreamProtocol } from './types';
 
 /** Messages from the UI thread to the core worker. */
 export type ToWorker =
@@ -16,8 +16,10 @@ export type ToWorker =
 
 /** Messages from the core worker to the UI thread. */
 export type FromWorker =
-  | { type: 'snapshot'; snapshot: Snapshot }
+  | { type: 'view'; view: PlayerView }
   | { type: 'inspecting' }
   | { type: 'inspection'; inspection: Inspection }
   | { type: 'export'; file: ExportFile }
-  | { type: 'net'; snapshot: NetworkSnapshot };
+  | { type: 'net'; view: NetworkView }
+  /** A message failed in the worker; `during` is the message type it was handling. */
+  | { type: 'error'; during: ToWorker['type']; message: string };

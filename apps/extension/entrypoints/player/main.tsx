@@ -2,6 +2,7 @@ import { useComputed } from '@preact/signals';
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { detectProtocol, isStreamUrl, type StreamProtocol } from '@segvue/core';
+import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { EventLog } from '@/src/components/EventLog';
 import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { Ladder } from '@/src/components/Ladder';
@@ -155,6 +156,7 @@ function App() {
               {state.engineName.value && <span class="engine">{state.engineName.value}</span>}
             </div>
             {fatal && <p class="error">{t('fatalError', fatal)}</p>}
+            {state.coreError.value && <p class="hint">{t('coreError')}</p>}
             {access.failed && access.missing.length > 0 && (
               <div class="access">
                 <p class="hint">{t('allowSiteHint')}</p>
@@ -168,10 +170,14 @@ function App() {
           </div>
           <div class="panel">
             <h2>{t('sectionLadder')}</h2>
-            <Ladder ladder={playback.ladder} currentLevel={playback.currentLevel} locked={state.locked} onLock={player.lock} />
+            <ErrorBoundary>
+              <Ladder ladder={playback.ladder} currentLevel={playback.currentLevel} locked={state.locked} onLock={player.lock} />
+            </ErrorBoundary>
           </div>
           <div class="panel">
-            <InspectionPanel inspection={state.inspection.value} running={state.inspecting.value} canRun={active !== null} onRun={player.inspect} />
+            <ErrorBoundary>
+              <InspectionPanel inspection={state.inspection.value} running={state.inspecting.value} canRun={active !== null} onRun={player.inspect} />
+            </ErrorBoundary>
           </div>
         </div>
 
@@ -195,18 +201,24 @@ function App() {
                   </button>
                 </div>
               </div>
-              <SummaryCards summary={playback.summary} />
+              <ErrorBoundary>
+                <SummaryCards summary={playback.summary} />
+              </ErrorBoundary>
               <SupportNote visible={state.exported.value} />
             </div>
           )}
           {/* Charts are rebuilt for a new stream or language, since their labels are set when they are created. */}
           <div class="panel" key={`${active?.id ?? 0}-${currentLanguage()}`}>
-            <PlayerCharts samples={playback.samples} segments={playback.segments} panelOpen={panelOpen} />
+            <ErrorBoundary>
+              <PlayerCharts samples={playback.samples} segments={playback.segments} panelOpen={panelOpen} />
+            </ErrorBoundary>
           </div>
           <div class="panel">
             <h2>{t('sectionLog')}</h2>
             <div class="log-wrap">
-              <EventLog log={playback.log} ladder={playback.ladder} stalled={playback.stalled} />
+              <ErrorBoundary>
+                <EventLog log={playback.log} ladder={playback.ladder} stalled={playback.stalled} />
+              </ErrorBoundary>
             </div>
           </div>
         </div>

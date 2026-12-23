@@ -1,14 +1,18 @@
+import { sampleColumns, segmentColumns } from './columns';
+import { RingBuffer } from './ring';
 import { RollingValues } from './stats';
 import type {
   LogBody,
   LogEntry,
   MediaKind,
+  PlayerView,
   RawEvent,
   Rendition,
   SamplePoint,
   SegmentPoint,
   SessionEvent,
   Snapshot,
+  SnapshotVersions,
   Summary,
 } from './types';
 
@@ -39,9 +43,9 @@ export class Aggregator {
   private session: SessionEvent | null = null;
   private ladder: Rendition[] = [];
   private currentLevel: Partial<Record<MediaKind, number>> = {};
-  private segments: SegmentPoint[] = [];
-  private samples: SamplePoint[] = [];
-  private log: LogEntry[] = [];
+  private segments: RingBuffer<SegmentPoint>;
+  private samples: RingBuffer<SamplePoint>;
+  private log: RingBuffer<LogEntry>;
   private stallStartT: number | null = null;
   private stallStartPos = 0;
   private startupMs: number | null = null;
@@ -64,6 +68,9 @@ export class Aggregator {
 
   constructor(options: AggregatorOptions = {}) {
     this.opts = { ...DEFAULTS, ...options };
+    this.segments = new RingBuffer(this.opts.maxPoints);
+    this.samples = new RingBuffer(this.opts.maxPoints);
+    this.log = new RingBuffer(this.opts.maxLog);
     this.ttfbs = new RollingValues(this.opts.maxStats);
     this.downloads = new RollingValues(this.opts.maxStats);
   }
@@ -137,7 +144,7 @@ export class Aggregator {
         });
         return;
       case 'sample':
-        this.pushCapped(this.samples, {
+        this.samples.push({
           t: e.t,
           bufferAhead: Math.max(0, e.bufferAhead),
           levelBitrate: e.levelBitrate,
@@ -173,7 +180,7 @@ export class Aggregator {
       }
     }
 
-    this.pushCapped(this.segments, {
+    this.segments.push({
       t: e.tEnd,
       kind: e.kind,
       level: e.level,
@@ -194,16 +201,10 @@ export class Aggregator {
     );
   }
 
-  private pushCapped<T>(list: T[], item: T): void {
-    list.push(item);
-    if (list.length > this.opts.maxPoints) list.splice(0, list.length - this.opts.maxPoints);
-  }
-
   private addLog(body: LogBody): void {
     this.logSeq += 1;
     this.log.push({ ...body, id: this.logSeq } as LogEntry);
     this.versions.log += 1;
-    if (this.log.length > this.opts.maxLog) this.log.splice(0, this.log.length - this.opts.maxLog);
   }
 
   summary(): Summary {
@@ -229,12 +230,34 @@ export class Aggregator {
       session: this.session,
       ladder: [...this.ladder],
       currentLevel: { ...this.currentLevel },
-      segments: [...this.segments],
-      samples: [...this.samples],
-      log: [...this.log],
+      segments: this.segments.toArray(),
+      samples: this.samples.toArray(),
+      log: this.log.toArray(),
       summary: this.summary(),
       stalled: this.stallStartT !== null,
       versions: { ...this.versions },
     };
+  }
+
+  /** Change counters now, to pass back to view() as what was sent. */
+  get partVersions(): SnapshotVersions {
+    return { ...this.versions };
+  }
+
+  /**
+   * What the player page draws. Parts whose counter matches `sent` are left
+   * out; with `sent` null (after a reset or a new worker) all are included.
+   */
+  view(sent: SnapshotVersions | null): PlayerView {
+    const v = this.versions;
+    const view: PlayerView = { summary: this.summary(), stalled: this.stallStartT !== null };
+    if (!sent || sent.ladder !== v.ladder) {
+      view.ladder = [...this.ladder];
+      view.currentLevel = { ...this.currentLevel };
+    }
+    if (!sent || sent.log !== v.log) view.log = this.log.toArray();
+    if (!sent || sent.samples !== v.samples) view.samples = sampleColumns(this.samples.toArray());
+    if (!sent || sent.segments !== v.segments) view.segments = segmentColumns(this.segments.toArray());
+    return view;
   }
 }

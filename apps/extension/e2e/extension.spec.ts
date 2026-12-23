@@ -1,0 +1,39 @@
+import { expect, test } from './extension';
+
+test.describe('SegVue in Chromium', () => {
+  test('plays a local HLS stream and shows its measurements', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/hls/master.m3u8`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+
+    // The status pill shows once segments arrive and playback starts.
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.summary-panel')).toBeVisible();
+    // The ladder from the master playlist, with its frame rate column.
+    await expect(page.locator('.ladder table')).toContainText('320×180');
+    await expect(page.locator('.chart canvas').first()).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('checks the master playlist', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/hls/master.m3u8`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    await page.locator('.inspection .panel-head button').click();
+    // The variant table lists the one rendition from the master playlist.
+    await expect(page.locator('.inspection table').first()).toContainText('320×180', { timeout: 20_000 });
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('keeps the chosen language in step across pages', async ({ openPage, pageErrors }) => {
+    const about = await openPage('options.html');
+    await about.locator('.lang-menu select').selectOption('en');
+    await expect(about.locator('html')).toHaveAttribute('lang', 'en');
+
+    const popup = await openPage('popup.html');
+    await expect(popup.locator('html')).toHaveAttribute('lang', 'en');
+    await popup.locator('.lang-menu select').selectOption('ja');
+    // The about page follows a change made in the popup without reloading.
+    await expect(about.locator('html')).toHaveAttribute('lang', 'ja');
+    expect(pageErrors).toEqual([]);
+  });
+});

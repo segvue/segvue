@@ -4,6 +4,7 @@ import { memo } from 'preact/compat';
 import { useCallback, useEffect } from 'preact/hooks';
 import type { AlignedData } from 'uplot';
 import type { RequestRow } from '@segvue/core';
+import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
@@ -62,6 +63,8 @@ function Panel() {
         <LanguageMenu />
       </header>
 
+      {net.state.coreError.value && <p class="hint">{t('coreError')}</p>}
+
       {!hasData && (
         <div class="panel">
           <div class="empty-state">
@@ -75,23 +78,29 @@ function Panel() {
       {hasData && (
         <div class="stack">
           <div class="panel">
-            <NetworkStats summary={network.summary} />
+            <ErrorBoundary>
+              <NetworkStats summary={network.summary} />
+            </ErrorBoundary>
           </div>
 
           <div class="grid">
             <div>
               <div class="panel">
                 <h2>{t('dtManifests')}</h2>
-                <ManifestTable manifests={network.manifests} selected={selectedUrl} busy={inspecting.value} onCheck={check} />
+                <ErrorBoundary>
+                  <ManifestTable manifests={network.manifests} selected={selectedUrl} busy={inspecting.value} onCheck={check} />
+                </ErrorBoundary>
               </div>
               {(selectedUrl || inspection.value) && (
                 <div class="panel">
-                  <InspectionPanel
-                    inspection={inspection.value}
-                    running={inspecting.value}
-                    canRun={selectedManifest !== undefined}
-                    onRun={rerun}
-                  />
+                  <ErrorBoundary>
+                    <InspectionPanel
+                      inspection={inspection.value}
+                      running={inspecting.value}
+                      canRun={selectedManifest !== undefined}
+                      onRun={rerun}
+                    />
+                  </ErrorBoundary>
                 </div>
               )}
             </div>
@@ -99,7 +108,9 @@ function Panel() {
             <div>
               {/* Rebuilt on language change, since chart labels are set when it is created. */}
               <div class="panel" key={currentLanguage()}>
-                <RequestChart requests={network.requests} />
+                <ErrorBoundary>
+                  <RequestChart requests={network.requests} />
+                </ErrorBoundary>
                 <p class="hint">{t('dtHeadroomHint')}</p>
               </div>
               <div class="panel">
@@ -107,7 +118,9 @@ function Panel() {
                   <h2>{t('dtRequests')}</h2>
                   <RequestCount requests={network.requests} />
                 </div>
-                <RequestTable requests={network.requests} />
+                <ErrorBoundary>
+                  <RequestTable requests={network.requests} />
+                </ErrorBoundary>
               </div>
             </div>
           </div>

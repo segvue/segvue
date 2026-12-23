@@ -1,41 +1,37 @@
 import { memo } from 'preact/compat';
 import { useComputed, type ReadonlySignal } from '@preact/signals';
 import type { AlignedData } from 'uplot';
-import type { SamplePoint, SegmentPoint } from '@segvue/core';
+import type { SampleColumns, SegmentColumns } from '@segvue/core';
 import { formatBitrate, formatSeconds } from '../lib/format';
 import { t } from '../lib/i18n';
-import { positiveOrNull } from '../lib/series';
 import { Chart } from './Chart';
 import { Icon } from './Icon';
 import { SegmentChart } from './SegmentChart';
 
-const mbps = (bps: number | null) => (bps === null ? null : bps / 1_000_000);
 const mbpsTick = (v: number) => formatBitrate(v * 1_000_000);
 const mbpsValue = (v: number | null) => formatBitrate(v === null ? null : v * 1e6);
 
 interface Props {
-  samples: ReadonlySignal<SamplePoint[]>;
-  segments: ReadonlySignal<SegmentPoint[]>;
+  /** Chart columns from the worker, ready to draw. */
+  samples: ReadonlySignal<SampleColumns>;
+  segments: ReadonlySignal<SegmentColumns>;
   /** The DevTools panel shows the segment chart while it is open. */
   panelOpen: boolean;
 }
 
 /** Bitrate, buffer and segment charts of the player page. */
 export const PlayerCharts = memo(function PlayerCharts({ samples, segments, panelOpen }: Props) {
+  // The worker sends columns ready to draw, so nothing is rebuilt here.
+  // Log scale: the estimate can be many times the rendition bitrate; the worker sends null for values that aren't positive.
   const series = useComputed(() => {
-    const list = samples.value;
-    const xs = list.map((s) => s.t / 1000);
-    return {
-      // Log scale: the estimate can be many times the rendition bitrate.
-      bitrate: [xs, list.map((s) => positiveOrNull(mbps(s.levelBitrate))), list.map((s) => positiveOrNull(mbps(s.bwEstimate)))] as AlignedData,
-      buffer: [xs, list.map((s) => s.bufferAhead)] as AlignedData,
-    };
+    const c = samples.value;
+    return { bitrate: [c.t, c.levelMbps, c.estimateMbps] as AlignedData, buffer: [c.t, c.bufferAhead] as AlignedData };
   }).value;
 
-  // Worked out only while shown: a computed value runs when it is read.
+  // Read only while shown, so the segment chart costs nothing while the DevTools panel has it.
   const segmentData = useComputed(() => {
-    const video = segments.value.filter((s) => s.kind !== 'audio' && s.kind !== 'subtitle');
-    return [video.map((s) => s.t / 1000), video.map((s) => s.downloadMs), video.map((s) => s.headroom)] as AlignedData;
+    const c = segments.value;
+    return [c.t, c.downloadMs, c.headroom] as AlignedData;
   });
 
   return (
