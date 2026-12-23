@@ -1,5 +1,5 @@
 import { NotHlsError, parseHlsPlaylist } from './hls-playlist';
-import { median, percentile } from './stats';
+import { RollingValues } from './stats';
 
 /**
  * Model for the DevTools panel: requests that another page's player made,
@@ -26,6 +26,8 @@ export interface NetRequest {
 }
 
 export interface RequestRow {
+  /** Stable id for list keys. */
+  id: number;
   /** Milliseconds since the first request seen. */
   t: number;
   kind: RequestKind;
@@ -41,6 +43,8 @@ export interface RequestRow {
 }
 
 export interface ManifestRow {
+  /** Stable id for list keys. */
+  id: number;
   t: number;
   kind: 'hlsManifest' | 'dashManifest';
   url: string;
@@ -127,8 +131,10 @@ export class NetworkModel {
   private totalBytes = 0;
   private bits = 0;
   private downloadMs = 0;
-  private ttfbs: number[] = [];
-  private downloads: number[] = [];
+  private ttfbs = new RollingValues(5000);
+  private downloads = new RollingValues(5000);
+  /** Ids for manifest and request rows, stable for list keys. */
+  private seq = 0;
   private minHeadroom: number | null = null;
   private slowCount = 0;
 
@@ -137,7 +143,10 @@ export class NetworkModel {
   }
 
   reset(): void {
+    // Ids keep counting up so rows from before and after a reset never share a key.
+    const seq = this.seq;
     Object.assign(this, new NetworkModel({ maxRequests: this.maxRequests }));
+    this.seq = seq;
   }
 
   bodyFor(url: string): string | undefined {
@@ -165,7 +174,7 @@ export class NetworkModel {
         this.bodies.set(e.url, e.content);
         if (kind === 'hlsManifest') playlistType = this.indexPlaylist(e.url, e.content);
       }
-      this.manifests.push({ t, kind, url: e.url, status: e.status, bytes, playlistType });
+      this.manifests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, bytes, playlistType });
       if (this.manifests.length > 500) this.manifests.splice(0, this.manifests.length - 500);
       return;
     }
@@ -190,7 +199,7 @@ export class NetworkModel {
       if (headroom < 1) this.slowCount += 1;
     }
 
-    this.requests.push({ t, kind, url: e.url, status: e.status, bytes, ttfbMs, downloadMs, throughputBps, duration, headroom });
+    this.requests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, bytes, ttfbMs, downloadMs, throughputBps, duration, headroom });
     if (this.requests.length > this.maxRequests) this.requests.splice(0, this.requests.length - this.maxRequests);
   }
 
@@ -230,8 +239,8 @@ export class NetworkModel {
       failedCount: this.failedCount,
       totalBytes: this.totalBytes,
       avgThroughputBps: this.downloadMs > 0 ? (this.bits * 1000) / this.downloadMs : null,
-      medianTtfbMs: median(this.ttfbs),
-      p95DownloadMs: percentile(this.downloads, 95),
+      medianTtfbMs: this.ttfbs.percentile(50),
+      p95DownloadMs: this.downloads.percentile(95),
       minHeadroom: this.minHeadroom,
       slowCount: this.slowCount,
     };

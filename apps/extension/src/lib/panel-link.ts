@@ -2,93 +2,73 @@
  * Tells the player page whether SegVue's DevTools panel is open on its tab,
  * so the segment chart shows in one place only.
  *
- * Both pages hold a runtime port to the background. A port disconnects when
- * its page closes, so nothing goes stale. If the background service worker
- * stops, every port disconnects and the pages reconnect, which rebuilds the
- * state from the pages that are still open.
+ * Both are pages of this extension, so they talk directly over a
+ * BroadcastChannel; the background service worker is not involved and can
+ * sleep. The panel announces itself, repeats that every few seconds and says
+ * goodbye when it closes. The player counts the panel as gone if it misses
+ * the repeats, in case the goodbye is lost.
  */
 
-const PANEL = 'panel';
-const PLAYER = 'player';
-/** Messages on a port reset the service worker's idle timer. */
-const KEEPALIVE_MS = 20_000;
-const RECONNECT_MS = 500;
+const CHANNEL = 'segvue-panel-link';
+const HEARTBEAT_MS = 2_000;
+const TIMEOUT_MS = 5_000;
 
-export interface PanelState {
-  panelOpen: boolean;
+type LinkMessage =
+  | { type: 'open'; tabId: number }
+  | { type: 'close'; tabId: number }
+  | { type: 'query'; tabId: number };
+
+function isLinkMessage(value: unknown): value is LinkMessage {
+  const m = value as Partial<LinkMessage> | null;
+  return !!m && typeof m.tabId === 'number' && (m.type === 'open' || m.type === 'close' || m.type === 'query');
 }
 
-function connect(name: string, onMessage?: (msg: PanelState) => void): () => void {
-  let port: ReturnType<typeof browser.runtime.connect> | null = null;
-  let stopped = false;
-  let retry = 0;
-  const ping = setInterval(() => port?.postMessage({ ping: true }), KEEPALIVE_MS);
-  const open = () => {
-    if (stopped) return;
-    port = browser.runtime.connect({ name });
-    if (onMessage) port.onMessage.addListener((msg: PanelState) => onMessage(msg));
-    port.onDisconnect.addListener(() => {
-      port = null;
-      if (!stopped) retry = window.setTimeout(open, RECONNECT_MS);
-    });
+/** Called from the DevTools panel for the tab it inspects. Returns a stop function. */
+export function announcePanel(tabId: number): () => void {
+  const channel = new BroadcastChannel(CHANNEL);
+  const open = () => channel.postMessage({ type: 'open', tabId } satisfies LinkMessage);
+  const close = () => channel.postMessage({ type: 'close', tabId } satisfies LinkMessage);
+  // A player page that opens later asks; answer right away.
+  channel.onmessage = (event) => {
+    if (isLinkMessage(event.data) && event.data.type === 'query' && event.data.tabId === tabId) open();
   };
   open();
+  const timer = setInterval(open, HEARTBEAT_MS);
+  addEventListener('pagehide', close);
   return () => {
-    stopped = true;
-    clearInterval(ping);
-    clearTimeout(retry);
-    port?.disconnect();
+    clearInterval(timer);
+    removeEventListener('pagehide', close);
+    close();
+    channel.close();
   };
-}
-
-/** Called from the DevTools panel for the tab it inspects. */
-export function announcePanel(tabId: number): () => void {
-  return connect(`${PANEL}:${tabId}`);
 }
 
 /** Called from the player page; `onChange` gets whether the panel is open on this tab. */
 export async function watchPanel(onChange: (open: boolean) => void): Promise<() => void> {
   const tab = await browser.tabs.getCurrent();
   if (tab?.id === undefined) return () => undefined;
-  return connect(`${PLAYER}:${tab.id}`, (msg) => onChange(msg.panelOpen === true));
-}
-
-type Port = ReturnType<typeof browser.runtime.connect>;
-
-/** Background side: pairs panel ports with player ports by tab id. */
-export function servePanelLinks(): void {
-  const panels = new Map<number, Set<Port>>();
-  const players = new Map<number, Set<Port>>();
-  const add = (map: Map<number, Set<Port>>, id: number, port: Port) => {
-    const set = map.get(id) ?? new Set<Port>();
-    set.add(port);
-    map.set(id, set);
-  };
-  const remove = (map: Map<number, Set<Port>>, id: number, port: Port) => {
-    const set = map.get(id);
-    set?.delete(port);
-    if (set && set.size === 0) map.delete(id);
-  };
-  const tell = (id: number) => {
-    const state: PanelState = { panelOpen: panels.has(id) };
-    for (const p of players.get(id) ?? []) p.postMessage(state);
-  };
-
-  browser.runtime.onConnect.addListener((port) => {
-    const [kind, raw] = port.name.split(':');
-    const id = Number(raw);
-    if (!Number.isInteger(id) || (kind !== PANEL && kind !== PLAYER)) return;
-    if (kind === PANEL) {
-      add(panels, id, port);
-      tell(id);
-      port.onDisconnect.addListener(() => {
-        remove(panels, id, port);
-        tell(id);
-      });
-    } else {
-      add(players, id, port);
-      port.postMessage({ panelOpen: panels.has(id) } satisfies PanelState);
-      port.onDisconnect.addListener(() => remove(players, id, port));
+  const tabId = tab.id;
+  const channel = new BroadcastChannel(CHANNEL);
+  let open = false;
+  let expiry: ReturnType<typeof setTimeout> | null = null;
+  const set = (next: boolean) => {
+    if (next !== open) {
+      open = next;
+      onChange(next);
     }
-  });
+  };
+  channel.onmessage = (event) => {
+    const msg = event.data;
+    if (!isLinkMessage(msg) || msg.tabId !== tabId || msg.type === 'query') return;
+    if (expiry !== null) clearTimeout(expiry);
+    expiry = null;
+    if (msg.type === 'close') return set(false);
+    set(true);
+    expiry = setTimeout(() => set(false), TIMEOUT_MS);
+  };
+  channel.postMessage({ type: 'query', tabId } satisfies LinkMessage);
+  return () => {
+    if (expiry !== null) clearTimeout(expiry);
+    channel.close();
+  };
 }

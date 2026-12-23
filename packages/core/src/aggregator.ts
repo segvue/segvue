@@ -1,5 +1,6 @@
-import { median, percentile } from './stats';
+import { RollingValues } from './stats';
 import type {
+  LogBody,
   LogEntry,
   MediaKind,
   RawEvent,
@@ -18,12 +19,15 @@ export interface AggregatorOptions {
   maxLog?: number;
   /** Segments with headroom below this are logged as `lowHeadroom`. */
   lowHeadroomThreshold?: number;
+  /** Media segments kept for the median and 95th percentile (the most recent ones). */
+  maxStats?: number;
 }
 
 const DEFAULTS: Required<AggregatorOptions> = {
   maxPoints: 3000,
   maxLog: 500,
   lowHeadroomThreshold: 1,
+  maxStats: 5000,
 };
 
 /**
@@ -47,8 +51,10 @@ export class Aggregator {
   private totalBytes = 0;
   private mediaBits = 0;
   private mediaDownloadMs = 0;
-  private ttfbs: number[] = [];
-  private downloads: number[] = [];
+  private ttfbs: RollingValues;
+  private downloads: RollingValues;
+  private logSeq = 0;
+  private versions = { ladder: 0, segments: 0, samples: 0, log: 0 };
   private minHeadroom: number | null = null;
   private stallCount = 0;
   private totalStallMs = 0;
@@ -58,10 +64,17 @@ export class Aggregator {
 
   constructor(options: AggregatorOptions = {}) {
     this.opts = { ...DEFAULTS, ...options };
+    this.ttfbs = new RollingValues(this.opts.maxStats);
+    this.downloads = new RollingValues(this.opts.maxStats);
   }
 
   reset(): void {
+    // Keep the change counters moving so the UI never mistakes new data for old.
+    const versions = { ...this.versions };
+    const logSeq = this.logSeq;
     Object.assign(this, new Aggregator(this.opts));
+    this.versions = { ladder: versions.ladder + 1, segments: versions.segments + 1, samples: versions.samples + 1, log: versions.log + 1 };
+    this.logSeq = logSeq;
   }
 
   push(events: readonly RawEvent[]): void {
@@ -78,6 +91,7 @@ export class Aggregator {
         this.ladder = [...e.renditions].sort((a, b) =>
           a.kind === b.kind ? b.bitrate - a.bitrate : a.kind.localeCompare(b.kind),
         );
+        this.versions.ladder += 1;
         return;
       case 'segment':
         this.addSegment(e);
@@ -86,6 +100,7 @@ export class Aggregator {
         const from = this.currentLevel[e.kind] ?? null;
         if (from === e.to) return;
         this.currentLevel[e.kind] = e.to;
+        this.versions.ladder += 1;
         // The first selection is not a switch.
         if (from !== null) this.switchCount += 1;
         const bitrate = this.findRendition(e.kind, e.to)?.bitrate ?? null;
@@ -128,6 +143,7 @@ export class Aggregator {
           levelBitrate: e.levelBitrate,
           bwEstimate: e.bwEstimate,
         });
+        this.versions.samples += 1;
         return;
     }
   }
@@ -168,6 +184,7 @@ export class Aggregator {
       headroom,
       bwEstimate: e.bwEstimate ?? null,
     });
+    this.versions.segments += 1;
   }
 
   private findRendition(kind: MediaKind, index: number): Rendition | undefined {
@@ -182,8 +199,10 @@ export class Aggregator {
     if (list.length > this.opts.maxPoints) list.splice(0, list.length - this.opts.maxPoints);
   }
 
-  private addLog(entry: LogEntry): void {
-    this.log.push(entry);
+  private addLog(body: LogBody): void {
+    this.logSeq += 1;
+    this.log.push({ ...body, id: this.logSeq } as LogEntry);
+    this.versions.log += 1;
     if (this.log.length > this.opts.maxLog) this.log.splice(0, this.log.length - this.opts.maxLog);
   }
 
@@ -193,8 +212,8 @@ export class Aggregator {
       totalBytes: this.totalBytes,
       avgThroughputBps:
         this.mediaDownloadMs > 0 ? (this.mediaBits * 1000) / this.mediaDownloadMs : null,
-      medianTtfbMs: median(this.ttfbs),
-      p95DownloadMs: percentile(this.downloads, 95),
+      medianTtfbMs: this.ttfbs.percentile(50),
+      p95DownloadMs: this.downloads.percentile(95),
       minHeadroom: this.minHeadroom,
       startupMs: this.startupMs,
       stallCount: this.stallCount,
@@ -215,6 +234,7 @@ export class Aggregator {
       log: [...this.log],
       summary: this.summary(),
       stalled: this.stallStartT !== null,
+      versions: { ...this.versions },
     };
   }
 }

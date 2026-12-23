@@ -5,7 +5,7 @@ import { initLanguage, localizeDocument, t } from '@/src/lib/i18n';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu, useLanguage } from '@/src/components/LanguageMenu';
 import { getRecent, playerUrl, removeRecent, type RecentStream } from '@/src/lib/recent';
-import { ALL_SITES, getAutoOpen, hasAllSitesAccess, setAutoOpen } from '@/src/lib/auto-open';
+import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
 import '@/src/styles.css';
 import './popup.css';
 
@@ -19,33 +19,11 @@ function Popup() {
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [recent, setRecent] = useState<RecentStream[]>([]);
-  const [autoOpen, setAutoOpenState] = useState(false);
-  const [autoOpenDenied, setAutoOpenDenied] = useState(false);
 
   useEffect(() => {
     localizeDocument();
     void getRecent().then(setRecent);
-    void Promise.all([getAutoOpen(), hasAllSitesAccess()]).then(([on, access]) => setAutoOpenState(on && access));
   }, []);
-
-  const toggleAutoOpen = (on: boolean) => {
-    setAutoOpenDenied(false);
-    if (!on) {
-      setAutoOpenState(false);
-      void setAutoOpen(false).then(() => browser.permissions.remove({ origins: ALL_SITES }));
-      return;
-    }
-    // Save first: Chrome may close the popup while it shows the prompt,
-    // and the background turns the rule on once access is granted.
-    void setAutoOpen(true);
-    void browser.permissions.request({ origins: ALL_SITES }).then((granted) => {
-      setAutoOpenState(granted);
-      if (!granted) {
-        setAutoOpenDenied(true);
-        void setAutoOpen(false);
-      }
-    });
-  };
 
   return (
     <div class="popup">
@@ -78,12 +56,7 @@ function Popup() {
         {error && <p class="error">{error}</p>}
       </form>
 
-      <label class="toggle">
-        <input type="checkbox" checked={autoOpen} onChange={(e) => toggleAutoOpen(e.currentTarget.checked)} />
-        <span>{t('autoOpenLabel')}</span>
-      </label>
-      <p class="hint">{t('autoOpenHint')}</p>
-      {autoOpenDenied && <p class="error">{t('autoOpenDenied')}</p>}
+      <AutoOpenToggle />
 
       <h2>{t('popupRecent')}</h2>
       {recent.length === 0 ? (

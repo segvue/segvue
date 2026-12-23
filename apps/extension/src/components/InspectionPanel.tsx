@@ -1,3 +1,4 @@
+import { memo } from 'preact/compat';
 import { useState } from 'preact/hooks';
 import { sortFindings, type Finding, type Inspection, type VariantReport } from '@segvue/core';
 import { formatBitrate, formatInt, formatSeconds, DASH } from '../lib/format';
@@ -9,6 +10,8 @@ interface Props {
   running: boolean;
   canRun: boolean;
   onRun(): void;
+  /** Re-render on language change. */
+  lang: string;
 }
 
 const MESSAGE: Record<string, MessageKey> = {
@@ -68,7 +71,8 @@ function message(f: Finding, variants: VariantReport[]): string {
   }
 }
 
-export function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
+/** Pass a stable `onRun` so the panel skips rendering when nothing it shows changed. */
+export const InspectionPanel = memo(function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
   const [rawIndex, setRawIndex] = useState(0);
   const findings = inspection ? sortFindings(inspection.findings) : [];
   const raw = inspection?.raw[Math.min(rawIndex, (inspection?.raw.length ?? 1) - 1)];
@@ -156,4 +160,4 @@ export function InspectionPanel({ inspection, running, canRun, onRun }: Props) {
       )}
     </div>
   );
-}
+});
