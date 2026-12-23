@@ -128,6 +128,10 @@ body { margin: 0; background: var(--bg); color: var(--text); -webkit-font-smooth
 :root:lang(ko) body { letter-spacing: -0.01em; }
 :root:lang(ja) { --font: 'SegVue Sans', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo UI', 'Noto Sans JP', system-ui, sans-serif; }
 input, select, button, textarea { font-family: var(--font); }
+/* A text caret belongs only where you can type: none on buttons, labels or figures, even with caret browsing on. */
+body { caret-color: transparent; }
+input, textarea, [contenteditable='true'] { caret-color: auto; }
+button, .btn, select, summary, .pill, .badge, .metric, th { user-select: none; -webkit-user-select: none; }
 h1, h2, h3 { color: var(--text); }
 h2 { font-size: var(--fs-lg); font-weight: 650; margin: 0 0 var(--sp-3); letter-spacing: -0.01em; }
 h3 { font-size: var(--fs-md); font-weight: 600; margin: 0 0 var(--sp-2); }
