@@ -3,10 +3,10 @@ import type { CmcdProblem, NetworkSummary, StatKey } from '@segvue/core';
 import { assessNetwork, resolveGoal, WATCH, WATCH_DEVTOOLS } from '@segvue/core';
 import { memo } from '../lib/memo';
 import { goalSetting } from '../lib/settings';
-import { deliveryGroups, networkGroups } from '../lib/stat-items';
+import { DELIVERY_HERO, deliveryGroups, NETWORK_HERO, networkGroups } from '../lib/stat-items';
 import { t, type MessageKey } from '../lib/i18n';
 import { GuidePanel, NoteList } from './GuidePanel';
-import { StatGroups } from './Metric';
+import { pickHero, StatSummary } from './Metric';
 
 const CMCD_PROBLEM: Record<CmcdProblem['code'], MessageKey> = {
   malformed: 'cmcdProblemMalformed',
@@ -45,7 +45,10 @@ export const NetworkStats = memo(function NetworkStats({ summary }: { summary: R
         ready={s.segmentCount > 0}
         basis={t('guideBasisNetwork')}
       />
-      <StatGroups groups={networkGroups(s)} levels={assessment.levels} />
+      {(() => {
+        const groups = networkGroups(s);
+        return <StatSummary groups={groups} levels={assessment.levels} hero={pickHero(groups, assessment.levels, NETWORK_HERO)} />;
+      })()}
       {s.cmcd && s.cmcd.problems.length > 0 && (
         <div class="cmcd-problems">
           <h3>{t('cmcdProblems')}</h3>
@@ -80,7 +83,10 @@ export const DeliveryStats = memo(function DeliveryStats({ summary }: { summary:
         <span class="hint">{t('dtDeliveryHint')}</span>
       </div>
       {notes.length > 0 && <NoteList notes={notes} />}
-      <StatGroups groups={deliveryGroups(s.delivery)} levels={assessment.levels} />
+      {(() => {
+        const groups = deliveryGroups(s.delivery);
+        return <StatSummary groups={groups} levels={assessment.levels} hero={pickHero(groups, assessment.levels, DELIVERY_HERO)} />;
+      })()}
     </>
   );
 });

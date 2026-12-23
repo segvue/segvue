@@ -252,6 +252,31 @@ select option { color: var(--text); background: var(--surface); }
 .badge::before, .pill.live::before { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 5px 1px 0; vertical-align: middle; border-radius: 50%; background: currentColor; }
 
 /* Summary figures, in labelled groups */
+/* Key figures large, the rest as a compact list by group. */
+.stat-summary { display: flex; flex-direction: column; gap: var(--sp-3); container-type: inline-size; }
+.stat-hero { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--sp-2); margin: 0; }
+.stat-hero .metric { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--border-strong); border-radius: var(--radius); padding: 10px var(--sp-3); }
+.stat-hero .metric .metric-value { font-size: 30px; }
+.stat-hero .metric dt { font-size: var(--fs-sm); }
+.stat-hero .metric.ok { border-top-color: var(--ok); }
+.stat-hero .metric.warn { border-top-color: var(--warn); background: var(--warn-bg); }
+.stat-hero .metric.danger { border-top-color: var(--danger); background: var(--danger-soft); }
+.stat-hero .metric.flag-warn, .stat-hero .metric.flag-bad { box-shadow: none; }
+.stat-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--sp-2) var(--sp-5); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--sp-3) var(--sp-4); }
+.stat-list-group { min-width: 0; }
+.stat-list-group h4 { display: flex; align-items: center; gap: 5px; margin: 0 0 2px; font-size: var(--fs-xs); font-weight: 700; color: var(--accent-text); }
+.stat-list-group dl { margin: 0; }
+.stat-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); padding: 5px 0; border-bottom: 1px dashed var(--border); cursor: help; }
+.stat-line:last-child { border-bottom: none; }
+.stat-line dt { font-size: var(--fs-sm); color: var(--text-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-line dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stat-line-value { font-size: var(--fs-lg); font-weight: 700; color: var(--text); }
+.stat-line-value .metric-unit { margin-left: 2px; font-weight: 500; }
+.stat-line-sub { display: block; font-size: 11px; color: var(--muted); }
+.stat-line.ok .stat-line-value { color: var(--ok); }
+.stat-line.warn .stat-line-value, .stat-line.warn dt { color: var(--warn); }
+.stat-line.danger .stat-line-value, .stat-line.danger dt { color: var(--danger); }
+.page-video-title { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--sp-2); font-size: var(--fs-sm); font-weight: 700; color: var(--text-2); }
 .stat-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: var(--sp-3); container-type: inline-size; }
 @container (min-width: 840px) { .stat-group.wide { grid-column: span 2; } }
 .stat-group { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px var(--sp-3) var(--sp-3); min-width: 0; }
@@ -277,9 +302,9 @@ select option { color: var(--text); background: var(--surface); }
 .stat-group.flag-warn { border-color: var(--warn); }
 .stat-group.flag-bad { border-color: var(--danger); border-width: 2px; padding: 9px calc(var(--sp-3) - 1px) calc(var(--sp-3) - 1px); }
 .stat-group h4 .level-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 3px; }
-.metric.flash { animation: stat-flash 1.6s ease-out; }
+.metric.flash, .stat-line.flash { animation: stat-flash 1.6s ease-out; }
 @keyframes stat-flash { 0%, 30% { box-shadow: 0 0 0 3px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
-@media (prefers-reduced-motion: reduce) { .metric.flash { animation: none; outline: 3px solid var(--accent); } }
+@media (prefers-reduced-motion: reduce) { .metric.flash, .stat-line.flash { animation: none; outline: 3px solid var(--accent); } }
 
 .guide { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px var(--sp-3) var(--sp-3); margin-bottom: var(--sp-3); display: grid; gap: var(--sp-2); }
 .guide-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; }

@@ -3,10 +3,10 @@ import type { Summary } from '@segvue/core';
 import { assessPlayback, resolveGoal, WATCH } from '@segvue/core';
 import { memo } from '../lib/memo';
 import { goalSetting } from '../lib/settings';
-import { playerGroups } from '../lib/stat-items';
+import { PLAYER_HERO, playerGroups } from '../lib/stat-items';
 import { t } from '../lib/i18n';
 import { GuidePanel } from './GuidePanel';
-import { StatGroups } from './Metric';
+import { pickHero, StatSummary } from './Metric';
 
 /** Player page summary with the reading guide above it. */
 export const SummaryCards = memo(function SummaryCards({
@@ -35,7 +35,10 @@ export const SummaryCards = memo(function SummaryCards({
         ready={s.startupState !== 'waiting' || s.segmentCount > 0}
         basis={t('guideBasisPlayer', engine.value || 'SegVue')}
       />
-      <StatGroups groups={playerGroups(s, goal)} levels={assessment.levels} />
+      {(() => {
+        const groups = playerGroups(s, goal);
+        return <StatSummary groups={groups} levels={assessment.levels} hero={pickHero(groups, assessment.levels, PLAYER_HERO[goal])} />;
+      })()}
     </>
   );
 });
