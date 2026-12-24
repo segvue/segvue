@@ -840,6 +840,9 @@
   "tipPlaybackRate": {
     "message": "Above 1× the player is catching up with the live edge; below, it is letting the buffer grow."
   },
+  "tipPlaylistStalls": {
+    "message": "Times a live playlist went more than 1.5 target durations without a new segment, though it kept reloading: the encoder or packager stopped. Under it: segments that left the playlist before a reload saw them, and restarts of the numbering."
+  },
   "tipPlaylistLate": {
     "message": "Live playlist reloads that came more than 1.5 target durations after the previous one. The tooltip gives the longest gap."
   },
@@ -1063,6 +1066,33 @@
   },
   "summaryPlaybackRate": {
     "message": "Playback rate"
+  },
+  "summaryPlaylistStalls": {
+    "message": "Live playlist stops"
+  },
+  "summaryPlaylistSkipped": {
+    "message": "$COUNT$ segments skipped",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryPlaylistResets": {
+    "message": "$COUNT$ restarts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryLongestNoNew": {
+    "message": "longest wait $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
   },
   "summaryPlaylistLate": {
     "message": "Late playlist reloads"
@@ -1817,6 +1847,51 @@
       }
     }
   },
+  "logPlaylistStalled": {
+    "message": "Live playlist stopped"
+  },
+  "logPlaylistStalledDetail": {
+    "message": "no segment after $SEQ$ for $DURATION$",
+    "placeholders": {
+      "seq": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "logPlaylistSkipped": {
+    "message": "Segments left the playlist unseen"
+  },
+  "logPlaylistSkippedDetail": {
+    "message": "$COUNT$ segments ($FROM$–$TO$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "from": {
+        "content": "$2"
+      },
+      "to": {
+        "content": "$3"
+      }
+    }
+  },
+  "logPlaylistReset": {
+    "message": "Live playlist numbering restarted"
+  },
+  "logPlaylistResetDetail": {
+    "message": "from $FROM$ to $TO$",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      },
+      "to": {
+        "content": "$2"
+      }
+    }
+  },
   "logPlaylistLate": {
     "message": "Late playlist reload"
   },
@@ -2135,6 +2210,33 @@
     "message": "Catching up at $RATE$",
     "placeholders": {
       "rate": {
+        "content": "$1"
+      }
+    }
+  },
+  "notePlaylistStalled": {
+    "message": "Live playlist stopped $COUNT$ times (longest wait $DURATION$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "notePlaylistSkipped": {
+    "message": "$COUNT$ segments left the live playlist before a reload saw them",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "notePlaylistReset": {
+    "message": "Live playlist numbering restarted $COUNT$ times (encoder restart)",
+    "placeholders": {
+      "count": {
         "content": "$1"
       }
     }

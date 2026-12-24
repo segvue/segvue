@@ -588,6 +588,12 @@ MESSAGES = {
         "1×より大きいとプレーヤーがライブの最先端に追いつこうとしており、小さいとバッファを増やしています。",
         None,
     ),
+    "tipPlaylistStalls": (
+        "Times a live playlist went more than 1.5 target durations without a new segment, though it kept reloading: the encoder or packager stopped. Under it: segments that left the playlist before a reload saw them, and restarts of the numbering.",
+        "라이브 재생목록은 계속 갱신되는데 목표 세그먼트 길이의 1.5배 넘게 새 세그먼트가 없던 횟수예요. 인코더나 패키저가 멈춘 경우예요. 아래에는 갱신이 보기 전에 목록에서 빠진 세그먼트와 번호 재시작을 보여 줘요.",
+        "ライブプレイリストは更新され続けているのに、目標セグメント長の1.5倍以上新しいセグメントがなかった回数です。エンコーダーやパッケージャーが止まった場合です。下には、更新で見る前にリストから消えたセグメントと番号の再開を表示します。",
+        None,
+    ),
     "tipPlaylistLate": (
         "Live playlist reloads that came more than 1.5 target durations after the previous one. The tooltip gives the longest gap.",
         "이전 갱신보다 목표 세그먼트 길이의 1.5배 넘게 늦은 라이브 재생목록 갱신 수예요.",
@@ -729,6 +735,10 @@ MESSAGES = {
     "summaryBehindEdge": ("Behind edge", "엣지와 거리", "エッジとの差", None),
     "summaryLatencyTrend": ("Latency trend", "지연 추세", "遅延の傾向", None),
     "summaryPlaybackRate": ("Playback rate", "재생 속도", "再生速度", None),
+    "summaryPlaylistStalls": ("Live playlist stops", "라이브 재생목록 멈춤", "ライブプレイリスト停止", None),
+    "summaryPlaylistSkipped": ("$COUNT$ segments skipped", "건너뛴 세그먼트 $COUNT$개", "飛ばしたセグメント$COUNT$個", {"count": 1}),
+    "summaryPlaylistResets": ("$COUNT$ restarts", "번호 재시작 $COUNT$번", "番号の再開$COUNT$回", {"count": 1}),
+    "summaryLongestNoNew": ("longest wait $DURATION$", "최장 대기 $DURATION$", "最長待ち$DURATION$", {"duration": 1}),
     "summaryPlaylistLate": ("Late playlist reloads", "늦은 재생목록 갱신", "遅れたプレイリスト更新", None),
 
     # Charts
@@ -906,6 +916,12 @@ MESSAGES = {
     "checkDrmNoPssh": ("$WHERE$: no pssh in the MPD or the init segment, so the player can't build a license request.", "$WHERE$: MPD와 init 세그먼트 모두에 pssh가 없어 라이선스 요청을 만들 수 없어요.", "$WHERE$: MPDにもinitセグメントにもpsshがないため、ライセンス要求を作れません。", {"where": 1}),
     "checkDrmUnsignalled": ("$WHERE$: segments are encrypted but the manifest names no key or DRM, so players won't decrypt them.", "$WHERE$: 세그먼트는 암호화됐는데 매니페스트에 키나 DRM 정보가 없어 플레이어가 풀지 못해요.", "$WHERE$: セグメントは暗号化されていますが、マニフェストにキーやDRMの情報がないため、プレーヤーは復号できません。", {"where": 1}),
     "checkDrmMixedClear": ("$CLEAR$ video representations are clear and $PROTECTED$ protected. Switching between them can stall on the key.", "영상 표현 $CLEAR$개는 암호화되지 않았고 $PROTECTED$개는 보호돼 있어요. 둘 사이를 바꿀 때 키 때문에 멈출 수 있어요.", "映像表現$CLEAR$個は暗号化されておらず、$PROTECTED$個は保護されています。切り替え時にキーのせいで止まることがあります。", {"clear": 1, "protected": 2}),
+    "logPlaylistStalled": ("Live playlist stopped", "라이브 재생목록 멈춤", "ライブプレイリスト停止", None),
+    "logPlaylistStalledDetail": ("no segment after $SEQ$ for $DURATION$", "$SEQ$번 다음 세그먼트가 $DURATION$ 동안 없음", "$SEQ$の次のセグメントが$DURATION$ありません", {"seq": 1, "duration": 2}),
+    "logPlaylistSkipped": ("Segments left the playlist unseen", "못 본 채 빠진 세그먼트", "見ないまま消えたセグメント", None),
+    "logPlaylistSkippedDetail": ("$COUNT$ segments ($FROM$–$TO$)", "세그먼트 $COUNT$개($FROM$–$TO$)", "セグメント$COUNT$個($FROM$–$TO$)", {"count": 1, "from": 2, "to": 3}),
+    "logPlaylistReset": ("Live playlist numbering restarted", "라이브 재생목록 번호 다시 시작", "ライブプレイリストの番号が再開", None),
+    "logPlaylistResetDetail": ("from $FROM$ to $TO$", "$FROM$번에서 $TO$번으로", "$FROM$から$TO$へ", {"from": 1, "to": 2}),
     "logPlaylistLate": ("Late playlist reload", "늦은 재생목록 갱신", "遅れたプレイリスト更新", None),
     "logPlaylistLateDetail": ("$GAP$ since the last one (target $TARGET$)", "이전 갱신 뒤 $GAP$(목표 $TARGET$)", "前回から$GAP$(目標 $TARGET$)", {"gap": 1, "target": 2}),
     "logStallReport": ("Stall report", "멈춤 보고", "停止の報告", None),
@@ -1003,6 +1019,9 @@ MESSAGES = {
     "noteLatencyHigh": ("Latency $LATENCY$, target $TARGET$", "지연 $LATENCY$, 목표 $TARGET$", "遅延$LATENCY$、目標$TARGET$", {"latency": 1, "target": 2}),
     "noteLatencyRising": ("Latency rising $TREND$", "지연 증가 $TREND$", "遅延増加 $TREND$", {"trend": 1}),
     "noteCatchUp": ("Catching up at $RATE$", "$RATE$로 따라잡는 중", "$RATE$で追いつき中", {"rate": 1}),
+    "notePlaylistStalled": ("Live playlist stopped $COUNT$ times (longest wait $DURATION$)", "라이브 재생목록 멈춤 $COUNT$번 (최장 대기 $DURATION$)", "ライブプレイリスト停止$COUNT$回 (最長待ち$DURATION$)", {"count": 1, "duration": 2}),
+    "notePlaylistSkipped": ("$COUNT$ segments left the live playlist before a reload saw them", "갱신이 보기 전에 라이브 재생목록에서 빠진 세그먼트 $COUNT$개", "更新で見る前にライブプレイリストから消えたセグメント$COUNT$個", {"count": 1}),
+    "notePlaylistReset": ("Live playlist numbering restarted $COUNT$ times (encoder restart)", "라이브 재생목록 번호 재시작 $COUNT$번 (인코더 재시작)", "ライブプレイリストの番号再開$COUNT$回 (エンコーダー再起動)", {"count": 1}),
     "notePlaylistLate": (
         "$COUNT$ late playlist reloads (max $GAP$)",
         "늦은 재생목록 갱신 $COUNT$번 (최대 $GAP$)",

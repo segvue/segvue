@@ -42,6 +42,10 @@ function summary(over: Partial<Summary> = {}): Summary {
     playbackRate: 1,
     playlistLateCount: 0,
     maxPlaylistGapMs: null,
+    playlistStallCount: 0,
+    maxNoNewSegmentMs: null,
+    playlistSkippedSegments: 0,
+    playlistResetCount: 0,
     bufferAhead: 20,
     bufferTrend: 0.5,
     bufferedToEnd: false,
@@ -192,6 +196,10 @@ describe('assessNetwork', () => {
     keyCount: 0,
     keyFailCount: 0,
     authFailCount: 0,
+    playlistStallCount: 0,
+    maxNoNewSegmentMs: null,
+    playlistSkippedSegments: 0,
+    playlistResetCount: 0,
   };
 
   it('flags failures, a long queue and a TTFB tail', () => {

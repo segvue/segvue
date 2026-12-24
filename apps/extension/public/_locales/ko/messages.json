@@ -840,6 +840,9 @@
   "tipPlaybackRate": {
     "message": "1×보다 크면 플레이어가 라이브 끝을 따라잡는 중이고, 작으면 버퍼를 늘리는 중이에요."
   },
+  "tipPlaylistStalls": {
+    "message": "라이브 재생목록은 계속 갱신되는데 목표 세그먼트 길이의 1.5배 넘게 새 세그먼트가 없던 횟수예요. 인코더나 패키저가 멈춘 경우예요. 아래에는 갱신이 보기 전에 목록에서 빠진 세그먼트와 번호 재시작을 보여 줘요."
+  },
   "tipPlaylistLate": {
     "message": "이전 갱신보다 목표 세그먼트 길이의 1.5배 넘게 늦은 라이브 재생목록 갱신 수예요."
   },
@@ -1063,6 +1066,33 @@
   },
   "summaryPlaybackRate": {
     "message": "재생 속도"
+  },
+  "summaryPlaylistStalls": {
+    "message": "라이브 재생목록 멈춤"
+  },
+  "summaryPlaylistSkipped": {
+    "message": "건너뛴 세그먼트 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryPlaylistResets": {
+    "message": "번호 재시작 $COUNT$번",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryLongestNoNew": {
+    "message": "최장 대기 $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
   },
   "summaryPlaylistLate": {
     "message": "늦은 재생목록 갱신"
@@ -1817,6 +1847,51 @@
       }
     }
   },
+  "logPlaylistStalled": {
+    "message": "라이브 재생목록 멈춤"
+  },
+  "logPlaylistStalledDetail": {
+    "message": "$SEQ$번 다음 세그먼트가 $DURATION$ 동안 없음",
+    "placeholders": {
+      "seq": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "logPlaylistSkipped": {
+    "message": "못 본 채 빠진 세그먼트"
+  },
+  "logPlaylistSkippedDetail": {
+    "message": "세그먼트 $COUNT$개($FROM$–$TO$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "from": {
+        "content": "$2"
+      },
+      "to": {
+        "content": "$3"
+      }
+    }
+  },
+  "logPlaylistReset": {
+    "message": "라이브 재생목록 번호 다시 시작"
+  },
+  "logPlaylistResetDetail": {
+    "message": "$FROM$번에서 $TO$번으로",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      },
+      "to": {
+        "content": "$2"
+      }
+    }
+  },
   "logPlaylistLate": {
     "message": "늦은 재생목록 갱신"
   },
@@ -2135,6 +2210,33 @@
     "message": "$RATE$로 따라잡는 중",
     "placeholders": {
       "rate": {
+        "content": "$1"
+      }
+    }
+  },
+  "notePlaylistStalled": {
+    "message": "라이브 재생목록 멈춤 $COUNT$번 (최장 대기 $DURATION$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "notePlaylistSkipped": {
+    "message": "갱신이 보기 전에 라이브 재생목록에서 빠진 세그먼트 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "notePlaylistReset": {
+    "message": "라이브 재생목록 번호 재시작 $COUNT$번 (인코더 재시작)",
+    "placeholders": {
+      "count": {
         "content": "$1"
       }
     }

@@ -19,6 +19,9 @@ const PILL: Record<LogEntry['kind'], string> = {
   seek: '',
   bufferFalling: 'warn',
   playlistLate: 'warn',
+  playlistStalled: 'warn',
+  playlistSkipped: 'warn',
+  playlistReset: '',
   license: '',
   licenseFailed: 'danger',
   keyStatus: 'danger',
@@ -66,6 +69,12 @@ function label(entry: LogEntry): string {
       return t('logBufferFalling');
     case 'playlistLate':
       return t('logPlaylistLate');
+    case 'playlistStalled':
+      return t('logPlaylistStalled');
+    case 'playlistSkipped':
+      return t('logPlaylistSkipped');
+    case 'playlistReset':
+      return t('logPlaylistReset');
     case 'license':
       return t('logLicense');
     case 'licenseFailed':
@@ -118,6 +127,12 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
       return t('logBufferFallingDetail', [formatSeconds(entry.bufferAhead), t('perMinute', formatSignedSeconds(entry.trend * 60))]);
     case 'playlistLate':
       return t('logPlaylistLateDetail', [formatDuration(entry.gapMs), formatDuration(entry.targetMs)]);
+    case 'playlistStalled':
+      return t('logPlaylistStalledDetail', [formatInt(entry.sequence), formatDuration(entry.stalledMs)]);
+    case 'playlistSkipped':
+      return t('logPlaylistSkippedDetail', [formatInt(entry.count), formatInt(entry.from), formatInt(entry.to)]);
+    case 'playlistReset':
+      return t('logPlaylistResetDetail', [formatInt(entry.from), formatInt(entry.to)]);
     case 'license':
       return [entry.system ? emeSystemName(entry.system) : null, formatDuration(entry.durationMs)].filter(Boolean).join(' · ');
     case 'licenseFailed':

@@ -151,12 +151,22 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       key: `level:${data.level}`,
       live: data.details.live,
       targetDuration: finite(data.details.targetduration),
+      firstSequence: finite(data.details.startSN),
+      lastSequence: finite(data.details.endSN),
       partTarget: finite(data.details.partTarget),
       lowLatencyMode: hls.lowLatencyMode,
     });
   });
   hls.on(Hls.Events.AUDIO_TRACK_LOADED, (_e, data) => {
-    ctx.emit({ type: 'playlist', t: ctx.now(), key: `audio:${data.id}`, live: data.details.live, targetDuration: finite(data.details.targetduration) });
+    ctx.emit({
+      type: 'playlist',
+      t: ctx.now(),
+      key: `audio:${data.id}`,
+      live: data.details.live,
+      targetDuration: finite(data.details.targetduration),
+      firstSequence: finite(data.details.startSN),
+      lastSequence: finite(data.details.endSN),
+    });
   });
 
   // hls.js retries single requests itself; these budgets cover errors it reports as fatal.

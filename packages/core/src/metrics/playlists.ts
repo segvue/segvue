@@ -1,5 +1,6 @@
 import type { Summary } from '../types';
 import type { MetricContext } from './context';
+import { LiveTracker } from '../live-tracker';
 
 /** A live playlist reload this many target durations late is logged. */
 const LATE_FACTOR = 1.5;
@@ -11,6 +12,7 @@ export class PlaylistCollector {
   private maxGapMs: number | null = null;
   private partTarget: number | null = null;
   private lowLatencyMode: boolean | null = null;
+  private live = new LiveTracker();
 
   constructor(private readonly ctx: MetricContext) {}
 
@@ -20,9 +22,12 @@ export class PlaylistCollector {
     if (mode !== undefined) this.lowLatencyMode = mode;
   }
 
-  loaded(t: number, key: string, live: boolean, targetDuration: number | null): void {
+  loaded(t: number, key: string, live: boolean, targetDuration: number | null, firstSequence?: number | null, lastSequence?: number | null): void {
     const previous = this.loads.get(key);
     this.loads.set(key, t);
+    if (live && firstSequence != null && lastSequence != null) {
+      for (const change of this.live.observe(t, key, firstSequence, lastSequence, targetDuration)) this.ctx.log(change);
+    }
     if (!live || previous === undefined || targetDuration === null || targetDuration <= 0) return;
     const gapMs = t - previous;
     this.maxGapMs = Math.max(this.maxGapMs ?? 0, gapMs);
@@ -33,7 +38,7 @@ export class PlaylistCollector {
     }
   }
 
-  figures(): Pick<Summary, 'playlistLateCount' | 'maxPlaylistGapMs' | 'partTarget' | 'lowLatencyMode'> {
-    return { playlistLateCount: this.lateCount, maxPlaylistGapMs: this.maxGapMs, partTarget: this.partTarget, lowLatencyMode: this.lowLatencyMode };
+  figures(): Pick<Summary, 'playlistLateCount' | 'maxPlaylistGapMs' | 'partTarget' | 'lowLatencyMode' | 'playlistStallCount' | 'maxNoNewSegmentMs' | 'playlistSkippedSegments' | 'playlistResetCount'> {
+    return { playlistLateCount: this.lateCount, maxPlaylistGapMs: this.maxGapMs, partTarget: this.partTarget, lowLatencyMode: this.lowLatencyMode, ...this.live.figures() };
   }
 }

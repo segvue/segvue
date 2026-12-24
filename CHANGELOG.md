@@ -5,6 +5,7 @@
 - **AES-128 keys:** key download time, key count and failed key requests in the summary, log and diagnosis; the manifest check downloads the keys, checks size, https, IV and rotation, and decrypts sampled segments to read them; a CORS check for key files.
 - **Signed addresses:** 401 and 403 reported as refused requests, or as an expired token when the address carries an expiry; the manifest check shows when the token expires; an option adds the address's query to every request to the same host.
 - **DevTools panel:** counts key requests, failed keys and 401/403 refusals.
+- **Live playlist changes (HLS):** the player and the DevTools panel log and count a live playlist that reloads with no new segment for more than 1.5 target durations, segments that left it before a reload saw them, and numbering restarts; shown in the summary and the diagnosis.
 
 ## 1.0.0 (2026-12-23)
 

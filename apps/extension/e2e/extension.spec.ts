@@ -213,6 +213,14 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('notices a live playlist that stops bringing new segments', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/stalled.m3u8`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    await expect(page.locator('table.log')).toContainText('Live playlist stopped', { timeout: 30_000 });
+    await expect(page.locator('table.log')).toContainText('no segment after 3');
+    expect(pageErrors).toEqual([]);
+  });
+
   test('keeps the chosen language in step across pages', async ({ openPage, pageErrors }) => {
     const about = await openPage('options.html');
     await about.locator('.lang-menu select').selectOption('en');

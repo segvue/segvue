@@ -42,6 +42,7 @@ export type StatKey =
   | 'latencyTrend'
   | 'playbackRate'
   | 'playlistLate'
+  | 'liveChanges'
   | 'parts'
   | 'tracks'
   | 'trackSwitch'
@@ -357,6 +358,32 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     measure: (s) => s.playlistLateCount,
     values: (s) => [{ count: s.playlistLateCount }, { duration: s.maxPlaylistGapMs ?? 0 }],
   }),
+  // The playlist reloads on time but brings no new segment: the encoder or packager stopped.
+  playLimited({
+    key: 'liveChanges',
+    message: 'notePlaylistStalled',
+    direction: 'above',
+    limits: { general: { warn: 1, bad: 3 }, live: { warn: 1, bad: 2 } },
+    when: (s) => s.live === true,
+    measure: (s) => s.playlistStallCount,
+    values: (s) => [{ count: s.playlistStallCount }, { duration: s.maxNoNewSegmentMs ?? 0 }],
+  }),
+  playLimited({
+    key: 'liveChanges',
+    message: 'notePlaylistSkipped',
+    direction: 'above',
+    limits: { general: { warn: 1, bad: 5 }, live: { warn: 1, bad: 3 } },
+    when: (s) => s.live === true,
+    measure: (s) => s.playlistSkippedSegments,
+    values: (s) => [{ count: s.playlistSkippedSegments }],
+  }),
+  playFixed({
+    key: 'liveChanges',
+    message: 'notePlaylistReset',
+    level: 'info',
+    when: (s) => s.live === true && s.playlistResetCount > 0,
+    values: (s) => [{ count: s.playlistResetCount }],
+  }),
   playFixed({
     key: 'playbackRate',
     message: 'noteCatchUp',
@@ -536,6 +563,27 @@ export const NETWORK_RULES: AnyRule<NetworkSummary>[] = [
     limits: { general: { warn: 200, bad: 1000 }, live: { warn: 200, bad: 1000 }, vod: { warn: 200, bad: 1000 } },
     measure: (s) => s.medianQueuedMs,
     values: (s) => [{ duration: s.medianQueuedMs ?? 0 }],
+  }),
+  netFixed({
+    key: 'liveChanges',
+    message: 'notePlaylistStalled',
+    level: 'warn',
+    when: (s) => s.playlistStallCount > 0,
+    values: (s) => [{ count: s.playlistStallCount }, { duration: s.maxNoNewSegmentMs ?? 0 }],
+  }),
+  netFixed({
+    key: 'liveChanges',
+    message: 'notePlaylistSkipped',
+    level: 'warn',
+    when: (s) => s.playlistSkippedSegments > 0,
+    values: (s) => [{ count: s.playlistSkippedSegments }],
+  }),
+  netFixed({
+    key: 'liveChanges',
+    message: 'notePlaylistReset',
+    level: 'info',
+    when: (s) => s.playlistResetCount > 0,
+    values: (s) => [{ count: s.playlistResetCount }],
   }),
   // A live playlist cached past half its target duration reaches players late.
   netFixed({
