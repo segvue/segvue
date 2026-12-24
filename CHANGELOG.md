@@ -11,6 +11,8 @@
   - The compare page forgets picks whose session was removed, so they don't count against the four-session limit.
   - A setting that can't be saved goes back to its stored value, with a short note; turning auto-open off keeps site access while the setting still reads on.
   - The requests table keeps the URL readable on a narrow panel by leaving out the phase bar, headroom, throughput and download time, in that order; new requests no longer move the row you are reading.
+  - On a panel narrower than the fixed columns, the requests table keeps a minimum width and scrolls sideways, so the URL never shrinks to nothing.
+  - Two setting saves that overlap and both fail now show the stored value, not the first save's value.
 - **AES-128 keys:** key download time, key count and failed key requests in the summary, log and diagnosis; the manifest check downloads the keys, checks size, https, IV and rotation, and decrypts sampled segments to read them; a CORS check for key files.
 - **Signed addresses:** 401 and 403 reported as refused requests, or as an expired token when the address carries an expiry; the manifest check shows when the token expires; an option adds the address's query to every request to the same origin (scheme, host and port).
 - **DevTools panel:** counts key requests, failed keys and 401/403 refusals.

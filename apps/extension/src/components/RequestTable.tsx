@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { RequestPhases, RequestRow } from '@segvue/core';
 import { formatBitrate, formatBytes, formatClock, formatMs, formatTimes } from '../lib/format';
 import { t } from '../lib/i18n';
-import { fitColumns } from '../lib/table-columns';
+import { fitColumns, TABLE_MIN_WIDTH } from '../lib/table-columns';
 import { visibleRange } from '../lib/virtual';
 import { StatusPill } from './StatusPill';
 import { UrlCell } from './UrlCell';
@@ -99,9 +99,10 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
 
   return (
     <div class="scroll" ref={scroller}>
-      <table class="requests">
+      <table class="requests" style={{ minWidth: `${TABLE_MIN_WIDTH}px` }}>
         {/* Fixed widths for the figures; the URL takes what is left, so the table never scrolls sideways.
-            Figures that would squeeze the URL below its minimum are left out. */}
+            Figures that would squeeze the URL below its minimum are left out; on a panel too narrow
+            even for the rest, the table keeps a minimum width and scrolls sideways in its box. */}
         <colgroup>
           <col class="c-time" />
           <col />

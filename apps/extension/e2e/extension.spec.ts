@@ -221,6 +221,47 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('keeps request URLs readable in a narrow DevTools panel', async ({ context, extensionId, fixtureOrigin }) => {
+    // The panel page runs as an ordinary extension page with the devtools API stubbed; finished requests are fed in.
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const finished: Array<(e: unknown) => void> = [];
+      const noop = { addListener() {}, removeListener() {} };
+      const api = {
+        inspectedWindow: { tabId: 999_999, eval: (_c: string, cb?: (r: unknown, e: unknown) => void) => cb?.(undefined, { isException: true }) },
+        network: {
+          getHAR: (cb: (log: { entries: unknown[] }) => void) => cb({ entries: [] }),
+          onRequestFinished: { addListener: (fn: (e: unknown) => void) => finished.push(fn), removeListener() {} },
+          onNavigated: noop,
+        },
+        panels: { themeName: 'default' },
+      };
+      for (const host of [(globalThis as { chrome?: object }).chrome, (globalThis as { browser?: object }).browser]) {
+        if (host) Object.defineProperty(host, 'devtools', { value: api, configurable: true });
+      }
+      (window as unknown as { __feed: (url: string) => void }).__feed = (url) => {
+        const entry = {
+          request: { url, method: 'GET', headers: [] },
+          response: { status: 200, headers: [], httpVersion: 'http/1.1', bodySize: 200_000, content: { mimeType: 'video/mp2t', size: 200_000 } },
+          startedDateTime: new Date().toISOString(),
+          time: 120,
+          timings: { blocked: 0, dns: -1, connect: -1, ssl: -1, send: 0, wait: 60, receive: 60 },
+          getContent: (cb: (c: string, enc: string) => void) => cb('', ''),
+        };
+        for (const fn of finished) fn(entry);
+      };
+    });
+    await page.goto(`chrome-extension://${extensionId}/devtools-panel.html`);
+    for (let i = 0; i < 3; i++) await page.evaluate((u) => (window as unknown as { __feed: (url: string) => void }).__feed(u), `${fixtureOrigin}/hls/v0/seg${i}.ts`);
+    await expect(page.locator('table.requests tbody tr.row')).toHaveCount(3, { timeout: 10_000 });
+    for (const width of [1280, 600, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForTimeout(300);
+      const urlWidth = await page.locator('table.requests tbody tr.row td.url').first().evaluate((td) => td.getBoundingClientRect().width);
+      expect(urlWidth, `URL column at ${width}px`).toBeGreaterThanOrEqual(200);
+    }
+  });
+
   test('keeps the chosen language in step across pages', async ({ openPage, pageErrors }) => {
     const about = await openPage('options.html');
     await about.locator('.lang-menu select').selectOption('en');

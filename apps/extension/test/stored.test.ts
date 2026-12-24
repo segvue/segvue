@@ -104,4 +104,34 @@ describe('bindStored', () => {
     expect(await binding.save(true)).toBe(true);
     expect(saveFailed.value).toBe(false);
   });
+
+  it('shows the stored value after two overlapping saves both fail', async () => {
+    const store = fakeStorage({ autoOpen: true });
+    const rejects: Array<() => void> = [];
+    store.area.set = () => new Promise<void>((_, reject) => rejects.push(() => reject(new Error('gone'))));
+    const value = signal(false);
+    const binding = bindStored(value, 'autoOpen', asBool, store.area, store.changes);
+    await binding.ready;
+    const first = binding.save(false);
+    const second = binding.save(true);
+    rejects[0]?.();
+    await first;
+    expect(value.value).toBe(true); // the newer save still decides
+    rejects[1]?.();
+    await second;
+    expect({ shown: value.value, stored: store.data.autoOpen }).toEqual({ shown: true, stored: true });
+  });
+
+  it('keeps the first save when it worked and the second failed', async () => {
+    const store = fakeStorage({ autoOpen: true });
+    const value = signal(true);
+    const binding = bindStored(value, 'autoOpen', asBool, store.area, store.changes);
+    await binding.ready;
+    expect(await binding.save(false)).toBe(true);
+    store.area.set = async () => {
+      throw new Error('gone');
+    };
+    expect(await binding.save(true)).toBe(false);
+    expect({ shown: value.value, stored: store.data.autoOpen }).toEqual({ shown: false, stored: false });
+  });
 });
