@@ -1,4 +1,4 @@
-import { finding, NO_REQUEST_OPTIONS, type RequestOptions, type CheckCode, type ExportFile, type ExportKind, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker, type TrackKind } from '@segvue/core';
+import { carryQuery, finding, NO_REQUEST_OPTIONS, type RequestOptions, type CheckCode, type ExportFile, type ExportKind, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker, type TrackKind } from '@segvue/core';
 import { CoreClient } from './core-client';
 import { CorsProbe } from './cors-probe';
 import { createEngine, type Engine, type EngineTracks } from './engine';
@@ -24,10 +24,11 @@ export interface SessionCallbacks {
   onTracks(tracks: EngineTracks): void;
 }
 
-const CORS_CODE: Record<'manifest' | 'playlist' | 'segment', CheckCode> = {
+const CORS_CODE: Record<'manifest' | 'playlist' | 'segment' | 'key', CheckCode> = {
   manifest: 'corsManifest',
   playlist: 'corsPlaylist',
   segment: 'corsSegment',
+  key: 'corsKey',
 };
 
 function bufferAhead(video: HTMLVideoElement): number {
@@ -214,6 +215,7 @@ export class Session {
     // CMCD headers make the browser ask the server first (preflight), like any custom header.
     const cmcd = this.request.cmcd === 'header';
     const probe = this.cors;
+    if (this.request.carryQuery) url = carryQuery(url, this.url);
     probe
       .check(url, cmcd ? { ...headers, 'CMCD-Session': 'sf=h' } : headers)
       .then(async (result) => {

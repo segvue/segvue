@@ -19,7 +19,7 @@ SegVue is a browser extension that plays HLS and DASH streams and shows how they
 
 ## Network requests
 
-SegVue requests only the stream addresses you open, and the playlists and segments those streams point to, directly from the servers that host them, just as any video player would. When you run a manifest check, SegVue loads each variant playlist of that stream once and a few of its segments. Request headers and a DRM license server you enter are kept only in the open player page and are never saved or exported; when you enter a license server, the player sends license requests to it, as the stream's own player would.
+SegVue requests only the stream addresses you open, and the playlists and segments those streams point to, directly from the servers that host them, just as any video player would. When you run a manifest check, SegVue loads each variant playlist of that stream once and a few of its segments. For a stream encrypted with HLS AES-128, it also downloads up to four of the stream's key files to decrypt those few segments; the keys stay in memory for that check and are never saved, sent anywhere else or shown. Request headers and a DRM license server you enter are kept only in the open player page and are never saved or exported; when you enter a license server, the player sends license requests to it, as the stream's own player would.
 
 ## Permissions
 

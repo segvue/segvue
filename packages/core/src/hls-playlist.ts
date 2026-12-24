@@ -52,6 +52,16 @@ export interface HlsKey {
   uri: string | null;
 }
 
+/** The EXT-X-KEY in effect for one segment: its key file and IV, as written. */
+export interface HlsSegmentKey {
+  method: string;
+  keyFormat: string;
+  /** Key URI as written (relative to the playlist). */
+  uri: string | null;
+  /** IV attribute as written (0x + 32 hex digits); when absent the media sequence number is the IV. */
+  iv: string | null;
+}
+
 export interface HlsMasterPlaylist {
   type: 'master';
   variants: HlsVariant[];
@@ -79,6 +89,8 @@ export interface HlsSegment {
   discontinuity: boolean;
   /** The #EXT-X-MAP initialization section that applies (fMP4). */
   map: { uri: string; byteRange: ByteRange | null } | null;
+  /** The key that encrypts this segment; null when it is clear (no key or METHOD=NONE). */
+  key: HlsSegmentKey | null;
 }
 
 export interface HlsMediaPlaylist {
@@ -261,6 +273,7 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
   let pendingRange: { length: number; offset: number | null } | null = null;
   let pendingDiscontinuity = false;
   let map: HlsSegment['map'] = null;
+  let segmentKey: HlsSegmentKey | null = null;
   // Where the last byte range of each URI ended, for ranges that leave out their offset.
   const rangeEnd = new Map<string, number>();
   for (const line of lines.slice(1)) {
@@ -323,8 +336,10 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
       if (cue) ads.scte35.push(cue);
     }
     else if (line.startsWith('#EXT-X-KEY:')) {
-      const key = addKey(playlist.keys, line.slice('#EXT-X-KEY:'.length));
+      const text = line.slice('#EXT-X-KEY:'.length);
+      const key = addKey(playlist.keys, text);
       if (key?.method === 'AES-128') playlist.encrypted = true;
+      segmentKey = segmentKeyOf(text);
     } else if (line.startsWith('#EXTINF:')) {
       pendingDuration = num(line.slice('#EXTINF:'.length).split(',')[0]);
     } else if (line && !line.startsWith('#') && pendingDuration !== null) {
@@ -334,7 +349,7 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
         byteRange = { length: pendingRange.length, offset };
         rangeEnd.set(line, offset + pendingRange.length);
       }
-      playlist.segments.push({ duration: pendingDuration, uri: line, byteRange, discontinuity: pendingDiscontinuity, map });
+      playlist.segments.push({ duration: pendingDuration, uri: line, byteRange, discontinuity: pendingDiscontinuity, map, key: segmentKey });
       pendingDuration = null;
       pendingRange = null;
       pendingDiscontinuity = false;
@@ -344,6 +359,13 @@ export function parseHlsPlaylist(text: string): HlsPlaylist {
 }
 
 /** Adds a key from an attribute list unless it's METHOD=NONE or already listed; returns it. */
+function segmentKeyOf(attrText: string): HlsSegmentKey | null {
+  const attrs = parseAttributes(attrText);
+  const method = (attrs.METHOD ?? '').toUpperCase();
+  if (!method || method === 'NONE') return null;
+  return { method, keyFormat: attrs.KEYFORMAT || 'identity', uri: attrs.URI || null, iv: attrs.IV ?? null };
+}
+
 function addKey(keys: HlsKey[], attrText: string): HlsKey | null {
   const attrs = parseAttributes(attrText);
   const method = (attrs.METHOD ?? '').toUpperCase();

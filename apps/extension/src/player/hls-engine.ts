@@ -1,5 +1,5 @@
 import Hls, { type ErrorData, type HlsConfig, type FragLoadedData, type Fragment, type Level, type LoaderStats } from 'hls.js';
-import { EME_KEY_SYSTEM, hasRequestOptions, type MediaKind, type PlayerTrack, type Rendition, type TrackKind } from '@segvue/core';
+import { EME_KEY_SYSTEM, carryQuery, hasRequestOptions, type MediaKind, type PlayerTrack, type Rendition, type TrackKind } from '@segvue/core';
 import type { Engine, EngineContext } from './engine';
 import { RetryBudget } from './recovery';
 
@@ -78,7 +78,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       ? {
           xhrSetup: (xhr: XMLHttpRequest, url: string) => {
             // Headers can only be set on an opened request; hls.js leaves an opened one as it is.
-            xhr.open('GET', url, true);
+            xhr.open('GET', ctx.request.carryQuery ? carryQuery(url, ctx.url) : url, true);
             xhr.withCredentials = ctx.request.cookies;
             for (const [name, value] of Object.entries(ctx.request.headers)) xhr.setRequestHeader(name, value);
           },
@@ -183,9 +183,37 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     return false;
   };
 
+  // HLS AES-128 key files: timed from the request to the key, once per key (hls.js keeps keys it has).
+  const keyStarts = new Map<string, number>();
+  const aesKeyUri = (frag: Fragment | undefined | null): string | null => {
+    const key = frag?.decryptdata;
+    return key && key.method === 'AES-128' && key.uri && (key.keyFormat || 'identity') === 'identity' ? key.uri : null;
+  };
+  hls.on(Hls.Events.KEY_LOADING, (_e, data) => {
+    const uri = aesKeyUri(data.frag);
+    if (uri && !keyStarts.has(uri)) keyStarts.set(uri, ctx.now());
+  });
+  hls.on(Hls.Events.KEY_LOADED, (_e, data) => {
+    const uri = aesKeyUri(data.frag);
+    const start = uri ? keyStarts.get(uri) : undefined;
+    if (!uri || start === undefined) return;
+    const t = ctx.now();
+    ctx.emit({ type: 'drm', t, phase: 'keyFile', durationMs: t - start, url: uri });
+    ctx.sawUrl('key', uri);
+  });
+
   hls.on(Hls.Events.ERROR, (_e, data: ErrorData) => {
     if (data.frag && (data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR || data.details === Hls.ErrorDetails.FRAG_LOAD_TIMEOUT)) {
       abandoned(data.frag, data.stats, 'failed');
+    }
+    const code = data.response?.code ?? (data.networkDetails instanceof XMLHttpRequest ? data.networkDetails.status : undefined);
+    const status = typeof code === 'number' && code > 0 ? code : undefined;
+    if (data.details === Hls.ErrorDetails.KEY_LOAD_ERROR || data.details === Hls.ErrorDetails.KEY_LOAD_TIMEOUT) {
+      const uri = aesKeyUri(data.frag);
+      if (uri) {
+        keyStarts.delete(uri);
+        ctx.emit({ type: 'drm', t: ctx.now(), phase: 'keyFileFailed', status: status ?? 0, url: uri });
+      }
     }
     trackError(data);
     const keyStatus = KEY_STATUS_ERRORS[String(data.details)];
@@ -198,6 +226,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       category: String(data.type),
       code: String(data.details),
       url: data.url ?? data.frag?.url ?? data.context?.url,
+      ...(status ? { status } : {}),
     });
     if (data.fatal && !recovering) ctx.onFatal(String(data.details));
   });

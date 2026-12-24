@@ -1,7 +1,7 @@
 import { emeSystemName, type DeliveryFigures, type NetworkSummary, type Summary } from '@segvue/core';
 import type { StatGroup, StatItem } from '../components/Metric';
 import { countTone, headroomTone } from '../components/Metric';
-import { DASH, formatBitrate, formatBytes, formatDuration, formatInt, formatNumber1, formatPercent, formatResolution, formatSeconds, formatSignedSeconds, formatTimes } from './format';
+import { DASH, formatBitrate, formatBytes, formatDuration, formatInt, formatNumber1, formatPercent, formatResolution, formatSeconds, formatSignedSeconds, formatSpan, formatTimes } from './format';
 import type { Goal } from '@segvue/core';
 import { t } from './i18n';
 
@@ -96,6 +96,34 @@ export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
       tone: s.licenseFailCount > 0 || s.keyIssue ? 'danger' : undefined,
       sub: [emeSystemName(s.keySystem), s.licenseCount > 1 ? t('summaryLicenseCount', formatInt(s.licenseCount)) : null].filter(Boolean).join(' · '),
       tip: t('tipLicense'),
+    });
+  }
+  if (s.keyFileCount > 0 || s.keyFileFailCount > 0) {
+    timing.push({
+      stat: 'keyFile',
+      label: t('summaryKeyFile'),
+      value: s.keyFileMs === null ? t('startupFailed') : formatDuration(s.keyFileMs),
+      tone: s.keyFileFailCount > 0 ? 'danger' : undefined,
+      sub: [
+        s.keyFileCount > 1 ? t('summaryKeyFileCount', formatInt(s.keyFileCount)) : null,
+        s.keyFileFailCount > 0 ? t('summaryKeyFileFails', formatInt(s.keyFileFailCount)) : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      tip: t('tipKeyFile'),
+    });
+  }
+  if (s.tokenExpiresAt !== null || s.authFailCount > 0) {
+    const left = s.tokenExpiresAt === null ? null : s.tokenExpiresAt - Date.now();
+    timing.push({
+      stat: 'access',
+      label: t('summaryAccess'),
+      value: s.tokenExpired ? t('tokenExpiredShort') : left !== null ? t('tokenLeft', formatSpan(left)) : `HTTP ${s.authFailStatus ?? ''}`.trim(),
+      tone: s.authFailCount > 0 || s.tokenExpired ? 'danger' : undefined,
+      sub: [s.tokenSource, s.authFailCount > 0 ? t('summaryAuthFails', [formatInt(s.authFailCount), String(s.authFailStatus ?? '')]) : null]
+        .filter(Boolean)
+        .join(' · '),
+      tip: t('tipAccess'),
     });
   }
   if (s.seekCount > 0) {
@@ -289,6 +317,21 @@ export function networkGroups(s: NetworkSummary): StatGroup[] {
       items: [
         { stat: 'failed', label: t('dtFailed'), value: formatInt(s.failedCount), tone: countTone(s.failedCount), tip: t('tipFailed') },
         { stat: 'cached', label: t('dtCached'), value: formatInt(s.cachedCount), tip: t('tipCached') },
+        ...(s.keyCount > 0
+          ? [
+              {
+                stat: 'keyFile' as const,
+                label: t('dtKeys'),
+                value: formatInt(s.keyCount),
+                tone: s.keyFailCount > 0 ? ('danger' as const) : undefined,
+                sub: s.keyFailCount > 0 ? t('summaryKeyFileFails', formatInt(s.keyFailCount)) : undefined,
+                tip: t('tipDtKeys'),
+              },
+            ]
+          : []),
+        ...(s.authFailCount > 0
+          ? [{ stat: 'access' as const, label: t('dtRefused'), value: formatInt(s.authFailCount), tone: 'danger' as const, tip: t('tipDtRefused') }]
+          : []),
       ],
     },
     ...(s.cmcd

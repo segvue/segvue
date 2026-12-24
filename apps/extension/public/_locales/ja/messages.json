@@ -533,7 +533,7 @@
     "message": "ライブMPDにminimumUpdatePeriodがありません。プレーヤーが再読み込みしません。"
   },
   "checkSegEncrypted": {
-    "message": "セグメントが暗号化されているため、中身は確認していません。"
+    "message": "セグメントが暗号化されており、ここでは復号できないため、中身は確認していません。"
   },
   "checkSegIndexFailed": {
     "message": "$WHERE$: セグメントインデックス(sidx)を取得できませんでした($STATUS$)。",
@@ -1522,6 +1522,227 @@
   "noteKeyInternal": {
     "message": "ブラウザーのDRMモジュールがキーを使えませんでした。"
   },
+  "logKeyFile": {
+    "message": "キー取得"
+  },
+  "dtKeys": {
+    "message": "AESキー要求"
+  },
+  "tipDtKeys": {
+    "message": "HLS AES-128キーファイルのリクエスト数です(16バイト、または取得したプレイリストにあるアドレス)。キーの中身は読みません。"
+  },
+  "dtRefused": {
+    "message": "拒否(401・403)"
+  },
+  "tipDtRefused": {
+    "message": "サーバーが401・403で拒否したストリームのリクエスト数です。トークン、署名、ヘッダー、Cookieの期限切れや欠落が原因です。"
+  },
+  "logKeyFileFailed": {
+    "message": "キー失敗"
+  },
+  "logAuthRefused": {
+    "message": "アクセス拒否"
+  },
+  "logKeyFileDetail": {
+    "message": "$COUNT$個目のキー",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryKeyFile": {
+    "message": "AESキー"
+  },
+  "summaryKeyFileCount": {
+    "message": "キー$COUNT$個",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryKeyFileFails": {
+    "message": "$COUNT$回失敗",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipKeyFile": {
+    "message": "最初のAES-128キーファイル(DRMなしのHLS暗号化)の取得にかかった時間です。キーを取得するまでセグメントを復号できません。"
+  },
+  "summaryAccess": {
+    "message": "署名付きアドレス"
+  },
+  "tokenExpiredShort": {
+    "message": "期限切れ"
+  },
+  "tokenLeft": {
+    "message": "残り$LEFT$",
+    "placeholders": {
+      "left": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryAuthFails": {
+    "message": "$COUNT$回拒否(HTTP $STATUS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "tipAccess": {
+    "message": "ストリームのアドレスに書かれた署名(トークン)の有効期限と、サーバーが401・403で拒否したリクエスト数です。"
+  },
+  "noteKeyFileFailed": {
+    "message": "AES-128キーファイルを$COUNT$回取得できず、セグメントを復号できません。キーのアドレス、ヘッダーやCookie、CORSを確認してください。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteTokenExpired": {
+    "message": "サーバーがリクエスト$COUNT$件を拒否し(401・403)、アドレスのトークンが期限切れです。新しいアドレスを取得するか、プレーヤーがトークンを更新する必要があります。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteAuthRefused": {
+    "message": "サーバーがリクエスト$COUNT$件を拒否しました(401・403)。サーバーが求めるトークン、署名、ヘッダー、Cookieがないか、もう有効ではありません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkSegDecryptFailed": {
+    "message": "$WHERE$: セグメント$SEQ$がキーとIVで復号できません。キーファイルかIVがセグメントと合っていません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyOk": {
+    "message": "AES-128: キーファイル$COUNT$個を取得し、すべて16バイトです。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkKeyNoUri": {
+    "message": "$WHERE$: METHOD=AES-128のEXT-X-KEYにURIがないため、どのプレーヤーもキーを取得できません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkKeyBadIv": {
+    "message": "$WHERE$: IV $IV$が0xと16進数32桁の形式ではありません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "iv": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyInsecure": {
+    "message": "$WHERE$: プレイリストはhttpsですがキーファイルはhttpです。ブラウザーがブロックするため(混在コンテンツ)、Webプレーヤーは復号できません。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkKeyFetchFailed": {
+    "message": "$WHERE$: AES-128キーファイルを取得できませんでした($STATUS$)。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyWrongSize": {
+    "message": "$WHERE$: キーファイルが$BYTES$バイトです。AES-128キーは16バイトです。サーバーがキーの代わりにエラーページを返している可能性があります。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "bytes": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyRotation": {
+    "message": "$WHERE$はキー$COUNT$個を順に使います(キーローテーション)。新しいキーごとに、そのセグメントの再生前にリクエストが1つ増えます。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTokenExpired": {
+    "message": "アドレスの$SOURCE$トークンは$MINUTES$分前に期限切れになったため、サーバーに拒否されます。",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "minutes": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTokenExpires": {
+    "message": "アドレスの$SOURCE$トークンは$MINUTES$分後に期限切れになります。",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "minutes": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTokenExpiresBeforeEnd": {
+    "message": "アドレスの$SOURCE$トークンは$MINUTES$分後に期限切れになり、$DURATION$分のストリームが終わる前に切れます。プレーヤーがトークンを更新しない限り、その後のリクエストは拒否されます。",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "minutes": {
+        "content": "$2"
+      },
+      "duration": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkCorsKey": {
+    "message": "AES-128キーファイルに他サイト向けのCORS許可がありません。他サイトのWebプレーヤーはキーを取得できません。"
+  },
   "checkDrmFound": {
     "message": "DRM: $SYSTEMS$、方式 $SCHEME$。",
     "placeholders": {
@@ -1677,6 +1898,9 @@
   },
   "requestCookies": {
     "message": "サイトのCookieも送る"
+  },
+  "requestCarryQuery": {
+    "message": "アドレスのクエリ(トークン)を同じホストへのすべてのリクエストに付ける"
   },
   "requestHint": {
     "message": "1行に名前: 値の形式で書きます。このタブでのみ使い、保存やエクスポートはしません。RefererとCookieはブラウザーが禁止しているため、Cookieは上のオプションを使ってください。"

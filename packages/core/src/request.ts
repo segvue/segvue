@@ -12,6 +12,8 @@ export interface RequestOptions {
   license?: LicenseOptions;
   /** Send Common Media Client Data (CTA-5004) with each request, as a query parameter or as CMCD-* headers. */
   cmcd?: 'query' | 'header';
+  /** Copy the stream address's query (a signed token) onto every request to the same host that lacks it. */
+  carryQuery?: boolean;
 }
 
 /** DRM systems a license server can be set for. */
@@ -26,7 +28,7 @@ export interface LicenseOptions {
 export const NO_REQUEST_OPTIONS: RequestOptions = { headers: {}, cookies: false };
 
 export function hasRequestOptions(o: RequestOptions | null | undefined): boolean {
-  return !!o && (o.cookies || Object.keys(o.headers).length > 0);
+  return !!o && (o.cookies || !!o.carryQuery || Object.keys(o.headers).length > 0);
 }
 
 /**

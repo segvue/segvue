@@ -533,7 +533,7 @@
     "message": "라이브 MPD에 minimumUpdatePeriod가 없어요. 플레이어가 다시 받지 않아요."
   },
   "checkSegEncrypted": {
-    "message": "세그먼트가 암호화돼 있어 내용은 확인하지 않았어요."
+    "message": "세그먼트가 암호화돼 있고 여기서 복호화할 수 없어 내용은 확인하지 않았어요."
   },
   "checkSegIndexFailed": {
     "message": "$WHERE$: 세그먼트 색인(sidx)을 받지 못했어요($STATUS$).",
@@ -1522,6 +1522,227 @@
   "noteKeyInternal": {
     "message": "브라우저의 DRM 모듈이 키를 쓰지 못했어요."
   },
+  "logKeyFile": {
+    "message": "키 받음"
+  },
+  "dtKeys": {
+    "message": "AES 키 요청"
+  },
+  "tipDtKeys": {
+    "message": "HLS AES-128 키 파일 요청 수예요(16바이트이거나 받은 재생목록에 적힌 주소). 키 내용은 읽지 않아요."
+  },
+  "dtRefused": {
+    "message": "거부됨(401·403)"
+  },
+  "tipDtRefused": {
+    "message": "서버가 401·403으로 거부한 스트림 요청 수예요. 토큰, 서명, 헤더, 쿠키가 만료됐거나 빠진 경우예요."
+  },
+  "logKeyFileFailed": {
+    "message": "키 실패"
+  },
+  "logAuthRefused": {
+    "message": "접근 거부"
+  },
+  "logKeyFileDetail": {
+    "message": "$COUNT$번째 키",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryKeyFile": {
+    "message": "AES 키"
+  },
+  "summaryKeyFileCount": {
+    "message": "키 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryKeyFileFails": {
+    "message": "$COUNT$회 실패",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipKeyFile": {
+    "message": "첫 AES-128 키 파일(DRM 없는 HLS 암호화)을 받는 데 걸린 시간이에요. 키를 받기 전에는 세그먼트를 복호화할 수 없어요."
+  },
+  "summaryAccess": {
+    "message": "서명 주소"
+  },
+  "tokenExpiredShort": {
+    "message": "만료됨"
+  },
+  "tokenLeft": {
+    "message": "$LEFT$ 남음",
+    "placeholders": {
+      "left": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryAuthFails": {
+    "message": "$COUNT$회 거부(HTTP $STATUS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "tipAccess": {
+    "message": "스트림 주소에 적힌 서명(토큰)의 만료 시각과, 서버가 401·403으로 거부한 요청 수예요."
+  },
+  "noteKeyFileFailed": {
+    "message": "AES-128 키 파일을 $COUNT$회 받지 못해 세그먼트를 복호화할 수 없어요. 키 주소, 헤더나 쿠키, CORS를 확인하세요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteTokenExpired": {
+    "message": "서버가 요청 $COUNT$개를 거부했고(401·403) 주소의 토큰이 만료됐어요. 새 주소를 받거나 플레이어가 토큰을 갱신해야 해요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteAuthRefused": {
+    "message": "서버가 요청 $COUNT$개를 거부했어요(401·403). 서버가 요구하는 토큰, 서명, 헤더, 쿠키가 빠졌거나 더 이상 유효하지 않아요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkSegDecryptFailed": {
+    "message": "$WHERE$: $SEQ$번 세그먼트가 키와 IV로 복호화되지 않아요. 키 파일이나 IV가 세그먼트와 맞지 않아요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyOk": {
+    "message": "AES-128: 키 파일 $COUNT$개를 받았고 모두 16바이트예요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkKeyNoUri": {
+    "message": "$WHERE$: METHOD=AES-128인 EXT-X-KEY에 URI가 없어 어떤 플레이어도 키를 받을 수 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkKeyBadIv": {
+    "message": "$WHERE$: IV $IV$가 0x와 16진수 32자리 형식이 아니에요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "iv": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyInsecure": {
+    "message": "$WHERE$: 재생목록은 https인데 키 파일은 http예요. 브라우저가 막기 때문에(혼합 콘텐츠) 웹 플레이어는 복호화할 수 없어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkKeyFetchFailed": {
+    "message": "$WHERE$: AES-128 키 파일을 받지 못했어요($STATUS$).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyWrongSize": {
+    "message": "$WHERE$: 키 파일이 $BYTES$바이트예요. AES-128 키는 16바이트여야 해요. 서버가 키 대신 오류 페이지를 보내는 것일 수 있어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "bytes": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyRotation": {
+    "message": "$WHERE$는 키 $COUNT$개를 번갈아 써요(키 교체). 새 키마다 해당 세그먼트 재생 전에 요청이 하나씩 더 생겨요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTokenExpired": {
+    "message": "주소의 $SOURCE$ 토큰이 $MINUTES$분 전에 만료돼서 서버가 거부할 거예요.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "minutes": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTokenExpires": {
+    "message": "주소의 $SOURCE$ 토큰은 $MINUTES$분 뒤에 만료돼요.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "minutes": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTokenExpiresBeforeEnd": {
+    "message": "주소의 $SOURCE$ 토큰이 $MINUTES$분 뒤에 만료돼서 $DURATION$분짜리 스트림이 끝나기 전에 끊겨요. 플레이어가 토큰을 갱신하지 않으면 그 뒤 요청은 거부돼요.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "minutes": {
+        "content": "$2"
+      },
+      "duration": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkCorsKey": {
+    "message": "AES-128 키 파일에 다른 사이트용 CORS 허용이 없어요. 다른 사이트의 웹 플레이어는 키를 받지 못해요."
+  },
   "checkDrmFound": {
     "message": "DRM: $SYSTEMS$, 방식 $SCHEME$.",
     "placeholders": {
@@ -1677,6 +1898,9 @@
   },
   "requestCookies": {
     "message": "사이트 쿠키 함께 보내기"
+  },
+  "requestCarryQuery": {
+    "message": "주소의 쿼리(토큰)를 같은 호스트의 모든 요청에 붙이기"
   },
   "requestHint": {
     "message": "한 줄에 이름: 값 형식으로 적어요. 이 탭에서만 쓰고 저장하거나 내보내지 않아요. Referer와 Cookie는 브라우저가 막으니, 쿠키는 위 옵션을 쓰세요."

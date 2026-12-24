@@ -61,6 +61,19 @@ export const CHECKS = {
   dashLiveDelay: { severity: 'info', message: 'checkDashLiveDelay', args: [num('delay')] },
   // Segments: what is really inside a few downloaded segments.
   segEncrypted: { severity: 'info', message: 'checkSegEncrypted', args: [] },
+  segDecryptFailed: { severity: 'error', message: 'checkSegDecryptFailed', args: [where, num('sequence')] },
+  // HLS AES-128 keys (plain encryption without DRM).
+  keyOk: { severity: 'info', message: 'checkKeyOk', args: [num('count')] },
+  keyNoUri: { severity: 'error', message: 'checkKeyNoUri', args: [where] },
+  keyBadIv: { severity: 'error', message: 'checkKeyBadIv', args: [where, text('iv')] },
+  keyInsecure: { severity: 'error', message: 'checkKeyInsecure', args: [where] },
+  keyFetchFailed: { severity: 'error', message: 'checkKeyFetchFailed', args: [where, { kind: 'httpStatus', value: 'status' }] },
+  keyWrongSize: { severity: 'error', message: 'checkKeyWrongSize', args: [where, num('bytes')] },
+  keyRotation: { severity: 'info', message: 'checkKeyRotation', args: [where, num('count')] },
+  // Signed or tokenized addresses.
+  tokenExpired: { severity: 'error', message: 'checkTokenExpired', args: [text('source'), num('minutes')] },
+  tokenExpires: { severity: 'info', message: 'checkTokenExpires', args: [text('source'), num('minutes')] },
+  tokenExpiresBeforeEnd: { severity: 'warning', message: 'checkTokenExpiresBeforeEnd', args: [text('source'), num('minutes'), num('duration')] },
   segIndexFailed: { severity: 'warning', message: 'checkSegIndexFailed', args: [where, { kind: 'httpStatus', value: 'status' }] },
   segIndexUnreadable: { severity: 'info', message: 'checkSegIndexUnreadable', args: [where] },
   segFetchFailed: { severity: 'warning', message: 'checkSegFetchFailed', args: [where, num('sequence'), { kind: 'httpStatus', value: 'status' }] },
@@ -130,6 +143,7 @@ export const CHECKS = {
   corsManifest: { severity: 'warning', message: 'checkCorsManifest', args: [] },
   corsPlaylist: { severity: 'warning', message: 'checkCorsPlaylist', args: [] },
   corsSegment: { severity: 'warning', message: 'checkCorsSegment', args: [] },
+  corsKey: { severity: 'warning', message: 'checkCorsKey', args: [] },
   corsCmcdHeader: { severity: 'warning', message: 'checkCorsCmcdHeader', args: [] },
 } satisfies Record<string, CheckSpec>;
 

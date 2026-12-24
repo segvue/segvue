@@ -14,6 +14,8 @@ type PlaybackFigures = Pick<
   | 'seekCount'
   | 'totalSeekMs'
   | 'errorCount'
+  | 'authFailCount'
+  | 'authFailStatus'
   | 'fatalErrorCount'
   | 'abandonedCount'
   | 'abandonedBytes'
@@ -31,6 +33,8 @@ export class PlaybackCollector {
   private seekCount = 0;
   private totalSeekMs = 0;
   private errorCount = 0;
+  private authFailCount = 0;
+  private authFailStatus: number | null = null;
   private fatalErrorCount = 0;
   private abandonedCount = 0;
   private abandonedBytes = 0;
@@ -76,6 +80,12 @@ export class PlaybackCollector {
         if (!stallRelated) this.errorCount += 1;
         if (e.fatal) this.fatalErrorCount += 1;
         this.ctx.log({ kind: 'error', t: e.t, fatal: e.fatal, category: e.category, code: e.code, stallRelated, ...(e.url ? { url: e.url } : {}) });
+        // 401 and 403 mean the server refused the request: a token, signature or cookie it no longer accepts.
+        if (e.status === 401 || e.status === 403) {
+          if (this.authFailCount === 0 || this.authFailStatus !== e.status) this.ctx.log({ kind: 'authRefused', t: e.t, status: e.status, ...(e.url ? { url: e.url } : {}) });
+          this.authFailCount += 1;
+          this.authFailStatus = e.status;
+        }
         return;
       }
       case 'segmentAbandoned': {
@@ -109,6 +119,8 @@ export class PlaybackCollector {
       seekCount: this.seekCount,
       totalSeekMs: this.totalSeekMs,
       errorCount: this.errorCount,
+      authFailCount: this.authFailCount,
+      authFailStatus: this.authFailStatus,
       fatalErrorCount: this.fatalErrorCount,
       abandonedCount: this.abandonedCount,
       abandonedBytes: this.abandonedBytes,

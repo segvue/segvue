@@ -18,6 +18,9 @@ function build(locale: string) {
     integer: nf({ maximumFractionDigits: 0 }),
     fps: nf({ maximumFractionDigits: 3 }),
     percent: nf({ style: 'percent', maximumFractionDigits: 1 }),
+    minute: nf({ style: 'unit', unit: 'minute', maximumFractionDigits: 0 }),
+    hour: nf({ style: 'unit', unit: 'hour', maximumFractionDigits: 1 }),
+    day: nf({ style: 'unit', unit: 'day', maximumFractionDigits: 0 }),
     signedSec: nf({ style: 'unit', unit: 'second', maximumFractionDigits: 2, signDisplay: 'exceptZero' }),
   };
 }
@@ -76,6 +79,15 @@ export function formatFps(value: number | null | undefined): string {
 export function formatDuration(ms: number | null | undefined): string {
   if (ms == null || !Number.isFinite(ms)) return DASH;
   return ms >= 1000 ? f().sec1.format(ms / 1000) : f().ms.format(ms);
+}
+
+/** A long span such as the time left on a signed address: minutes, then hours, then days. */
+export function formatSpan(ms: number | null | undefined): string {
+  if (ms == null || !Number.isFinite(ms)) return DASH;
+  const minutes = Math.abs(ms) / 60_000;
+  if (minutes < 60) return f().minute.format(Math.max(1, Math.round(minutes)));
+  if (minutes < 48 * 60) return f().hour.format(minutes / 60);
+  return f().day.format(Math.round(minutes / 1440));
 }
 
 /** A ratio with one decimal and a × sign, e.g. 5.1×. */

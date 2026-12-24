@@ -1,5 +1,5 @@
 import { MediaPlayer, type FragmentLoadingAbandonedEvent, type FragmentLoadingCompletedEvent, type FragmentRequest, type MediaInfo, type MediaType, type QualityChangeRenderedEvent, type Representation } from 'dashjs';
-import { EME_KEY_SYSTEM, hasRequestOptions, type MediaKind, type PlayerTrack, type Rendition, type TrackKind } from '@segvue/core';
+import { EME_KEY_SYSTEM, carryQuery, hasRequestOptions, type MediaKind, type PlayerTrack, type Rendition, type TrackKind } from '@segvue/core';
 import { isFatalDashError } from './dash-errors';
 import type { Engine, EngineContext } from './engine';
 
@@ -203,9 +203,18 @@ export function createDashEngine(ctx: EngineContext): Engine {
     player.addRequestInterceptor(async (req) => {
       req.headers = { ...req.headers, ...ctx.request.headers };
       if (ctx.request.cookies) req.credentials = 'include';
+      if (ctx.request.carryQuery && req.url) req.url = carryQuery(req.url, ctx.url);
       return req;
     });
   }
+  // A 401 or 403 means a token, signature or cookie the server no longer accepts; dash.js only reports a failed load.
+  player.addResponseInterceptor(async (res) => {
+    const status = (res as { status?: number }).status;
+    if (status === 401 || status === 403) {
+      ctx.emit({ type: 'error', t: ctx.now(), fatal: false, category: 'network', code: `http-${status}`, url: res.request?.url, status });
+    }
+    return res;
+  });
   if (ctx.request.cmcd) player.updateSettings({ streaming: { cmcd: { enabled: true, mode: ctx.request.cmcd } } });
   const license = ctx.request.license;
   if (license) {

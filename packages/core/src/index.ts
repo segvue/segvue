@@ -19,6 +19,7 @@ export {
   type HlsMediaRendition,
   type HlsIframeStream,
   type HlsKey,
+  type HlsSegmentKey,
   type HlsLowLatency,
 } from './hls-playlist';
 export {
@@ -103,3 +104,5 @@ export { CmcdStats, CMCD_HEADERS, formatCmcd, parseCmcd, type CmcdFigures, type 
 export * from './tracks';
 export { adSummary, checkDashAds, checkHlsAds, hlsAdBreaks, hlsAdKinds, parseScte35, type Scte35Info } from './ads';
 export { compareSessions, isSavedSession, savedFromExport, sessionIssues, SAVED_MAX_POINTS, type CompareFormat, type CompareRow, type SavedSession } from './saved';
+export { checkKeys, decryptAes128, isAes128, ivFor, keyUrl, validIv, MAX_KEY_FETCHES, type KeySource, type KeyStore } from './aes-key';
+export { carryQuery, tokenExpiry, type TokenExpiry } from './token';

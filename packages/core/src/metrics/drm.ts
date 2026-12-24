@@ -4,7 +4,10 @@ import type { MetricContext } from './context';
 /** Key statuses that keep the content from playing; usable, released and status-pending don't. */
 const BLOCKING = new Set(['output-restricted', 'expired', 'internal-error', 'output-downscaled']);
 
-type DrmFigures = Pick<Summary, 'keySystem' | 'licenseCount' | 'licenseMs' | 'maxLicenseMs' | 'licenseFailCount' | 'keyIssue'>;
+type DrmFigures = Pick<
+  Summary,
+  'keySystem' | 'licenseCount' | 'licenseMs' | 'maxLicenseMs' | 'licenseFailCount' | 'keyIssue' | 'keyFileCount' | 'keyFileMs' | 'maxKeyFileMs' | 'keyFileFailCount'
+>;
 
 /** The key system, license requests and key problems of a protected stream. */
 export class DrmCollector {
@@ -14,6 +17,10 @@ export class DrmCollector {
   private maxLicenseMs: number | null = null;
   private licenseFailCount = 0;
   private keyIssue: string | null = null;
+  private readonly keyFiles = new Set<string>();
+  private keyFileMs: number | null = null;
+  private maxKeyFileMs: number | null = null;
+  private keyFileFailCount = 0;
 
   constructor(private readonly ctx: MetricContext) {}
 
@@ -34,6 +41,20 @@ export class DrmCollector {
         this.licenseFailCount += 1;
         this.ctx.log({ kind: 'licenseFailed', t: e.t, status: e.status, system: this.keySystem });
         return;
+      case 'keyFile': {
+        // Each distinct key counts once; a player reuses a key it already holds.
+        if (this.keyFiles.has(e.url)) return;
+        const ms = Math.max(0, e.durationMs);
+        this.keyFiles.add(e.url);
+        this.keyFileMs ??= ms;
+        this.maxKeyFileMs = Math.max(this.maxKeyFileMs ?? 0, ms);
+        this.ctx.log({ kind: 'keyFile', t: e.t, durationMs: ms, index: this.keyFiles.size });
+        return;
+      }
+      case 'keyFileFailed':
+        this.keyFileFailCount += 1;
+        this.ctx.log({ kind: 'keyFileFailed', t: e.t, status: e.status });
+        return;
       case 'keyStatus':
         if (!BLOCKING.has(e.status) || this.keyIssue === e.status) return;
         this.keyIssue = e.status;
@@ -50,6 +71,10 @@ export class DrmCollector {
       maxLicenseMs: this.maxLicenseMs,
       licenseFailCount: this.licenseFailCount,
       keyIssue: this.keyIssue,
+      keyFileCount: this.keyFiles.size,
+      keyFileMs: this.keyFileMs,
+      maxKeyFileMs: this.maxKeyFileMs,
+      keyFileFailCount: this.keyFileFailCount,
     };
   }
 }

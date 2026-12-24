@@ -68,6 +68,7 @@ function App() {
   const [showRequest, setShowRequest] = useState(false);
   const [headerText, setHeaderText] = useState('');
   const [cookies, setCookies] = useState(false);
+  const [carry, setCarry] = useState(false);
   const parsedHeaders = useMemo(() => parseHeaderLines(headerText), [headerText]);
   // DRM license server: also kept in memory only.
   const [licenseSystem, setLicenseSystem] = useState<LicenseSystem | ''>('');
@@ -75,10 +76,10 @@ function App() {
   const [licenseHeaderText, setLicenseHeaderText] = useState('');
   const parsedLicenseHeaders = useMemo(() => parseHeaderLines(licenseHeaderText), [licenseHeaderText]);
   const [cmcd, setCmcd] = useState<'' | 'query' | 'header'>('');
-  const requestCount = Object.keys(parsedHeaders.headers).length + (cookies ? 1 : 0) + (licenseSystem ? 1 : 0) + (cmcd ? 1 : 0);
+  const requestCount = Object.keys(parsedHeaders.headers).length + (cookies ? 1 : 0) + (carry ? 1 : 0) + (licenseSystem ? 1 : 0) + (cmcd ? 1 : 0);
   // Read at Play time, so typing a header doesn't restart the stream that is playing.
-  const requestInput = useRef({ parsed: parsedHeaders, cookies, licenseSystem, licenseUrl, licenseHeaders: parsedLicenseHeaders, cmcd });
-  requestInput.current = { parsed: parsedHeaders, cookies, licenseSystem, licenseUrl, licenseHeaders: parsedLicenseHeaders, cmcd };
+  const requestInput = useRef({ parsed: parsedHeaders, cookies, carry, licenseSystem, licenseUrl, licenseHeaders: parsedLicenseHeaders, cmcd });
+  requestInput.current = { parsed: parsedHeaders, cookies, carry, licenseSystem, licenseUrl, licenseHeaders: parsedLicenseHeaders, cmcd };
   const player = usePlayerSession();
   const { state } = player;
   const { playback } = state;
@@ -94,7 +95,7 @@ function App() {
       if (!isStreamUrl(trimmed)) return setProblem(() => t('invalidUrl'));
       const protocol = type === 'auto' ? detectProtocol(trimmed) : type;
       if (!protocol) return setProblem(() => t('unknownProtocol'));
-      const { parsed, cookies: withCookies, licenseSystem: system, licenseUrl: serverUrl, licenseHeaders, cmcd: cmcdMode } = requestInput.current;
+      const { parsed, cookies: withCookies, carry: carryQuery, licenseSystem: system, licenseUrl: serverUrl, licenseHeaders, cmcd: cmcdMode } = requestInput.current;
       const first = parsed.problems[0] ?? (system ? licenseHeaders.problems[0] : undefined);
       if (first) {
         setShowRequest(true);
@@ -109,7 +110,7 @@ function App() {
       if (type !== 'auto') params.set('type', type);
       history.replaceState(null, '', `?${params.toString()}`);
       const license: LicenseOptions | undefined = system ? { system, url: serverUrl.trim(), headers: licenseHeaders.headers } : undefined;
-      const request: RequestOptions = { headers: parsed.headers, cookies: withCookies, ...(license ? { license } : {}), ...(cmcdMode ? { cmcd: cmcdMode } : {}) };
+      const request: RequestOptions = { headers: parsed.headers, cookies: withCookies, ...(carryQuery ? { carryQuery } : {}), ...(license ? { license } : {}), ...(cmcdMode ? { cmcd: cmcdMode } : {}) };
       player.start(trimmed, protocol, request);
     },
     [player.start],
@@ -188,6 +189,10 @@ function App() {
           <label class="request-cookies">
             <input type="checkbox" checked={cookies} onChange={(e) => setCookies(e.currentTarget.checked)} />
             {t('requestCookies')}
+          </label>
+          <label class="request-cookies">
+            <input type="checkbox" checked={carry} onChange={(e) => setCarry(e.currentTarget.checked)} />
+            {t('requestCarryQuery')}
           </label>
           <p class="hint">{t('requestHint')}</p>
           <div class="license-options">

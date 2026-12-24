@@ -2,6 +2,7 @@
 import {
   Aggregator,
   buildExport,
+  carryQuery,
   inspectDash,
   inspectHls,
   NetworkModel,
@@ -81,8 +82,14 @@ function fetcherFor(signal: AbortSignal, request?: RequestOptions): Fetcher {
     // In the DevTools panel, reuse manifests the page already loaded.
     const captured = network.bodyFor(url);
     if (captured !== undefined) return { ok: true, status: 200, text: captured };
-    return fetchText(url, { signal, request });
+    return fetchText(withQuery(url, request), { signal, request });
   };
+}
+
+/** With the carry option, requests to the stream's host get its query (a signed token) too. */
+let streamUrl = '';
+function withQuery(url: string, request?: RequestOptions): string {
+  return request?.carryQuery && streamUrl ? carryQuery(url, streamUrl) : url;
 }
 
 function reply(msg: FromWorker): void {
@@ -118,8 +125,10 @@ async function handle(msg: ToWorker): Promise<void> {
       generation += 1;
       const mine = generation;
       reply({ type: 'inspecting' });
+      streamUrl = msg.url;
       const fetcher = fetcherFor(abort.signal, msg.request);
-      const bytes = (url: string, range: { length: number; offset: number } | null) => fetchBytes(url, range, { signal: abort.signal, request: msg.request });
+      const bytes = (url: string, range: { length: number; offset: number } | null) =>
+        fetchBytes(withQuery(url, msg.request), range, { signal: abort.signal, request: msg.request });
       const result = msg.protocol === 'hls' ? await inspectHls(msg.url, fetcher, Date.now, bytes) : await inspectDash(msg.url, fetcher, Date.now, bytes);
       if (inspectAbort === abort) inspectAbort = null;
       if (mine !== generation) return;

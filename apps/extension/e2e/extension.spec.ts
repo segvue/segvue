@@ -186,6 +186,33 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('plays an AES-128 stream and checks its key', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/aes/media.m3u8`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    // The key download is timed and logged once.
+    await expect(page.locator('.summary-panel')).toContainText('AES key', { timeout: 20_000 });
+    await expect(page.locator('table.log')).toContainText('Key loaded');
+    // The manifest check downloads the key and decrypts segments to read them.
+    await page.locator('.inspection .panel-head button').click();
+    await expect(page.locator('.inspection .finding', { hasText: 'AES-128: 1 key files downloaded' })).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.inspection')).not.toContainText("couldn't be decrypted");
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('tells a refused token apart and carries it when asked', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/token/aes/media.m3u8?token=ok`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    // The key and segments are relative, so they lose the token and the server refuses them.
+    await expect(page.locator('table.log')).toContainText('Access refused', { timeout: 30_000 });
+    // With the option on, the token goes along to every request on the same host.
+    await page.locator('.urlbar .request-toggle').click();
+    await page.locator('.request-cookies', { hasText: 'query (token)' }).locator('input').check();
+    await page.locator('.urlbar button[type=submit]').click();
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    expect(pageErrors).toEqual([]);
+  });
+
   test('keeps the chosen language in step across pages', async ({ openPage, pageErrors }) => {
     const about = await openPage('options.html');
     await about.locator('.lang-menu select').selectOption('en');

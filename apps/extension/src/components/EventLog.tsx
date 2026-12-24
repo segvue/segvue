@@ -1,7 +1,7 @@
 import type { ReadonlySignal } from '@preact/signals';
 import { memo } from '../lib/memo';
 import { emeSystemName, type LogEntry, type Rendition } from '@segvue/core';
-import { formatBitrate, formatBytes, formatClock, formatDuration, formatMs, formatRatio, formatSeconds, formatSignedSeconds, DASH } from '../lib/format';
+import { formatBitrate, formatBytes, formatClock, formatDuration, formatInt, formatMs, formatRatio, formatSeconds, formatSignedSeconds, DASH } from '../lib/format';
 import { kindLabel, t } from '../lib/i18n';
 
 interface Props {
@@ -22,10 +22,22 @@ const PILL: Record<LogEntry['kind'], string> = {
   license: '',
   licenseFailed: 'danger',
   keyStatus: 'danger',
+  keyFile: '',
+  keyFileFailed: 'danger',
+  authRefused: 'danger',
   trackSwitch: 'accent',
   trackFailed: 'danger',
   adBreak: '',
 };
+
+/** The file name at the end of a URL, enough to tell a key from a segment. */
+function shortPath(url: string): string {
+  try {
+    return new URL(url).pathname.split('/').filter(Boolean).pop() ?? url;
+  } catch {
+    return url;
+  }
+}
 
 const AD_SOURCE: Record<Extract<LogEntry, { kind: 'adBreak' }>['source'], string> = { daterange: 'DATERANGE', cue: 'CUE-OUT', event: 'SCTE-35' };
 
@@ -60,6 +72,12 @@ function label(entry: LogEntry): string {
       return t('logLicenseFailed');
     case 'keyStatus':
       return t('logKeyStatus');
+    case 'keyFile':
+      return t('logKeyFile');
+    case 'keyFileFailed':
+      return t('logKeyFileFailed');
+    case 'authRefused':
+      return t('logAuthRefused');
     case 'trackSwitch':
       return t('logTrackSwitch');
     case 'trackFailed':
@@ -106,6 +124,12 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
       return [entry.system ? emeSystemName(entry.system) : null, entry.status ? `HTTP ${entry.status}` : t('licenseNoAnswer')].filter(Boolean).join(' · ');
     case 'keyStatus':
       return entry.status;
+    case 'keyFile':
+      return [t('logKeyFileDetail', formatInt(entry.index)), formatDuration(entry.durationMs)].join(' · ');
+    case 'keyFileFailed':
+      return entry.status ? `HTTP ${entry.status}` : t('licenseNoAnswer');
+    case 'authRefused':
+      return [`HTTP ${entry.status}`, entry.url ? shortPath(entry.url) : null].filter(Boolean).join(' · ');
     case 'trackSwitch':
       return [kindLabel(entry.trackKind), entry.label ?? t('subtitlesOff'), entry.durationMs === null ? null : formatDuration(entry.durationMs)].filter(Boolean).join(' · ');
     case 'trackFailed':
