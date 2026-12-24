@@ -83,7 +83,7 @@ video { width: 100%; height: 100%; display: block; background: #0b0f17; }
 .tl-mark-gap { background: var(--muted); }
 .tl-range { font-size: var(--fs-xs); color: var(--text-2); }
 .tl-body { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: flex-start; }
-.tl-main { flex: 999 1 480px; min-width: 0; }
+.tl-main { flex: 999 1 420px; min-width: 0; }
 .tl-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 var(--sp-2); padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--text-2); }
 .tl-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .tl-sw { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 18px; border-radius: 4px; font-size: 11px; font-weight: 700; box-sizing: border-box; }
@@ -114,7 +114,7 @@ video { width: 100%; height: 100%; display: block; background: #0b0f17; }
 .tl-flags { height: 26px; }
 .tl-axis-label { align-self: end; font-size: 11px; color: var(--muted); white-space: nowrap; }
 .tl-track-flags, .tl-track-ticks { position: relative; height: 100%; }
-.tl-flag { position: absolute; bottom: 2px; transform: translateX(-50%); padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--text); color: var(--surface); }
+.tl-flag { position: absolute; bottom: 2px; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--text); color: var(--surface); }
 .tl-flag.tl-line-switch { background: var(--accent-strong); color: var(--on-accent); }
 .tl-flag.tl-line-stall { background: var(--warn); color: #fff; }
 .tl-ticks { height: 16px; margin-top: 4px; }
@@ -145,7 +145,7 @@ video { width: 100%; height: 100%; display: block; background: #0b0f17; }
 .wf-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sp-2); font-size: var(--fs-sm); }
 .wf-scroll { overflow-x: auto; }
 .wf-table { min-width: 480px; display: grid; gap: 6px; }
-.wf-row { display: grid; grid-template-columns: 140px 1fr 80px; gap: var(--sp-2); align-items: center; min-height: 24px; font-size: var(--fs-sm); }
+.wf-row { display: grid; grid-template-columns: 140px 1fr 96px; gap: var(--sp-2); align-items: center; min-height: 24px; font-size: var(--fs-sm); }
 .wf-axis { font-size: 11px; color: var(--muted); min-height: 0; }
 .wf-ticks { display: flex; justify-content: space-between; }
 .wf-track { position: relative; height: 16px; border-radius: 4px; background: var(--surface-2); }

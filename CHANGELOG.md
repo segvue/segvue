@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Segment timeline:** a Timeline tab beside the player's charts places each segment request on the media timeline, by quality, with failed and abandoned requests, holes between segments, stalls, quality changes and the playhead marked. It zooms to 30 s, 2 min or the whole session and follows live or playback; a strip of the whole session lists the problems with previous and next buttons. A segment's record shows its timing, status, whether the manifest check sampled it, the buffer and bandwidth estimate at that moment and its address, with a link to the event log. The visible range exports as CSV.
+- **Steps to the first frame:** the startup figure opens the manifest, playlists, key, license and first segments up to the first frame, as bars in the order they started.
+
 ## 1.0.1 (2026-12-24)
 
 - **AES-128 keys:** key download time, key count and failed key requests in the summary, log and diagnosis; the manifest check downloads the keys, checks size, https, IV and rotation, and decrypts sampled segments to read them; a CORS check for key files.
