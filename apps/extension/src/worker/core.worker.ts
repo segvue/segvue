@@ -12,7 +12,7 @@ import {
   type Inspection,
   type NetworkSent,
   type RequestOptions,
-  type SnapshotVersions,
+  type ViewSent,
   type ToWorker,
 } from '@segvue/core';
 import { fetchBytes, fetchText } from './fetch-text';
@@ -32,7 +32,7 @@ let inspection: Inspection | null = null;
  */
 let generation = 0;
 /** What the last views carried; null sends everything next time. */
-let playerSent: SnapshotVersions | null = null;
+let playerSent: ViewSent | null = null;
 let networkSent: NetworkSent | null = null;
 /** Cancels the requests of the check in progress, when a newer one or a reset makes it pointless. */
 let inspectAbort: AbortController | null = null;

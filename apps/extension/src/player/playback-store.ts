@@ -1,10 +1,11 @@
 import { batch, computed, signal } from '@preact/signals';
-import type { LogEntry, MediaKind, PlayerView, Rendition, SampleColumns, SegmentColumns, Summary } from '@segvue/core';
+import { applyColumnsDelta, type LogEntry, type MediaKind, type PlayerView, type Rendition, type SampleColumns, type SegmentColumns, type Summary } from '@segvue/core';
 import { sameFields } from '../lib/same';
 import { mergePlayerViews } from '../lib/view-merge';
 
-const EMPTY_SAMPLES: SampleColumns = { t: [], latency: [], levelMbps: [], estimateMbps: [], bufferAhead: [] };
-const EMPTY_SEGMENTS: SegmentColumns = { t: [], downloadMs: [], headroom: [] };
+// Fresh arrays each time: chart deltas are applied to them in place.
+const emptySamples = (): SampleColumns => ({ t: [], latency: [], levelMbps: [], estimateMbps: [], bufferAhead: [] });
+const emptySegments = (): SegmentColumns => ({ t: [], downloadMs: [], headroom: [] });
 
 /**
  * One stream's playback data, split into a signal per part. The worker sends
@@ -14,8 +15,8 @@ const EMPTY_SEGMENTS: SegmentColumns = { t: [], downloadMs: [], headroom: [] };
 export class PlaybackStore {
   readonly ladder = signal<Rendition[]>([]);
   readonly currentLevel = signal<Partial<Record<MediaKind, number>>>({});
-  readonly samples = signal<SampleColumns>(EMPTY_SAMPLES);
-  readonly segments = signal<SegmentColumns>(EMPTY_SEGMENTS);
+  readonly samples = signal<SampleColumns>(emptySamples());
+  readonly segments = signal<SegmentColumns>(emptySegments());
   readonly log = signal<LogEntry[]>([]);
   readonly summary = signal<Summary | null>(null);
   readonly stalled = signal(false);
@@ -25,8 +26,26 @@ export class PlaybackStore {
 
   private hidden = false;
   private pending: PlayerView | null = null;
+  /**
+   * The chart columns as the worker last described them. Deltas are applied
+   * here as they arrive, even while hidden, since each one builds on the last.
+   */
+  private sampleCols: SampleColumns = this.samples.value;
+  private segmentCols: SegmentColumns = this.segments.value;
 
   apply(view: PlayerView): void {
+    if (view.samples) this.sampleCols = view.samples;
+    else if (view.samplesDelta) this.sampleCols = applyColumnsDelta(this.sampleCols, view.samplesDelta);
+    if (view.segments) this.segmentCols = view.segments;
+    else if (view.segmentsDelta) this.segmentCols = applyColumnsDelta(this.segmentCols, view.segmentsDelta);
+    const charts = Boolean(view.samples || view.samplesDelta || view.segments || view.segmentsDelta);
+    if (charts) {
+      // From here on the view carries the columns themselves, which a hidden page merges like any part.
+      const { samplesDelta: _s, segmentsDelta: _g, ...rest } = view;
+      view = { ...rest };
+      if (_s || rest.samples) view.samples = this.sampleCols;
+      if (_g || rest.segments) view.segments = this.segmentCols;
+    }
     if (this.hidden) {
       this.pending = mergePlayerViews(this.pending, view);
       return;
@@ -57,8 +76,10 @@ export class PlaybackStore {
     batch(() => {
       this.ladder.value = [];
       this.currentLevel.value = {};
-      this.samples.value = EMPTY_SAMPLES;
-      this.segments.value = EMPTY_SEGMENTS;
+      this.sampleCols = emptySamples();
+      this.segmentCols = emptySegments();
+      this.samples.value = this.sampleCols;
+      this.segments.value = this.segmentCols;
       this.log.value = [];
       this.summary.value = null;
       this.stalled.value = false;

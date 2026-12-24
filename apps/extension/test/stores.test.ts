@@ -55,6 +55,29 @@ describe('PlaybackStore', () => {
     expect(store.samples.value.t).toEqual([1, 2]);
   });
 
+  it('applies chart deltas, also while hidden, and draws the result when shown', () => {
+    const store = new PlaybackStore();
+    store.apply(view({ samples: samples([1, 2, 3]) }));
+    store.apply(view({ samplesDelta: { drop: 1, add: samples([4]) } }));
+    expect(store.samples.value.t).toEqual([2, 3, 4]);
+    store.setHidden(true);
+    store.apply(view({ samplesDelta: { drop: 0, add: samples([5]) } }));
+    store.apply(view({ samplesDelta: { drop: 2, add: samples([6, 7]) } }));
+    store.setHidden(false);
+    expect(store.samples.value.t).toEqual([4, 5, 6, 7]);
+    expect(store.samples.value.bufferAhead).toEqual([5, 5, 5, 5]);
+  });
+
+  it('starts from empty columns after a reset, not from the last stream', () => {
+    const store = new PlaybackStore();
+    store.apply(view({ samples: samples([1, 2]) }));
+    store.reset();
+    store.apply(view({ samplesDelta: { drop: 0, add: samples([9]) } }));
+    expect(store.samples.value.t).toEqual([9]);
+    store.reset();
+    expect(store.samples.value.t).toEqual([]);
+  });
+
   it('clears everything on reset, including held views', () => {
     const store = new PlaybackStore();
     store.apply(view({ summary: summary({ segmentCount: 1 }) }));

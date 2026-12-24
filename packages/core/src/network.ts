@@ -144,6 +144,8 @@ export interface NetworkSent {
 /** Limits that keep a long live session's memory bounded. */
 const MAX_MANIFESTS = 500;
 const MAX_BODIES = 50;
+/** Total size of the kept manifest bodies, in characters: a few large live MPDs would otherwise fill hundreds of MB. */
+const MAX_BODY_CHARS = 16_000_000;
 const MAX_DURATIONS = 20_000;
 const MAX_MPDS = 10;
 
@@ -219,6 +221,7 @@ export class NetworkModel {
   private mpds = new Map<string, DashSegmentMatcher[]>();
   /** Captured manifest bodies by URL, for checks without refetching. */
   private readonly bodies = new Map<string, string>();
+  private bodyChars = 0;
   /** AES-128 key URLs (without query) named by captured playlists, so a refused key is still known as one. */
   private readonly keyUrls = new Map<string, true>();
   private readonly maxRequests: number;
@@ -257,6 +260,35 @@ export class NetworkModel {
 
   bodyFor(url: string): string | undefined {
     return this.bodies.get(url);
+  }
+
+  /** Total characters of the kept manifest bodies. */
+  get keptBodyChars(): number {
+    return this.bodyChars;
+  }
+
+  /**
+   * Keeps a manifest body for checks, newest last, within a count and a total
+   * size; the oldest go first. A body larger than the whole budget isn't kept,
+   * and its check fetches the manifest again.
+   */
+  private keepBody(url: string, text: string): void {
+    this.dropBody(url);
+    if (text.length > MAX_BODY_CHARS) return;
+    this.bodies.set(url, text);
+    this.bodyChars += text.length;
+    while (this.bodies.size > MAX_BODIES || this.bodyChars > MAX_BODY_CHARS) {
+      const oldest = this.bodies.keys().next();
+      if (oldest.done) break;
+      this.dropBody(oldest.value);
+    }
+  }
+
+  private dropBody(url: string): void {
+    const old = this.bodies.get(url);
+    if (old === undefined) return;
+    this.bodies.delete(url);
+    this.bodyChars -= old.length;
   }
 
   /** Adds requests; one malformed entry is skipped without losing the rest. Returns how many were skipped. */
@@ -300,7 +332,7 @@ export class NetworkModel {
       let playlistType: ManifestRow['playlistType'] = null;
       let live: { targetDuration: number | null } | null = null;
       if (e.content !== undefined) {
-        setCapped(this.bodies, e.url, e.content, MAX_BODIES);
+        this.keepBody(e.url, e.content);
         if (kind === 'hlsManifest') ({ playlistType, live } = this.indexPlaylist(e.url, e.content, failed || fromCache ? null : t));
         else this.indexMpd(e.url, e.content);
       }
