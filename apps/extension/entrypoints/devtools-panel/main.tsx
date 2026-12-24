@@ -84,7 +84,7 @@ function Panel() {
       </header>
       <SaveFailedNote />
 
-      {net.state.coreError.value && <p class="hint">{t('coreError')}</p>}
+      {net.state.coreStopped.value ? <p class="error">{t('coreStopped')}</p> : net.state.coreError.value && <p class="hint">{t('coreError')}</p>}
 
       {/* The site's own player, as the viewer sees it; SegVue's player page shows its own. */}
       <ErrorBoundary>

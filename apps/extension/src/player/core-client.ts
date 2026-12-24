@@ -12,6 +12,8 @@ export interface CoreHandlers {
   onError?(during: ToWorker['type'], message: string, purpose?: ExportPurpose): void;
   /** The worker stopped and a new one took its place, empty. Send it what it needs again. */
   onRestart?(): void;
+  /** The worker kept crashing and won't be started again. Every request from now on fails at once. */
+  onStopped?(): void;
 }
 
 /** A worker that keeps crashing is not restarted more than this. */
@@ -22,6 +24,7 @@ export class CoreClient {
   private worker: Worker;
   private restarts = 0;
   private terminated = false;
+  private stopped = false;
 
   constructor(private readonly handlers: CoreHandlers) {
     this.worker = this.spawn();
@@ -65,7 +68,11 @@ export class CoreClient {
     if (this.terminated) return;
     this.worker.terminate();
     this.handlers.onError?.('events', message);
-    if (this.restarts >= MAX_RESTARTS) return;
+    if (this.restarts >= MAX_RESTARTS) {
+      this.stopped = true;
+      this.handlers.onStopped?.();
+      return;
+    }
     this.restarts += 1;
     this.worker = this.spawn();
     this.handlers.onRestart?.();
@@ -105,6 +112,13 @@ export class CoreClient {
   }
 
   private post(msg: ToWorker): void {
-    this.worker.postMessage(msg);
+    if (!this.stopped) {
+      this.worker.postMessage(msg);
+      return;
+    }
+    // No worker will answer: fail the request now, as the worker would have, instead of dropping it.
+    if (msg.type === 'events' || msg.type === 'net') return;
+    const purpose = msg.type === 'export' ? msg.purpose : msg.type === 'netExport' ? 'download' : undefined;
+    queueMicrotask(() => this.handlers.onError?.(msg.type, 'analysis stopped', purpose));
   }
 }

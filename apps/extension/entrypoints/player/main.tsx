@@ -301,7 +301,7 @@ function App() {
               <TrackPicker tracks={state.tracks} onPick={player.track} />
             </ErrorBoundary>
             {fatal && <p class="error">{t('fatalError', fatal)}</p>}
-            {state.coreError.value && <p class="hint">{t('coreError')}</p>}
+            {state.coreStopped.value ? <p class="error">{t('coreStopped')}</p> : state.coreError.value && <p class="hint">{t('coreError')}</p>}
             {access.failed && access.missing.length > 0 && (
               <div class="access">
                 <p class="hint">{t('allowSiteHint')}</p>

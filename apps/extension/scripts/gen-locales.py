@@ -623,6 +623,12 @@ MESSAGES = {
     ),
 
     # core
+    "coreStopped": (
+        "The analysis engine stopped after repeated problems. Reload the page to start it again.",
+        "분석 엔진이 계속 문제를 일으켜 멈췄어요. 다시 시작하려면 페이지를 새로 고쳐 주세요.",
+        "分析エンジンが問題を繰り返したため停止しました。再開するにはページを再読み込みしてください。",
+        None,
+    ),
     "coreError": (
         "The analysis engine hit a problem and was restarted. Playback goes on, but some earlier measurements may be missing.",
         "분석 엔진에 문제가 생겨 다시 시작했어요. 재생은 계속되지만 앞의 측정값 일부가 빠졌을 수 있어요.",
