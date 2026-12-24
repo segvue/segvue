@@ -32,14 +32,18 @@ for (const url of STREAMS) {
     const menus = await page.locator('.tracks select').evaluateAll((all) => all.map((s) => Array.from((s as HTMLSelectElement).options).map((o) => o.textContent)));
     const before = await snapshot(page);
     const subtitles = page.locator('.tracks select').last();
-    let after: unknown = null;
+    const after: Record<string, unknown> = {};
     if ((await subtitles.count()) > 0) {
-      await subtitles.selectOption({ index: 1 }).catch(() => undefined);
-      await page.waitForTimeout(4000);
-      const on = await snapshot(page);
+      const cc = await subtitles.locator('option', { hasText: '·' }).first().getAttribute('value');
+      if (cc) {
+        await subtitles.selectOption(cc);
+        await page.waitForTimeout(4000);
+        after.cc = await snapshot(page);
+      }
       await subtitles.selectOption('-1');
-      await page.waitForTimeout(4000);
-      after = { on, off: await snapshot(page) };
+      await page.waitForTimeout(8000);
+      after.off = await snapshot(page);
+      after.menuValue = await subtitles.inputValue();
     }
     results.push({ url, menus, before, after });
     console.log(JSON.stringify({ url, menus, before, after }));
