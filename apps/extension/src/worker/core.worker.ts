@@ -152,7 +152,7 @@ async function handle(msg: ToWorker): Promise<void> {
       networkView.now();
       return;
     case 'netExport':
-      reply({ type: 'export', file: networkRequestsCsv(network.snapshot().requests) });
+      reply({ type: 'export', file: networkRequestsCsv(network.snapshot().requests, msg.fullUrls) });
       return;
   }
 }

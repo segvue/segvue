@@ -132,6 +132,10 @@ MESSAGES = {
 
     # Auto-open
     "autoOpenLabel": ("Open .m3u8 and .mpd links in SegVue", ".m3u8·.mpd 링크를 SegVue로 열기", ".m3u8・.mpdのリンクをSegVueで開く", None),
+    "keepRecentLabel": ("Remember recent addresses", "최근 주소 기억하기", "最近のアドレスを記憶", None),
+    "keepRecentHint": ("The popup lists the last 10 addresses played. Turning this off clears the list.", "팝업에 마지막으로 재생한 주소 10개를 보여 줘요. 끄면 목록을 지워요.", "ポップアップに最後に再生したアドレスを10件表示します。オフにするとリストを消去します。", None),
+    "fullUrlsLabel": ("Keep tokens in exported files", "내보낸 파일에 토큰 남기기", "書き出したファイルにトークンを残す", None),
+    "fullUrlsHint": ("Off: exported files, saved sessions and request CSVs drop each address's query and fragment, where signed tokens usually sit. A token inside the path stays.", "끄면 내보낸 파일, 저장한 세션, 요청 CSV에서 주소의 쿼리와 프래그먼트를 빼요. 서명 토큰은 보통 여기에 있어요. 경로 안의 토큰은 남아요.", "オフの場合、書き出したファイル、保存したセッション、リクエストCSVからアドレスのクエリとフラグメントを除きます。署名トークンは通常ここにあります。パス内のトークンは残ります。", None),
     "autoOpenHint": (
         "Chrome will ask for access to all sites, because it only lets extensions redirect addresses on sites they can access. SegVue only redirects stream links and reads nothing else.",
         "크롬은 접근 권한이 있는 사이트의 주소만 확장이 바꿀 수 있게 해서, 모든 사이트 접근 권한을 물어봐요. SegVue는 스트림 링크만 넘기고 다른 것은 읽지 않아요.",
@@ -368,6 +372,7 @@ MESSAGES = {
         {"where": 1, "seq": 2, "gap": 3},
     ),
     "checkSegFetchFailed": ("$WHERE$: segment $SEQ$ couldn't be downloaded ($STATUS$).", "$WHERE$: $SEQ$번 세그먼트를 받지 못했어요($STATUS$).", "$WHERE$: セグメント$SEQ$を取得できませんでした($STATUS$)。", {"where": 1, "seq": 2, "status": 3}),
+    "checkSegKeyNotFetched": ("$WHERE$: $COUNT$ sampled segments from $SEQ$ weren't checked because their AES-128 key wasn't among the keys downloaded.", "$WHERE$: $SEQ$번부터 표본 세그먼트 $COUNT$개는 AES-128 키를 받지 않아 검사하지 않았어요.", "$WHERE$: セグメント$SEQ$からの標本$COUNT$個は、AES-128キーを取得していないため検査しませんでした。", {"where": 1, "seq": 2, "count": 3}),
     "checkSegUnreadable": ("$WHERE$: segment $SEQ$ is neither MPEG-TS nor fragmented MP4.", "$WHERE$: $SEQ$번 세그먼트가 MPEG-TS도 fMP4도 아니에요.", "$WHERE$: セグメント$SEQ$はMPEG-TSでもfMP4でもありません。", {"where": 1, "seq": 2}),
     "checkSegNoKeyframe": (
         "$WHERE$: segment $SEQ$ doesn't start with a keyframe. Switching to this quality or seeking here shows a frozen or broken picture.",
@@ -875,7 +880,7 @@ MESSAGES = {
         None,
     ),
     "noteKeyFileFailed": ("The AES-128 key file failed to load $COUNT$ times, so segments can't be decrypted. Check the key address, its headers or cookies, and CORS.", "AES-128 키 파일을 $COUNT$회 받지 못해 세그먼트를 복호화할 수 없어요. 키 주소, 헤더나 쿠키, CORS를 확인하세요.", "AES-128キーファイルを$COUNT$回取得できず、セグメントを復号できません。キーのアドレス、ヘッダーやCookie、CORSを確認してください。", {"count": 1}),
-    "noteTokenExpired": ("The server refused $COUNT$ requests (401/403) and the address's token has expired. Get a new address, or have the player renew the token.", "서버가 요청 $COUNT$개를 거부했고(401·403) 주소의 토큰이 만료됐어요. 새 주소를 받거나 플레이어가 토큰을 갱신해야 해요.", "サーバーがリクエスト$COUNT$件を拒否し(401・403)、アドレスのトークンが期限切れです。新しいアドレスを取得するか、プレーヤーがトークンを更新する必要があります。", {"count": 1}),
+    "noteTokenExpired": ("The server refused $COUNT$ requests (401/403) and the address's token has expired, which is the likely cause. Get a new address, or have the player renew the token.", "서버가 요청 $COUNT$개를 거부했고(401·403) 주소의 토큰이 만료됐어요. 만료가 원인으로 보여요. 새 주소를 받거나 플레이어가 토큰을 갱신해야 해요.", "サーバーがリクエスト$COUNT$件を拒否し(401・403)、アドレスのトークンが期限切れです。期限切れが原因とみられます。新しいアドレスを取得するか、プレーヤーがトークンを更新する必要があります。", {"count": 1}),
     "noteAuthRefused": ("The server refused $COUNT$ requests (401/403). A token, signature, header or cookie it expects is missing or no longer valid.", "서버가 요청 $COUNT$개를 거부했어요(401·403). 서버가 요구하는 토큰, 서명, 헤더, 쿠키가 빠졌거나 더 이상 유효하지 않아요.", "サーバーがリクエスト$COUNT$件を拒否しました(401・403)。サーバーが求めるトークン、署名、ヘッダー、Cookieがないか、もう有効ではありません。", {"count": 1}),
     "checkSegDecryptFailed": ("$WHERE$: segment $SEQ$ didn't decrypt with its key and IV. The key file or the IV doesn't match the segment.", "$WHERE$: $SEQ$번 세그먼트가 키와 IV로 복호화되지 않아요. 키 파일이나 IV가 세그먼트와 맞지 않아요.", "$WHERE$: セグメント$SEQ$がキーとIVで復号できません。キーファイルかIVがセグメントと合っていません。", {"where": 1, "seq": 2}),
     "checkKeyOk": ("AES-128: $COUNT$ key files downloaded, each 16 bytes.", "AES-128: 키 파일 $COUNT$개를 받았고 모두 16바이트예요.", "AES-128: キーファイル$COUNT$個を取得し、すべて16バイトです。", {"count": 1}),

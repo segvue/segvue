@@ -1,6 +1,20 @@
 import { RingBuffer } from './ring';
 
-/** Small numeric helpers. All return null for empty input. */
+/** Small numeric helpers. All return null for empty input, except maxOf and minOf. */
+
+/** Largest value without spreading into Math.max, which overflows the stack on long arrays. -Infinity when empty. */
+export function maxOf(values: readonly number[]): number {
+  let out = -Infinity;
+  for (const v of values) if (v > out) out = v;
+  return out;
+}
+
+/** Smallest value; Infinity when empty. */
+export function minOf(values: readonly number[]): number {
+  let out = Infinity;
+  for (const v of values) if (v < out) out = v;
+  return out;
+}
 
 export function median(values: readonly number[]): number | null {
   return percentile(values, 50);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRecentMessage, RECENT_KEY, RECENT_MAX, RecentList, withAdded, withRemoved, type RecentStream } from '../src/lib/recent';
+import { isRecentMessage, KEEP_RECENT_KEY, RECENT_KEY, RECENT_MAX, RecentList, withAdded, withRemoved, type RecentStream } from '../src/lib/recent';
 import type { StorageAreaLike } from '../src/lib/stored';
 
 /** Storage whose reads and writes take a moment, like chrome.storage. */
@@ -27,6 +27,15 @@ describe('recent list', () => {
     const list = new RecentList(area);
     await Promise.all([list.apply('add', 'https://a/x.m3u8'), list.apply('add', 'https://b/y.mpd')]);
     expect(urls(area.data[RECENT_KEY])).toEqual(['https://b/y.mpd', 'https://a/x.m3u8']);
+  });
+
+  it('remembers nothing, and empties the list, when the setting is off', async () => {
+    const area = slowStorage();
+    const list = new RecentList(area);
+    await list.apply('add', 'https://a/x.m3u8');
+    area.data[KEEP_RECENT_KEY] = false;
+    await list.apply('add', 'https://b/y.mpd');
+    expect(area.data[RECENT_KEY]).toEqual([]);
   });
 
   it('moves a replayed stream to the top and keeps at most the limit', () => {

@@ -1,3 +1,4 @@
+import { maxOf, minOf } from './stats';
 import { decryptAes128, isAes128, ivFor, keyUrl, type KeyStore } from './aes-key';
 import { finding, type Finding } from './checks';
 import type { ByteRange, HlsMediaPlaylist, HlsSegment } from './hls-playlist';
@@ -76,6 +77,17 @@ function pick(p: HlsMediaPlaylist, wanted: number[] | null): Array<{ seq: number
 }
 
 /**
+ * The media sequence numbers the segment check will read in each playlist,
+ * in the order it reads them; the first playlist picks for all, as checkSegments does.
+ */
+export function sampledSequences(playlists: HlsMediaPlaylist[]): number[][] {
+  const usable = playlists.slice(0, SEGMENT_VARIANTS);
+  const first = usable.find((p) => p.segments.length > 0);
+  const wanted = first ? pick(first, null).map((x) => x.seq) : [];
+  return usable.map((p) => pick(p, wanted).map((x) => x.seq));
+}
+
+/**
  * Downloads a few segments of each variant, reads what is inside, and checks
  * it against the playlist: keyframe at the start, codecs, length, timestamps
  * running on from one segment to the next, and the same start across variants.
@@ -109,7 +121,13 @@ export async function checkSegments(
       const picks = pick(src.playlist, groupPicks.get(src.group ?? '') ?? null);
       const inits = new Map<string, Uint8Array | null>();
       const out: Array<SegmentReport & { discontinuity: boolean; decryptFailed?: boolean }> = [];
+      const noKey: number[] = [];
       for (const { seq, seg } of picks) {
+        // Its key wasn't among those downloaded (the check fetches only a few): not checked, rather than unreadable.
+        if (isAes128(seg.key) && keyOf(src, seg) === null) {
+          noKey.push(seq);
+          continue;
+        }
         const url = new URL(seg.uri, src.url).toString();
         const base = { variant: src.variant, sequence: seq, url, listedDuration: seg.duration, discontinuity: seg.discontinuity };
         let init: Uint8Array | undefined;
@@ -147,14 +165,15 @@ export async function checkSegments(
         const probe = probeSegment(bytes, init);
         out.push({ ...base, status: probe.container === 'unknown' ? 'unreadable' : 'ok', ...probe, ...(decrypted ? { decrypted } : {}) });
       }
-      return { src, out };
+      return { src, out, noKey };
     }),
   );
 
   const reports: SegmentReport[] = [];
   const firsts = new Map<string, SegmentReport[]>();
-  for (const { src, out } of perVariant) {
+  for (const { src, out, noKey } of perVariant) {
     const where = { variant: src.variant };
+    if (noKey.length) findings.push(finding('segKeyNotFetched', { ...where, values: { sequence: noKey[0]!, count: noKey.length } }));
     const dash = !!src.dash;
     const declared = (src.codecs ?? '')
       .split(',')
@@ -209,7 +228,7 @@ export async function checkSegments(
     const comparable = group.filter((r) => r.start !== null && r.sequence === group[0]?.sequence && r.container === group[0]?.container);
     if (comparable.length < 2) continue;
     const starts = comparable.map((r) => r.start as number);
-    const spread = Math.max(...starts) - Math.min(...starts);
+    const spread = maxOf(starts) - minOf(starts);
     if (spread > ALIGN_SLACK_S) findings.push(finding('segMisaligned', { values: { sequence: comparable[0]!.sequence, spread: round3(spread) } }));
   }
   return { reports, findings };

@@ -172,6 +172,18 @@
   "autoOpenLabel": {
     "message": ".m3u8·.mpd 링크를 SegVue로 열기"
   },
+  "keepRecentLabel": {
+    "message": "최근 주소 기억하기"
+  },
+  "keepRecentHint": {
+    "message": "팝업에 마지막으로 재생한 주소 10개를 보여 줘요. 끄면 목록을 지워요."
+  },
+  "fullUrlsLabel": {
+    "message": "내보낸 파일에 토큰 남기기"
+  },
+  "fullUrlsHint": {
+    "message": "끄면 내보낸 파일, 저장한 세션, 요청 CSV에서 주소의 쿼리와 프래그먼트를 빼요. 서명 토큰은 보통 여기에 있어요. 경로 안의 토큰은 남아요."
+  },
   "autoOpenHint": {
     "message": "크롬은 접근 권한이 있는 사이트의 주소만 확장이 바꿀 수 있게 해서, 모든 사이트 접근 권한을 물어봐요. SegVue는 스트림 링크만 넘기고 다른 것은 읽지 않아요."
   },
@@ -609,6 +621,20 @@
         "content": "$2"
       },
       "status": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegKeyNotFetched": {
+    "message": "$WHERE$: $SEQ$번부터 표본 세그먼트 $COUNT$개는 AES-128 키를 받지 않아 검사하지 않았어요.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "count": {
         "content": "$3"
       }
     }
@@ -1610,7 +1636,7 @@
     }
   },
   "noteTokenExpired": {
-    "message": "서버가 요청 $COUNT$개를 거부했고(401·403) 주소의 토큰이 만료됐어요. 새 주소를 받거나 플레이어가 토큰을 갱신해야 해요.",
+    "message": "서버가 요청 $COUNT$개를 거부했고(401·403) 주소의 토큰이 만료됐어요. 만료가 원인으로 보여요. 새 주소를 받거나 플레이어가 토큰을 갱신해야 해요.",
     "placeholders": {
       "count": {
         "content": "$1"
