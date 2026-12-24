@@ -1,7 +1,10 @@
 import Hls, { type ErrorData, type HlsConfig, type FragLoadedData, type Fragment, type Level, type LoaderStats } from 'hls.js';
-import { EME_KEY_SYSTEM, carryQuery, hasRequestOptions, type MediaKind, type PlayerTrack, type Rendition, type TrackKind } from '@segvue/core';
+import { EME_KEY_SYSTEM, carryQuery, hasRequestOptions, setCapped, type MediaKind, type PlayerTrack, type Rendition, type TrackKind } from '@segvue/core';
 import type { Engine, EngineContext } from './engine';
 import { RetryBudget } from './recovery';
+
+/** Keys remembered at a time, for a stream that rotates them. */
+const RECENT_KEYS = 64;
 
 /** Media kept behind the playhead, in seconds; older media is freed so long sessions don't fill memory. */
 const BACK_BUFFER_S = 60;
@@ -193,20 +196,25 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     return false;
   };
 
-  // HLS AES-128 key files: timed from the request to the key, once per key (hls.js keeps keys it has).
+  // HLS AES-128 key files: timed from the request to the key, once per key. hls.js asks again for
+  // every segment and answers from its cache, so keys already reported are skipped; both lists stay
+  // small, since a stream that rotates keys never goes back to an old one.
   const keyStarts = new Map<string, number>();
+  const keysReported = new Map<string, true>();
   const aesKeyUri = (frag: Fragment | undefined | null): string | null => {
     const key = frag?.decryptdata;
     return key && key.method === 'AES-128' && key.uri && (key.keyFormat || 'identity') === 'identity' ? key.uri : null;
   };
   hls.on(Hls.Events.KEY_LOADING, (_e, data) => {
     const uri = aesKeyUri(data.frag);
-    if (uri && !keyStarts.has(uri)) keyStarts.set(uri, ctx.now());
+    if (uri && !keyStarts.has(uri) && !keysReported.has(uri)) setCapped(keyStarts, uri, ctx.now(), RECENT_KEYS);
   });
   hls.on(Hls.Events.KEY_LOADED, (_e, data) => {
     const uri = aesKeyUri(data.frag);
     const start = uri ? keyStarts.get(uri) : undefined;
     if (!uri || start === undefined) return;
+    keyStarts.delete(uri);
+    setCapped(keysReported, uri, true, RECENT_KEYS);
     const t = ctx.now();
     ctx.emit({ type: 'drm', t, phase: 'keyFile', durationMs: t - start, url: uri });
     ctx.sawUrl('key', uri);

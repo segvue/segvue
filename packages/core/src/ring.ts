@@ -6,6 +6,7 @@ export class RingBuffer<T> {
   private readonly items: Array<T | undefined>;
   private start = 0;
   private count = 0;
+  private pushed = 0;
 
   constructor(readonly capacity: number) {
     if (!(capacity > 0)) throw new RangeError('capacity must be positive');
@@ -16,8 +17,14 @@ export class RingBuffer<T> {
     return this.count;
   }
 
+  /** Items ever added, including those pushed out since. */
+  get total(): number {
+    return this.pushed;
+  }
+
   /** Adds an item; returns the one it pushed out, if any. */
   push(item: T): T | undefined {
+    this.pushed += 1;
     if (this.count < this.capacity) {
       this.items[(this.start + this.count) % this.capacity] = item;
       this.count += 1;
@@ -41,6 +48,14 @@ export class RingBuffer<T> {
 
   last(): T | undefined {
     return this.at(this.count - 1);
+  }
+
+  /** The newest `n` items (all of them when `n` is larger), oldest first. */
+  newest(n: number): T[] {
+    const k = Math.max(0, Math.min(n, this.count));
+    const out = new Array<T>(k);
+    for (let i = 0; i < k; i += 1) out[i] = this.items[(this.start + this.count - k + i) % this.capacity] as T;
+    return out;
   }
 
   /** Oldest first. */
