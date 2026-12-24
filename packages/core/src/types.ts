@@ -140,6 +140,8 @@ export interface ErrorEvent {
   code: string;
   /** URL of the failed request, when the player reports one. */
   url?: string;
+  /** HTTP status of the failed request, when there was a response. */
+  status?: number;
 }
 
 /**
@@ -151,7 +153,10 @@ export type DrmEvent =
   | { type: 'drm'; t: number; phase: 'keySystem'; system: string }
   | { type: 'drm'; t: number; phase: 'license'; durationMs: number }
   | { type: 'drm'; t: number; phase: 'licenseFailed'; status: number }
-  | { type: 'drm'; t: number; phase: 'keyStatus'; status: string };
+  | { type: 'drm'; t: number; phase: 'keyStatus'; status: string }
+  /** HLS AES-128 key files (no DRM): a key downloaded, or failed to. */
+  | { type: 'drm'; t: number; phase: 'keyFile'; durationMs: number; url: string }
+  | { type: 'drm'; t: number; phase: 'keyFileFailed'; status: number; url: string };
 
 export interface SampleEvent {
   type: 'sample';
@@ -278,6 +283,9 @@ export type LogBody =
   | { kind: 'license'; t: number; durationMs: number; system: string | null }
   | { kind: 'licenseFailed'; t: number; status: number; system: string | null }
   | { kind: 'keyStatus'; t: number; status: string }
+  | { kind: 'keyFile'; t: number; durationMs: number; index: number }
+  | { kind: 'keyFileFailed'; t: number; status: number }
+  | { kind: 'authRefused'; t: number; status: number; url?: string }
   | { kind: 'trackSwitch'; t: number; trackKind: TrackKind; label: string | null; durationMs: number | null }
   | { kind: 'trackFailed'; t: number; trackKind: TrackKind; label: string | null; detail: string }
   | { kind: 'adBreak'; t: number; start: number | null; duration: number | null; source: AdBreakEvent['source'] };
@@ -376,6 +384,18 @@ export interface Summary {
   licenseFailCount: number;
   /** A key status that stops playback (output-restricted, expired, internal-error), the last one seen. */
   keyIssue: string | null;
+  /** HLS AES-128 key files: distinct keys loaded, the first one's time, the longest, and failures. */
+  keyFileCount: number;
+  keyFileMs: number | null;
+  maxKeyFileMs: number | null;
+  keyFileFailCount: number;
+  /** Requests refused with 401 or 403, and the last such status. */
+  authFailCount: number;
+  authFailStatus: number | null;
+  /** When the stream's signed address expires (epoch ms), who signed it, and whether that time has passed. */
+  tokenExpiresAt: number | null;
+  tokenSource: string | null;
+  tokenExpired: boolean;
   audioTrackCount: number;
   subtitleTrackCount: number;
   /** Label of the audio and subtitle track playing now; subtitles null when off. */

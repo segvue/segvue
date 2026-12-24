@@ -70,6 +70,15 @@ function summary(over: Partial<Summary> = {}): Summary {
     maxLicenseMs: null,
     licenseFailCount: 0,
     keyIssue: null,
+    keyFileCount: 0,
+    keyFileMs: null,
+    maxKeyFileMs: null,
+    keyFileFailCount: 0,
+    authFailCount: 0,
+    authFailStatus: null,
+    tokenExpiresAt: null,
+    tokenSource: null,
+    tokenExpired: false,
     ...over,
   } as Summary;
 }
@@ -180,6 +189,9 @@ describe('assessNetwork', () => {
     cachedCount: 0,
     cmcd: null,
     delivery: null,
+    keyCount: 0,
+    keyFailCount: 0,
+    authFailCount: 0,
   };
 
   it('flags failures, a long queue and a TTFB tail', () => {

@@ -15,6 +15,8 @@ import { checkDashTracks, checkHlsTracks, checkWebVtt, dashTracks, hlsTracks, is
 import { adSummary, checkDashAds, checkHlsAds, hlsAdBreaks, hlsAdKinds } from './ads';
 
 import { finding, type Finding, type Severity } from './checks';
+import { checkKeys, type KeySource } from './aes-key';
+import { tokenExpiry } from './token';
 
 export type { Finding, Severity } from './checks';
 
@@ -232,6 +234,12 @@ const emptyVariant = (uri: string): HlsVariant => ({
  * `fetcher` is injected so tests and other hosts can supply their own.
  */
 export async function inspectHls(url: string, fetcher: Fetcher, now: () => number = Date.now, fetchBytes?: ByteFetcher): Promise<Inspection> {
+  const result = await inspectHlsPlaylists(url, fetcher, now, fetchBytes);
+  addTokenFindings(result, now());
+  return result;
+}
+
+async function inspectHlsPlaylists(url: string, fetcher: Fetcher, now: () => number, fetchBytes?: ByteFetcher): Promise<Inspection> {
   const result: Inspection = { url, protocol: 'hls', checkedAt: now(), findings: [], variants: [], renditions: [], raw: [] };
   let top: Awaited<ReturnType<Fetcher>>;
   try {
@@ -265,8 +273,9 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
     result.findings.push(...checkLowLatency(parsed, 0));
     addHlsAds(result, [parsed]);
     addDrm(result, hlsDrm(parsed.keys));
+    const keys = await addKeys(result, [{ variant: 0, url, playlist: parsed }], fetchBytes);
     if (fetchBytes) {
-      await sampleSegments([{ variant: 0, url, codecs: null, playlist: parsed }], fetchBytes, result);
+      await sampleSegments([{ variant: 0, url, codecs: null, playlist: parsed }], fetchBytes, result, keys);
       checkUnsignalled(result, (variant) => variant === 0 && parsed.keys.length > 0);
     }
     return result;
@@ -327,11 +336,16 @@ export async function inspectHls(url: string, fetcher: Fetcher, now: () => numbe
   addHlsAds(result, reports.map((r) => r.media ?? null));
   addDrm(result, hlsDrm([...parsed.sessionKeys, ...reports.flatMap((r) => r.media?.keys ?? [])]));
   await checkRenditions(parsed, url, fetcher, result);
+  const keys = await addKeys(
+    result,
+    reports.flatMap((r, index): KeySource[] => (r.media ? [{ variant: index, url: r.report.url, playlist: r.media }] : [])),
+    fetchBytes,
+  );
   if (fetchBytes) {
     const sources = reports.flatMap((r, index): SegmentSource[] =>
       r.media ? [{ variant: index, url: r.report.url, codecs: r.report.codecs, playlist: r.media }] : [],
     );
-    await sampleSegments(sources, fetchBytes, result);
+    await sampleSegments(sources, fetchBytes, result, keys);
     checkUnsignalled(result, (variant) => (reports[variant]?.media?.keys.length ?? 0) > 0);
   }
   return result;
@@ -397,8 +411,15 @@ function checkDashProtection(result: Inspection, reps: DashRepresentation[]): vo
   }
 }
 
-async function sampleSegments(sources: SegmentSource[], fetchBytes: ByteFetcher, result: Inspection): Promise<void> {
-  const { reports, findings } = await checkSegments(sources, fetchBytes);
+/** Checks the AES-128 keys and returns those that downloaded, for decrypting segments. */
+async function addKeys(result: Inspection, sources: KeySource[], fetchBytes?: ByteFetcher) {
+  const { keys, findings } = await checkKeys(sources, fetchBytes);
+  result.findings.push(...findings);
+  return keys;
+}
+
+async function sampleSegments(sources: SegmentSource[], fetchBytes: ByteFetcher, result: Inspection, keys?: Map<string, Uint8Array>): Promise<void> {
+  const { reports, findings } = await checkSegments(sources, fetchBytes, keys);
   result.segments = reports;
   result.findings.push(...findings);
 }
@@ -520,6 +541,33 @@ export function checkMpd(mpd: DashManifest): Finding[] {
 
 /** Loads an MPD and checks it; representations fill the variant table. */
 export async function inspectDash(url: string, fetcher: Fetcher, now: () => number = Date.now, fetchBytes?: ByteFetcher): Promise<Inspection> {
+  const result = await inspectDashManifest(url, fetcher, now, fetchBytes);
+  addTokenFindings(result, now());
+  return result;
+}
+
+/**
+ * A signed address that has expired, or will before a VOD stream ends.
+ * Read from the URL alone, so it explains a 403 without another request.
+ */
+function addTokenFindings(result: Inspection, nowMs: number): void {
+  const expiry = tokenExpiry(result.url);
+  if (!expiry) return;
+  const minutes = Math.round((expiry.at - nowMs) / 60_000);
+  if (expiry.at <= nowMs) {
+    result.findings.unshift(finding('tokenExpired', { values: { source: expiry.source, minutes: -minutes } }));
+    return;
+  }
+  const first = result.variants.find((v) => v.totalDuration !== null);
+  const vodMinutes = first && first.live === false && first.totalDuration !== null ? Math.ceil(first.totalDuration / 60) : null;
+  if (vodMinutes !== null && minutes < vodMinutes) {
+    result.findings.push(finding('tokenExpiresBeforeEnd', { values: { source: expiry.source, minutes, duration: vodMinutes } }));
+  } else {
+    result.findings.push(finding('tokenExpires', { values: { source: expiry.source, minutes } }));
+  }
+}
+
+async function inspectDashManifest(url: string, fetcher: Fetcher, now: () => number, fetchBytes?: ByteFetcher): Promise<Inspection> {
   const result: Inspection = { url, protocol: 'dash', checkedAt: now(), findings: [], variants: [], renditions: [], raw: [] };
   let text: string;
   try {

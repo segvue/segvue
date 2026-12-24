@@ -135,7 +135,7 @@ async function build(rep: DashRepresentation, variant: number, mpd: DashManifest
     const entries = templateEntries(rep, mpd, now);
     if (!entries.length) return { playlist: null };
     const map = rep.initialization ? { uri: expandTemplate(rep.initialization, rep, 0, 0), byteRange: null } : null;
-    const segments = entries.map((e) => ({ duration: e.duration, uri: expandTemplate(rep.media as string, rep, e.number, e.time), byteRange: null, discontinuity: false, map }));
+    const segments = entries.map((e) => ({ duration: e.duration, uri: expandTemplate(rep.media as string, rep, e.number, e.time), byteRange: null, discontinuity: false, map, key: null }));
     return { playlist: playlist(entries[0]!.number, segments, live) };
   }
   if (rep.list) {
@@ -146,7 +146,7 @@ async function build(rep: DashRepresentation, variant: number, mpd: DashManifest
     if (!items.length || items.some((s) => s.duration === null)) return { playlist: null };
     const init = rep.list.init;
     const map = init ? { uri: init.url, byteRange: init.range } : null;
-    const segments = items.map((s) => ({ duration: s.duration as number, uri: s.url, byteRange: s.range, discontinuity: false, map }));
+    const segments = items.map((s) => ({ duration: s.duration as number, uri: s.url, byteRange: s.range, discontinuity: false, map, key: null }));
     return { playlist: playlist(rep.startNumber + from, segments, live) };
   }
   if (rep.base) {
@@ -163,7 +163,7 @@ async function build(rep: DashRepresentation, variant: number, mpd: DashManifest
     // Without its own range, the initialization is everything before the index.
     const initRange = init ?? (indexRange.offset > 0 ? { offset: 0, length: indexRange.offset } : null);
     const map = initRange ? { uri: rep.baseUrl, byteRange: initRange } : null;
-    const segments = refs.slice(0, LISTED).map((r) => ({ duration: r.duration, uri: rep.baseUrl, byteRange: r.range, discontinuity: false, map }));
+    const segments = refs.slice(0, LISTED).map((r) => ({ duration: r.duration, uri: rep.baseUrl, byteRange: r.range, discontinuity: false, map, key: null }));
     return { playlist: playlist(1, segments, false) };
   }
   return { playlist: null };

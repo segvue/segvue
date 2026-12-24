@@ -10,7 +10,8 @@ import { cacheStatus, cdnOf, DeliveryStats, httpVersionOf, maxAgeOf, phasesOf, t
  * as reported by chrome.devtools.network (HAR entries). DOM-free, runs in the core worker.
  */
 
-export type RequestKind = 'hlsManifest' | 'dashManifest' | 'segment';
+/** 'key' is an HLS AES-128 key file; counted, but never listed or read. */
+export type RequestKind = 'hlsManifest' | 'dashManifest' | 'segment' | 'key';
 
 /** The parts of a HAR entry the model needs, plus manifest text when captured. */
 export interface NetRequest {
@@ -104,6 +105,11 @@ export interface NetworkSummary {
   cmcd: CmcdFigures | null;
   /** CDN, cache and connection figures; null before any request. */
   delivery: DeliveryFigures | null;
+  /** HLS AES-128 key file requests, and those that failed. */
+  keyCount: number;
+  keyFailCount: number;
+  /** Stream requests the server refused with 401 or 403. */
+  authFailCount: number;
 }
 
 export interface NetworkSnapshot {
@@ -151,9 +157,13 @@ function pathOf(url: string): string {
   }
 }
 
-/** Decides whether a request belongs to a stream, and how. */
-export function classifyRequest(url: string, mimeType: string): RequestKind | null {
+/**
+ * Decides whether a request belongs to a stream, and how. `bytes`, when known,
+ * lets a tiny binary response count as an AES-128 key file (16 bytes).
+ */
+export function classifyRequest(url: string, mimeType: string, bytes?: number): RequestKind | null {
   const path = pathOf(url);
+  if (path.endsWith('.key')) return 'key';
   if (path.endsWith('.m3u8') || path.endsWith('.m3u') || /mpegurl/i.test(mimeType)) return 'hlsManifest';
   if (path.endsWith('.mpd') || /dash\+xml/i.test(mimeType)) return 'dashManifest';
   if (MANIFEST_MIME.test(mimeType)) return 'hlsManifest';
@@ -161,8 +171,12 @@ export function classifyRequest(url: string, mimeType: string): RequestKind | nu
   if (SEGMENT_MIME.test(mimeType) && !/^(text|application\/json)/i.test(mimeType) && /\/(seg|chunk|frag|media|video|audio)/i.test(path)) {
     return 'segment';
   }
+  if (bytes !== undefined && bytes > 0 && bytes <= MAX_KEY_BYTES && (mimeType === '' || /octet-stream|binary/i.test(mimeType))) return 'key';
   return null;
 }
+
+/** A key file is 16 bytes; a little more allows for odd servers, far less than any segment. */
+const MAX_KEY_BYTES = 64;
 
 const pos = (n: number | undefined) => (n !== undefined && n > 0 ? n : 0);
 
@@ -203,12 +217,17 @@ export class NetworkModel {
   private mpds = new Map<string, DashSegmentMatcher[]>();
   /** Captured manifest bodies by URL, for checks without refetching. */
   private readonly bodies = new Map<string, string>();
+  /** AES-128 key URLs (without query) named by captured playlists, so a refused key is still known as one. */
+  private readonly keyUrls = new Map<string, true>();
   private readonly maxRequests: number;
 
   // Running totals that survive trimming.
   private requestCount = 0;
   private segmentCount = 0;
   private failedCount = 0;
+  private keyCount = 0;
+  private keyFailCount = 0;
+  private authFailCount = 0;
   private totalBytes = 0;
   /** Download figures, computed the same way as on the player page. */
   private stats = new SegmentStats();
@@ -250,13 +269,19 @@ export class NetworkModel {
   }
 
   private add(e: NetRequest): void {
-    const kind = classifyRequest(e.url, e.mimeType);
+    const kind = this.keyUrls.has(stripQuery(e.url)) ? 'key' : classifyRequest(e.url, e.mimeType, e.bytes);
     if (!kind) return;
     if (this.origin === null) this.origin = e.startedAt;
     const t = e.startedAt - this.origin;
     this.requestCount += 1;
     const failed = e.status === 0 || e.status >= 400;
     if (failed) this.failedCount += 1;
+    if (e.status === 401 || e.status === 403) this.authFailCount += 1;
+    if (kind === 'key') {
+      this.keyCount += 1;
+      if (failed) this.keyFailCount += 1;
+      return;
+    }
     const bytes = Math.max(0, e.bytes);
     this.totalBytes += bytes;
     const cmcd = parseCmcd(e.url, e.cmcdHeaders);
@@ -362,6 +387,14 @@ export class NetworkModel {
       return { playlistType: null, live: null };
     }
     if (parsed.type === 'master') return { playlistType: 'master', live: null };
+    for (const seg of parsed.segments) {
+      if (seg.key?.method !== 'AES-128' || !seg.key.uri) continue;
+      try {
+        setCapped(this.keyUrls, stripQuery(new URL(seg.key.uri, url).toString()), true, MAX_DURATIONS);
+      } catch {
+        // A key URI that doesn't resolve can't be matched to a request anyway.
+      }
+    }
     const live = !parsed.endList && parsed.playlistType?.toUpperCase() !== 'VOD' ? { targetDuration: parsed.targetDuration } : null;
     // Walk the text again for URIs, pairing each with its EXTINF duration.
     // Byte-range segments share a URI, so they are keyed by URI and offset.
@@ -407,6 +440,9 @@ export class NetworkModel {
       cachedCount: this.cachedCount,
       cmcd: this.cmcd.figures(),
       delivery: this.delivery.figures(),
+      keyCount: this.keyCount,
+      keyFailCount: this.keyFailCount,
+      authFailCount: this.authFailCount,
     };
   }
 

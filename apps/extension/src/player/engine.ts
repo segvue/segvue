@@ -14,8 +14,8 @@ export interface EngineContext {
   request: RequestOptions;
   /** Called when the player gives up and playback cannot continue. */
   onFatal(code: string): void;
-  /** Reports a media playlist or media segment URL the player loaded. */
-  sawUrl(kind: 'playlist' | 'segment', url: string): void;
+  /** Reports a media playlist, media segment or AES-128 key URL the player loaded. */
+  sawUrl(kind: 'playlist' | 'segment' | 'key', url: string): void;
   /** The track list or the playing tracks changed; read them again with tracks(). */
   onTracks(): void;
 }

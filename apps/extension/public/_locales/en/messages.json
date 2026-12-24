@@ -533,7 +533,7 @@
     "message": "Live MPD without minimumUpdatePeriod: players won't reload it."
   },
   "checkSegEncrypted": {
-    "message": "Segments are encrypted, so their contents weren't checked."
+    "message": "Segments are encrypted and couldn't be decrypted here, so their contents weren't checked."
   },
   "checkSegIndexFailed": {
     "message": "$WHERE$: the segment index (sidx) couldn't be downloaded ($STATUS$).",
@@ -1522,6 +1522,227 @@
   "noteKeyInternal": {
     "message": "The browser's DRM module failed to use the key."
   },
+  "logKeyFile": {
+    "message": "Key loaded"
+  },
+  "dtKeys": {
+    "message": "AES key requests"
+  },
+  "tipDtKeys": {
+    "message": "Requests for HLS AES-128 key files (16 bytes, or named by a captured playlist). Their contents are never read."
+  },
+  "dtRefused": {
+    "message": "Refused (401/403)"
+  },
+  "tipDtRefused": {
+    "message": "Stream requests the server refused with 401 or 403: an expired or missing token, signature, header or cookie."
+  },
+  "logKeyFileFailed": {
+    "message": "Key failed"
+  },
+  "logAuthRefused": {
+    "message": "Access refused"
+  },
+  "logKeyFileDetail": {
+    "message": "key $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryKeyFile": {
+    "message": "AES key"
+  },
+  "summaryKeyFileCount": {
+    "message": "$COUNT$ keys",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryKeyFileFails": {
+    "message": "$COUNT$ failed",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipKeyFile": {
+    "message": "Time to download the first AES-128 key file (HLS encryption without DRM). The player can't decrypt segments until it has the key."
+  },
+  "summaryAccess": {
+    "message": "Signed address"
+  },
+  "tokenExpiredShort": {
+    "message": "Expired"
+  },
+  "tokenLeft": {
+    "message": "$LEFT$ left",
+    "placeholders": {
+      "left": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryAuthFails": {
+    "message": "$COUNT$ refused (HTTP $STATUS$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "tipAccess": {
+    "message": "When the stream's signed address (token) expires, read from the address itself, and how many requests the server refused with 401 or 403."
+  },
+  "noteKeyFileFailed": {
+    "message": "The AES-128 key file failed to load $COUNT$ times, so segments can't be decrypted. Check the key address, its headers or cookies, and CORS.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteTokenExpired": {
+    "message": "The server refused $COUNT$ requests (401/403) and the address's token has expired. Get a new address, or have the player renew the token.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteAuthRefused": {
+    "message": "The server refused $COUNT$ requests (401/403). A token, signature, header or cookie it expects is missing or no longer valid.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkSegDecryptFailed": {
+    "message": "$WHERE$: segment $SEQ$ didn't decrypt with its key and IV. The key file or the IV doesn't match the segment.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyOk": {
+    "message": "AES-128: $COUNT$ key files downloaded, each 16 bytes.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkKeyNoUri": {
+    "message": "$WHERE$: an EXT-X-KEY with METHOD=AES-128 has no URI, so no player can get the key.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkKeyBadIv": {
+    "message": "$WHERE$: IV $IV$ isn't 0x followed by 32 hex digits.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "iv": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyInsecure": {
+    "message": "$WHERE$: the key file is on http while the playlist is on https. Browsers block it (mixed content), so web players can't decrypt.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      }
+    }
+  },
+  "checkKeyFetchFailed": {
+    "message": "$WHERE$: the AES-128 key file couldn't be downloaded ($STATUS$).",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyWrongSize": {
+    "message": "$WHERE$: the key file is $BYTES$ bytes; an AES-128 key is 16. The server may be sending an error page instead.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "bytes": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkKeyRotation": {
+    "message": "$WHERE$ uses $COUNT$ different keys in turn (key rotation); each new key is one more request before its segments play.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTokenExpired": {
+    "message": "The address's $SOURCE$ token expired $MINUTES$ min ago, so the server will refuse it.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "minutes": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTokenExpires": {
+    "message": "The address's $SOURCE$ token expires in $MINUTES$ min.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "minutes": {
+        "content": "$2"
+      }
+    }
+  },
+  "checkTokenExpiresBeforeEnd": {
+    "message": "The address's $SOURCE$ token expires in $MINUTES$ min, before this $DURATION$-minute stream ends. Requests after that are refused unless the player renews the token.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "minutes": {
+        "content": "$2"
+      },
+      "duration": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkCorsKey": {
+    "message": "The AES-128 key file has no CORS permission for other sites. A web player on another site can't get the key."
+  },
   "checkDrmFound": {
     "message": "DRM: $SYSTEMS$, scheme $SCHEME$.",
     "placeholders": {
@@ -1677,6 +1898,9 @@
   },
   "requestCookies": {
     "message": "Send the site's cookies"
+  },
+  "requestCarryQuery": {
+    "message": "Add the address's query (token) to every request to the same host"
   },
   "requestHint": {
     "message": "One per line as Name: value. Used in this tab only, never saved or exported. Browsers don't let pages set Referer or Cookie, so use the cookie option instead."

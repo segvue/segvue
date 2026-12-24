@@ -1,3 +1,4 @@
+import { tokenExpiry } from './token';
 import { sampleColumns, segmentColumns } from './columns';
 import { DEFAULT_OPTIONS, type AggregatorOptions, type MetricContext } from './metrics/context';
 import { DownloadCollector } from './metrics/downloads';
@@ -118,7 +119,11 @@ export class Aggregator {
   }
 
   summary(): Summary {
+    const token = this.session ? tokenExpiry(this.session.url) : null;
     return {
+      tokenExpiresAt: token?.at ?? null,
+      tokenSource: token?.source ?? null,
+      tokenExpired: token !== null && token.at <= Date.now(),
       ...this.downloads.figures(),
       ...this.playback.figures(),
       ...this.quality.figures(),

@@ -27,9 +27,11 @@ function getContent(entry: HarEntry): Promise<string | undefined> {
 export async function toNetRequest(entry: HarEntry, readBody = true): Promise<NetRequest | null> {
   const url = entry.request.url;
   const mimeType = entry.response.content?.mimeType ?? '';
-  const kind = classifyRequest(url, mimeType);
-  if (!kind) return null;
   const size = entry.response.content?.size ?? -1;
+  const status = entry.response.status;
+  const kind = classifyRequest(url, mimeType, size > 0 ? size : undefined);
+  // A refused request may be a key the page's playlist names; the model decides, and drops the rest.
+  if (!kind && status !== 401 && status !== 403) return null;
   // CMCD sent as headers: keep only those, the rest of the request headers aren't needed.
   const cmcdHeaders = Object.fromEntries((entry.request.headers ?? []).filter((h) => /^cmcd-/i.test(h.name)).map((h) => [h.name, h.value]));
   // Only the response headers about caching and the CDN; cookies and the rest are never kept.
@@ -43,13 +45,14 @@ export async function toNetRequest(entry: HarEntry, readBody = true): Promise<Ne
     ...(httpVersion ? { httpVersion } : {}),
     ...(fromCache ? { fromCache } : {}),
     url,
-    status: entry.response.status,
+    status,
     mimeType,
     startedAt: Date.parse(entry.startedDateTime),
     time: entry.time,
     timings: entry.timings,
     bytes: size > 0 ? size : Math.max(0, entry.response.bodySize),
-    content: kind === 'segment' || !readBody ? undefined : await getContent(entry),
+    // Only manifests are read: never a segment, and never a key file, which is a secret.
+    content: (kind === 'hlsManifest' || kind === 'dashManifest') && readBody ? await getContent(entry) : undefined,
   };
 }
 

@@ -1,3 +1,4 @@
+import { decryptAes128, isAes128, ivFor, keyUrl, type KeyStore } from './aes-key';
 import { finding, type Finding } from './checks';
 import type { ByteRange, HlsMediaPlaylist, HlsSegment } from './hls-playlist';
 import type { InitProtection } from './drm';
@@ -24,6 +25,8 @@ export interface SegmentReport {
   keyframeStart: boolean | null;
   /** Protection boxes found in the init segment or the segment (fMP4 only). */
   protection?: InitProtection;
+  /** The segment was AES-128 encrypted and read after decrypting it with its key. */
+  decrypted?: boolean;
 }
 
 /**
@@ -77,11 +80,22 @@ function pick(p: HlsMediaPlaylist, wanted: number[] | null): Array<{ seq: number
  * it against the playlist: keyframe at the start, codecs, length, timestamps
  * running on from one segment to the next, and the same start across variants.
  */
-export async function checkSegments(sources: SegmentSource[], fetchBytes: ByteFetcher): Promise<{ reports: SegmentReport[]; findings: Finding[] }> {
+export async function checkSegments(
+  sources: SegmentSource[],
+  fetchBytes: ByteFetcher,
+  keys: KeyStore = new Map(),
+): Promise<{ reports: SegmentReport[]; findings: Finding[] }> {
   const findings: Finding[] = [];
   const usable = sources.slice(0, SEGMENT_VARIANTS);
-  if (usable.some((s) => s.playlist.encrypted)) findings.push(finding('segEncrypted'));
-  const clear = usable.filter((s) => !s.playlist.encrypted && s.playlist.segments.length > 0);
+  // AES-128 segments are read after decrypting them, when their key downloaded.
+  const keyOf = (src: SegmentSource, seg: HlsSegment) => {
+    if (!isAes128(seg.key)) return null;
+    const url = keyUrl(seg.key, src.url);
+    return url ? (keys.get(url) ?? null) : null;
+  };
+  const readable = (src: SegmentSource) => !src.playlist.encrypted || src.playlist.segments.some((seg) => keyOf(src, seg) !== null);
+  if (usable.some((s) => !readable(s))) findings.push(finding('segEncrypted'));
+  const clear = usable.filter((s) => readable(s) && s.playlist.segments.length > 0);
   if (!clear.length) return { reports: [], findings };
 
   // The first source of each group picks the segments; the others read the same ones.
@@ -94,7 +108,7 @@ export async function checkSegments(sources: SegmentSource[], fetchBytes: ByteFe
     clear.map(async (src) => {
       const picks = pick(src.playlist, groupPicks.get(src.group ?? '') ?? null);
       const inits = new Map<string, Uint8Array | null>();
-      const out: Array<SegmentReport & { discontinuity: boolean }> = [];
+      const out: Array<SegmentReport & { discontinuity: boolean; decryptFailed?: boolean }> = [];
       for (const { seq, seg } of picks) {
         const url = new URL(seg.uri, src.url).toString();
         const base = { variant: src.variant, sequence: seq, url, listedDuration: seg.duration, discontinuity: seg.discontinuity };
@@ -118,8 +132,20 @@ export async function checkSegments(sources: SegmentSource[], fetchBytes: ByteFe
           out.push({ ...base, status: 'failed', httpStatus: res?.status ?? 0, container: 'unknown', codecs: [], start: null, duration: null, keyframeStart: null });
           continue;
         }
-        const probe = probeSegment(res.bytes, init);
-        out.push({ ...base, status: probe.container === 'unknown' ? 'unreadable' : 'ok', ...probe });
+        let bytes = res.bytes;
+        let decrypted = false;
+        if (isAes128(seg.key)) {
+          const key = keyOf(src, seg);
+          const plain = key ? await decryptAes128(bytes, key, ivFor(seg.key, seq)) : null;
+          if (!plain) {
+            out.push({ ...base, status: 'unreadable', container: 'unknown', codecs: [], start: null, duration: null, keyframeStart: null, decryptFailed: key !== null });
+            continue;
+          }
+          bytes = plain;
+          decrypted = true;
+        }
+        const probe = probeSegment(bytes, init);
+        out.push({ ...base, status: probe.container === 'unknown' ? 'unreadable' : 'ok', ...probe, ...(decrypted ? { decrypted } : {}) });
       }
       return { src, out };
     }),
@@ -137,8 +163,12 @@ export async function checkSegments(sources: SegmentSource[], fetchBytes: ByteFe
     let reportedCodec = false;
     let reportedKey = false;
     out.forEach((r, i) => {
-      const { discontinuity, ...report } = r;
+      const { discontinuity, decryptFailed, ...report } = r;
       reports.push(report);
+      if (decryptFailed) {
+        findings.push(finding('segDecryptFailed', { ...where, values: { sequence: r.sequence } }));
+        return;
+      }
       if (r.status === 'failed') {
         findings.push(finding('segFetchFailed', { ...where, values: { sequence: r.sequence, status: r.httpStatus ?? 0 } }));
         return;

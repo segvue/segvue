@@ -47,6 +47,8 @@ export type StatKey =
   | 'trackSwitch'
   | 'ads'
   | 'segments'
+  | 'keyFile'
+  | 'access'
   | 'data'
   | 'requests'
   | 'failed'
@@ -214,6 +216,29 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     when: (s) => s.keyIssue === 'internal-error',
     values: () => [],
     replaces: ['license'],
+  }),
+  // HLS AES-128 without DRM: the player can't decrypt without its key file.
+  playFixed({
+    key: 'keyFile',
+    message: 'noteKeyFileFailed',
+    level: 'bad',
+    when: (s) => s.keyFileFailCount > 0,
+    values: (s) => [{ count: s.keyFileFailCount }],
+  }),
+  // 401 or 403: the server stopped accepting the token, signature or cookie. A past expiry in the address says which.
+  playFixed({
+    key: 'access',
+    message: 'noteTokenExpired',
+    level: 'bad',
+    when: (s) => s.authFailCount > 0 && s.tokenExpired,
+    values: (s) => [{ count: s.authFailCount }],
+  }),
+  playFixed({
+    key: 'access',
+    message: 'noteAuthRefused',
+    level: 'bad',
+    when: (s) => s.authFailCount > 0 && !s.tokenExpired,
+    values: (s) => [{ count: s.authFailCount }],
   }),
   playFixed({
     key: 'tracks',
@@ -449,6 +474,20 @@ export const NETWORK_RULES: AnyRule<NetworkSummary>[] = [
     level: 'warn',
     when: (s) => (s.cmcd?.invalid ?? 0) > 0,
     values: (s) => [{ count: s.cmcd?.invalid ?? 0 }],
+  }),
+  netFixed({
+    key: 'keyFile',
+    message: 'noteKeyFileFailed',
+    level: 'bad',
+    when: (s) => s.keyFailCount > 0,
+    values: (s) => [{ count: s.keyFailCount }],
+  }),
+  netFixed({
+    key: 'access',
+    message: 'noteAuthRefused',
+    level: 'bad',
+    when: (s) => s.authFailCount > 0,
+    values: (s) => [{ count: s.authFailCount }],
   }),
   netFixed({
     key: 'failed',

@@ -30,7 +30,8 @@ const TYPES: Record<string, string> = {
 /**
  * Serves e2e/fixtures with CORS, like a CDN would. Under /nocors/ the same files
  * come without it; under /nocmcd/ with it, but without CMCD headers allowed;
- * under /auth/ they need the header X-SegVue-Key: test.
+ * under /auth/ they need the header X-SegVue-Key: test; under /token/ every
+ * request needs the query token=ok, as a signed CDN address would.
  * POST /license is a ClearKey license server for the drm/ stream.
  */
 async function serveFixtures(): Promise<{ server: Server; origin: string }> {
@@ -42,6 +43,8 @@ async function serveFixtures(): Promise<{ server: Server; origin: string }> {
     if (noCmcd) path = path.slice('nocmcd/'.length);
     const auth = path.startsWith('auth/');
     if (auth) path = path.slice('auth/'.length);
+    const token = path.startsWith('token/');
+    if (token) path = path.slice('token/'.length);
     const allow: Record<string, string> = cors ? { 'access-control-allow-origin': '*' } : {};
     // A custom header makes the browser ask first (CORS preflight).
     if (req.method === 'OPTIONS') {
@@ -54,6 +57,10 @@ async function serveFixtures(): Promise<{ server: Server; origin: string }> {
         return;
       }
       res.writeHead(200, { 'content-type': 'application/json', ...allow }).end(await clearKeyLicense(req));
+      return;
+    }
+    if (token && new URL(req.url ?? '/', 'http://x').searchParams.get('token') !== 'ok') {
+      res.writeHead(403, allow).end();
       return;
     }
     if (auth && req.headers['x-segvue-key'] !== 'test') {
