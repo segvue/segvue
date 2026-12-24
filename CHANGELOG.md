@@ -5,6 +5,16 @@
 - **AES-128 keys:** key download time, key count and failed key requests in the summary, log and diagnosis; the manifest check downloads the keys, checks size, https, IV and rotation, and decrypts sampled segments to read them; a CORS check for key files.
 - **Signed addresses:** 401 and 403 reported as refused requests, or as an expired token when the address carries an expiry; the manifest check shows when the token expires; an option adds the address's query to every request to the same host.
 - **DevTools panel:** counts key requests, failed keys and 401/403 refusals.
+- **Privacy:** exported files, saved sessions and request CSVs leave out each address's query and fragment unless you turn on "Keep tokens in exported files"; a key written inline in a playlist is shown and exported as hidden; the recent list can be turned off in Settings.
+- **Fixes from an outside review:**
+  - Relative addresses resolve against where a playlist came from after a redirect, not the address first asked for.
+  - DASH: a negative @r repeats up to the next S or the period end; a timeline of hundreds of thousands of segments no longer stops the check; a short VOD isn't asked for segments it doesn't have; a short sidx box is rejected cleanly.
+  - A path token with broken percent escapes no longer stops the check or the player's summary.
+  - The token option copies a query only to the same origin, never from https to http.
+  - The keys of the sampled segments are downloaded first; a sample whose key wasn't downloaded shows as not checked, not unreadable.
+  - A token expiry is compared with a VOD's length in seconds.
+  - A segment download stops at its size limit even without a Content-Length.
+  - 401/403 with an expired token is worded as the likely cause, not a proven one.
 
 ## 1.0.0 (2026-12-23)
 

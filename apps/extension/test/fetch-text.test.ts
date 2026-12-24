@@ -1,12 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { fetchText, TooLargeError } from '../src/worker/fetch-text';
+import { fetchBytes, fetchText, TooLargeError } from '../src/worker/fetch-text';
 
 const bodyOf = (text: string, headers: Record<string, string> = {}) => async () => new Response(text, { status: 200, headers });
 
 describe('fetchText', () => {
   it('returns the text of a small response', async () => {
     const res = await fetchText('https://a/x.m3u8', { fetchFn: bodyOf('#EXTM3U') as typeof fetch });
-    expect(res).toEqual({ ok: true, status: 200, text: '#EXTM3U' });
+    expect(res).toEqual({ ok: true, status: 200, text: '#EXTM3U', url: 'https://a/x.m3u8' });
+  });
+
+  it('gives the address after redirects, for relative links', async () => {
+    const fetchFn = (async () => {
+      const r = new Response('#EXTM3U');
+      Object.defineProperty(r, 'url', { value: 'https://edge/live/x.m3u8' });
+      return r;
+    }) as typeof fetch;
+    expect((await fetchText('https://a/x.m3u8', { fetchFn })).url).toBe('https://edge/live/x.m3u8');
+  });
+
+  it('stops a segment past its limit even without a Content-Length', async () => {
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(c) {
+        sent += 1;
+        if (sent > 5) c.close();
+        else c.enqueue(new Uint8Array(8));
+      },
+    });
+    const fetchFn = (async () => new Response(body)) as typeof fetch;
+    await expect(fetchBytes('https://a/s.ts', null, { fetchFn, maxBytes: 8 })).rejects.toBeInstanceOf(TooLargeError);
+    expect(sent).toBeLessThan(5);
   });
 
   it('returns the status of a failed response', async () => {

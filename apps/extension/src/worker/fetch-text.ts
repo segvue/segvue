@@ -8,12 +8,43 @@ export interface FetchedText {
   ok: boolean;
   status: number;
   text: string;
+  /** Where the response came from after redirects. */
+  url?: string;
 }
 
 export class TooLargeError extends Error {
   constructor() {
     super('response too large');
   }
+}
+
+/** Reads a body, stopping as soon as more than `maxBytes` arrive, also when no Content-Length says so ahead. */
+async function readCapped(res: Response, maxBytes: number): Promise<Uint8Array> {
+  if (!res.body) {
+    const all = new Uint8Array(await res.arrayBuffer());
+    if (all.byteLength > maxBytes) throw new TooLargeError();
+    return all;
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new TooLargeError();
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 }
 
 /**
@@ -47,27 +78,9 @@ export async function fetchText(
     if (!res.ok) return { ok: false, status: res.status, text: '' };
     const declared = Number(res.headers.get('content-length'));
     if (declared > maxBytes) throw new TooLargeError();
-    if (!res.body) return { ok: true, status: res.status, text: await res.text() };
-    const reader = res.body.getReader();
-    const chunks: Uint8Array[] = [];
-    let total = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        throw new TooLargeError();
-      }
-      chunks.push(value);
-    }
-    const bytes = new Uint8Array(total);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    return { ok: true, status: res.status, text: new TextDecoder().decode(bytes) };
+    const final = res.url || url;
+    const bytes = await readCapped(res, maxBytes);
+    return { ok: true, status: res.status, text: new TextDecoder().decode(bytes), url: final };
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', cancel);
@@ -98,8 +111,7 @@ export async function fetchBytes(
     const res = await fetchFn(url, { cache: 'no-store', credentials: request?.cookies ? 'include' : 'omit', headers, signal: controller.signal });
     if (!res.ok) return { ok: false, status: res.status, bytes: new Uint8Array() };
     if (Number(res.headers.get('content-length')) > maxBytes) throw new TooLargeError();
-    const buf = new Uint8Array(await res.arrayBuffer());
-    if (buf.byteLength > maxBytes) throw new TooLargeError();
+    const buf = await readCapped(res, maxBytes);
     // A server that ignores Range sends the whole file; keep the part that was asked for.
     const bytes = range && res.status === 200 && buf.byteLength >= range.offset + range.length ? buf.subarray(range.offset, range.offset + range.length) : buf;
     return { ok: true, status: res.status, bytes };

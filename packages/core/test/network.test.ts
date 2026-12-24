@@ -69,8 +69,10 @@ describe('NetworkModel', () => {
   it('exports requests as CSV', () => {
     const model = new NetworkModel();
     model.push([req({ url: 'https://a/s.ts?a=1,b' })]);
-    const csv = networkRequestsCsv(model.snapshot().requests).text.split('\r\n');
+    const csv = networkRequestsCsv(model.snapshot().requests, true).text.split('\r\n');
     expect(csv[0]).toBe('t_ms,kind,status,bytes,ttfb_ms,download_ms,throughput_bps,duration_s,headroom,cdn_cache,http,url');
     expect(csv[1]).toBe('0,segment,200,1000,41,100,80000,,,,,"https://a/s.ts?a=1,b"');
+    // By default the query, where signed tokens sit, is left out.
+    expect(networkRequestsCsv(model.snapshot().requests).text.split('\r\n')[1]).toBe('0,segment,200,1000,41,100,80000,,,,,https://a/s.ts');
   });
 });

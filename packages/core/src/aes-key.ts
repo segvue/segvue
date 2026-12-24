@@ -63,10 +63,23 @@ export function keyUrl(key: HlsSegmentKey, playlistUrl: string): string | null {
  * MAX_KEY_FETCHES distinct key files. The keys that work come back so the
  * segment check can decrypt the segments it reads.
  */
-export async function checkKeys(sources: KeySource[], fetchBytes: ByteFetcher | undefined): Promise<{ keys: KeyStore; findings: Finding[] }> {
+export async function checkKeys(
+  sources: KeySource[],
+  fetchBytes: ByteFetcher | undefined,
+  /** Media sequences the segment check will read, per source: their keys are fetched first. */
+  sampled: number[][] = [],
+): Promise<{ keys: KeyStore; findings: Finding[] }> {
   const findings: Finding[] = [];
   const keys: KeyStore = new Map();
   const toFetch = new Map<string, number>();
+  // Keys of the segments that will be sampled come first, so the cap never leaves a sample without its key.
+  sources.forEach((src, i) => {
+    for (const seq of sampled[i] ?? []) {
+      const seg = src.playlist.segments[seq - src.playlist.mediaSequence];
+      const u = seg && isAes128(seg.key) ? keyUrl(seg.key, src.url) : null;
+      if (u && !toFetch.has(u)) toFetch.set(u, src.variant);
+    }
+  });
   let sawAes = false;
 
   for (const src of sources) {

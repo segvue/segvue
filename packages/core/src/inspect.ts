@@ -1,3 +1,4 @@
+import { maxOf, minOf } from './stats';
 import { parseMpd, typicalSegmentDuration, type DashManifest, type DashRepresentation } from './dash-mpd';
 import { dashSegmentSources } from './dash-segments';
 import { checkDrmSummary, dashDrm, hlsDrm, mpdKid, mpdScheme, systemOfId, type DrmSummary } from './drm';
@@ -10,7 +11,7 @@ import {
   type HlsVariant,
 } from './hls-playlist';
 import type { StreamProtocol } from './types';
-import { checkSegments, type ByteFetcher, type SegmentReport, type SegmentSource } from './segment-check';
+import { checkSegments, sampledSequences, type ByteFetcher, type SegmentReport, type SegmentSource } from './segment-check';
 import { checkDashTracks, checkHlsTracks, checkWebVtt, dashTracks, hlsTracks, isMp4Subtitle, type TrackReport } from './tracks';
 import { adSummary, checkDashAds, checkHlsAds, hlsAdBreaks, hlsAdKinds } from './ads';
 
@@ -67,14 +68,24 @@ export interface Inspection {
   tracks?: TrackReport[];
 }
 
-export type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text: string }>;
+/** `url` is where the response came from after redirects; relative addresses resolve against it. */
+export type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text: string; url?: string }>;
+
+/** The address a fetched playlist's relative links resolve against. */
+const baseOf = (res: { url?: string }, requested: string) => res.url || requested;
 
 const RAW_LIMIT = 200_000;
 const MAX_VARIANTS = 24;
 const MAX_RENDITIONS = 12;
 const MAX_IFRAMES = 4;
 
-function raw(label: RawPlaylist['label'], url: string, text: string): RawPlaylist {
+/** A key written inline (URI="data:…") is the key itself: shown and exported as hidden. */
+export function hideInlineKeys(text: string): string {
+  return text.replace(/^(#EXT-X-(?:SESSION-)?KEY:.*?URI=")data:[^"]*"/gim, '$1data:(hidden)"');
+}
+
+function raw(label: RawPlaylist['label'], url: string, rawText: string): RawPlaylist {
+  const text = hideInlineKeys(rawText);
   return {
     label,
     url,
@@ -110,7 +121,7 @@ export function checkLowLatency(p: HlsMediaPlaylist, variant?: number, multiVari
   if (target === null) out.push(finding('llNoPartInf', at));
   else {
     const over = ll.parts.filter((part) => part.duration > target + EPSILON);
-    if (over.length) out.push(finding('llPartOverTarget', { ...at, values: { count: over.length, max: round3(Math.max(...over.map((x) => x.duration))), target } }));
+    if (over.length) out.push(finding('llPartOverTarget', { ...at, values: { count: over.length, max: round3(maxOf(over.map((x) => x.duration))), target } }));
   }
   if (!control?.canBlockReload) out.push(finding('llNoBlockingReload', at));
   if (control?.partHoldBack == null) out.push(finding('llNoPartHoldBack', at));
@@ -142,7 +153,7 @@ export function checkMediaPlaylist(p: HlsMediaPlaylist, variant?: number): Findi
     // RFC 8216 4.3.3.1: each EXTINF, rounded to the nearest integer, must not exceed the target duration.
     const over = p.segments.filter((s) => Math.round(s.duration) > (p.targetDuration as number));
     if (over.length > 0) {
-      out.push(finding('hlsSegmentOverTarget', { ...at, values: { count: over.length, target: p.targetDuration, max: round3(Math.max(...over.map((s) => s.duration))), } }));
+      out.push(finding('hlsSegmentOverTarget', { ...at, values: { count: over.length, target: p.targetDuration, max: round3(maxOf(over.map((s) => s.duration))), } }));
     }
   }
   return out;
@@ -195,11 +206,11 @@ export function checkAcrossVariants(reports: VariantReport[]): Finding[] {
   const vod = ok.filter((r) => r.live === false);
   if (vod.length >= 2) {
     const counts = vod.map((r) => r.segmentCount as number);
-    const min = Math.min(...counts);
-    const max = Math.max(...counts);
+    const min = minOf(counts);
+    const max = maxOf(counts);
     if (min !== max) out.push(finding('hlsSegmentCountMismatch', { values: { min, max } }));
     const durations = vod.map((r) => r.totalDuration as number);
-    const diff = Math.max(...durations) - Math.min(...durations);
+    const diff = maxOf(durations) - minOf(durations);
     if (diff > 1) out.push(finding('hlsDurationMismatch', { values: { diff: round3(diff) } }));
   }
   return out;
@@ -214,7 +225,7 @@ function summarize(v: HlsVariant, url: string, p: HlsMediaPlaylist): VariantRepo
     targetDuration: p.targetDuration,
     segmentCount: p.segments.length,
     totalDuration: round3(sum(durations)),
-    maxSegmentDuration: durations.length ? round3(Math.max(...durations)) : null,
+    maxSegmentDuration: durations.length ? round3(maxOf(durations)) : null,
     live: !(p.endList || p.playlistType === 'VOD'),
   };
 }
@@ -253,6 +264,7 @@ async function inspectHlsPlaylists(url: string, fetcher: Fetcher, now: () => num
     return result;
   }
   result.raw.push(raw('master', url, top.text));
+  const base = baseOf(top, url);
 
   let parsed;
   try {
@@ -273,9 +285,9 @@ async function inspectHlsPlaylists(url: string, fetcher: Fetcher, now: () => num
     result.findings.push(...checkLowLatency(parsed, 0));
     addHlsAds(result, [parsed]);
     addDrm(result, hlsDrm(parsed.keys));
-    const keys = await addKeys(result, [{ variant: 0, url, playlist: parsed }], fetchBytes);
+    const keys = await addKeys(result, [{ variant: 0, url: base, playlist: parsed }], fetchBytes);
     if (fetchBytes) {
-      await sampleSegments([{ variant: 0, url, codecs: null, playlist: parsed }], fetchBytes, result, keys);
+      await sampleSegments([{ variant: 0, url: base, codecs: null, playlist: parsed }], fetchBytes, result, keys);
       checkUnsignalled(result, (variant) => variant === 0 && parsed.keys.length > 0);
     }
     return result;
@@ -291,10 +303,10 @@ async function inspectHlsPlaylists(url: string, fetcher: Fetcher, now: () => num
   }
 
   const reports = await Promise.all(
-    variants.map(async (v, index): Promise<{ report: VariantReport; findings: Finding[]; text?: string; media?: HlsMediaPlaylist }> => {
+    variants.map(async (v, index): Promise<{ report: VariantReport; findings: Finding[]; text?: string; media?: HlsMediaPlaylist; base?: string }> => {
       let abs: string;
       try {
-        abs = new URL(v.uri, url).toString();
+        abs = new URL(v.uri, base).toString();
       } catch {
         return { report: { ...v, url: v.uri, status: 'failed', targetDuration: null, segmentCount: null, totalDuration: null, maxSegmentDuration: null, live: null }, findings: [finding('fetchFailed', { variant: index, values: { status: 0 } })] };
       }
@@ -318,7 +330,7 @@ async function inspectHlsPlaylists(url: string, fetcher: Fetcher, now: () => num
       if (media.type !== 'media') {
         return { ...failed(res.status), findings: [finding('hlsNotPlaylist', { variant: index })] };
       }
-      return { report: summarize(v, abs, media), findings: checkMediaPlaylist(media, index), text: res.text, media };
+      return { report: summarize(v, abs, media), findings: checkMediaPlaylist(media, index), text: res.text, media, base: baseOf(res, abs) };
     }),
   );
 
@@ -335,15 +347,15 @@ async function inspectHlsPlaylists(url: string, fetcher: Fetcher, now: () => num
   });
   addHlsAds(result, reports.map((r) => r.media ?? null));
   addDrm(result, hlsDrm([...parsed.sessionKeys, ...reports.flatMap((r) => r.media?.keys ?? [])]));
-  await checkRenditions(parsed, url, fetcher, result);
+  await checkRenditions(parsed, base, fetcher, result);
   const keys = await addKeys(
     result,
-    reports.flatMap((r, index): KeySource[] => (r.media ? [{ variant: index, url: r.report.url, playlist: r.media }] : [])),
+    reports.flatMap((r, index): KeySource[] => (r.media ? [{ variant: index, url: r.base ?? r.report.url, playlist: r.media }] : [])),
     fetchBytes,
   );
   if (fetchBytes) {
     const sources = reports.flatMap((r, index): SegmentSource[] =>
-      r.media ? [{ variant: index, url: r.report.url, codecs: r.report.codecs, playlist: r.media }] : [],
+      r.media ? [{ variant: index, url: r.base ?? r.report.url, codecs: r.report.codecs, playlist: r.media }] : [],
     );
     await sampleSegments(sources, fetchBytes, result, keys);
     checkUnsignalled(result, (variant) => (reports[variant]?.media?.keys.length ?? 0) > 0);
@@ -363,8 +375,8 @@ function addHlsAds(result: Inspection, playlists: Array<HlsMediaPlaylist | null>
   const vod = playlists.filter((p): p is HlsMediaPlaylist => p !== null && (p.endList || p.playlistType === 'VOD'));
   if (vod.length > 1) {
     const counts = vod.map(hlsAdBreaks);
-    const min = Math.min(...counts);
-    const max = Math.max(...counts);
+    const min = minOf(counts);
+    const max = maxOf(counts);
     if (min !== max) result.findings.push(finding('adVariantMismatch', { values: { min, max } }));
   }
 }
@@ -413,7 +425,7 @@ function checkDashProtection(result: Inspection, reps: DashRepresentation[]): vo
 
 /** Checks the AES-128 keys and returns those that downloaded, for decrypting segments. */
 async function addKeys(result: Inspection, sources: KeySource[], fetchBytes?: ByteFetcher) {
-  const { keys, findings } = await checkKeys(sources, fetchBytes);
+  const { keys, findings } = await checkKeys(sources, fetchBytes, sampledSequences(sources.map((src) => src.playlist)));
   result.findings.push(...findings);
   return keys;
 }
@@ -453,6 +465,7 @@ async function checkRenditions(master: HlsMasterPlaylist, url: string, fetcher: 
         return { report: base, findings: [finding('fetchFailed', { rendition: target.label, values: { status: 0 } })] };
       }
       if (!res.ok) return { report: base, findings: [finding('fetchFailed', { rendition: target.label, values: { status: res.status } })] };
+      const from = baseOf(res, abs);
       let media;
       try {
         media = parseHlsPlaylist(res.text);
@@ -464,7 +477,7 @@ async function checkRenditions(master: HlsMasterPlaylist, url: string, fetcher: 
       if (!target.iframe) for (const f of checkLowLatency(media, undefined, master.variants.length > 1)) findings.push({ ...f, rendition: target.label });
       if (target.iframe && !media.iframesOnly) findings.push(finding('hlsIframeNotIframesOnly', { rendition: target.label }));
       const firstSegment = media.segments[0];
-      if (target.type === 'SUBTITLES' && firstSegment && !isMp4Subtitle(firstSegment.uri)) findings.push(...(await checkSubtitleSegment(new URL(firstSegment.uri, abs).toString(), target.label, fetcher)));
+      if (target.type === 'SUBTITLES' && firstSegment && !isMp4Subtitle(firstSegment.uri)) findings.push(...(await checkSubtitleSegment(new URL(firstSegment.uri, from).toString(), target.label, fetcher)));
       const durations = media.segments.map((s) => s.duration);
       return {
         report: {
@@ -553,15 +566,17 @@ export async function inspectDash(url: string, fetcher: Fetcher, now: () => numb
 function addTokenFindings(result: Inspection, nowMs: number): void {
   const expiry = tokenExpiry(result.url);
   if (!expiry) return;
-  const minutes = Math.round((expiry.at - nowMs) / 60_000);
   if (expiry.at <= nowMs) {
-    result.findings.unshift(finding('tokenExpired', { values: { source: expiry.source, minutes: -minutes } }));
+    result.findings.unshift(finding('tokenExpired', { values: { source: expiry.source, minutes: Math.round((nowMs - expiry.at) / 60_000) } }));
     return;
   }
+  // Compared in seconds; minutes are only for the text, never less than 1 while it is still valid.
+  const remainingS = (expiry.at - nowMs) / 1000;
+  const minutes = Math.max(1, Math.round(remainingS / 60));
   const first = result.variants.find((v) => v.totalDuration !== null);
-  const vodMinutes = first && first.live === false && first.totalDuration !== null ? Math.ceil(first.totalDuration / 60) : null;
-  if (vodMinutes !== null && minutes < vodMinutes) {
-    result.findings.push(finding('tokenExpiresBeforeEnd', { values: { source: expiry.source, minutes, duration: vodMinutes } }));
+  const vodSeconds = first && first.live === false && first.totalDuration !== null ? first.totalDuration : null;
+  if (vodSeconds !== null && remainingS < vodSeconds) {
+    result.findings.push(finding('tokenExpiresBeforeEnd', { values: { source: expiry.source, minutes, duration: Math.ceil(vodSeconds / 60) } }));
   } else {
     result.findings.push(finding('tokenExpires', { values: { source: expiry.source, minutes } }));
   }
@@ -570,6 +585,7 @@ function addTokenFindings(result: Inspection, nowMs: number): void {
 async function inspectDashManifest(url: string, fetcher: Fetcher, now: () => number, fetchBytes?: ByteFetcher): Promise<Inspection> {
   const result: Inspection = { url, protocol: 'dash', checkedAt: now(), findings: [], variants: [], renditions: [], raw: [] };
   let text: string;
+  let base = url;
   try {
     const res = await fetcher(url);
     if (!res.ok) {
@@ -577,12 +593,13 @@ async function inspectDashManifest(url: string, fetcher: Fetcher, now: () => num
       return result;
     }
     text = res.text;
+    base = baseOf(res, url);
   } catch {
     result.findings.push(finding('fetchFailed', { values: { status: 0 } }));
     return result;
   }
   result.raw.push(raw('master', url, text));
-  const mpd = /<(?:\w+:)?MPD[\s>]/.test(text) ? parseMpd(text, url) : null;
+  const mpd = /<(?:\w+:)?MPD[\s>]/.test(text) ? parseMpd(text, base) : null;
   if (!mpd) {
     result.findings.push(finding('dashNotMpd'));
     return result;
@@ -590,7 +607,7 @@ async function inspectDashManifest(url: string, fetcher: Fetcher, now: () => num
   const shown = mpd.representations.filter((rep) => rep.contentType === 'video' || rep.contentType === 'audio' || rep.contentType === 'other');
   for (const r of shown) {
     const segment = typicalSegmentDuration(r);
-    const max = r.timeline.length ? Math.max(...r.timeline.map((e) => e.d)) / r.timescale : segment;
+    const max = r.timeline.length ? maxOf(r.timeline.map((e) => e.d)) / r.timescale : segment;
     result.variants.push({
       uri: r.id,
       url: r.media ?? url,
@@ -602,7 +619,7 @@ async function inspectDashManifest(url: string, fetcher: Fetcher, now: () => num
       frameRate: r.frameRate,
       status: 'ok',
       targetDuration: segment === null ? null : round3(segment),
-      segmentCount: r.timeline.length || (segment && mpd.mediaPresentationDuration ? Math.ceil(mpd.mediaPresentationDuration / segment) : null),
+      segmentCount: r.timelineCount || (segment && mpd.mediaPresentationDuration ? Math.ceil(mpd.mediaPresentationDuration / segment) : null),
       totalDuration: mpd.mediaPresentationDuration === null ? null : round3(mpd.mediaPresentationDuration),
       maxSegmentDuration: max === null ? null : round3(max),
       live: mpd.type === 'dynamic',

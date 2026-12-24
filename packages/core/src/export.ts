@@ -10,6 +10,8 @@ export interface ExportMeta {
   /** Epoch milliseconds when the session started. */
   startedAt: number;
   exportedAt: number;
+  /** Keep each address's query and fragment (signed tokens). Off by default, so a shared file carries no tokens. */
+  fullUrls?: boolean;
 }
 
 export type ExportKind = 'json' | 'segmentsCsv' | 'samplesCsv';
@@ -30,6 +32,23 @@ function csvCell(value: unknown): string {
 
 export function toCsv(header: string[], rows: unknown[][]): string {
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+/**
+ * Takes the query and fragment off every address in a text: absolute ones
+ * anywhere, and relative ones on playlist lines and in URI="…" or XML
+ * attributes. Signed tokens usually sit there; a token inside the path stays.
+ */
+export function stripQueries(text: string): string {
+  return text
+    .replace(/(https?:\/\/[^\s"'<>?#]*)[?#][^\s"'<>]*/g, '$1')
+    .replace(/^([^#\s][^?#\r\n]*)[?#][^\r\n]*$/gm, '$1')
+    .replace(/(=")([^"?#]*)[?#][^"]*"/g, '$1$2"');
+}
+
+/** A JSON value with stripQueries applied to every string in it. */
+function withoutQueries<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value, (_k, v: unknown) => (typeof v === 'string' ? stripQueries(v) : v))) as T;
 }
 
 const round = (x: number | null, digits = 3) => (x === null ? null : Math.round(x * 10 ** digits) / 10 ** digits);
@@ -84,7 +103,7 @@ export function buildExport(kind: ExportKind, snapshot: Snapshot, meta: ExportMe
     samples: snapshot.samples,
     inspection,
   };
-  return { kind, mime: 'application/json', suffix: 'session.json', text: JSON.stringify(doc, null, 2) + '\n' };
+  return { kind, mime: 'application/json', suffix: 'session.json', text: JSON.stringify(meta.fullUrls ? doc : withoutQueries(doc), null, 2) + '\n' };
 }
 
 /** CSV of the DevTools panel's stream requests. */
@@ -101,7 +120,7 @@ export function networkRequestsCsv(rows: ReadonlyArray<{
   headroom: number | null;
   cache?: string;
   http?: string;
-}>): ExportFile {
+}>, fullUrls = false): ExportFile {
   return {
     kind: 'segmentsCsv',
     mime: 'text/csv',
@@ -120,7 +139,7 @@ export function networkRequestsCsv(rows: ReadonlyArray<{
         round(r.headroom),
         r.cache ?? '',
         r.http ?? '',
-        r.url,
+        fullUrls ? r.url : stripQueries(r.url),
       ]),
     ),
   };

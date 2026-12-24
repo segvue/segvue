@@ -172,6 +172,18 @@
   "autoOpenLabel": {
     "message": ".m3u8・.mpdのリンクをSegVueで開く"
   },
+  "keepRecentLabel": {
+    "message": "最近のアドレスを記憶"
+  },
+  "keepRecentHint": {
+    "message": "ポップアップに最後に再生したアドレスを10件表示します。オフにするとリストを消去します。"
+  },
+  "fullUrlsLabel": {
+    "message": "書き出したファイルにトークンを残す"
+  },
+  "fullUrlsHint": {
+    "message": "オフの場合、書き出したファイル、保存したセッション、リクエストCSVからアドレスのクエリとフラグメントを除きます。署名トークンは通常ここにあります。パス内のトークンは残ります。"
+  },
   "autoOpenHint": {
     "message": "Chromeは拡張機能がアクセスできるサイトのアドレスしか転送できないため、すべてのサイトへのアクセスを求めます。SegVueはストリームのリンクだけを転送し、それ以外は読み取りません。"
   },
@@ -609,6 +621,20 @@
         "content": "$2"
       },
       "status": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegKeyNotFetched": {
+    "message": "$WHERE$: セグメント$SEQ$からの標本$COUNT$個は、AES-128キーを取得していないため検査しませんでした。",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "count": {
         "content": "$3"
       }
     }
@@ -1610,7 +1636,7 @@
     }
   },
   "noteTokenExpired": {
-    "message": "サーバーがリクエスト$COUNT$件を拒否し(401・403)、アドレスのトークンが期限切れです。新しいアドレスを取得するか、プレーヤーがトークンを更新する必要があります。",
+    "message": "サーバーがリクエスト$COUNT$件を拒否し(401・403)、アドレスのトークンが期限切れです。期限切れが原因とみられます。新しいアドレスを取得するか、プレーヤーがトークンを更新する必要があります。",
     "placeholders": {
       "count": {
         "content": "$1"

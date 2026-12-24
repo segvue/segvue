@@ -2,6 +2,9 @@ import type { StorageAreaLike } from './stored';
 
 export const RECENT_KEY = 'recentStreams';
 export const RECENT_MAX = 10;
+/** Off: no address is remembered, and the list is emptied. */
+export const KEEP_RECENT_KEY = 'keepRecent';
+export const parseKeepRecent = (raw: unknown) => raw !== false;
 
 export interface RecentStream {
   url: string;
@@ -47,6 +50,11 @@ export class RecentList {
 
   apply(op: RecentMessage['op'], url: string): Promise<void> {
     const step = async () => {
+      const keep = parseKeepRecent((await this.area.get(KEEP_RECENT_KEY))[KEEP_RECENT_KEY]);
+      if (!keep) {
+        await this.area.set({ [RECENT_KEY]: [] });
+        return;
+      }
       const data = await this.area.get(RECENT_KEY);
       const list = parseRecent(data[RECENT_KEY]);
       const next = op === 'add' ? withAdded(list, url, this.now()) : withRemoved(list, url);

@@ -1,12 +1,16 @@
 import { signal, type ReadonlySignal, type Signal } from '@preact/signals';
 import { ALL_SITES, AUTO_OPEN_KEY } from './auto-open';
-import { parseRecent, RECENT_KEY } from './recent';
+import { KEEP_RECENT_KEY, parseKeepRecent, parseRecent, RECENT_KEY } from './recent';
 import { parseGoal } from '@segvue/core';
 import { storedSetting } from './stored';
 
 /** Settings shared by every SegVue page, kept in step across pages. */
 export const autoOpenSetting = storedSetting(AUTO_OPEN_KEY, (raw) => raw === true);
 export const recentStreams = storedSetting(RECENT_KEY, parseRecent);
+/** Whether the popup remembers the last addresses played. */
+export const keepRecentSetting = storedSetting(KEEP_RECENT_KEY, parseKeepRecent);
+/** Whether exported files and saved sessions keep each address's query (signed tokens). Off by default. */
+export const fullUrlsSetting = storedSetting('exportFullUrls', (raw) => raw === true);
 /** The support line after an export, once closed, stays closed on every page. */
 /** Which stream diagnosis goal the summary uses, on every page. The storage key keeps its first name. */
 export const goalSetting = storedSetting('perspective', parseGoal);
