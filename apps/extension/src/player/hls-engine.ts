@@ -249,14 +249,49 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     if (data.fatal && !recovering) ctx.onFatal(String(data.details));
   });
 
+  // Closed captions inside the video (CEA-608/708): hls.js draws them in text tracks of its own,
+  // outside its subtitle list, so the subtitle menu lists them after the subtitles and turns them on and off.
+  let captionPick: TextTrack | null = null;
+  const captionTracks = (): TextTrack[] => {
+    const subtitles = new Set(hls.subtitleTracks.map((track) => track.trackNode?.track));
+    return Array.from(ctx.video.textTracks).filter((track) => (track.kind === 'captions' || track.kind === 'subtitles') && !subtitles.has(track));
+  };
+  const showCaptions = (pick: TextTrack | null) => {
+    captionPick = pick;
+    for (const track of captionTracks()) {
+      const mode = track === pick ? 'showing' : 'hidden';
+      if (track.mode !== mode) track.mode = mode;
+    }
+  };
+  // One text track shows at a time. A subtitle that shows wins over captions, so captions that come on
+  // beside one are hidden again; captions turned on with no subtitle showing (from the video's own
+  // captions button) become the pick.
+  const onTextTracks = () => {
+    const subtitleShowing = hls.subtitleTracks.some((track) => track.trackNode?.track.mode === 'showing');
+    const showing = captionTracks().filter((track) => track.mode === 'showing');
+    if (subtitleShowing) captionPick = null;
+    else if (!captionPick || !showing.includes(captionPick)) captionPick = showing[0] ?? null;
+    for (const track of showing) if (track !== captionPick) track.mode = 'hidden';
+    ctx.onTracks();
+  };
+  ctx.video.textTracks.addEventListener('addtrack', onTextTracks);
+  ctx.video.textTracks.addEventListener('change', onTextTracks);
+
   // Audio and subtitle tracks: the lists, the player's pick, and switches timed from the request to the loaded track.
-  const listOf = (kind: TrackKind): PlayerTrack[] =>
-    (kind === 'audio' ? hls.audioTracks : hls.subtitleTracks).map((track, id) => ({
+  const listOf = (kind: TrackKind): PlayerTrack[] => {
+    const list = (kind === 'audio' ? hls.audioTracks : hls.subtitleTracks).map((track, id) => ({
       id,
       kind,
       label: track.name || track.lang || `#${id + 1}`,
       language: track.lang ?? null,
     }));
+    if (kind === 'audio') return list;
+    const first = list.length;
+    return [
+      ...list,
+      ...captionTracks().map((track, i) => ({ id: first + i, kind, label: track.label || `CC${i + 1}`, language: track.language || null, captions: true })),
+    ];
+  };
   const labelOf = (kind: TrackKind, id: number) => (id < 0 ? null : (listOf(kind)[id]?.label ?? null));
   hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, (_e, data) => {
     ctx.emit({ type: 'track', t: ctx.now(), phase: 'list', kind: 'audio', count: data.audioTracks.length });
@@ -366,13 +401,24 @@ export function createHlsEngine(ctx: EngineContext): Engine {
         audio: listOf('audio'),
         subtitle: listOf('subtitle'),
         audioId: hls.audioTrack >= 0 ? hls.audioTrack : null,
-        subtitleId: hls.subtitleTrack >= 0 ? hls.subtitleTrack : null,
+        subtitleId: hls.subtitleTrack >= 0 ? hls.subtitleTrack : captionPick ? hls.subtitleTracks.length + captionTracks().indexOf(captionPick) : null,
       };
     },
     setTrack(kind, id) {
       ctx.emit({ type: 'track', t: ctx.now(), phase: 'switching', kind, label: labelOf(kind, id), requested: true });
-      if (kind === 'audio') hls.audioTrack = id;
-      else {
+      if (kind === 'audio') {
+        hls.audioTrack = id;
+        return;
+      }
+      const caption = id >= hls.subtitleTracks.length ? (captionTracks()[id - hls.subtitleTracks.length] ?? null) : null;
+      if (caption) {
+        // Captions show at once, from the video itself; no playlist to load.
+        hls.subtitleTrack = -1;
+        showCaptions(caption);
+        ctx.emit({ type: 'track', t: ctx.now(), phase: 'switched', kind, label: labelOf(kind, id) });
+        ctx.onTracks();
+      } else {
+        showCaptions(null);
         hls.subtitleDisplay = true;
         hls.subtitleTrack = id;
       }
@@ -384,6 +430,8 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     },
     destroy() {
       if (retryTimer !== null) clearTimeout(retryTimer);
+      ctx.video.textTracks.removeEventListener('addtrack', onTextTracks);
+      ctx.video.textTracks.removeEventListener('change', onTextTracks);
       hls.destroy();
     },
   };
