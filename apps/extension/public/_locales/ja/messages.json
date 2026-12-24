@@ -3014,6 +3014,335 @@
       }
     }
   },
+  "tabCharts": {
+    "message": "グラフ"
+  },
+  "tabTimeline": {
+    "message": "タイムライン"
+  },
+  "tabProblems": {
+    "message": "問題 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlViews": {
+    "message": "グラフの表示"
+  },
+  "tlZoom": {
+    "message": "表示する範囲"
+  },
+  "tlZoom30": {
+    "message": "30秒"
+  },
+  "tlZoom120": {
+    "message": "2分"
+  },
+  "tlZoomAll": {
+    "message": "全体"
+  },
+  "tlFollowLive": {
+    "message": "ライブに追従"
+  },
+  "tlFollowPlay": {
+    "message": "再生位置に追従"
+  },
+  "tlEarlier": {
+    "message": "前へ"
+  },
+  "tlLater": {
+    "message": "後へ"
+  },
+  "tlSplit": {
+    "message": "画質ごとに分ける"
+  },
+  "tlMerge": {
+    "message": "映像を1行にまとめる"
+  },
+  "tlOnlyProblems": {
+    "message": "問題だけ表示"
+  },
+  "tlExport": {
+    "message": "表示範囲を書き出す"
+  },
+  "tlSession": {
+    "message": "セッション全体 $SPAN$・問題 $COUNT$件",
+    "placeholders": {
+      "span": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "tlPrev": {
+    "message": "前の問題"
+  },
+  "tlNext": {
+    "message": "次の問題"
+  },
+  "tlRange": {
+    "message": "表示範囲 $RANGE$: 映像セグメント $SEGS$個、問題 $PROBS$件、平均余裕率 $HEAD$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      },
+      "segs": {
+        "content": "$2"
+      },
+      "probs": {
+        "content": "$3"
+      },
+      "head": {
+        "content": "$4"
+      }
+    }
+  },
+  "tlVideo": {
+    "message": "映像"
+  },
+  "tlVideoSub": {
+    "message": "再生した画質"
+  },
+  "tlAudio": {
+    "message": "音声"
+  },
+  "tlSubtitles": {
+    "message": "字幕"
+  },
+  "tlGot": {
+    "message": "取得 (濃いほど高画質)"
+  },
+  "tlChecked": {
+    "message": "取得・検査済み"
+  },
+  "tlFailed": {
+    "message": "リクエスト失敗"
+  },
+  "tlAborted": {
+    "message": "途中で中止"
+  },
+  "tlGap": {
+    "message": "時間の空白"
+  },
+  "tlBlank": {
+    "message": "空白: 未取得"
+  },
+  "tlFlagSwitch": {
+    "message": "$Q$へ",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlFlagStall": {
+    "message": "停止 $D$",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlFlagNow": {
+    "message": "現在"
+  },
+  "tlEmpty": {
+    "message": "セグメントを取得するとここに表示されます。"
+  },
+  "tlPick": {
+    "message": "セグメントを選ぶと、その記録がここに表示されます。"
+  },
+  "tlDetailTitle": {
+    "message": "$KIND$・セグメント #$SN$・$AT$から $LEN$",
+    "placeholders": {
+      "kind": {
+        "content": "$1"
+      },
+      "sn": {
+        "content": "$2"
+      },
+      "at": {
+        "content": "$3"
+      },
+      "len": {
+        "content": "$4"
+      }
+    }
+  },
+  "tlDetailStall": {
+    "message": "停止・$AT$・$LEN$",
+    "placeholders": {
+      "at": {
+        "content": "$1"
+      },
+      "len": {
+        "content": "$2"
+      }
+    }
+  },
+  "tlQuality": {
+    "message": "画質"
+  },
+  "tlSize": {
+    "message": "サイズ"
+  },
+  "tlTtfb": {
+    "message": "最初のバイト"
+  },
+  "tlDownload": {
+    "message": "ダウンロード"
+  },
+  "tlHeadroom": {
+    "message": "余裕率"
+  },
+  "tlBuffer": {
+    "message": "その時のバッファ"
+  },
+  "tlEstimate": {
+    "message": "その時の帯域推定"
+  },
+  "tlStatusOk": {
+    "message": "取得"
+  },
+  "tlStatusFailed": {
+    "message": "リクエスト失敗"
+  },
+  "tlStatusHttp": {
+    "message": "HTTP $S$・リクエスト失敗",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlStatusAborted": {
+    "message": "途中で中止"
+  },
+  "tlStatusGap": {
+    "message": "空白 $LEN$",
+    "placeholders": {
+      "len": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlStatusStall": {
+    "message": "停止"
+  },
+  "tlNoteChecked": {
+    "message": "マニフェスト検査のサンプルです。キーフレームで始まります。"
+  },
+  "tlNoteCheckedNoKey": {
+    "message": "マニフェスト検査のサンプルです。キーフレームで始まりません。"
+  },
+  "tlNoteUnchecked": {
+    "message": "マニフェスト検査のサンプルではないため、キーフレームとタイムスタンプは未検査です。"
+  },
+  "tlNoteRetried": {
+    "message": "この時間は $Q$ で取得し直しました。",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlNoteNotRetried": {
+    "message": "この時間を取得し直した記録はまだありません。"
+  },
+  "tlNoteGap": {
+    "message": "前のセグメントの終わりとこのセグメントの始まりの間が $LEN$ 空いています。",
+    "placeholders": {
+      "len": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlNoteStall": {
+    "message": "バッファが尽きて再生が止まりました。"
+  },
+  "tlNoteBefore": {
+    "message": "直前の10秒間: $LIST$。",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlCopy": {
+    "message": "アドレスをコピー"
+  },
+  "tlCopied": {
+    "message": "コピーしました"
+  },
+  "tlShowLog": {
+    "message": "ログで見る"
+  },
+  "tlClose": {
+    "message": "閉じる"
+  },
+  "tlNoUrl": {
+    "message": "停止はリクエストではないためアドレスはありません。"
+  },
+  "wfShow": {
+    "message": "手順を表示"
+  },
+  "wfHide": {
+    "message": "手順を隠す"
+  },
+  "wfTitle": {
+    "message": "最初のフレームまでの手順"
+  },
+  "wfTotal": {
+    "message": "セッション開始から最初のフレームまで $MS$",
+    "placeholders": {
+      "ms": {
+        "content": "$1"
+      }
+    }
+  },
+  "wfManifest": {
+    "message": "マニフェスト"
+  },
+  "wfPlaylist": {
+    "message": "メディアプレイリスト"
+  },
+  "wfAudioPlaylist": {
+    "message": "音声プレイリスト"
+  },
+  "wfKey": {
+    "message": "AES-128 キー"
+  },
+  "wfLicense": {
+    "message": "ライセンス"
+  },
+  "wfInit": {
+    "message": "初期化セグメント"
+  },
+  "wfFirstVideo": {
+    "message": "最初の映像セグメント"
+  },
+  "wfFirstAudio": {
+    "message": "最初の音声セグメント"
+  },
+  "wfPlayRequest": {
+    "message": "再生リクエスト"
+  },
+  "wfFirstFrame": {
+    "message": "最初のフレーム"
+  },
+  "wfNone": {
+    "message": "該当なし"
+  },
+  "wfUnmeasured": {
+    "message": "未計測"
+  },
+  "wfNote": {
+    "message": "バーは開始順です。プレーヤーが時間を返さない手順は未計測と表示します。"
+  },
   "sessionSave": {
     "message": "セッション保存"
   },

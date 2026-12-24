@@ -1,7 +1,7 @@
-import { useComputed } from '@preact/signals';
+import { useComputed, useSignal } from '@preact/signals';
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { detectProtocol, hasRequestOptions, isStreamUrl, KEY_SYSTEM_NAME, parseHeaderLines, type HeaderProblem, type LicenseOptions, type LicenseSystem, type RequestOptions, type StreamProtocol } from '@segvue/core';
+import { detectProtocol, hasRequestOptions, timelineProblems, isStreamUrl, KEY_SYSTEM_NAME, parseHeaderLines, type HeaderProblem, type LicenseOptions, type LicenseSystem, type RequestOptions, type StreamProtocol } from '@segvue/core';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { EventLog } from '@/src/components/EventLog';
 import { ExportMenu } from '@/src/components/ExportMenu';
@@ -9,6 +9,7 @@ import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { Ladder } from '@/src/components/Ladder';
 import { TrackPicker } from '@/src/components/TrackPicker';
 import { PlayerCharts } from '@/src/components/PlayerCharts';
+import { TimelinePanel } from '@/src/components/TimelinePanel';
 import { SummaryCards } from '@/src/components/SummaryCards';
 import { SupportNote } from '@/src/components/SupportNote';
 import { Brand, Icon } from '@/src/components/Icon';
@@ -89,6 +90,14 @@ function App() {
   const fatal = state.fatal.value;
   const started = useComputed(() => playback.segmentCount.value > 0).value;
   const panelOpen = usePanelOpen();
+  const chartTab = useSignal<'charts' | 'timeline'>('charts');
+  const logFocus = useSignal<{ t: number; n: number } | null>(null);
+  const showLog = useCallback((at: number) => {
+    logFocus.value = { t: at, n: (logFocus.value?.n ?? 0) + 1 };
+    document.getElementById('event-log')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, []);
+  // Shown on the timeline tab while the charts are open, so a new problem isn't missed.
+  const problemCount = useComputed(() => timelineProblems(playback.timeline.value, playback.stalls.value).length).value;
 
   const play = useCallback(
     (url: string, type: ProtocolChoice) => {
@@ -355,22 +364,55 @@ function App() {
                 </div>
               </div>
               <ErrorBoundary>
-                <SummaryCards summary={playback.summary} engine={state.engineName} />
+                <SummaryCards summary={playback.summary} engine={state.engineName} waterfall={playback.waterfall} />
               </ErrorBoundary>
               <SupportNote visible={state.exported.value} />
             </div>
           )}
           {/* Charts are rebuilt for a new stream or language, since their labels are set when they are created. */}
           <div class="panel" key={`${active?.id ?? 0}-${currentLanguage()}`}>
-            <ErrorBoundary>
-              <PlayerCharts samples={playback.samples} segments={playback.segments} panelOpen={panelOpen} />
-            </ErrorBoundary>
+            <div class="chart-tabs" role="tablist" aria-label={t('tlViews')}>
+              {(['charts', 'timeline'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  role="tab"
+                  id={`tab-${tab}`}
+                  aria-selected={chartTab.value === tab}
+                  aria-controls={`tabpanel-${tab}`}
+                  class={chartTab.value === tab ? 'on' : ''}
+                  onClick={() => (chartTab.value = tab)}
+                >
+                  {tab === 'charts' ? t('tabCharts') : t('tabTimeline')}
+                  {tab === 'timeline' && chartTab.value !== 'timeline' && problemCount > 0 && <span class="pill danger tab-badge">{t('tabProblems', String(problemCount))}</span>}
+                </button>
+              ))}
+            </div>
+            <div role="tabpanel" id={`tabpanel-${chartTab.value}`} aria-labelledby={`tab-${chartTab.value}`}>
+              <ErrorBoundary>
+                {chartTab.value === 'charts' ? (
+                  <PlayerCharts samples={playback.samples} segments={playback.segments} panelOpen={panelOpen} />
+                ) : (
+                  <TimelinePanel
+                    timeline={playback.timeline}
+                    stalls={playback.stalls}
+                    ladder={playback.ladder}
+                    samples={playback.samples}
+                    inspection={state.inspection.value}
+                    live={playback.summary.value?.live === true}
+                    video={player.video}
+                    onShowLog={showLog}
+                    onExport={player.exportTimeline}
+                  />
+                )}
+              </ErrorBoundary>
+            </div>
           </div>
-          <div class="panel">
+          <div class="panel" id="event-log">
             <h2>{t('sectionLog')}</h2>
             <div class="log-wrap">
               <ErrorBoundary>
-                <EventLog log={playback.log} ladder={playback.ladder} stalled={playback.stalled} />
+                <EventLog log={playback.log} ladder={playback.ladder} stalled={playback.stalled} focus={logFocus} />
               </ErrorBoundary>
             </div>
           </div>

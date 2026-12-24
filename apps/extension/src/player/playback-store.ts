@@ -1,5 +1,5 @@
 import { batch, computed, signal } from '@preact/signals';
-import { applyColumnsDelta, type LogEntry, type MediaKind, type PlayerView, type Rendition, type SampleColumns, type SegmentColumns, type Summary } from '@segvue/core';
+import { applyColumnsDelta, type LogEntry, type MediaKind, type PlayerView, type Rendition, type SampleColumns, type SegmentColumns, type Summary, type TimelineEntry, type TimelineStall, type WaterfallStep } from '@segvue/core';
 import { sameFields } from '../lib/same';
 import { mergePlayerViews } from '../lib/view-merge';
 
@@ -20,6 +20,9 @@ export class PlaybackStore {
   readonly log = signal<LogEntry[]>([]);
   readonly summary = signal<Summary | null>(null);
   readonly stalled = signal(false);
+  readonly timeline = signal<TimelineEntry[]>([]);
+  readonly stalls = signal<TimelineStall[]>([]);
+  readonly waterfall = signal<WaterfallStep[]>([]);
 
   readonly hasData = computed(() => this.summary.value !== null);
   readonly segmentCount = computed(() => this.summary.value?.segmentCount ?? 0);
@@ -32,12 +35,20 @@ export class PlaybackStore {
    */
   private sampleCols: SampleColumns = this.samples.value;
   private segmentCols: SegmentColumns = this.segments.value;
+  private timelineList: TimelineEntry[] = [];
 
   apply(view: PlayerView): void {
     if (view.samples) this.sampleCols = view.samples;
     else if (view.samplesDelta) this.sampleCols = applyColumnsDelta(this.sampleCols, view.samplesDelta);
     if (view.segments) this.segmentCols = view.segments;
     else if (view.segmentsDelta) this.segmentCols = applyColumnsDelta(this.segmentCols, view.segmentsDelta);
+    if (view.timeline) this.timelineList = view.timeline;
+    else if (view.timelineDelta) this.timelineList = this.timelineList.slice(view.timelineDelta.drop).concat(view.timelineDelta.add);
+    if (view.timelineDelta) {
+      // Like the charts: from here on the view carries the whole list.
+      const { timelineDelta: _d, ...rest } = view;
+      view = { ...rest, timeline: this.timelineList };
+    }
     const charts = Boolean(view.samples || view.samplesDelta || view.segments || view.segmentsDelta);
     if (charts) {
       // From here on the view carries the columns themselves, which a hidden page merges like any part.
@@ -56,6 +67,9 @@ export class PlaybackStore {
       if (view.log) this.log.value = view.log;
       if (view.samples) this.samples.value = view.samples;
       if (view.segments) this.segments.value = view.segments;
+      if (view.timeline) this.timeline.value = view.timeline;
+      if (view.stalls) this.stalls.value = view.stalls;
+      if (view.waterfall) this.waterfall.value = view.waterfall;
       if (!this.summary.value || !sameFields(this.summary.value, view.summary)) this.summary.value = view.summary;
       this.stalled.value = view.stalled;
     });
@@ -81,6 +95,10 @@ export class PlaybackStore {
       this.samples.value = this.sampleCols;
       this.segments.value = this.segmentCols;
       this.log.value = [];
+      this.timelineList = [];
+      this.timeline.value = [];
+      this.stalls.value = [];
+      this.waterfall.value = [];
       this.summary.value = null;
       this.stalled.value = false;
     });

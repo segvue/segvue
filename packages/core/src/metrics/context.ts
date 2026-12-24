@@ -11,6 +11,8 @@ export interface AggregatorOptions {
   lowBufferSeconds?: number;
   /** Media segments kept for percentiles (the most recent ones). */
   maxStats?: number;
+  /** Segment requests kept for the timeline, and stalls. */
+  maxTimeline?: number;
 }
 
 export const DEFAULT_OPTIONS: Required<AggregatorOptions> = {
@@ -19,6 +21,7 @@ export const DEFAULT_OPTIONS: Required<AggregatorOptions> = {
   lowHeadroomThreshold: 1,
   lowBufferSeconds: 10,
   maxStats: 5000,
+  maxTimeline: 3000,
 };
 
 /** What every collector may use: options, the clock, the log and the change counters. */

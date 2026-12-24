@@ -9,6 +9,9 @@ export function mergePlayerViews(prev: PlayerView | null, next: PlayerView): Pla
   if (next.log) out.log = next.log;
   if (next.samples) out.samples = next.samples;
   if (next.segments) out.segments = next.segments;
+  if (next.timeline) out.timeline = next.timeline;
+  if (next.stalls) out.stalls = next.stalls;
+  if (next.waterfall) out.waterfall = next.waterfall;
   return out;
 }
 

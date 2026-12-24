@@ -3014,6 +3014,335 @@
       }
     }
   },
+  "tabCharts": {
+    "message": "Charts"
+  },
+  "tabTimeline": {
+    "message": "Timeline"
+  },
+  "tabProblems": {
+    "message": "$COUNT$ problems",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlViews": {
+    "message": "Chart view"
+  },
+  "tlZoom": {
+    "message": "Visible span"
+  },
+  "tlZoom30": {
+    "message": "30 s"
+  },
+  "tlZoom120": {
+    "message": "2 min"
+  },
+  "tlZoomAll": {
+    "message": "All"
+  },
+  "tlFollowLive": {
+    "message": "Follow live"
+  },
+  "tlFollowPlay": {
+    "message": "Follow playback"
+  },
+  "tlEarlier": {
+    "message": "Earlier"
+  },
+  "tlLater": {
+    "message": "Later"
+  },
+  "tlSplit": {
+    "message": "Split by quality"
+  },
+  "tlMerge": {
+    "message": "Video in one row"
+  },
+  "tlOnlyProblems": {
+    "message": "Problems only"
+  },
+  "tlExport": {
+    "message": "Export visible range"
+  },
+  "tlSession": {
+    "message": "Whole session $SPAN$ · $COUNT$ problems",
+    "placeholders": {
+      "span": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "tlPrev": {
+    "message": "Previous problem"
+  },
+  "tlNext": {
+    "message": "Next problem"
+  },
+  "tlRange": {
+    "message": "Visible $RANGE$: $SEGS$ video segments, $PROBS$ problems, average headroom $HEAD$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      },
+      "segs": {
+        "content": "$2"
+      },
+      "probs": {
+        "content": "$3"
+      },
+      "head": {
+        "content": "$4"
+      }
+    }
+  },
+  "tlVideo": {
+    "message": "Video"
+  },
+  "tlVideoSub": {
+    "message": "Quality played"
+  },
+  "tlAudio": {
+    "message": "Audio"
+  },
+  "tlSubtitles": {
+    "message": "Subtitles"
+  },
+  "tlGot": {
+    "message": "Downloaded (darker is higher quality)"
+  },
+  "tlChecked": {
+    "message": "Downloaded and checked"
+  },
+  "tlFailed": {
+    "message": "Request failed"
+  },
+  "tlAborted": {
+    "message": "Abandoned"
+  },
+  "tlGap": {
+    "message": "Gap in time"
+  },
+  "tlBlank": {
+    "message": "Blank: not downloaded"
+  },
+  "tlFlagSwitch": {
+    "message": "To $Q$",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlFlagStall": {
+    "message": "Stall $D$",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlFlagNow": {
+    "message": "Now"
+  },
+  "tlEmpty": {
+    "message": "Segments show here as they load."
+  },
+  "tlPick": {
+    "message": "Pick a segment to see its record here."
+  },
+  "tlDetailTitle": {
+    "message": "$KIND$ · segment #$SN$ · from $AT$ for $LEN$",
+    "placeholders": {
+      "kind": {
+        "content": "$1"
+      },
+      "sn": {
+        "content": "$2"
+      },
+      "at": {
+        "content": "$3"
+      },
+      "len": {
+        "content": "$4"
+      }
+    }
+  },
+  "tlDetailStall": {
+    "message": "Stall at $AT$ for $LEN$",
+    "placeholders": {
+      "at": {
+        "content": "$1"
+      },
+      "len": {
+        "content": "$2"
+      }
+    }
+  },
+  "tlQuality": {
+    "message": "Quality"
+  },
+  "tlSize": {
+    "message": "Size"
+  },
+  "tlTtfb": {
+    "message": "First byte"
+  },
+  "tlDownload": {
+    "message": "Download"
+  },
+  "tlHeadroom": {
+    "message": "Headroom"
+  },
+  "tlBuffer": {
+    "message": "Buffer then"
+  },
+  "tlEstimate": {
+    "message": "Bandwidth estimate then"
+  },
+  "tlStatusOk": {
+    "message": "Downloaded"
+  },
+  "tlStatusFailed": {
+    "message": "Request failed"
+  },
+  "tlStatusHttp": {
+    "message": "HTTP $S$ · request failed",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlStatusAborted": {
+    "message": "Abandoned"
+  },
+  "tlStatusGap": {
+    "message": "Gap of $LEN$",
+    "placeholders": {
+      "len": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlStatusStall": {
+    "message": "Stall"
+  },
+  "tlNoteChecked": {
+    "message": "A sample of the manifest check: it starts with a keyframe."
+  },
+  "tlNoteCheckedNoKey": {
+    "message": "A sample of the manifest check: it doesn't start with a keyframe."
+  },
+  "tlNoteUnchecked": {
+    "message": "Not a manifest check sample, so its keyframes and timestamps aren't checked."
+  },
+  "tlNoteRetried": {
+    "message": "This time was downloaded again in $Q$.",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlNoteNotRetried": {
+    "message": "No later download of this time yet."
+  },
+  "tlNoteGap": {
+    "message": "$LEN$ is missing between the previous segment's end and this one's start.",
+    "placeholders": {
+      "len": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlNoteStall": {
+    "message": "The buffer ran out and playback stopped."
+  },
+  "tlNoteBefore": {
+    "message": "In the 10 seconds before: $LIST$.",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlCopy": {
+    "message": "Copy address"
+  },
+  "tlCopied": {
+    "message": "Copied"
+  },
+  "tlShowLog": {
+    "message": "Show in log"
+  },
+  "tlClose": {
+    "message": "Close"
+  },
+  "tlNoUrl": {
+    "message": "A stall has no address."
+  },
+  "wfShow": {
+    "message": "Show steps"
+  },
+  "wfHide": {
+    "message": "Hide steps"
+  },
+  "wfTitle": {
+    "message": "Steps to the first frame"
+  },
+  "wfTotal": {
+    "message": "From the session start to the first frame: $MS$",
+    "placeholders": {
+      "ms": {
+        "content": "$1"
+      }
+    }
+  },
+  "wfManifest": {
+    "message": "Manifest"
+  },
+  "wfPlaylist": {
+    "message": "Media playlist"
+  },
+  "wfAudioPlaylist": {
+    "message": "Audio playlist"
+  },
+  "wfKey": {
+    "message": "AES-128 key"
+  },
+  "wfLicense": {
+    "message": "License"
+  },
+  "wfInit": {
+    "message": "Init segment"
+  },
+  "wfFirstVideo": {
+    "message": "First video segment"
+  },
+  "wfFirstAudio": {
+    "message": "First audio segment"
+  },
+  "wfPlayRequest": {
+    "message": "Play requested"
+  },
+  "wfFirstFrame": {
+    "message": "First frame"
+  },
+  "wfNone": {
+    "message": "Not used"
+  },
+  "wfUnmeasured": {
+    "message": "Not measured"
+  },
+  "wfNote": {
+    "message": "Bars are in the order they started. Steps the player gives no time for show as not measured."
+  },
   "sessionSave": {
     "message": "Save"
   },
