@@ -26,6 +26,9 @@
   "popupAbout": {
     "message": "정보·후원"
   },
+  "settingSaveFailed": {
+    "message": "설정을 저장하지 못해 이전 값으로 돌렸어요."
+  },
   "remove": {
     "message": "삭제"
   },

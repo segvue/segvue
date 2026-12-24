@@ -20,6 +20,7 @@ import { currentLanguage, initLanguage, t } from '@/src/lib/i18n';
 import { announcePanel } from '@/src/lib/panel-link';
 import '@/src/styles.css';
 import './panel.css';
+import { SaveFailedNote } from '@/src/components/SaveFailedNote';
 
 /** Segment download chart; redraws only when requests change. */
 const RequestChart = memo(function RequestChart({ requests }: { requests: ReadonlySignal<RequestRow[]> }) {
@@ -81,6 +82,7 @@ function Panel() {
         </button>
         <LanguageMenu />
       </header>
+      <SaveFailedNote />
 
       {net.state.coreError.value && <p class="hint">{t('coreError')}</p>}
 

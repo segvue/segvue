@@ -1,5 +1,5 @@
 import { fullUrlsSetting } from '../lib/settings';
-import { carryQuery, finding, NO_REQUEST_OPTIONS, type RequestOptions, type CheckCode, type ExportFile, type ExportKind, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker, type TrackKind } from '@segvue/core';
+import { carryQuery, finding, NO_REQUEST_OPTIONS, type RequestOptions, type CheckCode, type ExportFile, type ExportKind, type ExportPurpose, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker, type TrackKind } from '@segvue/core';
 import { CoreClient } from './core-client';
 import { CorsProbe } from './cors-probe';
 import { createEngine, type Engine, type EngineTracks } from './engine';
@@ -17,8 +17,9 @@ export interface SessionCallbacks {
   onCoreRestart(): void;
   onFatal(code: string): void;
   onInspecting(): void;
+  onInspectCancelled(): void;
   onInspection(inspection: Inspection): void;
-  onExport(file: ExportFile): void;
+  onExport(file: ExportFile, purpose: ExportPurpose): void;
   /** A URL the stream needs can't be read by a web page on another site. */
   onCorsFinding(finding: Finding): void;
   /** The audio and subtitle tracks, or the ones playing, changed. */
@@ -79,6 +80,7 @@ export class Session {
     this.core = new CoreClient({
       onView: callbacks.onView,
       onInspecting: callbacks.onInspecting,
+      onInspectCancelled: callbacks.onInspectCancelled,
       onInspection: callbacks.onInspection,
       onExport: callbacks.onExport,
       onError: callbacks.onCoreError,
@@ -98,6 +100,8 @@ export class Session {
     this.probeCors('manifest', this.url);
     // Startup counts from the first play request (autoplay or the user), not from loading the page.
     this.listen('play', () => {
+      // Resuming after a pause: the playhead gets a second from now, not from before the pause.
+      this.lastMoveT = this.now();
       if (this.playRequested) return;
       this.playRequested = true;
       this.emit({ type: 'playRequest', t: this.now() });
@@ -119,6 +123,14 @@ export class Session {
       this.stalled = true;
       this.emit({ type: 'stallStart', t: this.now(), position: this.video.currentTime });
     });
+    // A viewer's pause or the end of the stream closes a stall in progress: waiting after that is not a stall.
+    const closeStall = () => {
+      if (!this.stalled) return;
+      this.stalled = false;
+      this.emit({ type: 'stallEnd', t: this.now(), position: this.video.currentTime });
+    };
+    this.listen('pause', closeStall);
+    this.listen('ended', closeStall);
     // A seek replaces any stall in progress; seek buffering is not a stall, it's counted as seek wait.
     this.listen('seeking', () => {
       this.seekStartT ??= this.now();
@@ -162,10 +174,12 @@ export class Session {
   }
 
   inspect(): void {
+    // Queued events go first: a session start still in the queue would otherwise cancel this check.
+    this.flush();
     this.core.inspect(this.url, this.protocol, this.request);
   }
 
-  requestExport(kind: ExportKind): void {
+  requestExport(kind: ExportKind, purpose: ExportPurpose = 'download'): void {
     this.flush();
     this.core.requestExport(kind, {
       app: 'SegVue',
@@ -174,7 +188,7 @@ export class Session {
       startedAt: this.wallOrigin,
       exportedAt: Date.now(),
       fullUrls: fullUrlsSetting.value.value,
-    });
+    }, purpose);
   }
 
   get startedAt(): number {

@@ -5,6 +5,7 @@ import type { Inspection, ManifestRow, NetRequest } from '@segvue/core';
 import { exportFileName, saveFile } from '../lib/download';
 import { mapLimit } from '../lib/map-limit';
 import { CoreClient } from '../player/core-client';
+import { CaptureQueue } from './capture-queue';
 import { newestPerUrl, toNetRequest, type HarEntry } from './har';
 import { NetworkStore } from './network-store';
 
@@ -34,25 +35,26 @@ export type CaptureState = ReturnType<typeof createCaptureState>;
 export function useNetworkCapture() {
   const state = useMemo(createCaptureState, []);
   const core = useRef<CoreClient | null>(null);
+  const queue = useRef<CaptureQueue | null>(null);
   // Names export files after the first manifest seen.
   const firstManifest = useRef('');
 
   useEffect(() => {
     void fullUrlsSetting.load();
-    let pending: NetRequest[] = [];
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let disposed = false;
+    const capture = new CaptureQueue((rows) => client.sendNetwork(rows), BATCH_MS);
+    queue.current = capture;
 
-    const loadHistory = () =>
-      // Requests made before the panel opened, when Chrome kept them.
+    const loadHistory = () => {
+      // Requests made before the panel opened, when Chrome kept them; dropped if the page changes meanwhile.
+      const round = capture.round;
       browser.devtools.network.getHAR((log) => {
         const entries = (log.entries ?? []) as HarEntry[];
         const newest = newestPerUrl(entries);
         void mapLimit(entries, READ_LIMIT, (entry, i) => toNetRequest(entry, newest.has(i))).then((rows) => {
-          const kept = rows.filter((r): r is NetRequest => r !== null);
-          if (!disposed && kept.length) client.sendNetwork(kept);
+          capture.sendNow(rows.filter((r): r is NetRequest => r !== null), round);
         });
       });
+    };
 
     const client = new CoreClient({
       onNetwork: (view) => {
@@ -60,6 +62,7 @@ export function useNetworkCapture() {
         state.network.apply(view);
       },
       onInspecting: () => (state.inspecting.value = true),
+      onInspectCancelled: () => (state.inspecting.value = false),
       onInspection: (result) =>
         batch(() => {
           state.inspecting.value = false;
@@ -73,7 +76,7 @@ export function useNetworkCapture() {
         }),
       // A new worker starts empty: read the page's requests again.
       onRestart: () => {
-        pending = [];
+        capture.reset();
         state.network.reset();
         clearInspection(state);
         loadHistory();
@@ -81,22 +84,17 @@ export function useNetworkCapture() {
     });
     core.current = client;
 
-    const flush = () => {
-      timer = null;
-      if (pending.length) client.sendNetwork(pending);
-      pending = [];
-    };
     const send = async (entries: HarEntry[]) => {
+      // A Clear or a page change while a body is still being read makes these rows stale.
+      const round = capture.round;
       const rows = (await Promise.all(entries.map((e) => toNetRequest(e)))).filter((r): r is NetRequest => r !== null);
-      if (disposed || rows.length === 0) return;
-      pending.push(...rows);
-      timer ??= setTimeout(flush, BATCH_MS);
+      capture.add(rows, round);
     };
 
     loadHistory();
     const onFinished = (entry: HarEntry) => void send([entry]);
     const onNavigated = () => {
-      pending = [];
+      capture.reset();
       client.resetNetwork();
       clearInspection(state);
     };
@@ -107,8 +105,8 @@ export function useNetworkCapture() {
     browser.devtools.network.onRequestFinished.addListener(onFinished);
     browser.devtools.network.onNavigated.addListener(onNavigated);
     return () => {
-      disposed = true;
-      if (timer !== null) clearTimeout(timer);
+      capture.close();
+      queue.current = null;
       document.removeEventListener('visibilitychange', onVisibility);
       browser.devtools.network.onRequestFinished.removeListener(onFinished);
       browser.devtools.network.onNavigated.removeListener(onNavigated);
@@ -118,6 +116,7 @@ export function useNetworkCapture() {
   }, [state]);
 
   const clear = useCallback(() => {
+    queue.current?.reset();
     core.current?.resetNetwork();
     clearInspection(state);
   }, [state]);

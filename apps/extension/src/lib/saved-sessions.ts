@@ -39,3 +39,10 @@ export function onSavedChange(fn: () => void): () => void {
 }
 
 export const compareUrl = () => browser.runtime.getURL('/compare.html');
+
+/** The picks whose session still exists; the same array when none went, so nothing redraws. */
+export function keepExisting(picked: string[], sessions: readonly SavedSession[]): string[] {
+  const ids = new Set(sessions.map((s) => s.id));
+  const kept = picked.filter((id) => ids.has(id));
+  return kept.length === picked.length ? picked : kept;
+}

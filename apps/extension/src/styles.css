@@ -385,6 +385,8 @@ tr.warn td, tr.warn td.time { color: var(--danger); }
 .toggle + .hint { margin-top: var(--sp-1); }
 .support-note { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: var(--sp-3) 0 0; font-size: var(--fs-sm); color: var(--muted); }
 .support-note a { color: var(--accent-text); }
+.save-failed { display: flex; gap: var(--sp-2); align-items: center; margin: var(--sp-2) 0; padding: 6px var(--sp-3); border-radius: var(--radius); background: var(--danger-soft); color: var(--danger); font-size: var(--fs-sm); }
+.save-failed .link { margin-left: auto; }
 
 /* Charts (player page and DevTools panel) */
 .chart { position: relative; min-width: 0; }

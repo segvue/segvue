@@ -1,6 +1,6 @@
 import { signal } from '@preact/signals';
 import { describe, expect, it } from 'vitest';
-import { bindStored, type StorageAreaLike, type StorageChangesLike } from '../src/lib/stored';
+import { bindStored, saveFailed, type StorageAreaLike, type StorageChangesLike } from '../src/lib/stored';
 
 type Listener = Parameters<StorageChangesLike['addListener']>[0];
 
@@ -65,5 +65,43 @@ describe('bindStored', () => {
     const value = signal(true);
     await bindStored(value, 'autoOpen', asBool, store.area, store.changes).ready;
     expect(value.value).toBe(false);
+  });
+
+  it('shows the old value again when saving fails', async () => {
+    const store = fakeStorage({ autoOpen: false });
+    store.area.set = async () => {
+      throw new Error('QUOTA_BYTES quota exceeded');
+    };
+    const value = signal(false);
+    const binding = bindStored(value, 'autoOpen', asBool, store.area, store.changes);
+    await binding.ready;
+    const saving = binding.save(true);
+    expect(value.value).toBe(true);
+    expect(await saving).toBe(false);
+    expect(value.value).toBe(false);
+    expect(saveFailed.value).toBe(true);
+  });
+
+  it('keeps a newer change from another page when its own save fails', async () => {
+    const store = fakeStorage({ autoOpen: false });
+    let fail!: (e: Error) => void;
+    store.area.set = () => new Promise((_, reject) => (fail = reject));
+    const value = signal(false);
+    const binding = bindStored(value, 'autoOpen', asBool, store.area, store.changes);
+    await binding.ready;
+    const saving = binding.save(true);
+    store.emit('autoOpen', true);
+    fail(new Error('gone'));
+    expect(await saving).toBe(false);
+    expect(value.value).toBe(true);
+  });
+
+  it('clears the failure after a save that works', async () => {
+    saveFailed.value = true;
+    const store = fakeStorage();
+    const value = signal(false);
+    const binding = bindStored(value, 'autoOpen', asBool, store.area, store.changes);
+    expect(await binding.save(true)).toBe(true);
+    expect(saveFailed.value).toBe(false);
   });
 });
