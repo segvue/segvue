@@ -73,18 +73,32 @@ function cutAddressFields(doc: Doc): void {
   for (const k of Object.keys(licenses ?? {})) cut(licenses, k);
 }
 
-/** Every string in a value, with its holder, so a found secret can be taken out in place. */
-function eachString(value: unknown, visit: (s: string, set: (v: string) => void) => void): void {
-  if (Array.isArray(value)) value.forEach((v, i) => (typeof v === 'string' ? visit(v, (n) => (value[i] = n)) : eachString(v, visit)));
+type Visit = (s: string, set: (v: string) => void, key: string) => void;
+
+/** Every string in a value, with its holder and the key it sits under (an array's own key for its items), so a found secret can be taken out in place. */
+function eachString(value: unknown, visit: Visit, key = ''): void {
+  if (Array.isArray(value)) value.forEach((v, i) => (typeof v === 'string' ? visit(v, (n) => (value[i] = n), key) : eachString(v, visit, key)));
   else if (value && typeof value === 'object') {
     const o = value as Record<string, unknown>;
     for (const k of Object.keys(o)) {
       const v = o[k];
-      if (typeof v === 'string') visit(v, (n) => (o[k] = n));
-      else eachString(v, visit);
+      if (typeof v === 'string') visit(v, (n) => (o[k] = n), k);
+      else eachString(v, visit, k);
     }
   }
 }
+
+/**
+ * Fields the app writes itself, not the stream: the file's format and
+ * version, the app, the times, and values from fixed lists. A secret is never
+ * looked for there, so a token that happens to be a common word can't break
+ * the file.
+ */
+const OWN_FIELDS = new Set([
+  'format', 'formatVersion', 'app', 'appVersion', 'engine', 'protocol', 'startedAt', 'exportedAt',
+  'kind', 'type', 'status', 'severity', 'code', 'mediaKind', 'trackKind', 'phase', 'source', 'direction', 'reason',
+  'label', 'container', 'codecs', 'category', 'omitted', 'system', 'systems', 'schemes', 'cache', 'http',
+]);
 
 /**
  * A copy of an export with no signed tokens: address fields cut at their
@@ -119,7 +133,8 @@ export function withoutQueries<T>(value: T): T {
         r.omitted = 'tokenLeft';
       }
     }
-    eachString(copy, (s, set) => {
+    eachString(copy, (s, set, key) => {
+      if (OWN_FIELDS.has(key)) return;
       let out = s;
       for (const x of secrets) if (out.includes(x)) out = out.split(x).join('(hidden)');
       if (out !== s) set(out);

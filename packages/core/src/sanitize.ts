@@ -153,6 +153,48 @@ function cleanXmlText(raw: string, isAddress: boolean, entities = true): string 
   return cuts.length ? removeRead(raw, d, cuts) : raw;
 }
 
+/** A piece of an address element's content: text, CDATA, or a comment or instruction that is no part of the value. */
+interface Piece {
+  kind: 'text' | 'cdata' | 'other';
+  raw: string;
+}
+
+const plain = (raw: string): Decoded => ({
+  text: raw,
+  start: Array.from({ length: raw.length }, (_, k) => k),
+  end: Array.from({ length: raw.length }, (_, k) => k + 1),
+});
+
+/**
+ * An address element's content as XML reads it: its text and CDATA pieces
+ * make one value. The cut is found in that value, then each piece loses its
+ * own part of it, so an address split across text and CDATA is cut whole.
+ */
+function cleanAddressPieces(pieces: Piece[]): string {
+  const read = pieces.map((p) => (p.kind === 'text' ? decodeXml(p.raw) : p.kind === 'cdata' ? plain(p.raw) : null));
+  const value = read.map((d) => d?.text ?? '').join('');
+  const lead = value.length - value.trimStart().length;
+  const body = value.trim();
+  const q = body.search(/[?#]/);
+  const from = q < 0 ? Infinity : lead + q;
+  const to = lead + body.length;
+  let offset = 0;
+  let out = '';
+  pieces.forEach((p, k) => {
+    const d = read[k];
+    if (!d) {
+      out += p.raw;
+      return;
+    }
+    const lf = Math.max(0, Math.min(d.text.length, from - offset));
+    const lt = Math.max(0, Math.min(d.text.length, to - offset));
+    offset += d.text.length;
+    const kept = lf < lt ? removeRead(p.raw, d, [[lf, lt]]) : p.raw;
+    out += p.kind === 'cdata' ? `<![CDATA[${kept}]]>` : kept;
+  });
+  return out;
+}
+
 const NAME = /[A-Za-z_][\w:.-]*/y;
 const ATTR_START = /\s+([A-Za-z_][\w:.-]*)\s*=\s*(["'])/y;
 const TAG_END = /\s*(\/?)>/y;
@@ -175,35 +217,51 @@ export function stripXml(text: string, truncated = false): string | null {
   let out = '';
   let i = 0;
   const stack: string[] = [];
-  const fail = () => (truncated ? out : null);
-  const inAddress = () => XML_URL_ELEMENTS.has(localName(stack[stack.length - 1] ?? ''));
+  /** The content of the address element being read, cut once it closes. */
+  let pieces: Piece[] | null = null;
+  const emit = (piece: Piece) => {
+    if (pieces) pieces.push(piece);
+    else out += piece.kind === 'cdata' ? `<![CDATA[${piece.raw}]]>` : piece.raw;
+  };
+  const flush = () => {
+    if (pieces) out += cleanAddressPieces(pieces);
+    pieces = null;
+  };
+  const fail = () => {
+    if (!truncated) return null;
+    flush();
+    return out;
+  };
   while (i < text.length) {
     const lt = text.indexOf('<', i);
     const end = lt < 0 ? text.length : lt;
     if (end > i) {
       const chunk = text.slice(i, end);
-      out += cleanXmlText(chunk, inAddress());
+      if (pieces) pieces.push({ kind: 'text', raw: chunk });
+      else out += cleanXmlText(chunk, false);
       i = end;
       continue;
     }
     if (text.startsWith('<!--', i)) {
       const e = text.indexOf('-->', i + 4);
       if (e < 0) return fail();
-      out += text.slice(i, e + 3);
+      emit({ kind: 'other', raw: text.slice(i, e + 3) });
       i = e + 3;
       continue;
     }
     if (text.startsWith('<![CDATA[', i)) {
       const e = text.indexOf(']]>', i + 9);
       if (e < 0) return fail();
-      out += `<![CDATA[${cleanXmlText(text.slice(i + 9, e), inAddress(), false)}]]>`;
+      const inner = text.slice(i + 9, e);
+      if (pieces) pieces.push({ kind: 'cdata', raw: inner });
+      else out += `<![CDATA[${cleanXmlText(inner, false, false)}]]>`;
       i = e + 3;
       continue;
     }
     if (text.startsWith('<?', i)) {
       const e = text.indexOf('?>', i + 2);
       if (e < 0) return fail();
-      out += text.slice(i, e + 2);
+      emit({ kind: 'other', raw: text.slice(i, e + 2) });
       i = e + 2;
       continue;
     }
@@ -222,7 +280,7 @@ export function stripXml(text: string, truncated = false): string | null {
         else if (c === '>' && depth <= 0) break;
       }
       if (j >= text.length) return fail();
-      out += text.slice(i, j + 1);
+      emit({ kind: 'other', raw: text.slice(i, j + 1) });
       i = j + 1;
       continue;
     }
@@ -230,10 +288,13 @@ export function stripXml(text: string, truncated = false): string | null {
       const m = at(CLOSE, text, i);
       if (!m || stack[stack.length - 1] !== m[1]) return fail();
       stack.pop();
+      flush();
       out += m[0];
       i += m[0].length;
       continue;
     }
+    // An element inside an address element: its value can't be read as one address.
+    if (pieces) return fail();
     const name = at(NAME, text, i + 1);
     if (!name) return fail();
     let tag = `<${name[0]}`;
@@ -254,9 +315,13 @@ export function stripXml(text: string, truncated = false): string | null {
     if (!e) return fail();
     out += tag + e[0];
     i = j + e[0].length;
-    if (!e[1]) stack.push(name[0]);
+    if (!e[1]) {
+      stack.push(name[0]);
+      if (XML_URL_ELEMENTS.has(localName(name[0]))) pieces = [];
+    }
   }
   if (stack.length && !truncated) return null;
+  flush();
   return out;
 }
 
@@ -278,16 +343,19 @@ const QUERY_PAIR = /[?&;]([\w.~-]+)=([^&;\s"'<>#]+)/g;
 
 /**
  * Query values that look like credentials in the addresses and texts given:
- * a credential-like key with a value of 6+ characters, or any value of 24+.
+ * a credential-like key with a value of 6+ characters that has a digit or
+ * is 12+ long, or any value of 24+. Read through CDATA markers, which can
+ * split a value from its key.
  * After sanitizing, none of these may remain anywhere in an export.
  */
 export function secretValues(texts: Iterable<string>): string[] {
   const out = new Set<string>();
   for (const text of texts) {
-    for (const m of text.replace(/&amp;/g, '&').matchAll(QUERY_PAIR)) {
+    for (const m of text.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').matchAll(QUERY_PAIR)) {
       const key = m[1] as string;
       const value = m[2] as string;
-      if ((SECRET_KEY.test(key) && value.length >= 6) || value.length >= 24) out.add(value);
+      // A plain word such as "session" is no credential: a digit or some length is.
+      if ((SECRET_KEY.test(key) && value.length >= 6 && (/\d/.test(value) || value.length >= 12)) || value.length >= 24) out.add(value);
     }
   }
   return [...out];
