@@ -15,18 +15,20 @@ PLAYER
 • Paste a stream address, or right-click a link and choose Open in SegVue.
 • Renditions with resolution, bitrate, frame rate and codecs. Click one to lock it, or leave it on Auto.
 • Live charts: playing bitrate against the bandwidth estimate, buffer ahead, live latency, and each segment's download time and headroom.
-• Audio and subtitle menus, with each switch timed.
+• Audio and subtitle menus, including captions inside the video (CEA-608), with each switch timed.
 • Request headers and cookies for protected streams, and a license server for Widevine or ClearKey DRM. Kept in the tab's memory only.
 
 STREAM DIAGNOSIS
 • Pick a goal (low-latency live, smooth VOD, or general). The key figures for it come first, and the guide says in plain sentences what is outside its limits right now.
 • Startup, time to first byte, throughput, headroom, stalls, dropped frames, quality switches, latency and errors.
+• Live HLS playlists that stop, skip segments or restart, and signed addresses refused with 401 or 403 or past their expiry.
 • Event log of switches, stalls, seeks, slow segments, ad breaks, license requests and errors.
 
 MANIFEST AND SEGMENT CHECKS
 • HLS against RFC 8216 and DASH MPDs: codecs, bandwidth, target durations, segment counts, alternate renditions and I-frame playlists.
 • Reads the first segments (MPEG-TS or fragmented MP4) for keyframes, codecs, lengths and timestamp jumps.
 • Low-Latency HLS (parts, blocking reload, hold-back) and LL-DASH target latency.
+• AES-128 keys: download time, size, https, IV and key rotation.
 • DRM signalling, audio and subtitle tracks, WebVTT, and ad markers (DATERANGE, CUE-OUT, SCTE-35).
 • Tells you when another website's player would be blocked by CORS.
 
@@ -40,7 +42,7 @@ DEVTOOLS PANEL
 
 ALSO
 • Save sessions and compare up to four side by side.
-• Export a session as JSON, or segments and samples as CSV.
+• Export a session as JSON, or segments and samples as CSV. Exported and saved files leave out address tokens unless you keep them.
 • Optional auto-open: .m3u8 and .mpd links go straight to the player.
 • English, Korean and Japanese.
 
