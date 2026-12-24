@@ -50,7 +50,7 @@ const INSTRUMENT = () => {
 const STUB_DEVTOOLS = (tabId: number) => {
   const finished: Array<(e: unknown) => void> = [];
   const noop = { addListener() {}, removeListener() {} };
-  (chrome as unknown as { devtools: unknown }).devtools = {
+  const api = {
     inspectedWindow: { tabId, eval: (_code: string, cb?: (r: unknown, e: unknown) => void) => cb?.(undefined, { isException: true }) },
     network: {
       getHAR: (cb: (log: { entries: unknown[] }) => void) => cb({ entries: [] }),
@@ -59,6 +59,10 @@ const STUB_DEVTOOLS = (tabId: number) => {
     },
     panels: { themeName: 'default' },
   };
+  // The extension reads `browser` when Chrome has it, else `chrome`.
+  for (const host of [(globalThis as { chrome?: object }).chrome, (globalThis as { browser?: object }).browser]) {
+    if (host) Object.defineProperty(host, 'devtools', { value: api, configurable: true });
+  }
   (window as unknown as { __feed: (r: { url: string; status: number; mime: string; size: number; time: number }) => void }).__feed = (r) => {
     const entry = {
       request: { url: r.url, method: 'GET', headers: [] },
@@ -117,6 +121,8 @@ test('segment chart redraw lag: player page vs DevTools panel', async ({ context
   const panel = await context.newPage();
   await panel.setViewportSize({ width: 900, height: 900 });
   await panel.addInitScript(STUB_DEVTOOLS, tabId);
+  panel.on('pageerror', (e) => console.log(`PANEL ERROR ${e.message}`));
+  panel.on('console', (m) => m.type() === 'error' && console.log(`PANEL CONSOLE ${m.text()}`));
   await panel.goto(`chrome-extension://${extensionId}/devtools-panel.html`);
   context.on('requestfinished', async (req) => {
     if (!/\.(m3u8|ts)(\?|$)/.test(req.url()) || panel.isClosed()) return;
@@ -128,7 +134,12 @@ test('segment chart redraw lag: player page vs DevTools panel', async ({ context
       .evaluate((r) => (window as unknown as { __feed: (x: typeof r) => void }).__feed(r), { url: req.url(), status: res?.status() ?? 0, mime, size, time: Math.max(1, timing.responseEnd) })
       .catch(() => undefined);
   });
-  await expect(panel.locator('section.chart h3').first()).toBeVisible({ timeout: 30_000 });
+  await expect(panel.locator('section.chart h3').first())
+    .toBeVisible({ timeout: 30_000 })
+    .catch(async (e) => {
+      console.log(`PANEL TEXT ${(await panel.locator('body').innerText()).slice(0, 600)}`);
+      throw e;
+    });
   await player.waitForTimeout(5_000);
   await resetLog(player);
   await resetLog(panel);
