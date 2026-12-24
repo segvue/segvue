@@ -8,6 +8,9 @@
 - **Live playlist changes (HLS):** the player logs and counts, and the DevTools panel counts, a live playlist that reloads with no new segment for more than 1.5 target durations, segments that left it before a reload saw them, and numbering restarts; shown in the summary and the diagnosis.
 - **Privacy:** exported files, saved sessions and request CSVs leave out each address's query and fragment unless you turn on "Keep tokens in exported files"; a key written inline in a playlist is shown and exported as hidden; the recent list can be turned off in Settings.
 - **Fixes from a second outside review:**
+  - Address fields of the exported inspection lose their query and fragment too when relative (a variant's URI as the master wrote it).
+  - MPD address attributes and BaseURL lose a fragment as well as a query.
+  - A live DASH period that has ended is asked only for the segments it holds.
   - Exported files take tokens off by format: HLS URI lines and URI="…", MPD attributes in either quote and element text, absolute addresses anywhere; the XML declaration stays intact.
   - An inline key on an indented key tag is hidden too.
   - Session files opened on the compare page lose their address's token unless "Keep tokens in exported files" is on.
