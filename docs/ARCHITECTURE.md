@@ -7,13 +7,17 @@ packages/core/      DOM-free TypeScript: metric collectors, stream diagnosis rul
 apps/extension/     WXT + Preact extension: popup, player page, DevTools panel, hls.js / dash.js adapters
 ```
 
-The UI thread only drives playback, timestamps player and `<video>` events, and sends them in batches to a Web Worker running `@segvue/core`. The worker keeps history in fixed-size ring buffers and sends back only the parts that changed: chart data as ready-to-draw columns, the summary and new log entries. hls.js transmuxing runs in its own bundled worker (`hls.worker.js`), because MV3 extension pages cannot start `blob:` workers.
+The UI thread only drives playback, timestamps player and `<video>` events, and sends them in batches to a Web Worker running `@segvue/core`. The worker keeps history in fixed-size ring buffers and sends back only the parts that changed, at most every 0.5 s: the summary, new log entries and chart data as ready-to-draw columns. Once the page holds a chart's columns, the worker sends only the new points and how many old ones to drop (`samplesDelta`, `segmentsDelta`), and the page applies them in place; after a reset, or when the page is too far behind, it sends the whole series again. hls.js transmuxing runs in its own bundled worker (`hls.worker.js`), because MV3 extension pages cannot start `blob:` workers.
 
-- The page keeps state in Preact signals, one per part of the view, so a chart redraws only when its data changes. While the tab is hidden, updates are merged and drawn when it shows again.
+- The page keeps state in Preact signals, one per part of the view, so a chart redraws only when its data changes. While the tab is hidden, chart deltas are still applied and the rest is merged, then drawn when the tab shows again.
 - If the worker crashes, it is restarted (up to three times) and the session's events are replayed into it.
 - Playback recovery retries network and media errors within a budget instead of giving up at the first fatal error.
 - Manifest checks fetch with a timeout and a size cap, and a new check cancels the previous one.
-- The DevTools panel tells the player tab it is open with a BroadcastChannel message and holds a Web Lock while open, so the player learns of a close at once, with no timers.
+- The DevTools panel tells the player tab it is open with a BroadcastChannel message and holds a Web Lock while open, so the player learns of a close at once, with no timers. While the panel is open on SegVue's own player tab, the player hides its segment chart and sends its segment columns to the panel over the same channel.
+- The DevTools panel sends captured requests to its worker in batches. A Clear, a page change or a worker restart starts a new round, and rows still being read from an earlier round are dropped (`devtools/capture-queue.ts`).
+- Messages to the worker are answered in order. An export carries its purpose (download or save) back with the file; a manifest check that a reset or a newer check drops is answered with `inspectCancelled`.
+- Memory stays bounded in long sessions: 3,000 chart points, 500 log entries, 5,000 values per percentile, 2,000 DevTools requests, and manifest texts up to 50 or 16 million characters (`metrics/context.ts`, `network.ts`).
+- Settings are signals bound to `chrome.storage.local` (`lib/stored.ts`). A save shows the new value at once; if it fails, the value goes back to what storage is known to hold and a note shows on the page.
 - Each section of the page is wrapped in an error boundary, so one failing part doesn't blank the page.
 
 ## Inside the core

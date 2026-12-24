@@ -13,7 +13,7 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
   - **Start & response:** startup time from the first play request (shows "waiting for Play" or "failed" when it didn't start), median and P95 time to first byte, average seek wait.
   - **Throughput & headroom:** download throughput (bytes over the time any download was running, so overlapping audio and video count once), headroom of the slowest 10% of segments with the single worst one, share of slow segments, and actual ÷ declared segment bitrate with the peak.
   - **Buffer:** seconds ahead and how fast it is filling or draining.
-  - **Stability:** stalls (also ones the `<video>` element doesn't announce, found from playback progress; buffering after a seek is counted separately), stall time including a stall in progress, errors with fatal ones in brackets (the player's own stall reports are left out), dropped frames over the last 10 s, and abandoned downloads with the time and data they wasted.
+  - **Stability:** stalls (also ones the `<video>` element doesn't announce, found from playback progress; buffering after a seek is counted separately, and a viewer's pause or the end of the stream closes a stall, so paused time isn't counted), stall time including a stall in progress, errors with fatal ones in brackets (the player's own stall reports are left out), dropped frames over the last 10 s, and abandoned downloads with the time and data they wasted.
   - **Quality:** time-weighted played bitrate, decoded resolution, ABR switches, quality drops, and manual switches kept apart from ABR ones.
   - **Live:** latency with the player's target (for HLS this is the distance behind the playlist's newest segment, labelled "Behind edge"; with `EXT-X-PROGRAM-DATE-TIME` a clock-based latency card is added), latency trend, playback rate (catch-up), and late playlist reloads.
 - **Stream diagnosis:** pick a goal (low-latency live, smooth VOD, or general; Auto picks live or VOD from the stream). The key figures follow it, figures outside that goal's limits are coloured with a warning icon, each group shows a "Watch n" or "Problem n" badge, and the guide lists what is wrong right now in plain sentences. Click a sentence to jump to the figure; each sentence shows the limit it crossed. It also says what to watch for that perspective and how the values should move. The limits are SegVue's reference values, not a standard, and the player page's verdicts come from SegVue's own hls.js or dash.js playback, which can differ from the site's player.
@@ -30,7 +30,7 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - **Saved sessions and comparison:** Save in the player keeps a session's figures on this computer; the compare page (in the popup, or Compare in the player) puts up to four sessions side by side, marks the best and worst of each figure and the change from the first, and opens session JSON files exported from SegVue, so a run from a colleague or another network can be compared too.
 - **Cross-origin check:** SegVue reads streams with its own site access, which skips CORS. A sandboxed page without that access tries the manifest, a media playlist and a segment, and the check panel says if a web player on another site would be refused. Plain `http` streams are skipped, since https sites block them as mixed content anyway.
 - Event log of switches (direction, manual or ABR), stalls, seeks, slow segments with the buffer at the time, a draining buffer, abandoned downloads, late playlist reloads and player errors.
-- Export: the whole session as JSON, segment downloads as CSV, buffer and bitrate samples as CSV.
+- Export: the whole session as JSON, segment downloads as CSV, buffer and bitrate samples as CSV. Exported files, saved sessions and opened session files leave out each address's query and fragment (where tokens usually are) unless **Keep tokens in exported files** is on (a token inside the path stays); a key written inline in a playlist is always hidden.
 
 ## Manifest checks
 
@@ -46,6 +46,7 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - **CDN and cache:** names the CDN from its own headers, shows the edge cache hit ratio (`X-Cache`, `CF-Cache-Status`, `Age`), time to first byte of misses next to hits (a wide gap points to a slow origin), and flags a live playlist cached longer than half its target duration. Each segment row is marked HIT or MISS.
 - **Connection phases:** each request is drawn as DNS, connect, TLS, send, server wait and receive, with the medians, how many requests opened a new connection, and the HTTP version.
 - **The site's own player:** reads the page's `<video>` element every second, whatever player the site uses: state, buffer ahead, stalls, decoded size against the size on screen, and dropped frames.
+- On a narrow panel the requests table leaves out the phase bar, headroom, throughput and download time, in that order, so the URL stays readable; narrower still, the table scrolls sideways.
 - On SegVue's own player tab, the panel shows only what the network log adds (CDN, cache, connection phases), since the page already shows the rest.
 - Any manifest can be checked with the same rules as the player page, reusing the text the page already received. Requests can be exported as CSV, with the cache status and HTTP version.
 
@@ -54,6 +55,7 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - English, Korean and Japanese UI, following the browser language, or picked from the language menu.
 - Right-click a `.m3u8` or `.mpd` link and choose **Open in SegVue**.
 - Optional auto-open: turn it on in the popup and stream links you open go straight to the player.
+- Settings (**About and support** page): auto-open, **Keep tokens in exported files** and **Remember recent addresses**. A setting that can't be saved goes back to its stored value, with a short note.
 
 ## Known limits
 
@@ -64,6 +66,8 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - The DASH segment check doesn't follow a hierarchical `sidx` (an index pointing at other indexes) or `SegmentTemplate` with `$SubNumber$`.
 - In the DevTools panel, DASH headroom needs `SegmentTemplate` representations, since segment durations are matched from the template.
 - Dropped frames depend on the browser's `getVideoPlaybackQuality()`, and live latency on what hls.js and dash.js report. The clock-based HLS latency is only as right as this computer's clock and the encoder's dates.
+- History is kept within fixed limits so long sessions stay light: the last 3,000 chart points, 500 log entries and 2,000 DevTools requests, and in the DevTools panel up to 50 manifest texts or 16 million characters, whichever comes first.
+- The segment chart gets a point only when a segment finishes downloading. Once the buffer is full, the player downloads one segment at a time as playback uses it, so the chart can stay still for several seconds.
 - The cross-origin check sends requests with an opaque origin (`Origin: null`). A server that allows only certain sites shows as refused, though those sites can still play it.
 
 ---
@@ -86,6 +90,9 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - **다른 사이트 재생 확인(CORS):** SegVue는 자체 사이트 권한으로 읽어 CORS를 건너뜁니다. 권한 없는 샌드박스 페이지로 매니페스트·재생목록·세그먼트를 읽어 보고, 다른 사이트의 웹 플레이어에서 막힐지 알려 줍니다.
 - **매니페스트 검사:** HLS(변형, 대체 렌디션, I-frame 재생목록)와 DASH MPD를 검사합니다.
 - **DevTools 패널:** 다른 사이트에서 재생 중인 스트림의 요청을 보고, 브라우저 대기열·캐시 응답을 구분해 측정합니다. CDN 이름과 엣지 캐시 적중률, 미스 응답 시간, 라이브 재생목록 캐시 시간, 요청별 DNS·연결·TLS·서버 대기·수신 단계, 사이트 플레이어의 video 요소 상태(버퍼, 끊김, 해상도, 누락 프레임)도 보여 줍니다.
+- **내보내기·개인정보:** 내보낸 파일, 저장한 세션, 비교 페이지에서 연 세션 파일은 주소의 쿼리와 프래그먼트(토큰이 주로 있는 곳)를 뺍니다. 설정의 **내보낸 파일에 토큰 남기기**를 켜면 남깁니다(경로 안의 토큰은 남습니다). 재생목록에 직접 적힌 키는 항상 가립니다.
+- **설정(정보·후원 페이지):** 자동 열기, **내보낸 파일에 토큰 남기기**, **최근 주소 기억하기**. 설정을 저장하지 못하면 저장된 값으로 되돌리고 한 줄로 알립니다.
+- **제약:** 긴 세션도 가볍도록 기록에 상한이 있습니다(차트 최근 3,000점, 로그 500개, DevTools 요청 2,000개, DevTools 매니페스트 원문 50개 또는 1,600만 자). 세그먼트 차트는 다운로드가 끝날 때만 점이 생겨서, 버퍼가 가득 차면 몇 초씩 그대로일 수 있습니다. 좁은 DevTools 패널에서는 요청 표가 단계·여유율·처리량·다운로드 시간 열을 이 순서로 빼고, 더 좁으면 가로로 스크롤합니다.
 
 ## 日本語
 
@@ -105,3 +112,6 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - **他サイトでの再生確認(CORS):** SegVueは自身のサイト権限で読み込むためCORSを通りません。権限のないサンドボックスページでマニフェスト・プレイリスト・セグメントを読み、他サイトのWebプレーヤーでブロックされるかを知らせます。
 - **マニフェスト検査:** HLS(バリアント、代替レンディション、Iフレームプレイリスト)とDASH MPDを検査します。
 - **DevToolsパネル:** 他のサイトで再生中のストリームのリクエストを表示し、ブラウザのキューとキャッシュ応答を分けて計測します。CDN名とエッジキャッシュヒット率、ミスの応答時間、ライブプレイリストのキャッシュ時間、リクエストごとのDNS・接続・TLS・サーバー待ち・受信のフェーズ、サイトのプレーヤーのvideo要素の状態(バッファー、途切れ、解像度、ドロップフレーム)も表示します。
+- **書き出し・プライバシー:** 書き出したファイル、保存したセッション、比較ページで開いたセッションファイルは、アドレスのクエリとフラグメント(トークンが主にある部分)を除きます。設定の**書き出したファイルにトークンを残す**をオンにすると残します(パス内のトークンは残ります)。プレイリストに直接書かれたキーは常に隠します。
+- **設定(情報・支援ページ):** 自動で開く、**書き出したファイルにトークンを残す**、**最近のアドレスを記憶**。設定を保存できなかったときは保存済みの値に戻し、1行で知らせます。
+- **制限:** 長いセッションでも軽く動くよう、記録に上限があります(グラフは直近3,000点、ログ500件、DevToolsのリクエスト2,000件、DevToolsのマニフェスト本文50件または1,600万文字)。セグメントのグラフはダウンロードが終わったときだけ点が増えるため、バッファが満杯だと数秒間変わらないことがあります。狭いDevToolsパネルでは、リクエスト表がフェーズ・余裕率・スループット・ダウンロード時間の列をこの順に省き、さらに狭いと横にスクロールします。
