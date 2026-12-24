@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { XMLValidator } from 'fast-xml-parser';
 import { buildExport, stripQueries } from '../src/export';
 import { inspectHls } from '../src/inspect';
-import { cutAddress, stripHls, stripXml } from '../src/sanitize';
+import { cutAddress, secretValues, stripHls, stripXml } from '../src/sanitize';
+import { savedFromExport } from '../src/saved';
 
 const SNAPSHOT = { session: { url: 'https://a.example/m.m3u8?token=TOPSECRET123', protocol: 'hls' }, summary: {}, ladder: [], log: [], segments: [], samples: [] } as never;
 const META = { app: 'SegVue', appVersion: '1', engine: 'hls.js', startedAt: 0, exportedAt: 0 };
@@ -97,6 +98,39 @@ describe('last check on seen secrets', () => {
   });
 });
 
+describe('reported cases (ch.19)', () => {
+  it('cuts an address split across text and CDATA as one address', () => {
+    expect(stripXml('<MPD><BaseURL>media/?token=<![CDATA[TESTVALUE]]></BaseURL></MPD>')).toBe('<MPD><BaseURL>media/<![CDATA[]]></BaseURL></MPD>');
+    expect(stripXml('<MPD><BaseURL>media/<![CDATA[v1/?t=TESTVALUE]]></BaseURL></MPD>')).toBe('<MPD><BaseURL>media/<![CDATA[v1/]]></BaseURL></MPD>');
+    expect(stripXml('<MPD><BaseURL><![CDATA[m/]]>a?b&amp;c=TESTVALUE</BaseURL></MPD>')).toBe('<MPD><BaseURL><![CDATA[m/]]>a</BaseURL></MPD>');
+  });
+
+  it('leaves out an MPD whose address element holds another element', () => {
+    expect(stripXml('<MPD><BaseURL>m/?t=<x>TESTVALUE</x></BaseURL></MPD>')).toBeNull();
+  });
+
+  it('finds a value split from its key by CDATA markers in the last check', () => {
+    expect(secretValues(['<BaseURL>media/?token=<![CDATA[TESTVALUE1]]></BaseURL>'])).toContain('TESTVALUE1');
+  });
+
+  it('takes no plain word for a secret, and never changes the fields the app writes itself', async () => {
+    expect(secretValues(['v.m3u8?token=session', 'v.m3u8?sig=warning'])).toEqual([]);
+    expect(secretValues(['v.m3u8?token=abc123', 'v.m3u8?auth=longerthantwelve'])).toEqual(['abc123', 'longerthantwelve']);
+    for (const token of ['session', 'segvue-session', 'hls1234']) {
+      const master = `#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nv.m3u8?token=${token}`;
+      const insp = await inspectHls('https://a.example/m.m3u8', async (u) =>
+        u.endsWith('m.m3u8') ? { ok: true, status: 200, text: master } : { ok: true, status: 200, text: '#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\ns.ts\n#EXT-X-ENDLIST' },
+      );
+      const text = buildExport('json', SNAPSHOT, META, insp).text;
+      const doc = JSON.parse(text);
+      expect(doc.format, token).toBe('segvue-session');
+      expect(doc.protocol, token).toBe('hls');
+      expect(savedFromExport(text, { id: 'a', savedAt: 1, source: 'file' } as never), token).not.toBeNull();
+      expect(doc.inspection.variants[0].uri, token).toBe('v.m3u8');
+    }
+  });
+});
+
 const SEEDS = 400;
 
 describe('generated MPDs', () => {
@@ -123,7 +157,7 @@ describe('generated MPDs', () => {
       both('<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" xmlns:xlink="http://www.w3.org/1999/xlink">');
       for (let k = 0; k < 1 + Math.floor(r() * 5); k += 1) {
         const q = pick(['"', "'"]);
-        const kind = Math.floor(r() * 6);
+        const kind = Math.floor(r() * 7);
         if (kind === 0) {
           const p = path(q);
           const t = r() < 0.8 ? tail() : '';
@@ -142,6 +176,18 @@ describe('generated MPDs', () => {
           both(`<ProgramInformation><Title>${pick(['Ready?', 'No. #1', 'Q&amp;A?', 'a &#35; b', "It's ok?"])}</Title></ProgramInformation>`);
         } else if (kind === 4) {
           both(`<Role schemeIdUri=${q}urn:mpeg:dash:role:2011#x${q} value=${q}main?${q}/>`);
+        } else if (kind === 6) {
+          // One address split across text and CDATA, anywhere in its query or path.
+          const p = path(q);
+          const t = `?token=${canary}`;
+          const cut = Math.floor(r() * (t.length + 1));
+          if (r() < 0.5) {
+            raw += `<BaseURL>${p}${t.slice(0, cut)}<![CDATA[${t.slice(cut)}]]></BaseURL>`;
+            want += `<BaseURL>${p}<![CDATA[]]></BaseURL>`;
+          } else {
+            raw += `<BaseURL>${p}<![CDATA[x/${t}]]><!-- c --></BaseURL>`;
+            want += `<BaseURL>${p}<![CDATA[x/]]><!-- c --></BaseURL>`;
+          }
         } else {
           raw += `<UTCTiming schemeIdUri=${q}urn:mpeg:dash:utc:http-iso:2014${q} value=${q}https://t.example/now?k=${canary}${q}/>`;
           want += `<UTCTiming schemeIdUri=${q}urn:mpeg:dash:utc:http-iso:2014${q} value=${q}https://t.example/now${q}/>`;
