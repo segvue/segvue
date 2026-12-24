@@ -13,6 +13,7 @@
     "postinstall": "wxt prepare",
     "gen:icons": "node scripts/gen-icons.mjs",
     "e2e": "playwright test",
+    "perf": "playwright test -c playwright.perf.config.ts",
     "analyze": "wxt build --mode analyze",
     "shots": "playwright test -c playwright.shots.config.ts"
   },
