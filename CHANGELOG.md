@@ -7,6 +7,7 @@
 - **DevTools panel:** counts key requests, failed keys and 401/403 refusals.
 - **Live playlist changes (HLS):** the player logs and counts, and the DevTools panel counts, a live playlist that reloads with no new segment for more than 1.5 target durations, segments that left it before a reload saw them, and numbering restarts; shown in the summary and the diagnosis.
 - **Privacy:** exported files, saved sessions and request CSVs leave out each address's query and fragment unless you turn on "Keep tokens in exported files"; a key written inline in a playlist is shown and exported as hidden; the recent list can be turned off in Settings.
+- **Captions inside the video (HLS):** CEA-608/708 captions carried in the video are listed in the subtitle menu after the subtitles; Off turns them off too, and only one text track shows at a time. Before, they stayed on after Off (Apple's bipbop stream).
 - **Lighter long sessions:** the player page receives only the new chart points every half second instead of the whole series (about 150 KB down to about 150 bytes per update once the charts are full); the DevTools panel keeps captured manifest texts within 16 MB in total, not only 50 of them; AES-128 key timing and key counting stay bounded when a live stream rotates its keys.
 - **Docs:** the README is short now; every feature and its limits are in docs/FEATURES.md, and the code layout in docs/ARCHITECTURE.md. The privacy policy's wording is clearer.
 - **Fixes from an outside review:**

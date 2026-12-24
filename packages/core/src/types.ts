@@ -206,6 +206,8 @@ export interface PlayerTrack {
   kind: TrackKind;
   label: string;
   language: string | null;
+  /** Closed captions carried inside the video (CEA-608/708), not a subtitle playlist. */
+  captions?: boolean;
 }
 
 /**
