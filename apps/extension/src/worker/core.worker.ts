@@ -164,6 +164,7 @@ async function handle(msg: ToWorker): Promise<void> {
 scope.onmessage = (event: MessageEvent<ToWorker>) => {
   const msg = event.data;
   handle(msg).catch((err: unknown) => {
-    reply({ type: 'error', during: msg.type, message: err instanceof Error ? err.message : String(err) });
+    const purpose = msg.type === 'export' ? msg.purpose : msg.type === 'netExport' ? 'download' : undefined;
+    reply({ type: 'error', during: msg.type, message: err instanceof Error ? err.message : String(err), ...(purpose ? { purpose } : {}) });
   });
 };

@@ -12,7 +12,7 @@ const STALL_AFTER_MS = 1000;
 export interface SessionCallbacks {
   onView(view: PlayerView): void;
   /** The analysis worker failed a step or was restarted; playback goes on. */
-  onCoreError(during: ToWorker['type'], message: string): void;
+  onCoreError(during: ToWorker['type'], message: string, purpose?: ExportPurpose): void;
   /** The worker was replaced; what it knew so far is gone. */
   onCoreRestart(): void;
   onFatal(code: string): void;

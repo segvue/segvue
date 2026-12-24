@@ -29,4 +29,5 @@ export type FromWorker =
   | { type: 'export'; file: ExportFile; purpose: ExportPurpose }
   | { type: 'net'; view: NetworkView }
   /** A message failed in the worker; `during` is the message type it was handling. */
-  | { type: 'error'; during: ToWorker['type']; message: string };
+  /** `purpose` is set when an export failed, so a failed download isn't taken for a failed save. */
+  | { type: 'error'; during: ToWorker['type']; message: string; purpose?: ExportPurpose };
