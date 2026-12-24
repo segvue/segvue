@@ -3,7 +3,7 @@
 ## Each release
 
 1. Set the new version in `apps/extension/package.json` (WXT copies it into the manifest).
-2. Merge to `main`, then tag it: `git tag v1.0.0 && git push origin v1.0.0`.
+2. Merge to `main`, then tag it: `git tag v1.0.1 && git push origin v1.0.1`.
 3. The **Release** workflow builds the zip and attaches it to a GitHub release for that tag.
 4. Upload the zip in the Chrome Web Store developer dashboard and submit it for review.
 
