@@ -9,7 +9,7 @@ import { QualityCollector } from './metrics/quality';
 import { SampleCollector } from './metrics/samples';
 import { TrackCollector } from './metrics/tracks';
 import { RingBuffer } from './ring';
-import type { LogBody, LogEntry, PlayerView, RawEvent, SessionEvent, Snapshot, SnapshotVersions, Summary } from './types';
+import type { LogBody, LogEntry, PlayerView, RawEvent, SessionEvent, Snapshot, SnapshotVersions, Summary, ViewSent } from './types';
 
 export type { AggregatorOptions } from './metrics/context';
 
@@ -26,6 +26,8 @@ export class Aggregator {
   private log: RingBuffer<LogEntry>;
   private logSeq = 0;
   private versions: SnapshotVersions = { ladder: 0, segments: 0, samples: 0, log: 0 };
+  /** Bumped on every reset, so a view never applies a delta to another session's charts. */
+  private epoch = 0;
   private quality!: QualityCollector;
   private playback!: PlaybackCollector;
   private playlists!: PlaylistCollector;
@@ -63,6 +65,7 @@ export class Aggregator {
     this.session = null;
     this.lastT = 0;
     this.log = new RingBuffer(this.opts.maxLog);
+    this.epoch += 1;
     for (const part of Object.keys(this.versions) as (keyof SnapshotVersions)[]) this.versions[part] += 1;
     this.build();
   }
@@ -148,25 +151,47 @@ export class Aggregator {
     };
   }
 
-  /** Change counters now, to pass back to view() as what was sent. */
-  get partVersions(): SnapshotVersions {
-    return { ...this.versions };
+  /** What a view made now carries, to pass back to the next view() as what was sent. */
+  get partVersions(): ViewSent {
+    return {
+      ...this.versions,
+      epoch: this.epoch,
+      samplesPushed: this.samples.points.total,
+      samplesDropped: this.samples.points.total - this.samples.points.length,
+      segmentsPushed: this.downloads.points.total,
+      segmentsDropped: this.downloads.chartDropped,
+    };
   }
 
   /**
    * What the player page draws. Parts whose counter matches `sent` are left
    * out; with `sent` null (after a reset or a new worker) all are included.
+   * Chart series come as deltas (points dropped from the start, points
+   * added) when the page holds the earlier ones, so a long session doesn't
+   * resend thousands of points every view.
    */
-  view(sent: SnapshotVersions | null): PlayerView {
+  view(sent: ViewSent | null): PlayerView {
     const v = this.versions;
+    const fresh = !sent || sent.epoch !== this.epoch;
     const view: PlayerView = { summary: this.summary(), stalled: this.playback.stalled };
-    if (!sent || sent.ladder !== v.ladder) {
+    if (fresh || sent.ladder !== v.ladder) {
       view.ladder = [...this.quality.ladder];
       view.currentLevel = { ...this.quality.currentLevel };
     }
-    if (!sent || sent.log !== v.log) view.log = this.log.toArray();
-    if (!sent || sent.samples !== v.samples) view.samples = sampleColumns(this.samples.points.toArray());
-    if (!sent || sent.segments !== v.segments) view.segments = segmentColumns(this.downloads.points.toArray());
+    if (fresh || sent.log !== v.log) view.log = this.log.toArray();
+    const now = this.partVersions;
+    if (fresh || sent.samples !== v.samples) {
+      const points = this.samples.points;
+      const added = fresh ? Infinity : now.samplesPushed - sent.samplesPushed;
+      if (fresh || added >= points.length) view.samples = sampleColumns(points.toArray());
+      else view.samplesDelta = { drop: now.samplesDropped - sent.samplesDropped, add: sampleColumns(points.newest(added)) };
+    }
+    if (fresh || sent.segments !== v.segments) {
+      const points = this.downloads.points;
+      const added = fresh ? Infinity : now.segmentsPushed - sent.segmentsPushed;
+      if (fresh || added >= points.length) view.segments = segmentColumns(points.toArray());
+      else view.segmentsDelta = { drop: now.segmentsDropped - sent.segmentsDropped, add: segmentColumns(points.newest(added)) };
+    }
     return view;
   }
 }

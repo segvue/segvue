@@ -1,5 +1,9 @@
 import type { DrmEvent, Summary } from '../types';
 import type { MetricContext } from './context';
+import { setCapped } from '../ring';
+
+/** Key URLs remembered to count each key once; a stream that rotates keys never reuses an old one. */
+const RECENT_KEYS = 256;
 
 /** Key statuses that keep the content from playing; usable, released and status-pending don't. */
 const BLOCKING = new Set(['output-restricted', 'expired', 'internal-error', 'output-downscaled']);
@@ -17,7 +21,8 @@ export class DrmCollector {
   private maxLicenseMs: number | null = null;
   private licenseFailCount = 0;
   private keyIssue: string | null = null;
-  private readonly keyFiles = new Set<string>();
+  private readonly keyFiles = new Map<string, true>();
+  private keyFileCount = 0;
   private keyFileMs: number | null = null;
   private maxKeyFileMs: number | null = null;
   private keyFileFailCount = 0;
@@ -45,10 +50,11 @@ export class DrmCollector {
         // Each distinct key counts once; a player reuses a key it already holds.
         if (this.keyFiles.has(e.url)) return;
         const ms = Math.max(0, e.durationMs);
-        this.keyFiles.add(e.url);
+        setCapped(this.keyFiles, e.url, true, RECENT_KEYS);
+        this.keyFileCount += 1;
         this.keyFileMs ??= ms;
         this.maxKeyFileMs = Math.max(this.maxKeyFileMs ?? 0, ms);
-        this.ctx.log({ kind: 'keyFile', t: e.t, durationMs: ms, index: this.keyFiles.size });
+        this.ctx.log({ kind: 'keyFile', t: e.t, durationMs: ms, index: this.keyFileCount });
         return;
       }
       case 'keyFileFailed':
@@ -71,7 +77,7 @@ export class DrmCollector {
       maxLicenseMs: this.maxLicenseMs,
       licenseFailCount: this.licenseFailCount,
       keyIssue: this.keyIssue,
-      keyFileCount: this.keyFiles.size,
+      keyFileCount: this.keyFileCount,
       keyFileMs: this.keyFileMs,
       maxKeyFileMs: this.maxKeyFileMs,
       keyFileFailCount: this.keyFileFailCount,

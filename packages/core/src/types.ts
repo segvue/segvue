@@ -448,6 +448,30 @@ export interface SnapshotVersions {
   log: number;
 }
 
+/**
+ * What a player view last carried, passed back to the next view so it can
+ * send only what changed: the part counters, plus where each chart series
+ * stood (points added and dropped since the session began) and which
+ * session it was.
+ */
+export interface ViewSent extends SnapshotVersions {
+  epoch: number;
+  samplesPushed: number;
+  samplesDropped: number;
+  segmentsPushed: number;
+  segmentsDropped: number;
+}
+
+/**
+ * Chart columns that changed since the last view: drop this many points from
+ * the start, then append these. Applying every delta in order gives the same
+ * columns as the whole series.
+ */
+export interface ColumnsDelta<C> {
+  drop: number;
+  add: C;
+}
+
 /** Player bitrate and buffer chart data, one array per column, ready to draw. */
 export interface SampleColumns {
   /** Seconds since the session started. */
@@ -477,8 +501,12 @@ export interface PlayerView {
   ladder?: Rendition[];
   currentLevel?: Partial<Record<MediaKind, number>>;
   log?: LogEntry[];
+  /** The whole series, after a reset or when the last view is too far behind. */
   samples?: SampleColumns;
   segments?: SegmentColumns;
+  /** Otherwise only the points added since the last view, and how many old ones left. */
+  samplesDelta?: ColumnsDelta<SampleColumns>;
+  segmentsDelta?: ColumnsDelta<SegmentColumns>;
   summary: Summary;
   stalled: boolean;
 }

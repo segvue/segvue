@@ -1,3 +1,4 @@
+import { charted } from '../columns';
 import { RingBuffer } from '../ring';
 import type { RawEvent, SegmentPoint, Summary } from '../types';
 import type { MetricContext } from './context';
@@ -13,6 +14,8 @@ type DownloadFigures = Pick<
 /** Segment downloads: the chart points and the shared download figures. */
 export class DownloadCollector {
   readonly points: RingBuffer<SegmentPoint>;
+  /** Charted (video or muxed) points pushed out of `points` so far, for chart deltas. */
+  chartDropped = 0;
   private readonly stats: SegmentStats;
   private segmentCount = 0;
   private partCount = 0;
@@ -53,7 +56,7 @@ export class DownloadCollector {
     }
     if (bitrateBps !== null) this.quality.segmentBitrate(e.kind, e.level, bitrateBps);
 
-    this.points.push({
+    const dropped = this.points.push({
       t: e.tEnd,
       kind: e.kind,
       level: e.level,
@@ -65,6 +68,7 @@ export class DownloadCollector {
       bwEstimate: e.bwEstimate ?? null,
       bitrateBps,
     });
+    if (dropped && charted(dropped)) this.chartDropped += 1;
     this.ctx.changed('segments');
   }
 
