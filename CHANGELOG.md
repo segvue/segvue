@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- **AES-128 keys:** key download time, key count and failed key requests in the summary, log and diagnosis; the manifest check downloads the keys, checks size, https, IV and rotation, and decrypts sampled segments to read them; a CORS check for key files.
+- **Signed addresses:** 401 and 403 reported as refused requests, or as an expired token when the address carries an expiry; the manifest check shows when the token expires; an option adds the address's query to every request to the same origin (scheme, host and port).
+- **DevTools panel:** counts key requests, failed keys and 401/403 refusals.
+- **Live playlist changes (HLS):** the player logs and counts, and the DevTools panel counts, a live playlist that reloads with no new segment for more than 1.5 target durations, segments that left it before a reload saw them, and numbering restarts; shown in the summary and the diagnosis.
+- **Privacy:** exported files, saved sessions and request CSVs leave out each address's query and fragment unless you turn on "Keep tokens in exported files"; a key written inline in a playlist is shown and exported as hidden; the recent list can be turned off in Settings.
+- **Lighter long sessions:** the player page receives only the new chart points every half second instead of the whole series (about 150 KB down to about 150 bytes per update once the charts are full); the DevTools panel keeps captured manifest texts within 16 MB in total, not only 50 of them; AES-128 key timing and key counting stay bounded when a live stream rotates its keys.
+- **Docs:** the README is short now; every feature and its limits are in docs/FEATURES.md, and the code layout in docs/ARCHITECTURE.md.
+- **Fixes from an outside review:**
+  - Relative addresses resolve against where a playlist came from after a redirect, not the address first asked for.
+  - DASH: a negative @r repeats up to the next S or the period end; a timeline of hundreds of thousands of segments no longer stops the check; a short VOD isn't asked for segments it doesn't have; a short sidx box is rejected cleanly.
+  - A path token with broken percent escapes no longer stops the check or the player's summary.
+  - The token option copies a query only to the same origin, never from https to http.
+  - The keys of the sampled segments are downloaded first; a sample whose key wasn't downloaded shows as not checked, not unreadable.
+  - A token expiry is compared with a VOD's length in seconds.
+  - A segment download stops at its size limit even without a Content-Length.
+  - 401/403 with an expired token is worded as the likely cause, not a proven one.
+- **Fixes from the second and third outside reviews:**
+  - Address fields of the exported inspection lose their query and fragment too when relative (a variant's URI as the master wrote it).
+  - MPD address attributes and BaseURL lose a fragment as well as a query.
+  - A live DASH period that has ended is asked only for the segments it holds.
+  - Exported files take tokens off by format: HLS URI lines and URI="…", MPD attributes in either quote and element text, absolute addresses anywhere; the XML declaration stays intact.
+  - An inline key on an indented key tag is hidden too.
+  - Session files opened on the compare page lose their address's token unless "Keep tokens in exported files" is on.
+  - The DevTools panel tells live playlists apart by path and the query parameters that pick them (such as a track), not by path alone.
+  - A live DASH stream with fixed-length segments is no longer asked for segments that don't exist yet.
+- **Token removal rebuilt by structure (fourth outside review):** exported files no longer clean addresses with patterns over the whole text. An HLS playlist is read by its lines and tag attributes, the way the parser reads it, so a URI line with spaces and every URI-like attribute lose their query and fragment. An MPD is read by its XML tokens: only address attributes and the text of address elements change, character references are read as XML reads them, and declarations, comments, titles and every other byte stay as they were. Address fields of the export are listed one by one. Last, every token-like query value seen in the session is looked for in the whole file: a playlist that still holds one, or an MPD that can't be read safely, is left out and marked. The MPD reader now reads numeric character references too.
+- **Fixes from a fifth outside review:** an address element whose address is split across text and CDATA is cut as one address (one that holds another element is left out), and the last check reads values through CDATA markers; the last check takes no plain word (such as "session") for a token and never changes the fields the app writes itself, so an exported session always opens again.
 - **Fixes from a sixth outside review (logic, screens, storage and events):**
   - A viewer's pause or the end of the stream closes a stall in progress, so paused time is no longer counted as stall time; resuming gives the playhead a second from then.
   - A manifest check started right after Play is no longer cancelled by the session start still waiting to be sent; a check that is cancelled now clears the checking state.
@@ -13,32 +40,6 @@
   - The requests table keeps the URL readable on a narrow panel by leaving out the phase bar, headroom, throughput and download time, in that order; new requests no longer move the row you are reading.
   - On a panel narrower than the fixed columns, the requests table keeps a minimum width and scrolls sideways, so the URL never shrinks to nothing.
   - Two setting saves that overlap and both fail now show the stored value, not the first save's value.
-- **AES-128 keys:** key download time, key count and failed key requests in the summary, log and diagnosis; the manifest check downloads the keys, checks size, https, IV and rotation, and decrypts sampled segments to read them; a CORS check for key files.
-- **Signed addresses:** 401 and 403 reported as refused requests, or as an expired token when the address carries an expiry; the manifest check shows when the token expires; an option adds the address's query to every request to the same origin (scheme, host and port).
-- **DevTools panel:** counts key requests, failed keys and 401/403 refusals.
-- **Live playlist changes (HLS):** the player logs and counts, and the DevTools panel counts, a live playlist that reloads with no new segment for more than 1.5 target durations, segments that left it before a reload saw them, and numbering restarts; shown in the summary and the diagnosis.
-- **Privacy:** exported files, saved sessions and request CSVs leave out each address's query and fragment unless you turn on "Keep tokens in exported files"; a key written inline in a playlist is shown and exported as hidden; the recent list can be turned off in Settings.
-- **Fixes from a second outside review:**
-  - Address fields of the exported inspection lose their query and fragment too when relative (a variant's URI as the master wrote it).
-  - MPD address attributes and BaseURL lose a fragment as well as a query.
-  - A live DASH period that has ended is asked only for the segments it holds.
-  - Exported files take tokens off by format: HLS URI lines and URI="…", MPD attributes in either quote and element text, absolute addresses anywhere; the XML declaration stays intact.
-  - An inline key on an indented key tag is hidden too.
-  - Session files opened on the compare page lose their address's token unless "Keep tokens in exported files" is on.
-  - The DevTools panel tells live playlists apart by path and the query parameters that pick them (such as a track), not by path alone.
-  - A live DASH stream with fixed-length segments is no longer asked for segments that don't exist yet.
-- **Token removal rebuilt by structure (fourth outside review):** exported files no longer clean addresses with patterns over the whole text. An HLS playlist is read by its lines and tag attributes, the way the parser reads it, so a URI line with spaces and every URI-like attribute lose their query and fragment. An MPD is read by its XML tokens: only address attributes and the text of address elements change, character references are read as XML reads them, and declarations, comments, titles and every other byte stay as they were. Address fields of the export are listed one by one. Last, every token-like query value seen in the session is looked for in the whole file: a playlist that still holds one, or an MPD that can't be read safely, is left out and marked. The MPD reader now reads numeric character references too.
-- **Fixes from a fifth outside review:** an address element whose address is split across text and CDATA is cut as one address (one that holds another element is left out), and the last check reads values through CDATA markers; the last check takes no plain word (such as "session") for a token and never changes the fields the app writes itself, so an exported session always opens again.
-- **Lighter long sessions:** the player page receives only the new chart points every half second instead of the whole series (about 150 KB down to about 150 bytes per update once the charts are full); the DevTools panel keeps captured manifest texts within 16 MB in total, not only 50 of them; AES-128 key timing and key counting stay bounded when a live stream rotates its keys.
-- **Fixes from an outside review:**
-  - Relative addresses resolve against where a playlist came from after a redirect, not the address first asked for.
-  - DASH: a negative @r repeats up to the next S or the period end; a timeline of hundreds of thousands of segments no longer stops the check; a short VOD isn't asked for segments it doesn't have; a short sidx box is rejected cleanly.
-  - A path token with broken percent escapes no longer stops the check or the player's summary.
-  - The token option copies a query only to the same origin, never from https to http.
-  - The keys of the sampled segments are downloaded first; a sample whose key wasn't downloaded shows as not checked, not unreadable.
-  - A token expiry is compared with a VOD's length in seconds.
-  - A segment download stops at its size limit even without a Content-Length.
-  - 401/403 with an expired token is worded as the likely cause, not a proven one.
 
 ## 1.0.0 (2026-12-23)
 
