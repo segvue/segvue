@@ -34,21 +34,48 @@ export function toCsv(header: string[], rows: unknown[][]): string {
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
-/**
- * Takes the query and fragment off every address in a text: absolute ones
- * anywhere, and relative ones on playlist lines and in URI="…" or XML
- * attributes. Signed tokens usually sit there; a token inside the path stays.
- */
-export function stripQueries(text: string): string {
+/** An absolute http(s) address anywhere in a text, up to a space, quote or bracket. */
+const ABSOLUTE = /(https?:\/\/[^\s"'<>?#]*)[?#][^\s"'<>]*/g;
+
+/** HLS playlist text: each URI line, and URI="…" in tags. */
+function stripHls(text: string): string {
   return text
-    .replace(/(https?:\/\/[^\s"'<>?#]*)[?#][^\s"'<>]*/g, '$1')
-    .replace(/^([^#\s][^?#\r\n]*)[?#][^\r\n]*$/gm, '$1')
-    .replace(/(=")([^"?#]*)[?#][^"]*"/g, '$1$2"');
+    .split('\n')
+    .map((raw) => {
+      const cr = raw.endsWith('\r') ? '\r' : '';
+      const line = cr ? raw.slice(0, -1) : raw;
+      const trimmed = line.trim();
+      if (!trimmed) return raw;
+      if (trimmed.startsWith('#')) return line.replace(/(URI=")([^"?#]*)[?#][^"]*"/gi, '$1$2"') + cr;
+      return line.replace(/[?#].*$/, '') + cr;
+    })
+    .join('\n');
 }
 
-/** A JSON value with stripQueries applied to every string in it. */
+/** MPD (XML) text: attribute values in either quote and element text such as BaseURL; the XML declaration stays as it is. */
+function stripXml(text: string): string {
+  return text
+    .replace(/(\s[\w:.-]+\s*=\s*)(["'])([^"'?]*)\?[^"']*\2/g, '$1$2$3$2')
+    .replace(/>(\s*)([^<>\s?]*)\?[^<>\s]*(\s*)</g, '>$1$2$3<');
+}
+
+/**
+ * Takes the query and fragment off the addresses in a text, where signed
+ * tokens usually sit: absolute ones anywhere; in an HLS playlist also its URI
+ * lines and URI="…"; in an MPD also its attributes and element text. A token
+ * inside the path stays.
+ */
+export function stripQueries(text: string): string {
+  const start = text.trimStart();
+  const shaped = start.startsWith('#EXT') ? stripHls(text) : start.startsWith('<') ? stripXml(text) : text;
+  return shaped.replace(ABSOLUTE, '$1');
+}
+
+/** A copy of an export with queries taken off: playlists by their format, every other string as plain text. */
 function withoutQueries<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value, (_k, v: unknown) => (typeof v === 'string' ? stripQueries(v) : v))) as T;
+  const copy = JSON.parse(JSON.stringify(value)) as { inspection?: { raw?: Array<{ text?: unknown }> } | null };
+  for (const r of copy.inspection?.raw ?? []) if (typeof r.text === 'string') r.text = stripQueries(r.text);
+  return JSON.parse(JSON.stringify(copy, (_k, v: unknown) => (typeof v === 'string' ? v.replace(ABSOLUTE, '$1') : v))) as T;
 }
 
 const round = (x: number | null, digits = 3) => (x === null ? null : Math.round(x * 10 ** digits) / 10 ** digits);

@@ -954,7 +954,7 @@ MESSAGES = {
     "guideLimitsNote": ("Limits are SegVue's reference values, not a standard. Weigh them against your service's own targets.", "기준값은 표준이 아니라 SegVue가 정한 참고값이에요. 서비스 목표에 맞춰 판단하세요.", "基準値は標準ではなく、SegVueが定めた参考値です。サービスの目標に合わせて判断してください。", None),
     "requestOptions": ("Request headers", "요청 헤더", "リクエストヘッダー", None),
     "requestCookies": ("Send the site's cookies", "사이트 쿠키 함께 보내기", "サイトのCookieも送る", None),
-    "requestCarryQuery": ("Add the address's query (token) to every request to the same host", "주소의 쿼리(토큰)를 같은 호스트의 모든 요청에 붙이기", "アドレスのクエリ(トークン)を同じホストへのすべてのリクエストに付ける", None),
+    "requestCarryQuery": ("Add the address's query (token) to every request to the same origin", "주소의 쿼리(토큰)를 같은 출처의 모든 요청에 붙이기", "アドレスのクエリ(トークン)を同じオリジンへのすべてのリクエストに付ける", None),
     "requestHint": (
         "One per line as Name: value. Used in this tab only, never saved or exported. Browsers don't let pages set Referer or Cookie, so use the cookie option instead.",
         "한 줄에 이름: 값 형식으로 적어요. 이 탭에서만 쓰고 저장하거나 내보내지 않아요. Referer와 Cookie는 브라우저가 막으니, 쿠키는 위 옵션을 쓰세요.",

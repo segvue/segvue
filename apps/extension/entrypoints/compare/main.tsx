@@ -1,12 +1,13 @@
 import { render } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { compareSessions, savedFromExport, sessionIssues, type CompareFormat, type CompareRow, type SavedSession } from '@segvue/core';
+import { compareSessions, savedFromExport, sessionIssues, stripQueries, type CompareFormat, type CompareRow, type SavedSession } from '@segvue/core';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { DASH, formatBitrate, formatBytes, formatDuration, formatInt, formatNumber1, formatPercent, formatSeconds, formatTimes } from '@/src/lib/format';
 import { initLanguage, t, uiLocale, type MessageKey } from '@/src/lib/i18n';
 import { listSaved, newSessionId, onSavedChange, removeSaved, storeSaved } from '@/src/lib/saved-sessions';
+import { fullUrlsSetting } from '@/src/lib/settings';
 import '@/src/styles.css';
 import './compare.css';
 
@@ -87,6 +88,8 @@ function Compare() {
     let failed = 0;
     for (const file of Array.from(files ?? [])) {
       const saved = savedFromExport(await file.text(), { id: newSessionId(), savedAt: Date.now(), source: 'imported' });
+      // An imported file is kept like a saved session: without its address's token unless the setting keeps them.
+      if (saved && saved.url && !fullUrlsSetting.value.value) saved.url = stripQueries(saved.url);
       if (saved) await storeSaved(saved);
       else failed += 1;
     }
@@ -203,7 +206,7 @@ function Compare() {
   );
 }
 
-void initLanguage().then(() =>
+void Promise.all([initLanguage(), fullUrlsSetting.load()]).then(() =>
   render(
     <ErrorBoundary>
       <Compare />

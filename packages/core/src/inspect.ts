@@ -81,7 +81,8 @@ const MAX_IFRAMES = 4;
 
 /** A key written inline (URI="data:…") is the key itself: shown and exported as hidden. */
 export function hideInlineKeys(text: string): string {
-  return text.replace(/^(#EXT-X-(?:SESSION-)?KEY:.*?URI=")data:[^"]*"/gim, '$1data:(hidden)"');
+  // The parser trims each line, so an indented key tag counts as one too.
+  return text.replace(/^(\s*#EXT-X-(?:SESSION-)?KEY:.*?URI=")data:[^"]*"/gim, '$1data:(hidden)"');
 }
 
 function raw(label: RawPlaylist['label'], url: string, rawText: string): RawPlaylist {

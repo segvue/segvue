@@ -1,4 +1,5 @@
 import { LiveTracker, type LiveFigures } from './live-tracker';
+import { playlistKey } from './token';
 import { CmcdStats, formatCmcd, parseCmcd, type CmcdFigures } from './cmcd';
 import { parseHlsPlaylist } from './hls-playlist';
 import { parseMpd, segmentMatchers, type DashSegmentMatcher } from './dash-mpd';
@@ -401,7 +402,7 @@ export class NetworkModel {
     const live = !parsed.endList && parsed.playlistType?.toUpperCase() !== 'VOD' ? { targetDuration: parsed.targetDuration } : null;
     // Requests arrive in start order; a cached copy says nothing about the server, so it's left out by the caller's t.
     if (live && t !== null && parsed.segments.length) {
-      this.live.observe(t, stripQuery(url), parsed.mediaSequence, parsed.mediaSequence + parsed.segments.length - 1, parsed.targetDuration);
+      this.live.observe(t, playlistKey(url), parsed.mediaSequence, parsed.mediaSequence + parsed.segments.length - 1, parsed.targetDuration);
     }
     // Walk the text again for URIs, pairing each with its EXTINF duration.
     // Byte-range segments share a URI, so they are keyed by URI and offset.
