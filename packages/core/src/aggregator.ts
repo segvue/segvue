@@ -7,6 +7,7 @@ import { PlaybackCollector } from './metrics/playback';
 import { PlaylistCollector } from './metrics/playlists';
 import { QualityCollector } from './metrics/quality';
 import { SampleCollector } from './metrics/samples';
+import { TimelineCollector } from './metrics/timeline';
 import { TrackCollector } from './metrics/tracks';
 import { RingBuffer } from './ring';
 import type { LogBody, LogEntry, PlayerView, RawEvent, SessionEvent, Snapshot, SnapshotVersions, Summary, ViewSent } from './types';
@@ -25,7 +26,7 @@ export class Aggregator {
   private lastT = 0;
   private log: RingBuffer<LogEntry>;
   private logSeq = 0;
-  private versions: SnapshotVersions = { ladder: 0, segments: 0, samples: 0, log: 0 };
+  private versions: SnapshotVersions = { ladder: 0, segments: 0, samples: 0, log: 0, timeline: 0 };
   /** Bumped on every reset, so a view never applies a delta to another session's charts. */
   private epoch = 0;
   private quality!: QualityCollector;
@@ -35,6 +36,7 @@ export class Aggregator {
   private downloads!: DownloadCollector;
   private drm!: DrmCollector;
   private tracks!: TrackCollector;
+  private timeline!: TimelineCollector;
 
   constructor(options: AggregatorOptions = {}) {
     this.opts = { ...DEFAULT_OPTIONS, ...options };
@@ -58,6 +60,7 @@ export class Aggregator {
     this.downloads = new DownloadCollector(ctx, this.quality, this.samples);
     this.drm = new DrmCollector(ctx);
     this.tracks = new TrackCollector(ctx);
+    this.timeline = new TimelineCollector(ctx);
   }
 
   reset(): void {
@@ -76,6 +79,7 @@ export class Aggregator {
 
   private apply(e: RawEvent): void {
     if (e.type !== 'session') this.lastT = Math.max(this.lastT, e.t);
+    if (e.type !== 'session') this.timeline.apply(e);
     switch (e.type) {
       case 'session':
         this.reset();
@@ -105,6 +109,8 @@ export class Aggregator {
       case 'stallStart':
         if (!this.playback.stalled) this.tracks.stallAt(e.position);
         this.playback.apply(e);
+        return;
+      case 'manifest':
         return;
       case 'playlist':
         this.playlists.loaded(e.t, e.key, e.live, e.targetDuration, e.firstSequence, e.lastSequence);
@@ -160,6 +166,8 @@ export class Aggregator {
       samplesDropped: this.samples.points.total - this.samples.points.length,
       segmentsPushed: this.downloads.points.total,
       segmentsDropped: this.downloads.chartDropped,
+      timelinePushed: this.timeline.entries.total,
+      timelineDropped: this.timeline.entries.total - this.timeline.entries.length,
     };
   }
 
@@ -191,6 +199,14 @@ export class Aggregator {
       const added = fresh ? Infinity : now.segmentsPushed - sent.segmentsPushed;
       if (fresh || added >= points.length) view.segments = segmentColumns(points.toArray());
       else view.segmentsDelta = { drop: now.segmentsDropped - sent.segmentsDropped, add: segmentColumns(points.newest(added)) };
+    }
+    if (fresh || sent.timeline !== v.timeline) {
+      const entries = this.timeline.entries;
+      const added = fresh ? Infinity : now.timelinePushed - sent.timelinePushed;
+      if (fresh || added >= entries.length) view.timeline = entries.toArray();
+      else view.timelineDelta = { drop: now.timelineDropped - sent.timelineDropped, add: entries.newest(added) };
+      view.stalls = this.timeline.stalls;
+      view.waterfall = this.timeline.waterfall();
     }
     return view;
   }

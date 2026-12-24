@@ -3,6 +3,7 @@ import { EME_KEY_SYSTEM, carryQuery, hasRequestOptions, type MediaKind, type Pla
 import { isFatalDashError } from './dash-errors';
 import type { Engine, EngineContext } from './engine';
 
+const finite = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 const TRACK_TYPES = ['video', 'audio'] as const;
 
 /** dash.js may hand over frameRate as a number or as the MPD's "30000/1001" text. */
@@ -137,6 +138,10 @@ export function createDashEngine(ctx: EngineContext): Engine {
       tRequest,
       tEnd,
       reason,
+      start: finite(req.startTime),
+      duration: finite(req.duration),
+      sn: finite(req.index),
+      ...(req.url ? { url: req.url } : {}),
     });
   };
   player.on(MediaPlayer.events.FRAGMENT_LOADING_ABANDONED, (e: FragmentLoadingAbandonedEvent) => abandoned(e.request as FragmentRequest, 'aborted'));
@@ -169,6 +174,7 @@ export function createDashEngine(ctx: EngineContext): Engine {
       tFirstByte: rel(req.firstByteDate) ?? tRequest,
       tEnd,
       bwEstimate: Number.isFinite(kbps) && kbps > 0 ? kbps * 1000 : null,
+      ...(req.type === 'MediaSegment' ? { start: finite(req.startTime), sn: finite(req.index), ...(req.url ? { url: req.url } : {}) } : {}),
     });
   });
 

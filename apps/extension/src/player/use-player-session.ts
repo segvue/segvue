@@ -1,8 +1,9 @@
 import { batch, signal } from '@preact/signals';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
-import { savedFromExport, type ExportKind, type Finding, type Inspection, type RequestOptions, type StreamProtocol, type TrackKind } from '@segvue/core';
+import { savedFromExport, timelineCsv, type ExportKind, type Finding, type Inspection, type RequestOptions, type StreamProtocol, type TrackKind } from '@segvue/core';
 import { exportFileName, saveFile } from '../lib/download';
 import { addRecent } from '../lib/recent';
+import { fullUrlsSetting } from '../lib/settings';
 import { newSessionId, storeSaved } from '../lib/saved-sessions';
 import { NO_TRACKS, type EngineTracks } from './engine';
 import { PlaybackStore } from './playback-store';
@@ -174,11 +175,23 @@ export function usePlayerSession() {
   const track = useCallback((kind: TrackKind, id: number) => session.current?.setTrack(kind, id), []);
   const exportAs = useCallback((kind: ExportKind) => session.current?.requestExport(kind), []);
   const inspect = useCallback(() => session.current?.inspect(), []);
+  /** The timeline between two media positions as CSV, built here from what the page already holds. */
+  const exportTimeline = useCallback(
+    (from: number, to: number) => {
+      const s = session.current;
+      const stream = state.active.value;
+      if (!s || !stream) return;
+      const file = timelineCsv(state.playback.timeline.value, from, to, fullUrlsSetting.value.value);
+      saveFile(exportFileName(stream.url, s.startedAt, file), file);
+      state.exported.value = true;
+    },
+    [state],
+  );
   const save = useCallback(() => {
     if (!session.current || !saves.current) return;
     saves.current.request();
     session.current.requestExport('json', 'save');
   }, [state]);
 
-  return { video, state, start, lock, track, exportAs, inspect, save };
+  return { video, state, start, lock, track, exportAs, inspect, save, exportTimeline };
 }

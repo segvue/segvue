@@ -1,4 +1,5 @@
 import type { ReadonlySignal } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
 import { memo } from '../lib/memo';
 import { emeSystemName, type LogEntry, type Rendition } from '@segvue/core';
 import { formatBitrate, formatBytes, formatClock, formatDuration, formatInt, formatMs, formatRatio, formatSeconds, formatSignedSeconds, DASH } from '../lib/format';
@@ -8,6 +9,8 @@ interface Props {
   log: ReadonlySignal<LogEntry[]>;
   ladder: ReadonlySignal<Rendition[]>;
   stalled: ReadonlySignal<boolean>;
+  /** A session time (ms) to bring into view, from the timeline; `n` changes with each request. */
+  focus?: ReadonlySignal<{ t: number; n: number } | null>;
 }
 
 const PILL: Record<LogEntry['kind'], string> = {
@@ -159,6 +162,23 @@ export const EventLog = memo(function EventLog(props: Props) {
   const log = props.log.value;
   const ladder = props.ladder.value;
   const stalled = props.stalled.value;
+  const focus = props.focus?.value ?? null;
+  // The entry closest in time to the one asked for.
+  let focusedId: number | null = null;
+  if (focus) {
+    let best = Infinity;
+    for (const e of log) {
+      const d = Math.abs(e.t - focus.t);
+      if (d < best) {
+        best = d;
+        focusedId = e.id;
+      }
+    }
+  }
+  useEffect(() => {
+    if (focusedId === null) return;
+    document.getElementById(`log-${focusedId}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [focus?.n]);
   if (log.length === 0 && !stalled) return <p class="hint">{t('logEmpty')}</p>;
   const rows = [...log].reverse();
   return (
@@ -181,7 +201,7 @@ export const EventLog = memo(function EventLog(props: Props) {
           </tr>
         )}
         {rows.map((entry) => (
-          <tr key={entry.id}>
+          <tr key={entry.id} id={`log-${entry.id}`} class={entry.id === focusedId ? 'focused' : undefined}>
             <td class="time">{formatClock(entry.t)}</td>
             <td>
               <span class={`pill ${pill(entry)}`}>{label(entry)}</span>

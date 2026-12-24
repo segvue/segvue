@@ -1,0 +1,154 @@
+import { RingBuffer } from '../ring';
+import type { MediaKind, RawEvent, TimelineEntry, TimelineStall, WaterfallStep, WaterfallStepId } from '../types';
+import type { MetricContext } from './context';
+
+/** Seconds of difference between one segment's end and the next one's start that count as a hole. */
+const GAP_TOLERANCE = 0.05;
+const MAX_STALLS = 200;
+
+const finite = (v: number | null | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const isVideo = (kind: MediaKind) => kind === 'video' || kind === 'main' || kind === 'unknown';
+
+/**
+ * The segment timeline: each segment request placed on the media timeline,
+ * the stalls, and the steps from the start of the session to the first frame.
+ */
+export class TimelineCollector {
+  readonly entries: RingBuffer<TimelineEntry>;
+  private readonly stallList: RingBuffer<TimelineStall>;
+  /** The last segment that arrived of each kind, to find holes between segments whose numbers follow on. */
+  private readonly lastOk = new Map<MediaKind, { sn: number; end: number }>();
+  private readonly steps = new Map<WaterfallStepId, WaterfallStep>();
+  private drm = false;
+  private audioPlaylist = false;
+
+  constructor(private readonly ctx: MetricContext) {
+    this.entries = new RingBuffer(ctx.opts.maxTimeline);
+    this.stallList = new RingBuffer(MAX_STALLS);
+  }
+
+  apply(e: RawEvent): void {
+    switch (e.type) {
+      case 'manifest':
+        this.step('manifest', e.tRequest, e.t);
+        return;
+      case 'playlist':
+        if (e.key.startsWith('audio:')) {
+          this.audioPlaylist = true;
+          this.step('audioPlaylist', e.tRequest ?? null, e.t);
+        } else this.step('playlist', e.tRequest ?? null, e.t);
+        return;
+      case 'drm':
+        if (e.phase === 'keySystem') this.drm = true;
+        else if (e.phase === 'license') this.step('license', e.t - e.durationMs, e.t);
+        else if (e.phase === 'keyFile') this.step('key', e.t - e.durationMs, e.t);
+        return;
+      case 'playRequest':
+        this.step('playRequest', e.t, e.t);
+        return;
+      case 'startup':
+        this.step('firstFrame', e.t, e.t);
+        return;
+      case 'segment':
+        this.segment(e);
+        return;
+      case 'segmentAbandoned':
+        this.abandoned(e);
+        return;
+      case 'stallStart':
+        this.stallList.push({ t: e.t, position: e.position, durationMs: null });
+        this.ctx.changed('timeline');
+        return;
+      case 'stallEnd': {
+        const open = this.stallList.last();
+        if (open && open.durationMs === null) open.durationMs = Math.max(0, e.t - open.t);
+        this.ctx.changed('timeline');
+        return;
+      }
+      default:
+    }
+  }
+
+  /** The first time a step happens is the one the waterfall shows. */
+  private step(id: WaterfallStepId, start: number | null, end: number): void {
+    if (this.steps.has(id)) return;
+    this.steps.set(id, { id, start: start ?? null, end });
+    this.ctx.changed('timeline');
+  }
+
+  private segment(e: Extract<RawEvent, { type: 'segment' }>): void {
+    if (e.duration === null) {
+      if (isVideo(e.kind)) this.step('init', e.tRequest, e.tEnd);
+      return;
+    }
+    if (isVideo(e.kind)) this.step('firstVideo', e.tRequest, e.tEnd);
+    else if (e.kind === 'audio') this.step('firstAudio', e.tRequest, e.tEnd);
+    const start = finite(e.start);
+    if (start === null || !(e.duration > 0)) return;
+    const sn = finite(e.sn);
+    const prev = this.lastOk.get(e.kind);
+    const hole = prev && sn !== null && sn === prev.sn + 1 ? start - prev.end : 0;
+    if (sn !== null) this.lastOk.set(e.kind, { sn, end: start + e.duration });
+    this.push({
+      t: e.tEnd,
+      kind: e.kind,
+      level: e.level,
+      start,
+      duration: e.duration,
+      sn,
+      url: e.url ?? null,
+      bytes: e.bytes,
+      ttfbMs: Math.max(0, e.tFirstByte - e.tRequest),
+      downloadMs: Math.max(0, e.tEnd - e.tRequest),
+      status: 'ok',
+      httpStatus: null,
+      gapBefore: hole > GAP_TOLERANCE ? hole : null,
+      part: e.part === true,
+    });
+  }
+
+  private abandoned(e: Extract<RawEvent, { type: 'segmentAbandoned' }>): void {
+    const start = finite(e.start);
+    const duration = finite(e.duration);
+    if (start === null || duration === null || !(duration > 0)) return;
+    this.push({
+      t: e.tEnd,
+      kind: e.kind,
+      level: e.level,
+      start,
+      duration,
+      sn: finite(e.sn),
+      url: e.url ?? null,
+      bytes: e.bytes,
+      ttfbMs: null,
+      downloadMs: Math.max(0, e.tEnd - e.tRequest),
+      status: e.reason,
+      httpStatus: e.status ?? null,
+      gapBefore: null,
+      part: false,
+    });
+  }
+
+  private push(entry: TimelineEntry): void {
+    this.entries.push(entry);
+    this.ctx.changed('timeline');
+  }
+
+  get stalls(): TimelineStall[] {
+    return this.stallList.toArray().map((s) => ({ ...s }));
+  }
+
+  /** The start-up steps in the order they are drawn; steps the stream doesn't have are marked. */
+  waterfall(): WaterfallStep[] {
+    const order: WaterfallStepId[] = ['manifest', 'playlist', 'audioPlaylist', 'key', 'license', 'init', 'firstVideo', 'firstAudio', 'playRequest', 'firstFrame'];
+    return order.flatMap((id): WaterfallStep[] => {
+      const got = this.steps.get(id);
+      if (got) return [{ ...got }];
+      if (id === 'license' && !this.drm) return [{ id, start: null, end: null, none: true }];
+      // Without a separate audio playlist or a key, those steps aren't part of this stream.
+      if ((id === 'audioPlaylist' || id === 'firstAudio') && !this.audioPlaylist) return [];
+      if (id === 'key') return [];
+      return [{ id, start: null, end: null }];
+    });
+  }
+}

@@ -1,0 +1,53 @@
+import { toCsv, type ExportFile } from './export';
+import { cutAddress } from './sanitize';
+import type { TimelineEntry, TimelineStall } from './types';
+
+/** Something on the timeline worth a look, at a media position in seconds. */
+export type TimelineProblem =
+  | { kind: 'failed' | 'aborted'; at: number; entry: TimelineEntry }
+  | { kind: 'gap'; at: number; length: number; entry: TimelineEntry }
+  | { kind: 'stall'; at: number; stall: TimelineStall };
+
+/** Failed and abandoned requests, holes between segments and stalls, in media order. */
+export function timelineProblems(entries: readonly TimelineEntry[], stalls: readonly TimelineStall[]): TimelineProblem[] {
+  const out: TimelineProblem[] = [];
+  for (const e of entries) {
+    if (e.status !== 'ok') out.push({ kind: e.status, at: e.start, entry: e });
+    if (e.gapBefore !== null) out.push({ kind: 'gap', at: e.start - e.gapBefore, length: e.gapBefore, entry: e });
+  }
+  for (const s of stalls) out.push({ kind: 'stall', at: s.position, stall: s });
+  return out.sort((a, b) => a.at - b.at);
+}
+
+const round = (x: number | null, digits = 3) => (x === null ? null : Math.round(x * 10 ** digits) / 10 ** digits);
+
+/**
+ * CSV of the timeline entries between two media positions (seconds). Addresses
+ * lose their query and fragment, where tokens sit, unless `fullUrls` is set.
+ */
+export function timelineCsv(entries: readonly TimelineEntry[], from: number, to: number, fullUrls = false): ExportFile {
+  const rows = entries
+    .filter((e) => e.start + e.duration > from && e.start < to)
+    .sort((a, b) => a.start - b.start || a.t - b.t)
+    .map((e) => [
+      round(e.start),
+      round(e.duration),
+      e.kind,
+      e.level,
+      e.sn,
+      e.status,
+      e.httpStatus,
+      e.bytes,
+      round(e.ttfbMs, 1),
+      round(e.downloadMs, 1),
+      round(e.gapBefore),
+      round(e.t, 1),
+      e.url === null ? '' : fullUrls ? e.url : cutAddress(e.url),
+    ]);
+  return {
+    kind: 'segmentsCsv',
+    mime: 'text/csv',
+    suffix: 'timeline.csv',
+    text: toCsv(['start_s', 'duration_s', 'kind', 'level', 'sn', 'status', 'http_status', 'bytes', 'ttfb_ms', 'download_ms', 'gap_before_s', 't_ms', 'url'], rows),
+  };
+}

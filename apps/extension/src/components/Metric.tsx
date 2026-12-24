@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { splitUnit } from '../lib/format';
 import { countLevels, type Level, type StatKey } from '@segvue/core';
 import { t } from '../lib/i18n';
@@ -16,6 +17,8 @@ export interface StatItem {
   sub?: string;
   /** Names the figure for the reading guide, which can flag it and scroll to it. */
   stat?: StatKey;
+  /** A button under the figure that shows or hides more about it. */
+  action?: { label: string; expanded: boolean; controls: string; onToggle(): void };
 }
 
 export interface StatGroup {
@@ -35,7 +38,7 @@ export function statId(key: StatKey): string {
  * One summary figure: the number large, its unit muted. A figure outside the
  * reading guide's limits gets a border and a warning icon, not colour alone.
  */
-export function Metric({ label, value, tone, tip, sub, stat, level }: StatItem & { level?: Level }) {
+export function Metric({ label, value, tone, tip, sub, stat, action, level }: StatItem & { level?: Level }) {
   const { number, unit } = splitUnit(value);
   const shownTone = level === 'bad' ? 'danger' : level === 'warn' ? 'warn' : tone;
   // A word ("waiting for Play") instead of a number is set smaller, so it doesn't wrap into a tall card.
@@ -57,6 +60,13 @@ export function Metric({ label, value, tone, tip, sub, stat, level }: StatItem &
         {unit && <span class="metric-unit">{unit}</span>}
       </dd>
       {sub && <dd class="metric-sub">{sub}</dd>}
+      {action && (
+        <dd class="metric-action">
+          <button type="button" class="link" aria-expanded={action.expanded} aria-controls={action.controls} onClick={action.onToggle}>
+            {action.label} {action.expanded ? '▲' : '▼'}
+          </button>
+        </dd>
+      )}
     </div>
   );
 }
@@ -116,7 +126,7 @@ export function pickHero(groups: StatGroup[], levels: Levels, preferred: readonl
   return picked;
 }
 
-function MetricRow({ label, value, tone, tip, sub, stat, level }: StatItem & { level?: Level }) {
+function MetricRow({ label, value, tone, tip, sub, stat, action, level }: StatItem & { level?: Level }) {
   const { number, unit } = splitUnit(value);
   const shownTone = level === 'bad' ? 'danger' : level === 'warn' ? 'warn' : tone;
   const levelText = level === 'bad' ? t('levelBad') : level === 'warn' ? t('levelWarn') : '';
@@ -136,6 +146,11 @@ function MetricRow({ label, value, tone, tip, sub, stat, level }: StatItem & { l
           {unit && <span class="metric-unit">{unit}</span>}
         </span>
         {sub && <span class="stat-line-sub">{sub}</span>}
+        {action && (
+          <button type="button" class="link" aria-expanded={action.expanded} aria-controls={action.controls} onClick={action.onToggle}>
+            {action.label} {action.expanded ? '▲' : '▼'}
+          </button>
+        )}
       </dd>
     </div>
   );
@@ -145,7 +160,7 @@ function MetricRow({ label, value, tone, tip, sub, stat, level }: StatItem & { l
  * Key figures large on top, the rest as a compact list by group, so a few
  * figures don't leave a group half empty and problems stand out first.
  */
-export function StatSummary({ groups, levels = {}, hero }: { groups: StatGroup[]; levels?: Levels; hero: readonly string[] }) {
+export function StatSummary({ groups, levels = {}, hero, after }: { groups: StatGroup[]; levels?: Levels; hero: readonly string[]; after?: ComponentChildren }) {
   const top = hero
     .map((key) => groups.flatMap((g) => g.items).find((i) => itemKey(i) === key))
     .filter((i): i is StatItem => i !== undefined);
@@ -159,6 +174,7 @@ export function StatSummary({ groups, levels = {}, hero }: { groups: StatGroup[]
           ))}
         </dl>
       )}
+      {after}
       {rest.length > 0 && (
         <div class="stat-list">
           {rest.map((g) => {

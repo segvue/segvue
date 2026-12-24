@@ -61,6 +61,10 @@ export interface SegmentEvent {
    * counted, but left out of the throughput and headroom figures.
    */
   part?: boolean;
+  /** Where the segment sits on the media timeline, in seconds, and its sequence number, for the timeline. */
+  start?: number | null;
+  sn?: number | null;
+  url?: string;
 }
 
 export interface LevelSwitchEvent {
@@ -95,6 +99,13 @@ export interface SegmentAbandonedEvent {
   tRequest: number;
   tEnd: number;
   reason: 'aborted' | 'failed';
+  /** Media timeline position (seconds), length, sequence number and address of the segment, when the player gives them. */
+  start?: number | null;
+  duration?: number | null;
+  sn?: number | null;
+  url?: string;
+  /** HTTP status of a failed request, when there was a response. */
+  status?: number;
 }
 
 /** A seek finished; `durationMs` is from seeking to the new position being ready. */
@@ -119,6 +130,15 @@ export interface PlaylistEvent {
   /** Low-Latency HLS: EXT-X-PART-INF PART-TARGET in seconds, and whether the player runs in low-latency mode. */
   partTarget?: number | null;
   lowLatencyMode?: boolean;
+  /** When the request for this playlist went out, for the start-up waterfall. */
+  tRequest?: number;
+}
+
+/** The manifest (HLS master playlist or DASH MPD) arrived; `tRequest` is when it was asked for. */
+export interface ManifestEvent {
+  type: 'manifest';
+  t: number;
+  tRequest: number;
 }
 
 export interface StallStartEvent {
@@ -242,6 +262,7 @@ export type RawEvent =
   | SegmentAbandonedEvent
   | SeekEvent
   | PlaylistEvent
+  | ManifestEvent
   | StallStartEvent
   | StallEndEvent
   | ErrorEvent
@@ -448,6 +469,7 @@ export interface SnapshotVersions {
   segments: number;
   samples: number;
   log: number;
+  timeline: number;
 }
 
 /**
@@ -462,6 +484,54 @@ export interface ViewSent extends SnapshotVersions {
   samplesDropped: number;
   segmentsPushed: number;
   segmentsDropped: number;
+  timelinePushed: number;
+  timelineDropped: number;
+}
+
+/**
+ * One segment request on the media timeline: where it sits (seconds), how it
+ * went and how long it took. A failed or abandoned request is an entry of its
+ * own, beside the one that replaced it.
+ */
+export interface TimelineEntry {
+  /** Milliseconds since the session started, when the request ended. */
+  t: number;
+  kind: MediaKind;
+  level: number | null;
+  /** Media timeline position and length, seconds. */
+  start: number;
+  duration: number;
+  sn: number | null;
+  url: string | null;
+  bytes: number;
+  ttfbMs: number | null;
+  downloadMs: number;
+  status: 'ok' | 'failed' | 'aborted';
+  httpStatus: number | null;
+  /** Seconds missing between the previous segment of the same kind and this one, when their numbers follow on. */
+  gapBefore: number | null;
+  part: boolean;
+}
+
+/** A stall on the media timeline: where playback stood, when it began, and how long it lasted (null while it goes on). */
+export interface TimelineStall {
+  t: number;
+  position: number;
+  durationMs: number | null;
+}
+
+export type WaterfallStepId = 'manifest' | 'playlist' | 'audioPlaylist' | 'key' | 'license' | 'init' | 'firstVideo' | 'firstAudio' | 'playRequest' | 'firstFrame';
+
+/**
+ * One step from the start of the session to the first frame, in milliseconds
+ * since the session started. A step the player gives no time for has nulls;
+ * `none` marks one the stream doesn't have (no DRM, no separate audio).
+ */
+export interface WaterfallStep {
+  id: WaterfallStepId;
+  start: number | null;
+  end: number | null;
+  none?: boolean;
 }
 
 /**
@@ -509,6 +579,12 @@ export interface PlayerView {
   /** Otherwise only the points added since the last view, and how many old ones left. */
   samplesDelta?: ColumnsDelta<SampleColumns>;
   segmentsDelta?: ColumnsDelta<SegmentColumns>;
+  /** Timeline entries: all of them after a reset, otherwise those added since the last view. */
+  timeline?: TimelineEntry[];
+  timelineDelta?: { drop: number; add: TimelineEntry[] };
+  /** Sent with any timeline change: the stalls and the start-up steps, whole. */
+  stalls?: TimelineStall[];
+  waterfall?: WaterfallStep[];
   summary: Summary;
   stalled: boolean;
 }

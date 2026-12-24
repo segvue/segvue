@@ -129,6 +129,43 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('draws the segment timeline and the steps to the first frame', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/hls/master.m3u8`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    await page.locator('video').evaluate((v: HTMLVideoElement) => v.play());
+    await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 30_000 }).toBeGreaterThan(1);
+    // The manifest check samples the first segments, which the timeline then marks as checked.
+    await page.locator('.inspection .panel-head button').click();
+    await expect(page.locator('.inspection table.segments tbody tr')).toHaveCount(2, { timeout: 20_000 });
+
+    // The start-up figure opens the steps to the first frame.
+    await page.getByRole('button', { name: /Show steps/ }).click();
+    const steps = page.locator('.waterfall .wf-row:not(.wf-axis)');
+    await expect(steps.filter({ hasText: 'Manifest' })).toHaveCount(1);
+    await expect(page.locator('.waterfall .wf-manifest')).toHaveCount(1);
+    await expect(page.locator('.waterfall .wf-firstFrame')).toHaveCount(1);
+    await expect(steps.filter({ hasText: 'License' })).toContainText('Not used');
+
+    // The timeline tab: segments on the media timeline, the sampled ones checked, a record for the one picked.
+    await page.getByRole('tab', { name: /Timeline/ }).click();
+    const cells = page.locator('.tl-track .tl-cell.tl-ok');
+    await expect.poll(() => cells.count(), { timeout: 15_000 }).toBeGreaterThan(1);
+    await expect(page.locator('.tl-track .tl-checked')).not.toHaveCount(0);
+    await page.getByRole('button', { name: '2 min' }).click();
+    await cells.first().click();
+    await expect(page.locator('.tl-detail')).toContainText('segment #');
+    await expect(page.locator('.tl-detail .tl-url')).toContainText('.ts');
+    // The visible range exports as CSV.
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export visible range' }).click();
+    expect((await download).suggestedFilename()).toContain('timeline.csv');
+    // Back to the charts.
+    await page.getByRole('tab', { name: /Charts/ }).click();
+    await expect(page.locator('.chart canvas').first()).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+
   test('saves sessions and compares them', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const url = `${fixtureOrigin}/hls/master.m3u8`;
     for (let i = 0; i < 2; i += 1) {

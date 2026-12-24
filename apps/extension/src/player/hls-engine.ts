@@ -115,6 +115,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       tEnd: rel(loading.end),
       bwEstimate: Number.isFinite(hls.bandwidthEstimate) ? hls.bandwidthEstimate : null,
       ...(part ? { part: true } : {}),
+      ...(isInit ? {} : { start: finite((part ?? frag).start), sn: typeof frag.sn === 'number' ? frag.sn : null, url: (part ?? frag).url }),
     });
   });
 
@@ -127,7 +128,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
   });
 
   // Downloads that never finished: given up for a faster rendition, or failed before a retry.
-  const abandoned = (frag: Fragment, stats: LoaderStats | undefined, reason: 'aborted' | 'failed') => {
+  const abandoned = (frag: Fragment, stats: LoaderStats | undefined, reason: 'aborted' | 'failed', status?: number) => {
     const s = stats ?? frag.stats;
     const start = s.loading.start;
     if (!start) return;
@@ -141,9 +142,19 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       tRequest: rel(start),
       tEnd: end,
       reason,
+      ...(typeof frag.sn === 'number'
+        ? { start: finite(frag.start), duration: finite(frag.duration), sn: frag.sn, url: frag.url, ...(status ? { status } : {}) }
+        : {}),
     });
   };
   hls.on(Hls.Events.FRAG_LOAD_EMERGENCY_ABORTED, (_e, data) => abandoned(data.frag, data.stats, 'aborted'));
+
+  // When a request went out, on the session clock; null when the player didn't time it.
+  const requested = (stats: LoaderStats | undefined): number | undefined => (stats?.loading.start ? rel(stats.loading.start) : undefined);
+  hls.on(Hls.Events.MANIFEST_LOADED, (_e, data) => {
+    const tRequest = requested(data.stats);
+    if (tRequest !== undefined) ctx.emit({ type: 'manifest', t: data.stats.loading.end ? rel(data.stats.loading.end) : ctx.now(), tRequest });
+  });
 
   // Playlist reloads, so late live updates show up.
   hls.on(Hls.Events.LEVEL_LOADED, (_e, data) => {
@@ -158,6 +169,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       lastSequence: finite(data.details.endSN),
       partTarget: finite(data.details.partTarget),
       lowLatencyMode: hls.lowLatencyMode,
+      tRequest: requested(data.stats),
     });
   });
   hls.on(Hls.Events.AUDIO_TRACK_LOADED, (_e, data) => {
@@ -169,6 +181,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       targetDuration: finite(data.details.targetduration),
       firstSequence: finite(data.details.startSN),
       lastSequence: finite(data.details.endSN),
+      tRequest: requested(data.stats),
     });
   });
 
@@ -221,11 +234,11 @@ export function createHlsEngine(ctx: EngineContext): Engine {
   });
 
   hls.on(Hls.Events.ERROR, (_e, data: ErrorData) => {
-    if (data.frag && (data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR || data.details === Hls.ErrorDetails.FRAG_LOAD_TIMEOUT)) {
-      abandoned(data.frag, data.stats, 'failed');
-    }
     const code = data.response?.code ?? (data.networkDetails instanceof XMLHttpRequest ? data.networkDetails.status : undefined);
     const status = typeof code === 'number' && code > 0 ? code : undefined;
+    if (data.frag && (data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR || data.details === Hls.ErrorDetails.FRAG_LOAD_TIMEOUT)) {
+      abandoned(data.frag, data.stats, 'failed', status);
+    }
     if (data.details === Hls.ErrorDetails.KEY_LOAD_ERROR || data.details === Hls.ErrorDetails.KEY_LOAD_TIMEOUT) {
       const uri = aesKeyUri(data.frag);
       if (uri) {

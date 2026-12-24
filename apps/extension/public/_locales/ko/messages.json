@@ -3014,6 +3014,335 @@
       }
     }
   },
+  "tabCharts": {
+    "message": "차트"
+  },
+  "tabTimeline": {
+    "message": "타임라인"
+  },
+  "tabProblems": {
+    "message": "문제 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlViews": {
+    "message": "차트 보기"
+  },
+  "tlZoom": {
+    "message": "보이는 시간"
+  },
+  "tlZoom30": {
+    "message": "30초"
+  },
+  "tlZoom120": {
+    "message": "2분"
+  },
+  "tlZoomAll": {
+    "message": "전체"
+  },
+  "tlFollowLive": {
+    "message": "라이브 따라가기"
+  },
+  "tlFollowPlay": {
+    "message": "재생 위치 따라가기"
+  },
+  "tlEarlier": {
+    "message": "앞으로"
+  },
+  "tlLater": {
+    "message": "뒤로"
+  },
+  "tlSplit": {
+    "message": "화질별로 펼치기"
+  },
+  "tlMerge": {
+    "message": "화질 한 줄로 합치기"
+  },
+  "tlOnlyProblems": {
+    "message": "문제만 보기"
+  },
+  "tlExport": {
+    "message": "보이는 구간 내보내기"
+  },
+  "tlSession": {
+    "message": "세션 전체 $SPAN$ · 문제 $COUNT$건",
+    "placeholders": {
+      "span": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "tlPrev": {
+    "message": "이전 문제"
+  },
+  "tlNext": {
+    "message": "다음 문제"
+  },
+  "tlRange": {
+    "message": "보이는 구간 $RANGE$: 영상 구간 $SEGS$개, 문제 $PROBS$건, 평균 다운로드 여유 $HEAD$",
+    "placeholders": {
+      "range": {
+        "content": "$1"
+      },
+      "segs": {
+        "content": "$2"
+      },
+      "probs": {
+        "content": "$3"
+      },
+      "head": {
+        "content": "$4"
+      }
+    }
+  },
+  "tlVideo": {
+    "message": "영상"
+  },
+  "tlVideoSub": {
+    "message": "재생된 화질"
+  },
+  "tlAudio": {
+    "message": "오디오"
+  },
+  "tlSubtitles": {
+    "message": "자막"
+  },
+  "tlGot": {
+    "message": "받음 (진할수록 높은 화질)"
+  },
+  "tlChecked": {
+    "message": "받음·검사함"
+  },
+  "tlFailed": {
+    "message": "요청 실패"
+  },
+  "tlAborted": {
+    "message": "중간에 버림"
+  },
+  "tlGap": {
+    "message": "시간 공백"
+  },
+  "tlBlank": {
+    "message": "빈 곳: 안 받음"
+  },
+  "tlFlagSwitch": {
+    "message": "$Q$로",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlFlagStall": {
+    "message": "끊김 $D$",
+    "placeholders": {
+      "d": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlFlagNow": {
+    "message": "지금"
+  },
+  "tlEmpty": {
+    "message": "구간을 받으면 여기에 그려져요."
+  },
+  "tlPick": {
+    "message": "칸을 누르면 그 구간의 기록이 여기에 나와요."
+  },
+  "tlDetailTitle": {
+    "message": "$KIND$ · 구간 #$SN$ · $AT$부터 $LEN$",
+    "placeholders": {
+      "kind": {
+        "content": "$1"
+      },
+      "sn": {
+        "content": "$2"
+      },
+      "at": {
+        "content": "$3"
+      },
+      "len": {
+        "content": "$4"
+      }
+    }
+  },
+  "tlDetailStall": {
+    "message": "끊김 · $AT$ · $LEN$",
+    "placeholders": {
+      "at": {
+        "content": "$1"
+      },
+      "len": {
+        "content": "$2"
+      }
+    }
+  },
+  "tlQuality": {
+    "message": "화질"
+  },
+  "tlSize": {
+    "message": "크기"
+  },
+  "tlTtfb": {
+    "message": "첫 바이트"
+  },
+  "tlDownload": {
+    "message": "다운로드"
+  },
+  "tlHeadroom": {
+    "message": "다운로드 여유"
+  },
+  "tlBuffer": {
+    "message": "그때 버퍼"
+  },
+  "tlEstimate": {
+    "message": "그때 대역폭 추정"
+  },
+  "tlStatusOk": {
+    "message": "받음"
+  },
+  "tlStatusFailed": {
+    "message": "요청 실패"
+  },
+  "tlStatusHttp": {
+    "message": "HTTP $S$ · 요청 실패",
+    "placeholders": {
+      "s": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlStatusAborted": {
+    "message": "중간에 버림"
+  },
+  "tlStatusGap": {
+    "message": "시간 공백 $LEN$",
+    "placeholders": {
+      "len": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlStatusStall": {
+    "message": "끊김"
+  },
+  "tlNoteChecked": {
+    "message": "매니페스트 검사 표본이에요. 키프레임으로 시작해요."
+  },
+  "tlNoteCheckedNoKey": {
+    "message": "매니페스트 검사 표본이에요. 키프레임으로 시작하지 않아요."
+  },
+  "tlNoteUnchecked": {
+    "message": "매니페스트 검사 표본이 아니라 키프레임·타임스탬프는 미검사예요."
+  },
+  "tlNoteRetried": {
+    "message": "이 시간은 $Q$로 다시 받았어요.",
+    "placeholders": {
+      "q": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlNoteNotRetried": {
+    "message": "이 시간을 다시 받은 기록은 아직 없어요."
+  },
+  "tlNoteGap": {
+    "message": "앞 구간 끝과 이 구간 시작 사이가 $LEN$ 비어 있어요.",
+    "placeholders": {
+      "len": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlNoteStall": {
+    "message": "버퍼가 바닥나 재생이 멈췄어요."
+  },
+  "tlNoteBefore": {
+    "message": "바로 앞 10초 안에: $LIST$.",
+    "placeholders": {
+      "list": {
+        "content": "$1"
+      }
+    }
+  },
+  "tlCopy": {
+    "message": "주소 복사"
+  },
+  "tlCopied": {
+    "message": "복사했어요"
+  },
+  "tlShowLog": {
+    "message": "로그에서 보기"
+  },
+  "tlClose": {
+    "message": "닫기"
+  },
+  "tlNoUrl": {
+    "message": "끊김은 요청이 아니라 주소가 없어요."
+  },
+  "wfShow": {
+    "message": "단계 보기"
+  },
+  "wfHide": {
+    "message": "단계 접기"
+  },
+  "wfTitle": {
+    "message": "첫 화면까지 걸린 단계"
+  },
+  "wfTotal": {
+    "message": "세션 시작부터 첫 화면까지 $MS$",
+    "placeholders": {
+      "ms": {
+        "content": "$1"
+      }
+    }
+  },
+  "wfManifest": {
+    "message": "재생목록(마스터)"
+  },
+  "wfPlaylist": {
+    "message": "화질 재생목록"
+  },
+  "wfAudioPlaylist": {
+    "message": "오디오 재생목록"
+  },
+  "wfKey": {
+    "message": "AES-128 키"
+  },
+  "wfLicense": {
+    "message": "라이선스"
+  },
+  "wfInit": {
+    "message": "초기화 구간"
+  },
+  "wfFirstVideo": {
+    "message": "첫 영상 구간"
+  },
+  "wfFirstAudio": {
+    "message": "첫 오디오 구간"
+  },
+  "wfPlayRequest": {
+    "message": "재생 요청"
+  },
+  "wfFirstFrame": {
+    "message": "첫 화면"
+  },
+  "wfNone": {
+    "message": "해당 없음"
+  },
+  "wfUnmeasured": {
+    "message": "미측정"
+  },
+  "wfNote": {
+    "message": "막대는 시작 시각 순서예요. 플레이어가 시간을 주지 않은 단계는 미측정이에요."
+  },
   "sessionSave": {
     "message": "세션 저장"
   },
