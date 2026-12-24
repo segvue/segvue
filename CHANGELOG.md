@@ -8,7 +8,7 @@
 - **Live playlist changes (HLS):** the player logs and counts, and the DevTools panel counts, a live playlist that reloads with no new segment for more than 1.5 target durations, segments that left it before a reload saw them, and numbering restarts; shown in the summary and the diagnosis.
 - **Privacy:** exported files, saved sessions and request CSVs leave out each address's query and fragment unless you turn on "Keep tokens in exported files"; a key written inline in a playlist is shown and exported as hidden; the recent list can be turned off in Settings.
 - **Lighter long sessions:** the player page receives only the new chart points every half second instead of the whole series (about 150 KB down to about 150 bytes per update once the charts are full); the DevTools panel keeps captured manifest texts within 16 MB in total, not only 50 of them; AES-128 key timing and key counting stay bounded when a live stream rotates its keys.
-- **Docs:** the README is short now; every feature and its limits are in docs/FEATURES.md, and the code layout in docs/ARCHITECTURE.md.
+- **Docs:** the README is short now; every feature and its limits are in docs/FEATURES.md, and the code layout in docs/ARCHITECTURE.md. The privacy policy's wording is clearer.
 - **Fixes from an outside review:**
   - Relative addresses resolve against where a playlist came from after a redirect, not the address first asked for.
   - DASH: a negative @r repeats up to the next S or the period end; a timeline of hundreds of thousands of segments no longer stops the check; a short VOD isn't asked for segments it doesn't have; a short sidx box is rejected cleanly.
@@ -34,14 +34,16 @@
   - A manifest check started right after Play is no longer cancelled by the session start still waiting to be sent; a check that is cancelled now clears the checking state.
   - DevTools panel: Clear and a page change drop requests still on their way, so cleared or previous-page requests don't come back.
   - DevTools panel: while hidden, it keeps no more requests than the analysis does, so memory stays bounded.
-  - Save and JSON download each get their own reply, and a save whose export failed shows as failed instead of saving; a failed download leaves a save in progress waiting for its own reply.
-  - When the analysis worker stops for good after repeated crashes, the page says so, a save or manifest check in progress shows as failed, and later requests fail at once instead of waiting.
-  - Each save has its own id and only the newest decides the Save button; a worker restart fails only saves still waiting for the worker, so a save already being stored finishes and an older save can't overwrite a retry.
+  - Save and JSON download each get their own reply, and a save whose export failed shows as failed instead of saving.
   - The compare page forgets picks whose session was removed, so they don't count against the four-session limit.
   - A setting that can't be saved goes back to its stored value, with a short note; turning auto-open off keeps site access while the setting still reads on.
   - The requests table keeps the URL readable on a narrow panel by leaving out the phase bar, headroom, throughput and download time, in that order; new requests no longer move the row you are reading.
+- **Fixes from the follow-up checks of the sixth review:**
   - On a panel narrower than the fixed columns, the requests table keeps a minimum width and scrolls sideways, so the URL never shrinks to nothing.
   - Two setting saves that overlap and both fail now show the stored value, not the first save's value.
+  - A failed download leaves a save in progress waiting for its own reply, instead of marking it failed.
+  - When the analysis worker stops for good after repeated crashes, the page says so, a save or manifest check in progress shows as failed, and later requests fail at once instead of waiting.
+  - Each save has its own id and only the newest decides the Save button; a worker restart fails only saves still waiting for the worker, so a save already being stored finishes and an older save can't overwrite a retry.
 
 ## 1.0.0 (2026-12-23)
 
