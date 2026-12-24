@@ -141,6 +141,10 @@ UI text lives in `apps/extension/scripts/gen-locales.py`, one table grouped by k
 - Dropped frames depend on the browser's `getVideoPlaybackQuality()`, and live latency on what hls.js and dash.js report. The clock-based HLS latency is only as right as this computer's clock and the encoder's dates.
 - The cross-origin check sends requests with an opaque origin (`Origin: null`). A server that allows only certain sites shows as refused, though those sites can still play it.
 
+## Support
+
+SegVue is free and open source. If it saves you time, you can [tip with PayPal](https://paypal.me/meet2u). The extension's About page has the same link.
+
 ## Releasing
 
 See [store/RELEASING.md](store/RELEASING.md). Store listing text in three languages and the review answers are in [store/](store/).
@@ -172,6 +176,8 @@ SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세�
 - **매니페스트 검사:** HLS(변형, 대체 렌디션, I-frame 재생목록)와 DASH MPD를 검사합니다.
 - **DevTools 패널:** 다른 사이트에서 재생 중인 스트림의 요청을 보고, 브라우저 대기열·캐시 응답을 구분해 측정합니다. CDN 이름과 엣지 캐시 적중률, 미스 응답 시간, 라이브 재생목록 캐시 시간, 요청별 DNS·연결·TLS·서버 대기·수신 단계, 사이트 플레이어의 video 요소 상태(버퍼, 끊김, 해상도, 누락 프레임)도 보여 줍니다.
 
+SegVue는 무료 오픈 소스입니다. 도움이 되었다면 [PayPal로 후원](https://paypal.me/meet2u)해 주세요. 개발을 이어 가는 데 큰 힘이 됩니다.
+
 5단계 개발은 모두 끝났고, 크롬 웹스토어 등록을 앞두고 있습니다. 개발 방법은 위 Development 항목을 보세요.
 
 ## 日本語
@@ -192,5 +198,7 @@ SegVueは、HLS(`.m3u8`)・DASH(`.mpd`)ストリームをChromeで再生し、�
 - **他サイトでの再生確認(CORS):** SegVueは自身のサイト権限で読み込むためCORSを通りません。権限のないサンドボックスページでマニフェスト・プレイリスト・セグメントを読み、他サイトのWebプレーヤーでブロックされるかを知らせます。
 - **マニフェスト検査:** HLS(バリアント、代替レンディション、Iフレームプレイリスト)とDASH MPDを検査します。
 - **DevToolsパネル:** 他のサイトで再生中のストリームのリクエストを表示し、ブラウザのキューとキャッシュ応答を分けて計測します。CDN名とエッジキャッシュヒット率、ミスの応答時間、ライブプレイリストのキャッシュ時間、リクエストごとのDNS・接続・TLS・サーバー待ち・受信のフェーズ、サイトのプレーヤーのvideo要素の状態(バッファー、途切れ、解像度、ドロップフレーム)も表示します。
+
+SegVueは無料のオープンソースです。役に立ったら[PayPalで支援](https://paypal.me/meet2u)していただけると、開発の励みになります。
 
 全5段階の開発は完了し、Chromeウェブストアへの登録を控えています。開発方法は上のDevelopmentをご覧ください。
