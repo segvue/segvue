@@ -15,6 +15,8 @@ export interface SessionCallbacks {
   onCoreError(during: ToWorker['type'], message: string, purpose?: ExportPurpose): void;
   /** The worker was replaced; what it knew so far is gone. */
   onCoreRestart(): void;
+  /** The worker stopped for good after repeated crashes. */
+  onCoreStopped(): void;
   onFatal(code: string): void;
   onInspecting(): void;
   onInspectCancelled(): void;
@@ -84,6 +86,7 @@ export class Session {
       onInspection: callbacks.onInspection,
       onExport: callbacks.onExport,
       onError: callbacks.onCoreError,
+      onStopped: callbacks.onCoreStopped,
       onRestart: () => {
         callbacks.onCoreRestart();
         this.core.send([...this.replay.values()]);

@@ -23,6 +23,8 @@ function createCaptureState() {
     selected: signal<string | null>(null),
     /** Set when the analysis worker failed a step or had to restart. */
     coreError: signal(false),
+    /** Set when the analysis worker stopped for good after repeated crashes. */
+    coreStopped: signal(false),
   };
 }
 
@@ -73,6 +75,11 @@ export function useNetworkCapture() {
         batch(() => {
           state.coreError.value = true;
           if (during === 'inspect') state.inspecting.value = false;
+        }),
+      onStopped: () =>
+        batch(() => {
+          state.coreStopped.value = true;
+          state.inspecting.value = false;
         }),
       // A new worker starts empty: read the page's requests again.
       onRestart: () => {

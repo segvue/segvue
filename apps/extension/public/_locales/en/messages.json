@@ -889,6 +889,9 @@
   "tipCached": {
     "message": "Segment responses served from the browser cache. They are left out of timing and headroom figures."
   },
+  "coreStopped": {
+    "message": "The analysis engine stopped after repeated problems. Reload the page to start it again."
+  },
   "coreError": {
     "message": "The analysis engine hit a problem and was restarted. Playback goes on, but some earlier measurements may be missing."
   },

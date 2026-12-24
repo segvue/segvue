@@ -1,33 +1,68 @@
 import { describe, expect, it } from 'vitest';
-import { nextSaveStatus, type SaveEvent, type SaveStatus } from '../src/player/save-status';
+import { SaveTracker, type SaveStatus } from '../src/player/save-status';
 
-const run = (events: SaveEvent[], start: SaveStatus = 'idle') => events.reduce(nextSaveStatus, start);
+function tracker() {
+  const shown: SaveStatus[] = [];
+  return { t: new SaveTracker((s) => shown.push(s)), shown, last: () => shown[shown.length - 1] };
+}
 
-describe('nextSaveStatus', () => {
+describe('SaveTracker', () => {
   it('keeps a save waiting when a download fails first, then marks it saved', () => {
-    const steps: SaveStatus[] = [];
-    let status: SaveStatus = 'idle';
-    for (const e of [{ type: 'request' }, { type: 'exportFailed', purpose: 'download' }, { type: 'stored' }] as SaveEvent[]) {
-      status = nextSaveStatus(status, e);
-      steps.push(status);
-    }
-    expect(steps).toEqual(['saving', 'saving', 'saved']);
+    const { t, shown } = tracker();
+    t.request();
+    t.exportFailed('download');
+    const id = t.exportArrived();
+    t.stored(id as number);
+    expect(shown).toEqual(['saving', 'saved']);
   });
 
-  it('marks the save failed when its own export fails', () => {
-    expect(run([{ type: 'request' }, { type: 'exportFailed', purpose: 'save' }])).toBe('failed');
+  it('fails a save when its own export fails', () => {
+    const { t, last } = tracker();
+    t.request();
+    t.exportFailed('save');
+    expect(last()).toBe('failed');
   });
 
-  it('leaves the status alone for an export error that names no purpose', () => {
-    expect(run([{ type: 'request' }, { type: 'exportFailed', purpose: undefined }])).toBe('saving');
+  it('ignores an export error that names no purpose', () => {
+    const { t, last } = tracker();
+    t.request();
+    t.exportFailed(undefined);
+    expect(last()).toBe('saving');
   });
 
-  it('fails a save the restarted worker will never answer', () => {
-    expect(run([{ type: 'request' }, { type: 'workerRestarted' }])).toBe('failed');
-    expect(run([{ type: 'request' }, { type: 'stored' }, { type: 'workerRestarted' }])).toBe('saved');
+  it('fails a save the lost worker will never answer, and the retry decides from then on', () => {
+    const { t, last } = tracker();
+    t.request();
+    t.workerLost();
+    expect(last()).toBe('failed');
+    const retry = t.request();
+    expect(last()).toBe('saving');
+    expect(t.exportArrived()).toBe(retry);
+    t.stored(retry);
+    expect(last()).toBe('saved');
   });
 
-  it('marks a save failed when storage refuses it', () => {
-    expect(run([{ type: 'request' }, { type: 'storeFailed' }])).toBe('failed');
+  it('lets a save already being written finish when the worker restarts', () => {
+    const { t, last } = tracker();
+    const id = t.request();
+    expect(t.exportArrived()).toBe(id);
+    t.workerLost();
+    expect(last()).toBe('saving');
+    t.stored(id);
+    expect(last()).toBe('saved');
+  });
+
+  it("doesn't let an older save that finishes late overwrite a newer one", () => {
+    const { t, last } = tracker();
+    const first = t.request();
+    t.exportArrived();
+    const second = t.request();
+    t.stored(first);
+    expect(last()).toBe('saving');
+    t.exportArrived();
+    t.failed(second);
+    expect(last()).toBe('failed');
+    t.stored(first);
+    expect(last()).toBe('failed');
   });
 });

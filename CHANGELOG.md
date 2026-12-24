@@ -35,6 +35,8 @@
   - DevTools panel: Clear and a page change drop requests still on their way, so cleared or previous-page requests don't come back.
   - DevTools panel: while hidden, it keeps no more requests than the analysis does, so memory stays bounded.
   - Save and JSON download each get their own reply, and a save whose export failed shows as failed instead of saving; a failed download leaves a save in progress waiting for its own reply.
+  - When the analysis worker stops for good after repeated crashes, the page says so, a save or manifest check in progress shows as failed, and later requests fail at once instead of waiting.
+  - Each save has its own id and only the newest decides the Save button; a worker restart fails only saves still waiting for the worker, so a save already being stored finishes and an older save can't overwrite a retry.
   - The compare page forgets picks whose session was removed, so they don't count against the four-session limit.
   - A setting that can't be saved goes back to its stored value, with a short note; turning auto-open off keeps site access while the setting still reads on.
   - The requests table keeps the URL readable on a narrow panel by leaving out the phase bar, headroom, throughput and download time, in that order; new requests no longer move the row you are reading.
