@@ -14,7 +14,8 @@
     "gen:icons": "node scripts/gen-icons.mjs",
     "e2e": "playwright test",
     "analyze": "wxt build --mode analyze",
-    "shots": "playwright test -c playwright.shots.config.ts"
+    "shots": "playwright test -c playwright.shots.config.ts",
+    "perf": "playwright test -c playwright.perf.config.ts"
   },
   "dependencies": {
     "@preact/signals": "^2.12.0",
