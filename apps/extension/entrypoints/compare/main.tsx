@@ -1,15 +1,16 @@
 import { render } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { compareSessions, savedFromExport, sessionIssues, stripQueries, type CompareFormat, type CompareRow, type SavedSession } from '@segvue/core';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { DASH, formatBitrate, formatBytes, formatDuration, formatInt, formatNumber1, formatPercent, formatSeconds, formatTimes } from '@/src/lib/format';
 import { initLanguage, t, uiLocale, type MessageKey } from '@/src/lib/i18n';
-import { listSaved, newSessionId, onSavedChange, removeSaved, storeSaved } from '@/src/lib/saved-sessions';
+import { keepExisting, listSaved, newSessionId, onSavedChange, removeSaved, storeSaved } from '@/src/lib/saved-sessions';
 import { fullUrlsSetting } from '@/src/lib/settings';
 import '@/src/styles.css';
 import './compare.css';
+import { SaveFailedNote } from '@/src/components/SaveFailedNote';
 
 /** More columns than this don't fit side by side. */
 const MAX_COMPARE = 4;
@@ -74,9 +75,17 @@ function Compare() {
     return onSavedChange(load);
   }, []);
 
-  // Start with the two newest, the usual "before and after".
+  // Start with the two newest, the usual "before and after"; later, forget picks whose session was removed,
+  // here or in another tab, so they don't count against the limit.
+  const started = useRef(false);
   useEffect(() => {
-    if (sessions && picked.length === 0) setPicked(sessions.slice(0, 2).map((s) => s.id));
+    if (!sessions) return;
+    if (!started.current) {
+      started.current = true;
+      setPicked(sessions.slice(0, 2).map((s) => s.id));
+      return;
+    }
+    setPicked((now) => keepExisting(now, sessions));
   }, [sessions]);
 
   const chosen = useMemo(() => picked.map((id) => sessions?.find((s) => s.id === id)).filter((s): s is SavedSession => !!s), [picked, sessions]);
@@ -104,6 +113,7 @@ function Compare() {
         <span class="spacer" />
         <LanguageMenu />
       </header>
+      <SaveFailedNote />
 
       <section class="panel">
         <div class="panel-head">

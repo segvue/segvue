@@ -1,6 +1,7 @@
 import { effect } from '@preact/signals';
 import { describe, expect, it } from 'vitest';
-import type { NetworkView, PlayerView, RequestRow, Summary } from '@segvue/core';
+import type { NetworkView, PlayerView, RequestRow, SavedSession, Summary } from '@segvue/core';
+import { keepExisting } from '../src/lib/saved-sessions';
 import { NetworkStore, nextRequests } from '../src/devtools/network-store';
 import { sameFields, sameRows } from '../src/lib/same';
 import { mergeNetworkViews, mergePlayerViews } from '../src/lib/view-merge';
@@ -133,6 +134,17 @@ describe('view merging', () => {
     expect(merged.added.map((r) => r.id)).toEqual([9]);
     expect(merged.replace).toBe(true);
   });
+
+  it('drops waiting rows the worker no longer keeps', () => {
+    // While the panel is hidden, views queue up; the worker's limit still has to hold.
+    let pending: NetworkView | null = null;
+    for (let id = 1; id <= 5; id++) pending = mergeNetworkViews(pending, netView({ added: [row(id)], firstRequestId: Math.max(1, id - 1) }));
+    expect(pending?.added.map((r) => r.id)).toEqual([4, 5]);
+    const store = new NetworkStore();
+    store.apply(netView({ replace: true, added: [], firstRequestId: null }));
+    store.apply(pending as NetworkView);
+    expect(store.requests.value.map((r) => r.id)).toEqual([4, 5]);
+  });
 });
 
 describe('sameFields and sameRows', () => {
@@ -144,5 +156,16 @@ describe('sameFields and sameRows', () => {
   it('compares row lists by their ends', () => {
     expect(sameRows([row(1), row(2)], [row(1), row(2)])).toBe(true);
     expect(sameRows([row(1), row(2)], [row(2), row(3)])).toBe(false);
+  });
+});
+
+describe('keepExisting', () => {
+  const saved = (id: string) => ({ id }) as SavedSession;
+  it('forgets picks whose session was removed', () => {
+    expect(keepExisting(['a', 'b', 'c'], [saved('a'), saved('c')])).toEqual(['a', 'c']);
+  });
+  it('returns the same array when nothing went', () => {
+    const picked = ['a'];
+    expect(keepExisting(picked, [saved('a'), saved('b')])).toBe(picked);
   });
 });

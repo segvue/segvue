@@ -31,6 +31,9 @@ MESSAGES = {
     "popupRecentEmpty": ("No recent streams yet.", "아직 연 스트림이 없어요.", "まだ開いたストリームはありません。", None),
     "popupAbout": ("About and support", "정보·후원", "情報・支援", None),
 
+    # Settings that couldn't be saved
+    "settingSaveFailed": ("Couldn't save the setting, so it's back to what it was.", "설정을 저장하지 못해 이전 값으로 돌렸어요.", "設定を保存できなかったため、元の値に戻しました。", None),
+
     # remove
     "remove": ("Remove", "삭제", "削除", None),
 

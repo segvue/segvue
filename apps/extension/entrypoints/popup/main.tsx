@@ -8,6 +8,7 @@ import { playerUrl, removeRecent } from '@/src/lib/recent';
 import { recentStreams } from '@/src/lib/settings';
 import { compareUrl } from '@/src/lib/saved-sessions';
 import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
+import { SaveFailedNote } from '@/src/components/SaveFailedNote';
 import '@/src/styles.css';
 import './popup.css';
 
@@ -28,6 +29,7 @@ function Popup() {
         <Brand compact />
         <LanguageMenu />
       </div>
+      <SaveFailedNote />
       <form
         onSubmit={(e) => {
           e.preventDefault();

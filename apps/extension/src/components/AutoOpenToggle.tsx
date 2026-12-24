@@ -16,7 +16,8 @@ export function AutoOpenToggle() {
   const toggle = (next: boolean) => {
     setDenied(false);
     if (!next) {
-      void autoOpenSetting.save(false).then(() => browser.permissions.remove({ origins: ALL_SITES }));
+      // Access stays while the setting still reads on, so the two don't disagree.
+      void autoOpenSetting.save(false).then((saved) => saved && browser.permissions.remove({ origins: ALL_SITES }));
       return;
     }
     // Save first: Chrome may close the popup while it shows the prompt,

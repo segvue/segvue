@@ -15,9 +15,12 @@ export function mergePlayerViews(prev: PlayerView | null, next: PlayerView): Pla
 /** Combines two network views so that applying the result equals applying both. */
 export function mergeNetworkViews(prev: NetworkView | null, next: NetworkView): NetworkView {
   if (!prev || next.replace) return next;
+  // Rows the worker has since dropped go now, so a hidden panel holds no more than the worker keeps.
+  const first = next.firstRequestId;
+  const kept = first === null ? prev.added : prev.added.filter((r) => r.id >= first);
   return {
     replace: prev.replace,
-    added: [...prev.added, ...next.added],
+    added: kept.concat(next.added),
     firstRequestId: next.firstRequestId,
     manifests: next.manifests ?? prev.manifests,
     summary: next.summary,

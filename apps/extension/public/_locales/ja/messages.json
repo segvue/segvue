@@ -26,6 +26,9 @@
   "popupAbout": {
     "message": "情報・支援"
   },
+  "settingSaveFailed": {
+    "message": "設定を保存できなかったため、元の値に戻しました。"
+  },
   "remove": {
     "message": "削除"
   },

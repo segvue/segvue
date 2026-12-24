@@ -1,10 +1,12 @@
-import type { ExportFile, ExportKind, ExportMeta, FromWorker, Inspection, NetRequest, NetworkView, PlayerView, RawEvent, RequestOptions, StreamProtocol, ToWorker } from '@segvue/core';
+import type { ExportFile, ExportKind, ExportMeta, ExportPurpose, FromWorker, Inspection, NetRequest, NetworkView, PlayerView, RawEvent, RequestOptions, StreamProtocol, ToWorker } from '@segvue/core';
 
 export interface CoreHandlers {
   onView?(view: PlayerView): void;
   onInspecting?(): void;
+  /** The check in progress was dropped; no result will come. */
+  onInspectCancelled?(): void;
   onInspection?(inspection: Inspection): void;
-  onExport?(file: ExportFile): void;
+  onExport?(file: ExportFile, purpose: ExportPurpose): void;
   onNetwork?(view: NetworkView): void;
   /** A message failed in the worker; the worker carries on. */
   onError?(during: ToWorker['type'], message: string): void;
@@ -46,10 +48,12 @@ export class CoreClient {
         return h.onView?.(msg.view);
       case 'inspecting':
         return h.onInspecting?.();
+      case 'inspectCancelled':
+        return h.onInspectCancelled?.();
       case 'inspection':
         return h.onInspection?.(msg.inspection);
       case 'export':
-        return h.onExport?.(msg.file);
+        return h.onExport?.(msg.file, msg.purpose);
       case 'net':
         return h.onNetwork?.(msg.view);
       case 'error':
@@ -79,8 +83,8 @@ export class CoreClient {
     this.post({ type: 'inspect', url, protocol, request });
   }
 
-  requestExport(kind: ExportKind, meta: ExportMeta): void {
-    this.post({ type: 'export', kind, meta });
+  requestExport(kind: ExportKind, meta: ExportMeta, purpose: ExportPurpose = 'download'): void {
+    this.post({ type: 'export', kind, meta, purpose });
   }
 
   sendNetwork(requests: NetRequest[]): void {

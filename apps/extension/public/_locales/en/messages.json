@@ -26,6 +26,9 @@
   "popupAbout": {
     "message": "About and support"
   },
+  "settingSaveFailed": {
+    "message": "Couldn't save the setting, so it's back to what it was."
+  },
   "remove": {
     "message": "Remove"
   },

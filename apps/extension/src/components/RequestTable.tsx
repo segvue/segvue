@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { RequestPhases, RequestRow } from '@segvue/core';
 import { formatBitrate, formatBytes, formatClock, formatMs, formatTimes } from '../lib/format';
 import { t } from '../lib/i18n';
+import { fitColumns } from '../lib/table-columns';
 import { visibleRange } from '../lib/virtual';
 import { StatusPill } from './StatusPill';
 import { UrlCell } from './UrlCell';
@@ -51,7 +52,7 @@ interface Props {
 export const RequestTable = memo(function RequestTable({ requests }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLTableSectionElement>(null);
-  const [view, setView] = useState({ top: 0, height: 420 });
+  const [view, setView] = useState({ top: 0, height: 420, width: 1200 });
   const rows = useComputed(() => requests.value.slice().reverse()).value;
 
   // Redraw on scroll and resize, at most once per frame.
@@ -62,7 +63,7 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
     const measure = () => {
       frame = 0;
       const headHeight = head.current?.offsetHeight ?? 0;
-      setView({ top: Math.max(0, el.scrollTop - headHeight), height: el.clientHeight - headHeight });
+      setView({ top: Math.max(0, el.scrollTop - headHeight), height: el.clientHeight - headHeight, width: el.clientWidth });
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -88,24 +89,29 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
     if (!el || previous === null || el.scrollTop === 0) return;
     const added = rows.findIndex((r) => r.id === previous);
     if (added > 0) el.scrollTop += added * ROW_HEIGHT;
-  }, [requests]);
+    // `rows` is a new array each time requests change; the signal object itself never does.
+  }, [rows]);
 
   const range = visibleRange(view.top, view.height, ROW_HEIGHT, rows.length);
+  // On a narrow panel the URL keeps its room and the least needed figures go.
+  const cols = fitColumns(view.width);
+  const span = 5 + cols.size;
 
   return (
     <div class="scroll" ref={scroller}>
       <table class="requests">
-        {/* Fixed widths for the figures; the URL takes what is left, so the table never scrolls sideways. */}
+        {/* Fixed widths for the figures; the URL takes what is left, so the table never scrolls sideways.
+            Figures that would squeeze the URL below its minimum are left out. */}
         <colgroup>
           <col class="c-time" />
           <col />
           <col class="c-status" />
           <col class="c-size" />
           <col class="c-ms" />
-          <col class="c-ms" />
-          <col class="c-rate" />
-          <col class="c-ratio" />
-          <col class="c-phase" />
+          {cols.has('download') && <col class="c-ms" />}
+          {cols.has('rate') && <col class="c-rate" />}
+          {cols.has('ratio') && <col class="c-ratio" />}
+          {cols.has('phase') && <col class="c-phase" />}
         </colgroup>
         <thead ref={head}>
           <tr>
@@ -114,16 +120,20 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
             <th>{t('dtStatus')}</th>
             <th class="num">{t('dtSize')}</th>
             <th class="num" title={t('dtTtfb')}>{t('dtTtfb')}</th>
-            <th class="num">{t('dtDownload')}</th>
-            <th class="num">{t('dtThroughput')}</th>
-            <th class="num" title={t('chartHeadroom')}>{t('dtHeadroom')}</th>
-            <th title={t('dtPhasesTip')}>{t('dtPhases')}</th>
+            {cols.has('download') && <th class="num">{t('dtDownload')}</th>}
+            {cols.has('rate') && <th class="num">{t('dtThroughput')}</th>}
+            {cols.has('ratio') && (
+              <th class="num" title={t('chartHeadroom')}>
+                {t('dtHeadroom')}
+              </th>
+            )}
+            {cols.has('phase') && <th title={t('dtPhasesTip')}>{t('dtPhases')}</th>}
           </tr>
         </thead>
         <tbody>
           {range.padTop > 0 && (
             <tr class="spacer" aria-hidden="true">
-              <td colSpan={9} style={{ height: `${range.padTop}px` }} />
+              <td colSpan={span} style={{ height: `${range.padTop}px` }} />
             </tr>
           )}
           {rows.slice(range.start, range.end).map((r) => (
@@ -149,15 +159,15 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
                 {formatMs(r.ttfbMs)}
                 {r.queuedMs >= 50 && <span class="queued-mark">+{formatMs(r.queuedMs)}</span>}
               </td>
-              <td class="num">{formatMs(r.downloadMs)}</td>
-              <td class="num">{formatBitrate(r.throughputBps)}</td>
-              <td class="num">{formatTimes(r.headroom)}</td>
-              <PhaseBar phases={r.phases} />
+              {cols.has('download') && <td class="num">{formatMs(r.downloadMs)}</td>}
+              {cols.has('rate') && <td class="num">{formatBitrate(r.throughputBps)}</td>}
+              {cols.has('ratio') && <td class="num">{formatTimes(r.headroom)}</td>}
+              {cols.has('phase') && <PhaseBar phases={r.phases} />}
             </tr>
           ))}
           {range.padBottom > 0 && (
             <tr class="spacer" aria-hidden="true">
-              <td colSpan={9} style={{ height: `${range.padBottom}px` }} />
+              <td colSpan={span} style={{ height: `${range.padBottom}px` }} />
             </tr>
           )}
         </tbody>

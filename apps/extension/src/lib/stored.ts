@@ -1,5 +1,11 @@
 import { signal, type ReadonlySignal, type Signal } from '@preact/signals';
 
+/**
+ * Set when a setting couldn't be saved (storage full or unavailable), so a page
+ * can say so; cleared by the next save that works or by closing the note.
+ */
+export const saveFailed = signal(false);
+
 /** The parts of chrome.storage a stored value needs, so tests can pass fakes. */
 export interface StorageAreaLike {
   get(key: string): Promise<Record<string, unknown>>;
@@ -12,8 +18,11 @@ export interface StorageChangesLike {
 export interface StoredBinding<T> {
   /** Resolves once the saved value has been read. */
   readonly ready: Promise<void>;
-  /** Shows `next` at once and saves it; other pages follow through storage events. */
-  save(next: T): Promise<void>;
+  /**
+   * Shows `next` at once and saves it; other pages follow through storage events.
+   * If saving fails, the value shown goes back to what it was, `saveFailed` is set and this resolves false.
+   */
+  save(next: T): Promise<boolean>;
 }
 
 /**
@@ -30,10 +39,13 @@ export function bindStored<T>(
 ): StoredBinding<T> {
   // A change seen before the first read finishes is newer than what the read returns.
   let changed = false;
+  /** Storage changes seen so far; a save that fails rolls back only if none came meanwhile. */
+  let seen = 0;
   changes.addListener((all, areaName) => {
     const change = all[key];
     if (areaName !== 'local' || !change) return;
     changed = true;
+    seen += 1;
     target.value = parse(change.newValue);
   });
   const ready = area
@@ -45,8 +57,19 @@ export function bindStored<T>(
   return {
     ready,
     async save(next) {
+      const before = target.value;
+      const seenBefore = seen;
       target.value = next;
-      await area.set({ [key]: next });
+      try {
+        await area.set({ [key]: next });
+        saveFailed.value = false;
+        return true;
+      } catch {
+        // Show what is really stored, unless another page has changed it since.
+        if (seen === seenBefore) target.value = before;
+        saveFailed.value = true;
+        return false;
+      }
     },
   };
 }
@@ -57,7 +80,7 @@ export interface StoredSetting<T> {
   /** True once the saved value has been read, so a page needn't show the default first. */
   readonly loaded: ReadonlySignal<boolean>;
   load(): Promise<void>;
-  save(next: T): Promise<void>;
+  save(next: T): Promise<boolean>;
 }
 
 /** A stored value as a signal, bound to storage the first time it is used. */

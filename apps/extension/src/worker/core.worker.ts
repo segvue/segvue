@@ -38,8 +38,11 @@ let networkSent: NetworkSent | null = null;
 let inspectAbort: AbortController | null = null;
 
 function cancelInspection(): void {
-  inspectAbort?.abort();
+  if (inspectAbort === null) return;
+  inspectAbort.abort();
   inspectAbort = null;
+  // The UI shows the check as running until told otherwise; its result will be dropped.
+  reply({ type: 'inspectCancelled' });
 }
 
 /** Views copy chart data to the UI, so send at most this often. */
@@ -137,7 +140,7 @@ async function handle(msg: ToWorker): Promise<void> {
       return;
     }
     case 'export':
-      reply({ type: 'export', file: buildExport(msg.kind, aggregator.snapshot(), msg.meta, inspection) });
+      reply({ type: 'export', file: buildExport(msg.kind, aggregator.snapshot(), msg.meta, inspection), purpose: msg.purpose });
       return;
     case 'net':
       network.push(msg.requests);
@@ -152,7 +155,7 @@ async function handle(msg: ToWorker): Promise<void> {
       networkView.now();
       return;
     case 'netExport':
-      reply({ type: 'export', file: networkRequestsCsv(network.snapshot().requests, msg.fullUrls) });
+      reply({ type: 'export', file: networkRequestsCsv(network.snapshot().requests, msg.fullUrls), purpose: 'download' });
       return;
   }
 }

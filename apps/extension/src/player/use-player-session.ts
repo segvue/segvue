@@ -49,8 +49,6 @@ export type PlayerState = ReturnType<typeof createPlayerState>;
 export function usePlayerSession() {
   const video = useRef<HTMLVideoElement>(null);
   const session = useRef<Session | null>(null);
-  /** The next JSON export goes to saved sessions instead of a download. */
-  const saveNext = useRef(false);
   const state = useMemo(createPlayerState, []);
   const active = state.active.value;
 
@@ -88,6 +86,8 @@ export function usePlayerSession() {
           batch(() => {
             state.coreError.value = true;
             if (during === 'inspect') state.inspecting.value = false;
+            // A save whose export failed gets no reply; without this it would show as saving forever.
+            if (during === 'export' && state.saved.value === 'saving') state.saved.value = 'failed';
           });
         },
         onCoreRestart: () => {
@@ -95,10 +95,12 @@ export function usePlayerSession() {
           batch(() => {
             state.playback.reset();
             state.inspecting.value = false;
+            if (state.saved.value === 'saving') state.saved.value = 'failed';
           });
         },
         onFatal: (code) => current() && (state.fatal.value = code),
         onInspecting: () => current() && (state.inspecting.value = true),
+        onInspectCancelled: () => current() && (state.inspecting.value = false),
         onInspection: (result) => {
           if (!current()) return;
           batch(() => {
@@ -108,9 +110,8 @@ export function usePlayerSession() {
         },
         onCorsFinding: (f) => current() && (state.cors.value = [...state.cors.value, f]),
         onTracks: (tracks) => current() && (state.tracks.value = tracks),
-        onExport: (file) => {
-          if (saveNext.current && file.kind === 'json') {
-            saveNext.current = false;
+        onExport: (file, purpose) => {
+          if (purpose === 'save') {
             const saved = savedFromExport(file.text, { id: newSessionId(), savedAt: Date.now(), source: 'saved' });
             if (!saved) {
               state.saved.value = 'failed';
@@ -157,9 +158,8 @@ export function usePlayerSession() {
   const inspect = useCallback(() => session.current?.inspect(), []);
   const save = useCallback(() => {
     if (!session.current) return;
-    saveNext.current = true;
     state.saved.value = 'saving';
-    session.current.requestExport('json');
+    session.current.requestExport('json', 'save');
   }, [state]);
 
   return { video, state, start, lock, track, exportAs, inspect, save };

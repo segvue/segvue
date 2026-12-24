@@ -6,6 +6,7 @@ import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
 import { PrivacyToggles } from '@/src/components/PrivacyToggles';
 import '@/src/styles.css';
 import './options.css';
+import { SaveFailedNote } from '@/src/components/SaveFailedNote';
 
 const SPONSOR_LABEL: Record<SponsorLink['id'], MessageKey> = {
   githubSponsors: 'sponsorGithub',
@@ -26,6 +27,7 @@ function About() {
         <span class="spacer" />
         <LanguageMenu />
       </header>
+      <SaveFailedNote />
 
       <section class="panel">
         <p>{t('extDescription')}</p>

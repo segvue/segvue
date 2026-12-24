@@ -20,6 +20,7 @@ import { usePlayerSession } from '@/src/player/use-player-session';
 import { compareUrl } from '@/src/lib/saved-sessions';
 import '@/src/styles.css';
 import './player.css';
+import { SaveFailedNote } from '@/src/components/SaveFailedNote';
 
 type ProtocolChoice = 'auto' | StreamProtocol;
 
@@ -166,6 +167,7 @@ function App() {
         </form>
         <LanguageMenu />
       </header>
+      <SaveFailedNote />
 
       {showRequest && (
         <section class="panel request-options" id="request-options" aria-label={t('requestPanel')}>

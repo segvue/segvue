@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Fixes from a sixth outside review (logic, screens, storage and events):**
+  - A viewer's pause or the end of the stream closes a stall in progress, so paused time is no longer counted as stall time; resuming gives the playhead a second from then.
+  - A manifest check started right after Play is no longer cancelled by the session start still waiting to be sent; a check that is cancelled now clears the checking state.
+  - DevTools panel: Clear and a page change drop requests still on their way, so cleared or previous-page requests don't come back.
+  - DevTools panel: while hidden, it keeps no more requests than the analysis does, so memory stays bounded.
+  - Save and JSON download each get their own reply, and a save whose export failed shows as failed instead of saving.
+  - The compare page forgets picks whose session was removed, so they don't count against the four-session limit.
+  - A setting that can't be saved goes back to its stored value, with a short note; turning auto-open off keeps site access while the setting still reads on.
+  - The requests table keeps the URL readable on a narrow panel by leaving out the phase bar, headroom, throughput and download time, in that order; new requests no longer move the row you are reading.
 - **AES-128 keys:** key download time, key count and failed key requests in the summary, log and diagnosis; the manifest check downloads the keys, checks size, https, IV and rotation, and decrypts sampled segments to read them; a CORS check for key files.
 - **Signed addresses:** 401 and 403 reported as refused requests, or as an expired token when the address carries an expiry; the manifest check shows when the token expires; an option adds the address's query to every request to the same origin (scheme, host and port).
 - **DevTools panel:** counts key requests, failed keys and 401/403 refusals.
