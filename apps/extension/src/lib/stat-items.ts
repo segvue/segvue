@@ -278,6 +278,7 @@ export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
               sub: s.maxPlaylistGapMs !== null ? t('tipLongestGap', formatDuration(s.maxPlaylistGapMs)) : undefined,
               tip: t('tipPlaylistLate'),
             },
+            liveChangesItem(s),
           ],
         }
       : null,
@@ -332,6 +333,7 @@ export function networkGroups(s: NetworkSummary): StatGroup[] {
         ...(s.authFailCount > 0
           ? [{ stat: 'access' as const, label: t('dtRefused'), value: formatInt(s.authFailCount), tone: 'danger' as const, tip: t('tipDtRefused') }]
           : []),
+        ...(s.maxNoNewSegmentMs !== null ? [liveChangesItem(s)] : []),
       ],
     },
     ...(s.cmcd
@@ -441,4 +443,21 @@ export function deliveryGroups(d: DeliveryFigures | null): StatGroup[] {
       ],
     },
   ];
+}
+
+/** Live playlist changes: stalls as the value; skipped segments, resets or the longest wait under it. */
+function liveChangesItem(s: { playlistStallCount: number; maxNoNewSegmentMs: number | null; playlistSkippedSegments: number; playlistResetCount: number }) {
+  const sub = [
+    s.playlistSkippedSegments > 0 ? t('summaryPlaylistSkipped', formatInt(s.playlistSkippedSegments)) : null,
+    s.playlistResetCount > 0 ? t('summaryPlaylistResets', formatInt(s.playlistResetCount)) : null,
+  ].filter((x): x is string => x !== null);
+  if (!sub.length && s.maxNoNewSegmentMs !== null) sub.push(t('summaryLongestNoNew', formatDuration(s.maxNoNewSegmentMs)));
+  return {
+    stat: 'liveChanges' as const,
+    label: t('summaryPlaylistStalls'),
+    value: formatInt(s.playlistStallCount),
+    tone: s.playlistStallCount > 0 || s.playlistSkippedSegments > 0 ? ('warn' as const) : undefined,
+    sub: sub.length ? sub.join(' · ') : undefined,
+    tip: t('tipPlaylistStalls'),
+  };
 }

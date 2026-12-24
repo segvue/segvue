@@ -33,6 +33,7 @@ const TYPES: Record<string, string> = {
  * under /auth/ they need the header X-SegVue-Key: test; under /token/ every
  * request needs the query token=ok, as a signed CDN address would.
  * POST /license is a ClearKey license server for the drm/ stream.
+ * /stalled.m3u8 is a live playlist that keeps answering with the same segments, as when an encoder stops.
  */
 async function serveFixtures(): Promise<{ server: Server; origin: string }> {
   const server = createServer(async (req, res) => {
@@ -65,6 +66,12 @@ async function serveFixtures(): Promise<{ server: Server; origin: string }> {
     }
     if (auth && req.headers['x-segvue-key'] !== 'test') {
       res.writeHead(401, allow).end();
+      return;
+    }
+    if (path === 'stalled.m3u8') {
+      const segments = [0, 1, 2, 3].map((i) => `#EXTINF:2.000000,\nhls/seg_${i}.ts`).join('\n');
+      res.writeHead(200, { 'content-type': TYPES['.m3u8'] ?? 'application/vnd.apple.mpegurl', 'cache-control': 'no-store', ...allow });
+      res.end(`#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n${segments}\n`);
       return;
     }
     if (path.includes('..')) {

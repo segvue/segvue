@@ -113,6 +113,9 @@ export interface PlaylistEvent {
   targetDuration: number | null;
   /** Rendition (or track) the playlist belongs to, so reloads of different playlists aren't compared. */
   key: string;
+  /** Media sequence of the first and the newest segment listed, for live change tracking. */
+  firstSequence?: number | null;
+  lastSequence?: number | null;
   /** Low-Latency HLS: EXT-X-PART-INF PART-TARGET in seconds, and whether the player runs in low-latency mode. */
   partTarget?: number | null;
   lowLatencyMode?: boolean;
@@ -280,6 +283,9 @@ export type LogBody =
   | { kind: 'seek'; t: number; durationMs: number }
   | { kind: 'bufferFalling'; t: number; bufferAhead: number; trend: number }
   | { kind: 'playlistLate'; t: number; gapMs: number; targetMs: number }
+  | { kind: 'playlistStalled'; t: number; stalledMs: number; sequence: number }
+  | { kind: 'playlistSkipped'; t: number; from: number; to: number; count: number }
+  | { kind: 'playlistReset'; t: number; from: number; to: number }
   | { kind: 'license'; t: number; durationMs: number; system: string | null }
   | { kind: 'licenseFailed'; t: number; status: number; system: string | null }
   | { kind: 'keyStatus'; t: number; status: string }
@@ -357,6 +363,11 @@ export interface Summary {
   playbackRate: number | null;
   playlistLateCount: number;
   maxPlaylistGapMs: number | null;
+  /** Live playlists whose newest segment stopped changing for a while (see LiveTracker). */
+  playlistStallCount: number;
+  maxNoNewSegmentMs: number | null;
+  playlistSkippedSegments: number;
+  playlistResetCount: number;
   bufferAhead: number | null;
   /** How the buffer moved over the last 20 seconds while playing, seconds per second. */
   bufferTrend: number | null;

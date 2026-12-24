@@ -866,6 +866,9 @@
   "tipPlaybackRate": {
     "message": "1×より大きいとプレーヤーがライブの最先端に追いつこうとしており、小さいとバッファを増やしています。"
   },
+  "tipPlaylistStalls": {
+    "message": "ライブプレイリストは更新され続けているのに、目標セグメント長の1.5倍以上新しいセグメントがなかった回数です。エンコーダーやパッケージャーが止まった場合です。下には、更新で見る前にリストから消えたセグメントと番号の再開を表示します。"
+  },
   "tipPlaylistLate": {
     "message": "前回から目標セグメント長の1.5倍以上遅れたライブプレイリストの更新回数です。"
   },
@@ -1089,6 +1092,33 @@
   },
   "summaryPlaybackRate": {
     "message": "再生速度"
+  },
+  "summaryPlaylistStalls": {
+    "message": "ライブプレイリスト停止"
+  },
+  "summaryPlaylistSkipped": {
+    "message": "飛ばしたセグメント$COUNT$個",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryPlaylistResets": {
+    "message": "番号の再開$COUNT$回",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryLongestNoNew": {
+    "message": "最長待ち$DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
   },
   "summaryPlaylistLate": {
     "message": "遅れたプレイリスト更新"
@@ -1843,6 +1873,51 @@
       }
     }
   },
+  "logPlaylistStalled": {
+    "message": "ライブプレイリスト停止"
+  },
+  "logPlaylistStalledDetail": {
+    "message": "$SEQ$の次のセグメントが$DURATION$ありません",
+    "placeholders": {
+      "seq": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "logPlaylistSkipped": {
+    "message": "見ないまま消えたセグメント"
+  },
+  "logPlaylistSkippedDetail": {
+    "message": "セグメント$COUNT$個($FROM$–$TO$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "from": {
+        "content": "$2"
+      },
+      "to": {
+        "content": "$3"
+      }
+    }
+  },
+  "logPlaylistReset": {
+    "message": "ライブプレイリストの番号が再開"
+  },
+  "logPlaylistResetDetail": {
+    "message": "$FROM$から$TO$へ",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      },
+      "to": {
+        "content": "$2"
+      }
+    }
+  },
   "logPlaylistLate": {
     "message": "遅れたプレイリスト更新"
   },
@@ -2161,6 +2236,33 @@
     "message": "$RATE$で追いつき中",
     "placeholders": {
       "rate": {
+        "content": "$1"
+      }
+    }
+  },
+  "notePlaylistStalled": {
+    "message": "ライブプレイリスト停止$COUNT$回 (最長待ち$DURATION$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "notePlaylistSkipped": {
+    "message": "更新で見る前にライブプレイリストから消えたセグメント$COUNT$個",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "notePlaylistReset": {
+    "message": "ライブプレイリストの番号再開$COUNT$回 (エンコーダー再起動)",
+    "placeholders": {
+      "count": {
         "content": "$1"
       }
     }

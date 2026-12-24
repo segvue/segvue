@@ -1,3 +1,4 @@
+import { LiveTracker, type LiveFigures } from './live-tracker';
 import { CmcdStats, formatCmcd, parseCmcd, type CmcdFigures } from './cmcd';
 import { parseHlsPlaylist } from './hls-playlist';
 import { parseMpd, segmentMatchers, type DashSegmentMatcher } from './dash-mpd';
@@ -83,7 +84,7 @@ export interface ManifestRow {
   playlistType: 'master' | 'media' | null;
 }
 
-export interface NetworkSummary {
+export interface NetworkSummary extends LiveFigures {
   requestCount: number;
   segmentCount: number;
   failedCount: number;
@@ -234,6 +235,8 @@ export class NetworkModel {
   private cachedCount = 0;
   private cmcd = new CmcdStats();
   private delivery = new DeliveryStats();
+  /** How the page's live playlists move from load to load. */
+  private live = new LiveTracker();
   /** Ids for manifest and request rows, stable for list keys. */
   private seq = 0;
 
@@ -297,7 +300,7 @@ export class NetworkModel {
       let live: { targetDuration: number | null } | null = null;
       if (e.content !== undefined) {
         setCapped(this.bodies, e.url, e.content, MAX_BODIES);
-        if (kind === 'hlsManifest') ({ playlistType, live } = this.indexPlaylist(e.url, e.content));
+        if (kind === 'hlsManifest') ({ playlistType, live } = this.indexPlaylist(e.url, e.content, failed || fromCache ? null : t));
         else this.indexMpd(e.url, e.content);
       }
       this.delivery.add({
@@ -378,7 +381,7 @@ export class NetworkModel {
   }
 
   /** Records segment durations from an HLS media playlist; returns its type, and its target duration when it is live. */
-  private indexPlaylist(url: string, text: string): { playlistType: ManifestRow['playlistType']; live: { targetDuration: number | null } | null } {
+  private indexPlaylist(url: string, text: string, t: number | null = null): { playlistType: ManifestRow['playlistType']; live: { targetDuration: number | null } | null } {
     let parsed;
     try {
       parsed = parseHlsPlaylist(text);
@@ -396,6 +399,10 @@ export class NetworkModel {
       }
     }
     const live = !parsed.endList && parsed.playlistType?.toUpperCase() !== 'VOD' ? { targetDuration: parsed.targetDuration } : null;
+    // Requests arrive in start order; a cached copy says nothing about the server, so it's left out by the caller's t.
+    if (live && t !== null && parsed.segments.length) {
+      this.live.observe(t, stripQuery(url), parsed.mediaSequence, parsed.mediaSequence + parsed.segments.length - 1, parsed.targetDuration);
+    }
     // Walk the text again for URIs, pairing each with its EXTINF duration.
     // Byte-range segments share a URI, so they are keyed by URI and offset.
     let pending: number | null = null;
@@ -432,6 +439,7 @@ export class NetworkModel {
 
   summary(): NetworkSummary {
     return {
+      ...this.live.figures(),
       requestCount: this.requestCount,
       segmentCount: this.segmentCount,
       failedCount: this.failedCount,
