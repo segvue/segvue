@@ -50,6 +50,8 @@ export interface RawPlaylist {
   url: string;
   text: string;
   truncated: boolean;
+  /** In a shared export: the text was left out because it couldn't be read safely, or still held a token. */
+  omitted?: 'unreadable' | 'tokenLeft';
 }
 
 export interface Inspection {

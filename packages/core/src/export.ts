@@ -1,4 +1,5 @@
-import type { Inspection } from './inspect';
+import type { Inspection, RawPlaylist } from './inspect';
+import { cutAddress, sanitizeText, secretForms, secretValues, stripAbsolute } from './sanitize';
 import type { Snapshot } from './types';
 
 export const EXPORT_FORMAT_VERSION = 1;
@@ -34,61 +35,97 @@ export function toCsv(header: string[], rows: unknown[][]): string {
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
-/** An absolute http(s) address anywhere in a text, up to a space, quote or bracket. */
-const ABSOLUTE = /(https?:\/\/[^\s"'<>?#]*)[?#][^\s"'<>]*/g;
-
-/** HLS playlist text: each URI line, and URI="…" in tags. */
-function stripHls(text: string): string {
-  return text
-    .split('\n')
-    .map((raw) => {
-      const cr = raw.endsWith('\r') ? '\r' : '';
-      const line = cr ? raw.slice(0, -1) : raw;
-      const trimmed = line.trim();
-      if (!trimmed) return raw;
-      if (trimmed.startsWith('#')) return line.replace(/(URI=")([^"?#]*)[?#][^"]*"/gi, '$1$2"') + cr;
-      return line.replace(/[?#].*$/, '') + cr;
-    })
-    .join('\n');
-}
-
-/** MPD (XML) text: attribute values in either quote and element text such as BaseURL; the XML declaration stays as it is. */
-function stripXml(text: string): string {
-  return text
-    .replace(/(\s[\w:.-]+\s*=\s*)(["'])([^"'?]*)\?[^"']*\2/g, '$1$2$3$2')
-    .replace(/>(\s*)([^<>\s?]*)\?[^<>\s]*(\s*)</g, '>$1$2$3<')
-    // A fragment too, but only on addresses: other attributes may hold a # that means something else.
-    .replace(/(\s(?:[\w-]+:)?(?:media|initialization|sourceURL|href)\s*=\s*)(["'])([^"'#]*)#[^"']*\2/g, '$1$2$3$2')
-    .replace(/(<(?:[\w-]+:)?BaseURL\b[^>]*>\s*)([^<\s#]*)#[^<\s]*/g, '$1$2');
-}
-
-/** Fields of an export that hold an address, relative or not. */
-const ADDRESS_KEY = /^(uri|url|href|baseUrl|initialization|media)$/i;
-
 /**
  * Takes the query and fragment off the addresses in a text, where signed
- * tokens usually sit: absolute ones anywhere; in an HLS playlist also its URI
- * lines and URI="…"; in an MPD also its attributes and element text. A token
+ * tokens usually sit, by the text's format: an HLS playlist by its lines and
+ * tag attributes, an MPD by its XML tokens, anything else where an absolute
+ * address appears. An MPD that can't be read safely comes back empty. A token
  * inside the path stays.
  */
 export function stripQueries(text: string): string {
-  const start = text.trimStart();
-  const shaped = start.startsWith('#EXT') ? stripHls(text) : start.startsWith('<') ? stripXml(text) : text;
-  return shaped.replace(ABSOLUTE, '$1');
+  return sanitizeText(text) ?? '';
 }
 
-/** A copy of an export with queries taken off: playlists by their format, every other string as plain text. */
-function withoutQueries<T>(value: T): T {
-  const copy = JSON.parse(JSON.stringify(value)) as { inspection?: { raw?: Array<{ text?: unknown }> } | null };
-  for (const r of copy.inspection?.raw ?? []) if (typeof r.text === 'string') r.text = stripQueries(r.text);
-  return JSON.parse(
-    JSON.stringify(copy, (k, v: unknown) => {
-      if (typeof v !== 'string') return v;
-      // An address field can be relative (a variant's URI as the master wrote it): cut it at its query or fragment.
-      if (ADDRESS_KEY.test(k) && !/\s/.test(v)) return v.replace(/[?#].*$/, '');
-      return v.replace(ABSOLUTE, '$1');
-    }),
-  ) as T;
+type Doc = Record<string, unknown> & {
+  url?: unknown;
+  log?: Array<Record<string, unknown>>;
+  inspection?: (Partial<Inspection> & { raw?: RawPlaylist[] }) | null;
+};
+
+/** Each field of an export that holds an address, relative or not. */
+function cutAddressFields(doc: Doc): void {
+  const cut = (o: Record<string, unknown> | undefined, key: string) => {
+    if (o && typeof o[key] === 'string') o[key] = cutAddress(o[key] as string);
+  };
+  cut(doc, 'url');
+  for (const e of doc.log ?? []) cut(e, 'url');
+  const insp = doc.inspection as Record<string, unknown> | null | undefined;
+  if (!insp) return;
+  cut(insp, 'url');
+  for (const v of (insp.variants as Array<Record<string, unknown>> | undefined) ?? []) {
+    cut(v, 'url');
+    cut(v, 'uri');
+  }
+  for (const r of (insp.renditions as Array<Record<string, unknown>> | undefined) ?? []) cut(r, 'url');
+  for (const r of (insp.raw as Array<Record<string, unknown>> | undefined) ?? []) cut(r, 'url');
+  for (const s of (insp.segments as Array<Record<string, unknown>> | undefined) ?? []) cut(s, 'url');
+  const licenses = (insp.drm as { licenseUrls?: Record<string, unknown> } | undefined)?.licenseUrls;
+  for (const k of Object.keys(licenses ?? {})) cut(licenses, k);
+}
+
+/** Every string in a value, with its holder, so a found secret can be taken out in place. */
+function eachString(value: unknown, visit: (s: string, set: (v: string) => void) => void): void {
+  if (Array.isArray(value)) value.forEach((v, i) => (typeof v === 'string' ? visit(v, (n) => (value[i] = n)) : eachString(v, visit)));
+  else if (value && typeof value === 'object') {
+    const o = value as Record<string, unknown>;
+    for (const k of Object.keys(o)) {
+      const v = o[k];
+      if (typeof v === 'string') visit(v, (n) => (o[k] = n));
+      else eachString(v, visit);
+    }
+  }
+}
+
+/**
+ * A copy of an export with no signed tokens: address fields cut at their
+ * query or fragment, playlists sanitized by their format, absolute addresses
+ * in every other string. Last, every credential-like query value seen in the
+ * session is looked for in the whole result: a playlist that still holds one
+ * is left out and marked, and any other string loses it.
+ */
+export function withoutQueries<T>(value: T): T {
+  const original = JSON.parse(JSON.stringify(value)) as Doc;
+  const copy = JSON.parse(JSON.stringify(value)) as Doc;
+  const raws = copy.inspection?.raw ?? [];
+  const texts = raws.map((r) => r.text);
+  for (const r of raws) r.text = '';
+  cutAddressFields(copy);
+  eachString(copy, (s, set) => set(stripAbsolute(s)));
+  raws.forEach((r, i) => {
+    const clean = sanitizeText(texts[i] ?? '', r.truncated);
+    if (clean === null) {
+      r.text = '';
+      r.omitted = 'unreadable';
+    } else r.text = clean;
+  });
+
+  const seen: string[] = [];
+  eachString(original, (s) => seen.push(s));
+  const secrets = secretValues(seen).flatMap(secretForms);
+  if (secrets.length) {
+    for (const r of raws) {
+      if (secrets.some((x) => r.text.includes(x))) {
+        r.text = '';
+        r.omitted = 'tokenLeft';
+      }
+    }
+    eachString(copy, (s, set) => {
+      let out = s;
+      for (const x of secrets) if (out.includes(x)) out = out.split(x).join('(hidden)');
+      if (out !== s) set(out);
+    });
+  }
+  return copy as T;
 }
 
 const round = (x: number | null, digits = 3) => (x === null ? null : Math.round(x * 10 ** digits) / 10 ** digits);
@@ -179,7 +216,7 @@ export function networkRequestsCsv(rows: ReadonlyArray<{
         round(r.headroom),
         r.cache ?? '',
         r.http ?? '',
-        fullUrls ? r.url : stripQueries(r.url),
+        fullUrls ? r.url : cutAddress(r.url),
       ]),
     ),
   };

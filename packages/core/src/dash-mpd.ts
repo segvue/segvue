@@ -14,8 +14,18 @@ export interface XmlNode {
 const TAG = /<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>/g;
 const ATTR = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 
+const NAMED: Record<string, string> = { quot: '"', apos: "'", lt: '<', gt: '>', amp: '&' };
+
+/** Named and numeric character references, read once (so &amp;#97; stays &#97;). */
 function decode(value: string): string {
-  return value.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  if (!value.includes('&')) return value;
+  return value.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[A-Za-z]+);/g, (whole, ref: string) => {
+    if (ref.startsWith('#')) {
+      const code = ref[1] === 'x' ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    }
+    return NAMED[ref] ?? whole;
+  });
 }
 
 /** Element names without their namespace prefix. */
@@ -30,7 +40,7 @@ export function parseXml(text: string): XmlNode | null {
   TAG.lastIndex = 0;
   while ((m = TAG.exec(text)) !== null) {
     const top = stack[stack.length - 1] as XmlNode;
-    top.text += text.slice(last, m.index);
+    top.text += decode(text.slice(last, m.index));
     last = TAG.lastIndex;
     if (m[5] !== undefined) {
       top.text += m[5];
