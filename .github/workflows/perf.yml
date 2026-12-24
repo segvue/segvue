@@ -1,0 +1,33 @@
+name: Perf
+
+# Probe: runs the e2e suite and a screenshot bench of the timeline on push, and commits the shots.
+on:
+  push:
+    branches: ['perf-tl']
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @segvue/extension build
+      - run: pnpm --filter @segvue/extension exec playwright install --with-deps chromium
+      - run: pnpm --filter @segvue/extension exec playwright test e2e/extension.spec.ts -g "timeline|captions|plays a local HLS"
+      - run: pnpm --filter @segvue/extension exec playwright test -c playwright.perf.config.ts
+        if: always()
+      - name: Commit the shots
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f apps/extension/probe-shots || true
+          git diff --cached --quiet || { git commit -m "Probe shots" && git push; }
