@@ -85,7 +85,10 @@ test.setTimeout((MINUTES + 10) * 60_000);
 test('player page drawing cost over a long live session', async ({ openPage, fixtureOrigin, context }) => {
   const page = await openPage(`player.html?url=${encodeURIComponent(`${fixtureOrigin}/endless.m3u8`)}`);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await expect(page.locator('video')).toHaveJSProperty('paused', false, { timeout: 30_000 });
+  await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+  // The player waits for Play, as a viewer would press it.
+  await page.locator('video').evaluate((v: HTMLVideoElement) => v.play());
+  await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 30_000 }).toBeGreaterThan(2);
   const cdp = await context.newCDPSession(page);
   await cdp.send('Performance.enable');
   await cdp.send('Profiler.enable');
