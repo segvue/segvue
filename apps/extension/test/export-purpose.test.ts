@@ -43,4 +43,17 @@ describe('export purpose', () => {
     expect(reply?.type === 'export' && reply.purpose).toBe('download');
     vi.unstubAllGlobals();
   });
+
+  it('says which export failed, so a failed download is not taken for a failed save', async () => {
+    const { replies, send } = await loadWorker();
+    // An exportedAt the file can't print makes the export fail, as any unexpected error would.
+    send({ type: 'export', kind: 'json', meta: { ...meta, exportedAt: Number.NaN }, purpose: 'download' });
+    send({ type: 'export', kind: 'json', meta, purpose: 'save' });
+    await vi.waitFor(() => expect(replies.filter((r) => r.type === 'export' || r.type === 'error')).toHaveLength(2));
+    const error = replies.find((r) => r.type === 'error');
+    expect(error?.type === 'error' && [error.during, error.purpose]).toEqual(['export', 'download']);
+    const ok = replies.find((r) => r.type === 'export');
+    expect(ok?.type === 'export' && ok.purpose).toBe('save');
+    vi.unstubAllGlobals();
+  });
 });

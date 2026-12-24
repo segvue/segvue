@@ -7,7 +7,7 @@
   - A manifest check started right after Play is no longer cancelled by the session start still waiting to be sent; a check that is cancelled now clears the checking state.
   - DevTools panel: Clear and a page change drop requests still on their way, so cleared or previous-page requests don't come back.
   - DevTools panel: while hidden, it keeps no more requests than the analysis does, so memory stays bounded.
-  - Save and JSON download each get their own reply, and a save whose export failed shows as failed instead of saving.
+  - Save and JSON download each get their own reply, and a save whose export failed shows as failed instead of saving; a failed download leaves a save in progress waiting for its own reply.
   - The compare page forgets picks whose session was removed, so they don't count against the four-session limit.
   - A setting that can't be saved goes back to its stored value, with a short note; turning auto-open off keeps site access while the setting still reads on.
   - The requests table keeps the URL readable on a narrow panel by leaving out the phase bar, headroom, throughput and download time, in that order; new requests no longer move the row you are reading.

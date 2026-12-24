@@ -9,7 +9,7 @@ export interface CoreHandlers {
   onExport?(file: ExportFile, purpose: ExportPurpose): void;
   onNetwork?(view: NetworkView): void;
   /** A message failed in the worker; the worker carries on. */
-  onError?(during: ToWorker['type'], message: string): void;
+  onError?(during: ToWorker['type'], message: string, purpose?: ExportPurpose): void;
   /** The worker stopped and a new one took its place, empty. Send it what it needs again. */
   onRestart?(): void;
 }
@@ -57,7 +57,7 @@ export class CoreClient {
       case 'net':
         return h.onNetwork?.(msg.view);
       case 'error':
-        return h.onError?.(msg.during, msg.message);
+        return h.onError?.(msg.during, msg.message, msg.purpose);
     }
   }
 

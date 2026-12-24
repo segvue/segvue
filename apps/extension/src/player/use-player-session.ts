@@ -6,6 +6,7 @@ import { addRecent } from '../lib/recent';
 import { newSessionId, storeSaved } from '../lib/saved-sessions';
 import { NO_TRACKS, type EngineTracks } from './engine';
 import { PlaybackStore } from './playback-store';
+import { nextSaveStatus, type SaveStatus } from './save-status';
 import { Session } from './session';
 
 export interface ActiveStream {
@@ -32,7 +33,7 @@ function createPlayerState() {
     /** Audio and subtitle tracks the player offers, and the ones playing. */
     tracks: signal<EngineTracks>(NO_TRACKS),
     /** Saving the session for comparison: idle, in progress, done, or failed. */
-    saved: signal<'idle' | 'saving' | 'saved' | 'failed'>('idle'),
+    saved: signal<SaveStatus>('idle'),
     /** Set when the analysis worker failed a step or had to restart; playback goes on. */
     coreError: signal(false),
     playback: new PlaybackStore(),
@@ -81,13 +82,14 @@ export function usePlayerSession() {
       active.protocol,
       {
         onView: (view) => current() && state.playback.apply(view),
-        onCoreError: (during) => {
+        onCoreError: (during, _message, purpose) => {
           if (!current()) return;
           batch(() => {
             state.coreError.value = true;
             if (during === 'inspect') state.inspecting.value = false;
             // A save whose export failed gets no reply; without this it would show as saving forever.
-            if (during === 'export' && state.saved.value === 'saving') state.saved.value = 'failed';
+            // A failed download leaves a save on its way alone.
+            if (during === 'export') state.saved.value = nextSaveStatus(state.saved.value, { type: 'exportFailed', purpose });
           });
         },
         onCoreRestart: () => {
@@ -95,7 +97,7 @@ export function usePlayerSession() {
           batch(() => {
             state.playback.reset();
             state.inspecting.value = false;
-            if (state.saved.value === 'saving') state.saved.value = 'failed';
+            state.saved.value = nextSaveStatus(state.saved.value, { type: 'workerRestarted' });
           });
         },
         onFatal: (code) => current() && (state.fatal.value = code),
@@ -114,12 +116,12 @@ export function usePlayerSession() {
           if (purpose === 'save') {
             const saved = savedFromExport(file.text, { id: newSessionId(), savedAt: Date.now(), source: 'saved' });
             if (!saved) {
-              state.saved.value = 'failed';
+              state.saved.value = nextSaveStatus(state.saved.value, { type: 'storeFailed' });
               return;
             }
             storeSaved(saved)
-              .then(() => current() && (state.saved.value = 'saved'))
-              .catch(() => current() && (state.saved.value = 'failed'));
+              .then(() => current() && (state.saved.value = nextSaveStatus(state.saved.value, { type: 'stored' })))
+              .catch(() => current() && (state.saved.value = nextSaveStatus(state.saved.value, { type: 'storeFailed' })));
             return;
           }
           saveFile(exportFileName(active.url, s.startedAt, file), file);
@@ -158,7 +160,7 @@ export function usePlayerSession() {
   const inspect = useCallback(() => session.current?.inspect(), []);
   const save = useCallback(() => {
     if (!session.current) return;
-    state.saved.value = 'saving';
+    state.saved.value = nextSaveStatus(state.saved.value, { type: 'request' });
     session.current.requestExport('json', 'save');
   }, [state]);
 
