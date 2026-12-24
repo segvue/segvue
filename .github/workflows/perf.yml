@@ -1,0 +1,38 @@
+name: Perf
+
+# Plays an endless live stream in the built extension for half an hour and
+# measures the player page's drawing cost (apps/extension/e2e/perf.bench.ts).
+on:
+  push:
+    branches: ['perf-*']
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes to play
+        default: '30'
+
+permissions:
+  contents: read
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @segvue/extension build
+      - run: pnpm --filter @segvue/extension exec playwright install --with-deps chromium
+      - run: pnpm --filter @segvue/extension exec playwright test -c playwright.perf.config.ts ${{ github.ref_name == 'perf-panel' && 'panel-lag' || 'perf.bench' }}
+        env:
+          SEGVUE_PERF_MINUTES: ${{ inputs.minutes || '30' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-results
+          path: apps/extension/perf-results.json
