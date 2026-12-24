@@ -2001,7 +2001,7 @@
     "message": "Send the site's cookies"
   },
   "requestCarryQuery": {
-    "message": "Add the address's query (token) to every request to the same host"
+    "message": "Add the address's query (token) to every request to the same origin"
   },
   "requestHint": {
     "message": "One per line as Name: value. Used in this tab only, never saved or exported. Browsers don't let pages set Referer or Cookie, so use the cookie option instead."

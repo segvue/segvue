@@ -133,3 +133,30 @@ export function carryQuery(url: string, from: string): string {
   });
   return changed ? target.toString() : url;
 }
+
+/**
+ * Query parameters that change from request to request without naming
+ * another playlist: signatures, expiries, cache busters, CMCD and LL-HLS
+ * delivery directives. Compared without case.
+ */
+const VOLATILE = /^(token|tok|auth|sig|signature|hmac|hash|exp|expires|expiry|expire|e|st|hdnts|hdnea|__token__|policy|key-pair-id|keyname|se|sp|sv|sr|spr|sig|skoid|sktid|skt|ske|sks|skv|x-amz-.*|x-goog-.*|_hls_msn|_hls_part|_hls_skip|cmcd|.*tokenendtime|.*tokenstarttime|.*tokenhash|t|ts|timestamp|nonce|rand|cb|_)$/i;
+
+/**
+ * Names a playlist across reloads: its path plus the query parameters that
+ * pick it (a track or a bitrate), without tokens and other values that
+ * change on every request.
+ */
+export function playlistKey(url: string): string {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return url.split(/[?#]/)[0] ?? url;
+  }
+  const kept: string[] = [];
+  u.searchParams.forEach((v, k) => {
+    if (!VOLATILE.test(k)) kept.push(`${k}=${v}`);
+  });
+  kept.sort();
+  return `${u.origin}${u.pathname}${kept.length ? `?${kept.join('&')}` : ''}`;
+}

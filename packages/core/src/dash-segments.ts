@@ -65,6 +65,7 @@ function templateEntries(rep: DashRepresentation, mpd: DashManifest, now: number
   if (rep.duration === null || rep.duration <= 0) return [];
   const step = rep.duration / rep.timescale;
   let first = 0;
+  let last = Infinity;
   if (live) {
     const start = mpd.availabilityStartTime ? Date.parse(mpd.availabilityStartTime) : NaN;
     if (!Number.isFinite(start)) return [];
@@ -73,9 +74,12 @@ function templateEntries(rep: DashRepresentation, mpd: DashManifest, now: number
     const newest = Math.floor(elapsed / step) - 1;
     if (newest < 0) return [];
     first = Math.max(0, newest - LISTED + 1);
+    // Segments after the newest whole one don't exist yet.
+    last = newest + 1;
+  } else if (rep.periodLength !== null) {
+    // A VOD period holds only so many segments; asking for more would fetch files that don't exist.
+    last = Math.ceil(rep.periodLength / step - 1e-9);
   }
-  // A VOD period holds only so many segments; asking for more would fetch files that don't exist.
-  const last = !live && rep.periodLength !== null ? Math.ceil(rep.periodLength / step - 1e-9) : Infinity;
   const out: Entry[] = [];
   for (let i = first; i < Math.min(first + LISTED, last); i++) {
     out.push({ number: rep.startNumber + i, time: rep.presentationTimeOffset + i * rep.duration, duration: step });
