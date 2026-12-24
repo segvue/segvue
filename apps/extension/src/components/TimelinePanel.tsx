@@ -106,7 +106,8 @@ export const TimelinePanel = memo(function TimelinePanel(props: Props) {
     first = Math.min(first, e.start);
     last = Math.max(last, end(e));
   }
-  const span = zoom === 0 ? Math.max(1, last - first) : zoom;
+  // A span longer than the session shows the session.
+  const span = zoom === 0 ? Math.max(1, last - first) : Math.min(zoom, Math.max(1, last - first));
   const followEnd = props.live || playhead === null ? last : Math.min(last, Math.max(playhead + span * 0.3, first + span));
   const to = zoom === 0 ? last : Math.min(last, Math.max(first + span, follow ? followEnd : anchor));
   const from = zoom === 0 ? first : to - span;
@@ -202,7 +203,7 @@ export const TimelinePanel = memo(function TimelinePanel(props: Props) {
   if (playhead !== null && visible(playhead, playhead)) lines.push({ at: playhead, label: t('tlFlagNow'), cls: 'tl-line-now' });
   const showFlags = zoom !== 0 || span <= 180;
 
-  const step = span <= 40 ? 10 : span <= 150 ? 30 : span <= 600 ? 60 : 300;
+  const step = span <= 12 ? 2 : span <= 40 ? 10 : span <= 150 ? 30 : span <= 600 ? 60 : 300;
   const ticks: number[] = [];
   for (let x = Math.ceil(from / step) * step; x <= to; x += step) ticks.push(x);
 
@@ -312,7 +313,12 @@ export const TimelinePanel = memo(function TimelinePanel(props: Props) {
               <div class="tl-track-flags">
                 {showFlags &&
                   lines.map((l) => (
-                    <span key={`${l.cls}:${l.at}`} class={`tl-flag ${l.cls}`} style={{ left: `${pct(l.at)}%` }}>
+                    // Near an edge the label leans inward so it isn't cut off.
+                    <span
+                      key={`${l.cls}:${l.at}`}
+                      class={`tl-flag ${l.cls}`}
+                      style={{ left: `${pct(l.at)}%`, transform: `translateX(${pct(l.at) > 88 ? -100 : pct(l.at) < 12 ? 0 : -50}%)` }}
+                    >
                       {l.label}
                     </span>
                   ))}

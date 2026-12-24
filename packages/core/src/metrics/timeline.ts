@@ -148,6 +148,8 @@ export class TimelineCollector {
       // Without a separate audio playlist or a key, those steps aren't part of this stream.
       if ((id === 'audioPlaylist' || id === 'firstAudio') && !this.audioPlaylist) return [];
       if (id === 'key') return [];
+      // Media segments without an init segment before them (MPEG-TS) need none.
+      if (id === 'init' && this.steps.has('firstVideo')) return [];
       return [{ id, start: null, end: null }];
     });
   }

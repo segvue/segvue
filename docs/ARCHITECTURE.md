@@ -16,13 +16,14 @@ The UI thread only drives playback, timestamps player and `<video>` events, and 
 - The DevTools panel tells the player tab it is open with a BroadcastChannel message and holds a Web Lock while open, so the player learns of a close at once, with no timers. While the panel is open on SegVue's own player tab, the player hides its segment chart and sends its segment columns to the panel over the same channel.
 - The DevTools panel sends captured requests to its worker in batches. A Clear, a page change or a worker restart starts a new round, and rows still being read from an earlier round are dropped (`devtools/capture-queue.ts`).
 - Messages to the worker are answered in order. An export carries its purpose (download or save) back with the file; a manifest check that a reset or a newer check drops is answered with `inspectCancelled`.
-- Memory stays bounded in long sessions: 3,000 chart points, 500 log entries, 5,000 values per percentile, 2,000 DevTools requests, and manifest texts up to 50 or 16 million characters (`metrics/context.ts`, `network.ts`).
+- The segment timeline comes the same way: the worker keeps up to 3,000 segment requests with their media position, sequence number, address and status (`metrics/timeline.ts`) and sends the new ones as `timelineDelta`, with the stalls and the start-up steps whole. Problems and the CSV of a visible range are built on the page from what it holds (`timeline-view.ts`).
+- Memory stays bounded in long sessions: 3,000 chart points, 3,000 timeline entries, 500 log entries, 5,000 values per percentile, 2,000 DevTools requests, and manifest texts up to 50 or 16 million characters (`metrics/context.ts`, `network.ts`).
 - Settings are signals bound to `chrome.storage.local` (`lib/stored.ts`). A save shows the new value at once; if it fails, the value goes back to what storage is known to hold and a note shows on the page.
 - Each section of the page is wrapped in an error boundary, so one failing part doesn't blank the page.
 
 ## Inside the core
 
-- `metrics/`: one collector per group of figures (downloads, playback, quality, samples, playlists). The aggregator routes events to them and assembles the summary. A new figure goes in the collector it belongs to.
+- `metrics/`: one collector per group of figures (downloads, playback, quality, samples, playlists, timeline). The aggregator routes events to them and assembles the summary. A new figure goes in the collector it belongs to.
 - `metrics/segment-stats.ts`: throughput, first byte and headroom, shared by the player page and the DevTools panel so both compute them the same way.
 - `diagnosis.ts`: the stream diagnosis as a table of rules, each with its figure, direction and limits per goal. Tune limits there.
 - `checks.ts`: every manifest check with its severity, message and the values its message shows. A new check is one row there plus its message.
