@@ -56,8 +56,14 @@ function stripHls(text: string): string {
 function stripXml(text: string): string {
   return text
     .replace(/(\s[\w:.-]+\s*=\s*)(["'])([^"'?]*)\?[^"']*\2/g, '$1$2$3$2')
-    .replace(/>(\s*)([^<>\s?]*)\?[^<>\s]*(\s*)</g, '>$1$2$3<');
+    .replace(/>(\s*)([^<>\s?]*)\?[^<>\s]*(\s*)</g, '>$1$2$3<')
+    // A fragment too, but only on addresses: other attributes may hold a # that means something else.
+    .replace(/(\s(?:[\w-]+:)?(?:media|initialization|sourceURL|href)\s*=\s*)(["'])([^"'#]*)#[^"']*\2/g, '$1$2$3$2')
+    .replace(/(<(?:[\w-]+:)?BaseURL\b[^>]*>\s*)([^<\s#]*)#[^<\s]*/g, '$1$2');
 }
+
+/** Fields of an export that hold an address, relative or not. */
+const ADDRESS_KEY = /^(uri|url|href|baseUrl|initialization|media)$/i;
 
 /**
  * Takes the query and fragment off the addresses in a text, where signed
@@ -75,7 +81,14 @@ export function stripQueries(text: string): string {
 function withoutQueries<T>(value: T): T {
   const copy = JSON.parse(JSON.stringify(value)) as { inspection?: { raw?: Array<{ text?: unknown }> } | null };
   for (const r of copy.inspection?.raw ?? []) if (typeof r.text === 'string') r.text = stripQueries(r.text);
-  return JSON.parse(JSON.stringify(copy, (_k, v: unknown) => (typeof v === 'string' ? v.replace(ABSOLUTE, '$1') : v))) as T;
+  return JSON.parse(
+    JSON.stringify(copy, (k, v: unknown) => {
+      if (typeof v !== 'string') return v;
+      // An address field can be relative (a variant's URI as the master wrote it): cut it at its query or fragment.
+      if (ADDRESS_KEY.test(k) && !/\s/.test(v)) return v.replace(/[?#].*$/, '');
+      return v.replace(ABSOLUTE, '$1');
+    }),
+  ) as T;
 }
 
 const round = (x: number | null, digits = 3) => (x === null ? null : Math.round(x * 10 ** digits) / 10 ** digits);

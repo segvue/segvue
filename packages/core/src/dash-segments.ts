@@ -73,9 +73,10 @@ function templateEntries(rep: DashRepresentation, mpd: DashManifest, now: number
     // The newest whole segment is the last one to end before now.
     const newest = Math.floor(elapsed / step) - 1;
     if (newest < 0) return [];
-    first = Math.max(0, newest - LISTED + 1);
-    // Segments after the newest whole one don't exist yet.
-    last = newest + 1;
+    // Segments after the newest whole one don't exist yet, and an ended period holds no more than its length.
+    const inPeriod = rep.periodLength !== null ? Math.ceil(rep.periodLength / step - 1e-9) : Infinity;
+    last = Math.min(newest + 1, inPeriod);
+    first = Math.max(0, last - LISTED);
   } else if (rep.periodLength !== null) {
     // A VOD period holds only so many segments; asking for more would fetch files that don't exist.
     last = Math.ceil(rep.periodLength / step - 1e-9);
