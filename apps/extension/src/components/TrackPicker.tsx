@@ -38,7 +38,7 @@ export const TrackPicker = memo(function TrackPicker({ tracks, onPick }: Props) 
             <option value={-1}>{t('subtitlesOff')}</option>
             {subtitle.map((track) => (
               <option key={track.id} value={track.id}>
-                {name(track.label, track.language)}
+                {track.captions ? `${name(track.label, track.language)} · ${t('trackCaptions')}` : name(track.label, track.language)}
               </option>
             ))}
           </select>

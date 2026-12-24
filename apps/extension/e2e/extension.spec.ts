@@ -99,6 +99,36 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('lists captions inside the video in the subtitle menu and turns them off', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/tracks/master.m3u8`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    // hls.js draws CEA-608 captions in a text track of its own; one added here stands in for it.
+    await page.evaluate(() => {
+      const track = document.querySelector('video')!.addTextTrack('captions', 'CC test', 'en');
+      track.mode = 'hidden';
+    });
+    const modes = () =>
+      page.evaluate(() => Object.fromEntries([...(document.querySelector('video')?.textTracks ?? [])].filter((t) => t.kind !== 'metadata').map((t) => [t.label, t.mode])));
+    const subtitles = page.locator('.tracks select').nth(1);
+    await expect(subtitles.locator('option', { hasText: 'CC test (en) · Captions' })).toHaveCount(1);
+    await subtitles.selectOption({ label: 'CC test (en) · Captions' });
+    await expect.poll(modes).toMatchObject({ 'CC test': 'showing' });
+    // Off turns the captions off too.
+    await subtitles.selectOption({ label: 'Off' });
+    await expect.poll(modes).toMatchObject({ 'CC test': 'hidden' });
+    await expect(subtitles).toHaveValue('-1');
+    // A subtitle wins over captions that come on beside it.
+    await subtitles.selectOption({ label: 'English (en)' });
+    await expect.poll(modes, { timeout: 15_000 }).toMatchObject({ English: 'showing' });
+    await page.evaluate(() => {
+      const track = [...document.querySelector('video')!.textTracks].find((t) => t.label === 'CC test')!;
+      track.mode = 'showing';
+    });
+    await expect.poll(modes).toMatchObject({ English: 'showing', 'CC test': 'hidden' });
+    expect(pageErrors).toEqual([]);
+  });
+
   test('saves sessions and compares them', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const url = `${fixtureOrigin}/hls/master.m3u8`;
     for (let i = 0; i < 2; i += 1) {
