@@ -1,3 +1,4 @@
+import { fullUrlsSetting } from '../lib/settings';
 import { batch, signal } from '@preact/signals';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
 import type { Inspection, ManifestRow, NetRequest } from '@segvue/core';
@@ -37,6 +38,7 @@ export function useNetworkCapture() {
   const firstManifest = useRef('');
 
   useEffect(() => {
+    void fullUrlsSetting.load();
     let pending: NetRequest[] = [];
     let timer: ReturnType<typeof setTimeout> | null = null;
     let disposed = false;
@@ -131,7 +133,7 @@ export function useNetworkCapture() {
     [state],
   );
 
-  const exportCsv = useCallback(() => core.current?.exportNetwork(), []);
+  const exportCsv = useCallback(() => core.current?.exportNetwork(fullUrlsSetting.value.value), []);
 
   return { state, clear, check, exportCsv };
 }

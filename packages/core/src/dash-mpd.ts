@@ -98,7 +98,12 @@ export interface DashRepresentation {
   /** Fixed segment duration in timescale units (number-based templates). */
   duration: number | null;
   startNumber: number;
+  /** SegmentTimeline entries, at most MAX_TIMELINE: the first ones of a VOD, the newest of a live stream. */
   timeline: DashTimelineEntry[];
+  /** How many segments the whole timeline lists, kept or not. */
+  timelineCount: number;
+  /** Entries dropped from the front of a long live timeline; adds to the index of `timeline`. */
+  timelineSkipped: number;
   /** Adaptation set the representation belongs to; segments line up only within one set. */
   group: string;
   /** Resolved BaseURL of the representation: the media file for SegmentBase. */
@@ -109,6 +114,8 @@ export interface DashRepresentation {
   presentationTimeOffset: number;
   /** Period start, seconds from the presentation start. */
   periodStart: number;
+  /** Period length in seconds, from @duration, the next period's start or the presentation length; null when open-ended. */
+  periodLength: number | null;
   /** SegmentList: its initialization and segment URLs with byte ranges. */
   list: { init: DashSegmentRef | null; segments: DashSegmentRef[] } | null;
   /** SegmentBase: where the segment index (sidx) and the initialization sit in the one file. */
@@ -200,22 +207,57 @@ export function parseRange(value: string | undefined): ByteRange | null {
   return last >= first ? { offset: first, length: last - first + 1 } : null;
 }
 
-function expandTimeline(node: XmlNode | undefined): DashTimelineEntry[] {
-  const out: DashTimelineEntry[] = [];
+/** Entries kept per representation; the checks only sample a few, so a huge timeline needn't be expanded whole. */
+export const MAX_TIMELINE = 20_000;
+
+/**
+ * Expands SegmentTimeline. A negative @r repeats up to the next S's @t, or to
+ * `end` (the period end in timescale units) for the last S. Keeps the first
+ * entries, or the newest ones when `newest` is set, and counts them all.
+ */
+function expandTimeline(node: XmlNode | undefined, end: number | null, newest: boolean): { entries: DashTimelineEntry[]; count: number; skipped: number } {
+  let entries: DashTimelineEntry[] = [];
+  let count = 0;
+  let dropped = 0;
   let t = 0;
-  for (const s of kids(node, 'S')) {
+  const items = kids(node, 'S');
+  items.forEach((s, index) => {
     const d = num(s.attrs.d);
-    if (d === null || d <= 0) continue;
+    if (d === null || d <= 0) return;
     const start = num(s.attrs.t);
     if (start !== null) t = start;
-    // Negative @r (repeat to the next S or the period end) is capped: the checks only need a sample.
-    const r = Math.min(Math.max(num(s.attrs.r) ?? 0, 0), 10_000);
-    for (let i = 0; i <= r; i += 1) {
-      out.push({ t, d });
-      t += d;
+    let r = num(s.attrs.r) ?? 0;
+    if (r < 0) {
+      const next = items.slice(index + 1).map((n) => num(n.attrs.t)).find((v) => v !== null) ?? null;
+      const until = next ?? (index === items.length - 1 ? end : null);
+      r = until !== null && until > t ? Math.ceil((until - t) / d) - 1 : 0;
     }
+    const total = Math.floor(r) + 1;
+    // Past the cap a VOD only needs the count; a live stream keeps moving its window to the newest.
+    if (!newest && entries.length >= MAX_TIMELINE) {
+      count += total;
+      t += total * d;
+      return;
+    }
+    let skip = 0;
+    if (newest && total > MAX_TIMELINE) {
+      skip = total - MAX_TIMELINE;
+      dropped += entries.length + skip;
+      entries = [];
+    }
+    for (let i = skip; i < total && (newest || entries.length < MAX_TIMELINE); i += 1) entries.push({ t: t + i * d, d });
+    if (newest && entries.length > MAX_TIMELINE * 2) {
+      dropped += entries.length - MAX_TIMELINE;
+      entries = entries.slice(-MAX_TIMELINE);
+    }
+    count += total;
+    t += total * d;
+  });
+  if (newest && entries.length > MAX_TIMELINE) {
+    dropped += entries.length - MAX_TIMELINE;
+    entries = entries.slice(-MAX_TIMELINE);
   }
-  return out;
+  return { entries, count, skipped: newest ? dropped : 0 };
 }
 
 const kidHex = (v: string | undefined) => (v ? v.replace(/-/g, '').trim().toLowerCase() : null);
@@ -282,12 +324,21 @@ export function parseMpd(text: string, url: string): DashManifest | null {
   if (!mpd) return null;
   const representations: DashRepresentation[] = [];
   const periods = kids(mpd, 'Period');
+  const periodSpans = new Map<XmlNode, { start: number; length: number | null }>();
   let availabilityTimeOffset: number | null = null;
   const offsetFrom = (node: XmlNode | undefined) => {
     const v = node?.attrs.availabilityTimeOffset === 'INF' ? Infinity : num(node?.attrs.availabilityTimeOffset);
     if (v !== null && v !== undefined) availabilityTimeOffset = Math.max(availabilityTimeOffset ?? 0, v);
   };
   const mpdBase = resolve(url, kid(mpd, 'BaseURL')?.text);
+  const live = mpd.attrs.type === 'dynamic';
+  const presentation = isoDuration(mpd.attrs.mediaPresentationDuration);
+  periods.forEach((period, index) => {
+    const start = isoDuration(period.attrs.start) ?? 0;
+    const nextStart = isoDuration(periods[index + 1]?.attrs.start);
+    const length = isoDuration(period.attrs.duration) ?? (nextStart !== null ? nextStart - start : presentation !== null ? presentation - start : null);
+    periodSpans.set(period, { start, length });
+  });
   for (const period of periods) {
     const periodBase = resolve(mpdBase, kid(period, 'BaseURL')?.text);
     for (const set of kids(period, 'AdaptationSet')) {
@@ -308,6 +359,10 @@ export function parseMpd(text: string, url: string): DashManifest | null {
         const listNode = lists[lists.length - 1];
         const baseNode = bases[bases.length - 1];
         const indexRange = parseRange(baseNode?.attrs.indexRange);
+        const timescale = num(attrs.timescale) ?? 1;
+        const pto = num(attrs.presentationTimeOffset) ?? 0;
+        const span = periodSpans.get(period);
+        const timeline = expandTimeline(timelineNode, span?.length != null ? span.length * timescale + pto : null, live);
         representations.push({
           id: rep.attrs.id ?? '',
           contentType: contentTypeOf(rep, set),
@@ -317,15 +372,18 @@ export function parseMpd(text: string, url: string): DashManifest | null {
           codecs: rep.attrs.codecs ?? set.attrs.codecs ?? null,
           frameRate: frameRate(rep.attrs.frameRate ?? set.attrs.frameRate),
           media: templates.length && attrs.media ? resolve(repBase, attrs.media) : null,
-          timescale: num(attrs.timescale) ?? 1,
+          timescale,
           duration: num(attrs.duration),
           startNumber: num(attrs.startNumber) ?? 1,
-          timeline: expandTimeline(timelineNode),
+          timeline: timeline.entries,
+          timelineCount: timeline.count,
+          timelineSkipped: timeline.skipped,
           group: `${periods.indexOf(period)}:${set.attrs.id ?? kids(period, 'AdaptationSet').indexOf(set)}`,
           baseUrl: repBase,
           initialization: templates.length && attrs.initialization ? resolve(repBase, attrs.initialization) : null,
-          presentationTimeOffset: num(attrs.presentationTimeOffset) ?? 0,
-          periodStart: isoDuration(period.attrs.start) ?? 0,
+          presentationTimeOffset: pto,
+          periodStart: span?.start ?? 0,
+          periodLength: span?.length ?? null,
           list:
             !templates.length && listNode
               ? {
@@ -413,7 +471,7 @@ export function segmentMatchers(manifest: DashManifest): DashSegmentMatcher[] {
           return d === undefined ? typicalSegmentDuration(rep) : d / rep.timescale;
         }
         if (field === 'Number' && rep.timeline.length > 0) {
-          const entry = rep.timeline[value - rep.startNumber];
+          const entry = rep.timeline[value - rep.startNumber - rep.timelineSkipped];
           return entry ? entry.d / rep.timescale : typicalSegmentDuration(rep);
         }
         return typicalSegmentDuration(rep);

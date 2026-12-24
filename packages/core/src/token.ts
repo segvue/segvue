@@ -42,6 +42,15 @@ function akamaiExp(token: string): number | null {
   return m ? epoch(m[1]) : null;
 }
 
+/** A path segment decoded, or as written when its percent escapes are broken. */
+function safeDecode(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}
+
 export function tokenExpiry(url: string): TokenExpiry | null {
   let u: URL;
   try {
@@ -61,7 +70,7 @@ export function tokenExpiry(url: string): TokenExpiry | null {
   }
   const pathToken = u.pathname.split('/').find((part) => part.includes('exp=') && part.includes('hmac='));
   if (pathToken) {
-    const at = akamaiExp(decodeURIComponent(pathToken));
+    const at = akamaiExp(safeDecode(pathToken));
     if (at) return { at, source: 'Akamai' };
   }
 
@@ -102,7 +111,8 @@ export function tokenExpiry(url: string): TokenExpiry | null {
 /**
  * Adds the query parameters of `from` that `url` lacks, for CDNs that sign
  * the master playlist's address and expect the same token on every request.
- * Only on the same host, so a token never goes to a third party.
+ * Only to the same origin (scheme, host and port), so a token never goes to
+ * a third party or over plain HTTP when it came over HTTPS.
  */
 export function carryQuery(url: string, from: string): string {
   let target: URL;
@@ -113,7 +123,7 @@ export function carryQuery(url: string, from: string): string {
   } catch {
     return url;
   }
-  if (target.host !== source.host || !source.search) return url;
+  if (!/^https?:$/.test(target.protocol) || target.origin !== source.origin || !source.search) return url;
   let changed = false;
   source.searchParams.forEach((v, k) => {
     if (!target.searchParams.has(k)) {

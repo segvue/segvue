@@ -172,6 +172,18 @@
   "autoOpenLabel": {
     "message": "Open .m3u8 and .mpd links in SegVue"
   },
+  "keepRecentLabel": {
+    "message": "Remember recent addresses"
+  },
+  "keepRecentHint": {
+    "message": "The popup lists the last 10 addresses played. Turning this off clears the list."
+  },
+  "fullUrlsLabel": {
+    "message": "Keep tokens in exported files"
+  },
+  "fullUrlsHint": {
+    "message": "Off: exported files, saved sessions and request CSVs drop each address's query and fragment, where signed tokens usually sit. A token inside the path stays."
+  },
   "autoOpenHint": {
     "message": "Chrome will ask for access to all sites, because it only lets extensions redirect addresses on sites they can access. SegVue only redirects stream links and reads nothing else."
   },
@@ -609,6 +621,20 @@
         "content": "$2"
       },
       "status": {
+        "content": "$3"
+      }
+    }
+  },
+  "checkSegKeyNotFetched": {
+    "message": "$WHERE$: $COUNT$ sampled segments from $SEQ$ weren't checked because their AES-128 key wasn't among the keys downloaded.",
+    "placeholders": {
+      "where": {
+        "content": "$1"
+      },
+      "seq": {
+        "content": "$2"
+      },
+      "count": {
         "content": "$3"
       }
     }
@@ -1640,7 +1666,7 @@
     }
   },
   "noteTokenExpired": {
-    "message": "The server refused $COUNT$ requests (401/403) and the address's token has expired. Get a new address, or have the player renew the token.",
+    "message": "The server refused $COUNT$ requests (401/403) and the address's token has expired, which is the likely cause. Get a new address, or have the player renew the token.",
     "placeholders": {
       "count": {
         "content": "$1"

@@ -78,6 +78,7 @@ export const CHECKS = {
   segIndexUnreadable: { severity: 'info', message: 'checkSegIndexUnreadable', args: [where] },
   segFetchFailed: { severity: 'warning', message: 'checkSegFetchFailed', args: [where, num('sequence'), { kind: 'httpStatus', value: 'status' }] },
   segUnreadable: { severity: 'info', message: 'checkSegUnreadable', args: [where, num('sequence')] },
+  segKeyNotFetched: { severity: 'info', message: 'checkSegKeyNotFetched', args: [where, num('sequence'), num('count')] },
   segNoKeyframe: { severity: 'warning', message: 'checkSegNoKeyframe', args: [where, num('sequence')] },
   segCodecMismatch: { severity: 'warning', message: 'checkSegCodecMismatch', args: [where, text('found'), text('listed')] },
   segCodecMismatchMpd: { severity: 'warning', message: 'checkSegCodecMismatchMpd', args: [where, text('found'), text('listed')] },

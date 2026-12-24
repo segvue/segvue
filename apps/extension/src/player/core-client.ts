@@ -91,8 +91,8 @@ export class CoreClient {
     this.post({ type: 'netReset' });
   }
 
-  exportNetwork(): void {
-    this.post({ type: 'netExport' });
+  exportNetwork(fullUrls = false): void {
+    this.post({ type: 'netExport', fullUrls });
   }
 
   terminate(): void {

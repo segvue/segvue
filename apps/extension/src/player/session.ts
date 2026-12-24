@@ -1,3 +1,4 @@
+import { fullUrlsSetting } from '../lib/settings';
 import { carryQuery, finding, NO_REQUEST_OPTIONS, type RequestOptions, type CheckCode, type ExportFile, type ExportKind, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker, type TrackKind } from '@segvue/core';
 import { CoreClient } from './core-client';
 import { CorsProbe } from './cors-probe';
@@ -86,6 +87,8 @@ export class Session {
         this.core.send([...this.replay.values()]);
       },
     });
+    // Read before the first export, so a saved choice to keep full addresses applies to it.
+    void fullUrlsSetting.load();
   }
 
   now = (): number => performance.now() - this.perfOrigin;
@@ -170,6 +173,7 @@ export class Session {
       engine: this.engineName,
       startedAt: this.wallOrigin,
       exportedAt: Date.now(),
+      fullUrls: fullUrlsSetting.value.value,
     });
   }
 

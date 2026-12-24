@@ -60,7 +60,7 @@ function templateEntries(rep: DashRepresentation, mpd: DashManifest, now: number
   const live = mpd.type === 'dynamic';
   if (rep.timeline.length) {
     const { from, items } = pickWindow(rep.timeline, live);
-    return items.map((e, i) => ({ number: rep.startNumber + from + i, time: e.t, duration: e.d / rep.timescale }));
+    return items.map((e, i) => ({ number: rep.startNumber + rep.timelineSkipped + from + i, time: e.t, duration: e.d / rep.timescale }));
   }
   if (rep.duration === null || rep.duration <= 0) return [];
   const step = rep.duration / rep.timescale;
@@ -74,8 +74,10 @@ function templateEntries(rep: DashRepresentation, mpd: DashManifest, now: number
     if (newest < 0) return [];
     first = Math.max(0, newest - LISTED + 1);
   }
+  // A VOD period holds only so many segments; asking for more would fetch files that don't exist.
+  const last = !live && rep.periodLength !== null ? Math.ceil(rep.periodLength / step - 1e-9) : Infinity;
   const out: Entry[] = [];
-  for (let i = first; i < first + LISTED; i++) {
+  for (let i = first; i < Math.min(first + LISTED, last); i++) {
     out.push({ number: rep.startNumber + i, time: rep.presentationTimeOffset + i * rep.duration, duration: step });
   }
   return out;
@@ -95,6 +97,8 @@ export function parseSidx(data: Uint8Array, at: number): Array<{ range: ByteRang
     const end = i + size;
     if (end > data.length) return null;
     const version = data[i + 8]!;
+    // Header: full box (12), reference_ID, timescale, times (8 or 16), reserved and count (4).
+    if (i + 12 + 8 + (version === 0 ? 8 : 16) + 4 > end) return null;
     let p = i + 12 + 4; // full box header, reference_ID
     const timescale = view.getUint32(p);
     p += 4;

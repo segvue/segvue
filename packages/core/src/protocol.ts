@@ -13,7 +13,7 @@ export type ToWorker =
   // DevTools panel
   | { type: 'net'; requests: NetRequest[] }
   | { type: 'netReset' }
-  | { type: 'netExport' };
+  | { type: 'netExport'; fullUrls?: boolean };
 
 /** Messages from the core worker to the UI thread. */
 export type FromWorker =

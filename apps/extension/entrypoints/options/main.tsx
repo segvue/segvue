@@ -3,6 +3,7 @@ import { initLanguage, t, type MessageKey } from '@/src/lib/i18n';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { ISSUES_URL, PRIVACY_URL, REPO_URL, activeSponsorLinks, type SponsorLink } from '@/src/lib/links';
 import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
+import { PrivacyToggles } from '@/src/components/PrivacyToggles';
 import '@/src/styles.css';
 import './options.css';
 
@@ -34,6 +35,7 @@ function About() {
       <section class="panel">
         <h2>{t('aboutSettings')}</h2>
         <AutoOpenToggle />
+        <PrivacyToggles />
       </section>
 
       <section class="panel">
