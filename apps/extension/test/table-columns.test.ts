@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitColumns, URL_MIN_WIDTH } from '../src/lib/table-columns';
+import { fitColumns, TABLE_MIN_WIDTH, URL_MIN_WIDTH } from '../src/lib/table-columns';
 
 describe('fitColumns', () => {
   it('shows every column on a wide panel', () => {
@@ -18,5 +18,11 @@ describe('fitColumns', () => {
       const used = 342 + [...fitColumns(width)].reduce((sum, key) => sum + widths[key], 0);
       expect(width - used).toBeGreaterThanOrEqual(URL_MIN_WIDTH);
     }
+  });
+
+  it('keeps the URL its room on a panel narrower than every fixed column', () => {
+    // At 360px nothing optional fits; the table's minimum width leaves the URL its room and scrolls sideways.
+    expect(fitColumns(360).size).toBe(0);
+    expect(TABLE_MIN_WIDTH - 342).toBe(URL_MIN_WIDTH);
   });
 });

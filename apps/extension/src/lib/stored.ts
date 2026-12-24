@@ -39,34 +39,42 @@ export function bindStored<T>(
 ): StoredBinding<T> {
   // A change seen before the first read finishes is newer than what the read returns.
   let changed = false;
-  /** Storage changes seen so far; a save that fails rolls back only if none came meanwhile. */
-  let seen = 0;
+  /**
+   * The value storage is known to hold: from the first read, change events and
+   * writes that worked. A failed save goes back to it, not to whatever was on
+   * screen, which may be another save's value that hasn't landed yet.
+   */
+  let confirmed = target.value;
+  /** Counts saves, so only the newest one decides what a failure shows. */
+  let latest = 0;
   changes.addListener((all, areaName) => {
     const change = all[key];
     if (areaName !== 'local' || !change) return;
     changed = true;
-    seen += 1;
-    target.value = parse(change.newValue);
+    confirmed = parse(change.newValue);
+    target.value = confirmed;
   });
   const ready = area
     .get(key)
     .then((data) => {
-      if (!changed) target.value = parse(data[key]);
+      if (changed) return;
+      confirmed = parse(data[key]);
+      target.value = confirmed;
     })
     .catch(() => undefined);
   return {
     ready,
     async save(next) {
-      const before = target.value;
-      const seenBefore = seen;
+      const id = ++latest;
       target.value = next;
       try {
         await area.set({ [key]: next });
+        confirmed = next;
         saveFailed.value = false;
         return true;
       } catch {
-        // Show what is really stored, unless another page has changed it since.
-        if (seen === seenBefore) target.value = before;
+        // A newer save still on its way decides what shows; otherwise show what storage holds.
+        if (id === latest) target.value = confirmed;
         saveFailed.value = true;
         return false;
       }

@@ -2,6 +2,11 @@
 export const URL_MIN_WIDTH = 220;
 /** Columns that are always shown, in px, as set in panel.css: time, status, size, time to first byte. */
 const CORE_WIDTH = 62 + 144 + 66 + 70;
+/**
+ * The table never gets narrower than this: on a panel narrower still, the
+ * table scrolls sideways inside its box so the URL keeps its room.
+ */
+export const TABLE_MIN_WIDTH = CORE_WIDTH + URL_MIN_WIDTH;
 
 export type OptionalColumn = 'download' | 'rate' | 'ratio' | 'phase';
 /** Optional columns with their width, in the order they are hidden when the panel gets narrow. */
