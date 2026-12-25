@@ -53,6 +53,21 @@ test.describe('SegVue in Chromium', () => {
     await expect(segments.first()).toContainText('vp9');
     await expect(segments.nth(2)).toContainText('opus');
     await expect(page.locator('.inspection table.segments tr.warn')).toHaveCount(0);
+    // The MPD is timed and there are no playlist steps; both media types have a first segment.
+    await page.getByRole('button', { name: /Show steps/ }).click();
+    const steps = page.locator('.waterfall .wf-row:not(.wf-axis)');
+    await expect(page.locator('.waterfall .wf-manifest')).toHaveCount(1);
+    await expect(steps.filter({ hasText: 'Media playlist' })).toHaveCount(0);
+    await expect(steps.filter({ hasText: 'First audio segment' })).toHaveCount(1);
+    // The timeline has a video and an audio row, with the segment numbers dash.js gives.
+    await page.getByRole('tab', { name: /Timeline/ }).click();
+    await page.getByRole('button', { name: 'All' }).click();
+    const cells = page.locator('.tl-track .tl-cell.tl-ok');
+    await expect.poll(() => cells.count(), { timeout: 15_000 }).toBeGreaterThan(2);
+    await expect(page.locator('.tl-row .tl-name').filter({ hasText: 'Audio' })).toHaveCount(1);
+    await cells.first().click();
+    await expect(page.locator('.tl-detail')).toContainText('segment #');
+    await expect(page.locator('.tl-detail .tl-url')).toContainText('.m4s');
     expect(pageErrors).toEqual([]);
   });
 
@@ -283,8 +298,22 @@ test.describe('SegVue in Chromium', () => {
   test('notices a live playlist that stops bringing new segments', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const url = `${fixtureOrigin}/stalled.m3u8`;
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
-    await expect(page.locator('table.log')).toContainText('Live playlist stopped', { timeout: 30_000 });
+    await expect(page.locator('table.log')).toContainText('Live manifest stopped', { timeout: 30_000 });
     await expect(page.locator('table.log')).toContainText('no segment after 3');
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('notices a live MPD that stops bringing new segments, and times the DASH manifest', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/stalled.mpd`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    await expect(page.locator('table.log')).toContainText('Live manifest stopped', { timeout: 30_000 });
+    await expect(page.locator('table.log')).toContainText('no segment after 3');
+    // The start-up steps time the MPD and have no playlist step, since DASH has none.
+    await page.getByRole('button', { name: 'Show steps' }).click();
+    const steps = page.locator('#startup-steps');
+    await expect(steps.locator('.wf-manifest')).toBeVisible();
+    await expect(steps).not.toContainText('Not measured', { timeout: 10_000 });
+    await expect(steps).not.toContainText('Media playlist');
     expect(pageErrors).toEqual([]);
   });
 

@@ -141,6 +141,14 @@ export interface ManifestEvent {
   tRequest: number;
 }
 
+/** A DASH MPD the player loaded, first or on a live refresh, for live change tracking in the worker. */
+export interface MpdEvent {
+  type: 'mpd';
+  t: number;
+  url: string;
+  text: string;
+}
+
 export interface StallStartEvent {
   type: 'stallStart';
   t: number;
@@ -263,6 +271,7 @@ export type RawEvent =
   | SeekEvent
   | PlaylistEvent
   | ManifestEvent
+  | MpdEvent
   | StallStartEvent
   | StallEndEvent
   | ErrorEvent

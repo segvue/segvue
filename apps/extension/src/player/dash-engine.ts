@@ -17,6 +17,19 @@ function frameRateOf(value: unknown): number | undefined {
   return undefined;
 }
 
+const sniff = new TextDecoder();
+/** The text of a response when it is an MPD; segments and anything else give null without being decoded. */
+function mpdText(data: unknown): string | null {
+  let text: string | null = null;
+  if (typeof data === 'string') text = data;
+  else if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
+    const bytes = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    if (!/<(?:[\w.-]+:)?MPD[\s>]/.test(sniff.decode(bytes.subarray(0, 2048)))) return null;
+    text = new TextDecoder().decode(bytes);
+  }
+  return text !== null && /<(?:[\w.-]+:)?MPD[\s>]/.test(text.slice(0, 4096)) ? text : null;
+}
+
 function kindOf(type: MediaType | string): MediaKind {
   if (type === 'video' || type === 'audio') return type;
   if (type === 'text') return 'subtitle';
@@ -204,21 +217,42 @@ export function createDashEngine(ctx: EngineContext): Engine {
     ctx.onFatal(code);
   });
 
-  if (hasRequestOptions(ctx.request)) {
+  // When each request went out, by URL, so the MPD's arrival can be timed from its request.
+  const sentAt = new Map<string, number>();
+  const withOptions = hasRequestOptions(ctx.request);
+  player.addRequestInterceptor(async (req) => {
     // Every request dash.js makes (MPD, segments, time sync) gets the stream's headers and cookies.
-    player.addRequestInterceptor(async (req) => {
+    if (withOptions) {
       req.headers = { ...req.headers, ...ctx.request.headers };
       if (ctx.request.cookies) req.credentials = 'include';
       if (ctx.request.carryQuery && req.url) req.url = carryQuery(req.url, ctx.url);
-      return req;
-    });
-  }
-  // A 401 or 403 means a token, signature or cookie the server no longer accepts; dash.js only reports a failed load.
+    }
+    if (req.url) {
+      if (sentAt.size > 200) sentAt.clear();
+      sentAt.set(req.url, ctx.now());
+    }
+    return req;
+  });
+  // The MPD goes to the worker on each load, so a live one can be followed; the first one times the manifest step.
+  let manifestSeen = false;
   player.addResponseInterceptor(async (res) => {
     const status = (res as { status?: number }).status;
+    // A 401 or 403 means a token, signature or cookie the server no longer accepts; dash.js only reports a failed load.
     if (status === 401 || status === 403) {
       ctx.emit({ type: 'error', t: ctx.now(), fatal: false, category: 'network', code: `http-${status}`, url: res.request?.url, status });
     }
+    const url = res.request?.url;
+    const text = url && (status === undefined || (status >= 200 && status < 300)) ? mpdText((res as { data?: unknown }).data) : null;
+    if (url && text !== null) {
+      const t = ctx.now();
+      const tRequest = sentAt.get(url);
+      if (!manifestSeen && tRequest !== undefined) {
+        manifestSeen = true;
+        ctx.emit({ type: 'manifest', t, tRequest });
+      }
+      ctx.emit({ type: 'mpd', t, url: res.url ?? url, text });
+    }
+    if (url) sentAt.delete(url);
     return res;
   });
   if (ctx.request.cmcd) player.updateSettings({ streaming: { cmcd: { enabled: true, mode: ctx.request.cmcd } } });

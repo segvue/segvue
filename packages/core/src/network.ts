@@ -1,4 +1,5 @@
 import { LiveTracker, type LiveFigures } from './live-tracker';
+import { dashLiveWindows } from './dash-live';
 import { playlistKey } from './token';
 import { CmcdStats, formatCmcd, parseCmcd, type CmcdFigures } from './cmcd';
 import { parseHlsPlaylist } from './hls-playlist';
@@ -334,7 +335,7 @@ export class NetworkModel {
       if (e.content !== undefined) {
         this.keepBody(e.url, e.content);
         if (kind === 'hlsManifest') ({ playlistType, live } = this.indexPlaylist(e.url, e.content, failed || fromCache ? null : t));
-        else this.indexMpd(e.url, e.content);
+        else this.indexMpd(e.url, e.content, failed || fromCache ? null : t);
       }
       this.delivery.add({
         segment: false,
@@ -403,11 +404,13 @@ export class NetworkModel {
     return null;
   }
 
-  /** Keeps segment matchers from a DASH manifest the page loaded. */
-  private indexMpd(url: string, text: string): void {
+  /** Keeps segment matchers from a DASH manifest the page loaded, and follows a live one from load to load. */
+  private indexMpd(url: string, text: string, t: number | null = null): void {
     try {
       const mpd = parseMpd(text, url);
-      if (mpd) setCapped(this.mpds, url, segmentMatchers(mpd), MAX_MPDS);
+      if (!mpd) return;
+      setCapped(this.mpds, url, segmentMatchers(mpd), MAX_MPDS);
+      if (t !== null) for (const w of dashLiveWindows(mpd)) this.live.observe(t, `${playlistKey(url)} ${w.key}`, w.first, w.last, w.segmentDuration);
     } catch {
       // A manifest we can't read: segments stay without durations.
     }

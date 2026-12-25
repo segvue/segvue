@@ -114,6 +114,8 @@ export interface DashRepresentation {
   timelineCount: number;
   /** Entries dropped from the front of a long live timeline; adds to the index of `timeline`. */
   timelineSkipped: number;
+  /** Start of the first segment the whole timeline lists, in timescale units; null without a timeline. */
+  timelineStart: number | null;
   /** Adaptation set the representation belongs to; segments line up only within one set. */
   group: string;
   /** Resolved BaseURL of the representation: the media file for SegmentBase. */
@@ -225,8 +227,9 @@ export const MAX_TIMELINE = 20_000;
  * `end` (the period end in timescale units) for the last S. Keeps the first
  * entries, or the newest ones when `newest` is set, and counts them all.
  */
-function expandTimeline(node: XmlNode | undefined, end: number | null, newest: boolean): { entries: DashTimelineEntry[]; count: number; skipped: number } {
+function expandTimeline(node: XmlNode | undefined, end: number | null, newest: boolean): { entries: DashTimelineEntry[]; count: number; skipped: number; start: number | null } {
   let entries: DashTimelineEntry[] = [];
+  let first: number | null = null;
   let count = 0;
   let dropped = 0;
   let t = 0;
@@ -236,6 +239,7 @@ function expandTimeline(node: XmlNode | undefined, end: number | null, newest: b
     if (d === null || d <= 0) return;
     const start = num(s.attrs.t);
     if (start !== null) t = start;
+    if (first === null) first = t;
     let r = num(s.attrs.r) ?? 0;
     if (r < 0) {
       const next = items.slice(index + 1).map((n) => num(n.attrs.t)).find((v) => v !== null) ?? null;
@@ -267,7 +271,7 @@ function expandTimeline(node: XmlNode | undefined, end: number | null, newest: b
     dropped += entries.length - MAX_TIMELINE;
     entries = entries.slice(-MAX_TIMELINE);
   }
-  return { entries, count, skipped: newest ? dropped : 0 };
+  return { entries, count, skipped: newest ? dropped : 0, start: first };
 }
 
 const kidHex = (v: string | undefined) => (v ? v.replace(/-/g, '').trim().toLowerCase() : null);
@@ -388,6 +392,7 @@ export function parseMpd(text: string, url: string): DashManifest | null {
           timeline: timeline.entries,
           timelineCount: timeline.count,
           timelineSkipped: timeline.skipped,
+          timelineStart: timeline.start,
           group: `${periods.indexOf(period)}:${set.attrs.id ?? kids(period, 'AdaptationSet').indexOf(set)}`,
           baseUrl: repBase,
           initialization: templates.length && attrs.initialization ? resolve(repBase, attrs.initialization) : null,

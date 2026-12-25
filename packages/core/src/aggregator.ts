@@ -1,4 +1,6 @@
 import { tokenExpiry } from './token';
+import { parseMpd } from './dash-mpd';
+import { dashLiveWindows } from './dash-live';
 import { sampleColumns, segmentColumns } from './columns';
 import { DEFAULT_OPTIONS, type AggregatorOptions, type MetricContext } from './metrics/context';
 import { DownloadCollector } from './metrics/downloads';
@@ -20,6 +22,9 @@ export type { AggregatorOptions } from './metrics/context';
  * routes events to them and assembles what the page draws.
  * Pure and DOM-free so it can run in a Web Worker, in tests and in other apps.
  */
+/** MPDs larger than this aren't followed; the manifest check still reads them. */
+const MAX_MPD_CHARS = 16_000_000;
+
 export class Aggregator {
   private readonly opts: Required<AggregatorOptions>;
   private session: SessionEvent | null = null;
@@ -112,6 +117,9 @@ export class Aggregator {
         return;
       case 'manifest':
         return;
+      case 'mpd':
+        this.mpdLoaded(e.t, e.url, e.text);
+        return;
       case 'playlist':
         this.playlists.loaded(e.t, e.key, e.live, e.targetDuration, e.firstSequence, e.lastSequence);
         this.playlists.lowLatency(e.partTarget, e.lowLatencyMode);
@@ -119,6 +127,23 @@ export class Aggregator {
       default:
         this.playback.apply(e);
     }
+  }
+
+  /** A live MPD load: each adaptation set is followed like an HLS media playlist, and the MPD's reloads against minimumUpdatePeriod. */
+  private mpdLoaded(t: number, url: string, text: string): void {
+    if (text.length > MAX_MPD_CHARS) return;
+    let mpd;
+    try {
+      mpd = parseMpd(text, url);
+    } catch {
+      return;
+    }
+    if (!mpd) return;
+    this.timeline.dashManifest(mpd.representations.some((r) => r.contentType === 'audio'));
+    if (mpd.type !== 'dynamic') return;
+    const every = mpd.minimumUpdatePeriod !== null && mpd.minimumUpdatePeriod > 0 ? mpd.minimumUpdatePeriod : null;
+    this.playlists.loaded(t, 'mpd', true, null, null, null, every);
+    for (const w of dashLiveWindows(mpd)) this.playlists.loaded(t, w.key, true, w.segmentDuration, w.first, w.last, null);
   }
 
   private addLog(body: LogBody): void {

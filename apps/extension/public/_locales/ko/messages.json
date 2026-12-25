@@ -1880,7 +1880,7 @@
     }
   },
   "logPlaylistStalled": {
-    "message": "라이브 재생목록 멈춤"
+    "message": "라이브 매니페스트 멈춤"
   },
   "logPlaylistStalledDetail": {
     "message": "$SEQ$번 다음 세그먼트가 $DURATION$ 동안 없음",
@@ -1911,7 +1911,7 @@
     }
   },
   "logPlaylistReset": {
-    "message": "라이브 재생목록 번호 다시 시작"
+    "message": "라이브 매니페스트 번호 다시 시작"
   },
   "logPlaylistResetDetail": {
     "message": "$FROM$번에서 $TO$번으로",
@@ -1925,7 +1925,7 @@
     }
   },
   "logPlaylistLate": {
-    "message": "늦은 재생목록 갱신"
+    "message": "늦은 매니페스트 갱신"
   },
   "logPlaylistLateDetail": {
     "message": "이전 갱신 뒤 $GAP$(목표 $TARGET$)",
@@ -2247,7 +2247,7 @@
     }
   },
   "notePlaylistStalled": {
-    "message": "라이브 재생목록 멈춤 $COUNT$번 (최장 대기 $DURATION$)",
+    "message": "라이브 매니페스트 멈춤 $COUNT$번 (최장 대기 $DURATION$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2258,7 +2258,7 @@
     }
   },
   "notePlaylistSkipped": {
-    "message": "갱신이 보기 전에 라이브 재생목록에서 빠진 세그먼트 $COUNT$개",
+    "message": "갱신이 보기 전에 라이브 매니페스트에서 빠진 세그먼트 $COUNT$개",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2266,7 +2266,7 @@
     }
   },
   "notePlaylistReset": {
-    "message": "라이브 재생목록 번호 재시작 $COUNT$번 (인코더 재시작)",
+    "message": "라이브 매니페스트 번호 재시작 $COUNT$번 (인코더 재시작)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2274,7 +2274,7 @@
     }
   },
   "notePlaylistLate": {
-    "message": "늦은 재생목록 갱신 $COUNT$번 (최대 $GAP$)",
+    "message": "늦은 매니페스트 갱신 $COUNT$번 (최대 $GAP$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -3305,7 +3305,7 @@
     }
   },
   "wfManifest": {
-    "message": "재생목록(마스터)"
+    "message": "매니페스트"
   },
   "wfPlaylist": {
     "message": "화질 재생목록"
