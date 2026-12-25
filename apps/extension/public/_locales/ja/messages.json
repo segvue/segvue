@@ -2690,6 +2690,17 @@
   "logAdBreak": {
     "message": "広告枠"
   },
+  "logPeriodChange": {
+    "message": "ピリオド切り替え"
+  },
+  "logPeriodChangeDetail": {
+    "message": "$START$で",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
   "logAdBreakDetail": {
     "message": "$START$から$DURATION$",
     "placeholders": {
@@ -2752,7 +2763,7 @@
     }
   },
   "noteAdBoundaryStall": {
-    "message": "広告枠の境界で$COUNT$回停止しました。広告をつないだ箇所のタイムスタンプとコーデックを確認してください。",
+    "message": "広告枠の境界かDASHのピリオド切り替えで$COUNT$回停止しました。つないだ箇所のタイムスタンプとコーデックを確認してください。",
     "placeholders": {
       "count": {
         "content": "$1"

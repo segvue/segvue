@@ -2690,6 +2690,17 @@
   "logAdBreak": {
     "message": "광고 구간"
   },
+  "logPeriodChange": {
+    "message": "기간 전환"
+  },
+  "logPeriodChangeDetail": {
+    "message": "$START$에서",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
   "logAdBreakDetail": {
     "message": "$START$부터 $DURATION$",
     "placeholders": {
@@ -2752,7 +2763,7 @@
     }
   },
   "noteAdBoundaryStall": {
-    "message": "광고 구간 경계에서 $COUNT$번 멈췄어요. 광고를 이어 붙인 곳의 타임스탬프와 코덱을 확인하세요.",
+    "message": "광고 구간 경계나 DASH 기간 전환에서 $COUNT$번 멈췄어요. 이어 붙인 곳의 타임스탬프와 코덱을 확인하세요.",
     "placeholders": {
       "count": {
         "content": "$1"

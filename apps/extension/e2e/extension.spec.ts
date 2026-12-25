@@ -114,6 +114,32 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('switches DASH audio and subtitle tracks and times the subtitle change', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const url = `${fixtureOrigin}/dash-tracks/manifest.mpd`;
+    const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
+    await expect(page.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    // Two audio adaptation sets and a WebVTT file, in the menus under the video.
+    const audio = page.locator('.tracks select').first();
+    await expect(audio.locator('option')).toHaveCount(2, { timeout: 15_000 });
+    await audio.selectOption({ label: 'Korean (ko)' });
+    await expect(page.locator('table.log')).toContainText('Korean', { timeout: 15_000 });
+    const subtitles = page.locator('.tracks select').nth(1);
+    await subtitles.selectOption({ label: 'English subtitles (en)' });
+    await expect
+      .poll(() => page.evaluate(() => [...(document.querySelector('video')?.textTracks ?? [])].some((track) => track.mode === 'showing' && (track.cues?.length ?? 0) > 0)), { timeout: 15_000 })
+      .toBe(true);
+    // The subtitle change is logged once the text that shows has its cues.
+    await expect(page.locator('table.log')).toContainText('English subtitles', { timeout: 15_000 });
+    // Off hides it again.
+    await subtitles.selectOption({ index: 0 });
+    await expect.poll(() => page.evaluate(() => [...(document.querySelector('video')?.textTracks ?? [])].some((track) => track.mode === 'showing'))).toBe(false);
+    // The manifest check lists the three tracks without a finding.
+    await page.locator('.inspection .panel-head button').click();
+    await expect(page.locator('.inspection table.tracks-table tbody tr')).toHaveCount(3, { timeout: 20_000 });
+    await expect(page.locator('.inspection .finding.warning, .inspection .finding.error')).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('lists captions inside the video in the subtitle menu and turns them off', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const url = `${fixtureOrigin}/tracks/master.m3u8`;
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);

@@ -1141,6 +1141,8 @@ MESSAGES = {
     "logTrackSwitch": ("Track change", "트랙 변경", "トラック変更", None),
     "logTrackFailed": ("Track failed", "트랙 실패", "トラック失敗", None),
     "logAdBreak": ("Ad break", "광고 구간", "広告枠", None),
+    "logPeriodChange": ("Period change", "기간 전환", "ピリオド切り替え", None),
+    "logPeriodChangeDetail": ("at $START$", "$START$에서", "$START$で", {"start": 1}),
     "logAdBreakDetail": ("at $START$, $DURATION$ long", "$START$부터 $DURATION$", "$START$から$DURATION$", {"start": 1, "duration": 2}),
     "summaryTracks": ("Audio track", "오디오 트랙", "音声トラック", None),
     "tipTracks": (
@@ -1167,7 +1169,7 @@ MESSAGES = {
     ),
     "noteTrackFailed": ("$COUNT$ audio or subtitle loads failed; the track may be silent or missing.", "오디오나 자막 불러오기가 $COUNT$회 실패했어요. 소리나 자막이 빠질 수 있어요.", "音声や字幕の読み込みが$COUNT$回失敗しました。音や字幕が欠けることがあります。", {"count": 1}),
     "noteTrackSwitchSlow": ("A track change took $DURATION$.", "트랙 변경에 $DURATION$ 걸렸어요.", "トラック変更に$DURATION$かかりました。", {"duration": 1}),
-    "noteAdBoundaryStall": ("$COUNT$ stalls began at an ad break's edge. Check timestamps and codecs where the ad is spliced in.", "광고 구간 경계에서 $COUNT$번 멈췄어요. 광고를 이어 붙인 곳의 타임스탬프와 코덱을 확인하세요.", "広告枠の境界で$COUNT$回停止しました。広告をつないだ箇所のタイムスタンプとコーデックを確認してください。", {"count": 1}),
+    "noteAdBoundaryStall": ("$COUNT$ stalls began at an ad break's edge or a DASH period change. Check timestamps and codecs where content is spliced in.", "광고 구간 경계나 DASH 기간 전환에서 $COUNT$번 멈췄어요. 이어 붙인 곳의 타임스탬프와 코덱을 확인하세요.", "広告枠の境界かDASHのピリオド切り替えで$COUNT$回停止しました。つないだ箇所のタイムスタンプとコーデックを確認してください。", {"count": 1}),
     "checkTrackFound": ("Tracks: audio $AUDIO$, subtitles $SUBTITLES$, captions $CAPTIONS$ ($LANGUAGES$).", "트랙: 오디오 $AUDIO$, 자막 $SUBTITLES$, 캡션 $CAPTIONS$ ($LANGUAGES$).", "トラック: 音声$AUDIO$、字幕$SUBTITLES$、キャプション$CAPTIONS$ ($LANGUAGES$)。", {"audio": 1, "subtitles": 2, "captions": 3, "languages": 4}),
     "checkTrackNoLanguage": ("$WHERE$: no language, so players can't match it to the viewer's language.", "$WHERE$: 언어가 없어 플레이어가 시청자 언어에 맞출 수 없어요.", "$WHERE$: 言語がないため、プレーヤーが視聴者の言語に合わせられません。", {"where": 1}),
     "checkTrackBadLanguage": ("$WHERE$: \"$LANGUAGE$\" isn't a BCP 47 language tag (like en or pt-BR).", "$WHERE$: \"$LANGUAGE$\"는 BCP 47 언어 태그(en, pt-BR 같은)가 아니에요.", "$WHERE$: 「$LANGUAGE$」はBCP 47の言語タグ(en、pt-BRなど)ではありません。", {"where": 1, "language": 2}),

@@ -34,6 +34,7 @@ const PILL: Record<LogEntry['kind'], string> = {
   trackSwitch: 'accent',
   trackFailed: 'danger',
   adBreak: '',
+  periodChange: '',
 };
 
 /** The file name at the end of a URL, enough to tell a key from a segment. */
@@ -96,6 +97,8 @@ function label(entry: LogEntry): string {
       return t('logTrackFailed');
     case 'adBreak':
       return t('logAdBreak');
+    case 'periodChange':
+      return t('logPeriodChange');
   }
 }
 
@@ -154,6 +157,8 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
       return [kindLabel(entry.trackKind), entry.label, entry.detail].filter(Boolean).join(' · ');
     case 'adBreak':
       return [AD_SOURCE[entry.source], t('logAdBreakDetail', [formatSeconds(entry.start), entry.duration === null ? DASH : formatSeconds(entry.duration)])].join(' · ');
+    case 'periodChange':
+      return t('logPeriodChangeDetail', formatSeconds(entry.start));
   }
 }
 

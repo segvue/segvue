@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { Aggregator, NetworkModel, dashLiveWindows, parseMpd, type NetRequest, type RawEvent } from '../src';
 
@@ -115,5 +116,105 @@ describe('low-latency DASH segments read while being made', () => {
     expect(row.duration).toBe(2);
     expect(row.headroom).toBeNull();
     expect(row.throughputBps).toBeNull();
+  });
+});
+
+describe('DASH segment check: hierarchical sidx and $SubNumber$', () => {
+  const readFile = async (name: string) => new Uint8Array((await import('node:fs')).readFileSync(fileURLToPath(new URL(`./fixtures/dash/${name}`, import.meta.url))));
+
+  /** A version-0 sidx with one reference to another sidx, `length` bytes long and `firstOffset` bytes after this box. */
+  const topSidx = (firstOffset: number, length: number): Uint8Array => {
+    const b = new Uint8Array(44);
+    const v = new DataView(b.buffer);
+    v.setUint32(0, 44);
+    b.set([0x73, 0x69, 0x64, 0x78], 4); // 'sidx'
+    v.setUint32(12, 1); // reference_ID
+    v.setUint32(16, 1000); // timescale
+    v.setUint32(20, 0); // earliest_presentation_time
+    v.setUint32(24, firstOffset);
+    v.setUint16(30, 1); // reference_count
+    v.setUint32(32, 0x80000000 | length); // reference_type 1: another sidx
+    v.setUint32(36, 6000); // subsegment_duration
+    v.setUint32(40, 0x90000000); // starts with SAP
+    return b;
+  };
+
+  it('follows a hierarchical index down to the media references', async () => {
+    const { inspectDash } = await import('../src/inspect');
+    const single = await readFile('single.mp4');
+    const mpd = `<?xml version="1.0"?>
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="static" mediaPresentationDuration="PT6S"><Period><AdaptationSet contentType="video">
+  <Representation id="v" mimeType="video/mp4" codecs="avc1.42c00b" bandwidth="60000" width="160" height="90"><BaseURL>single.mp4</BaseURL>
+    <SegmentBase indexRange="600-643"><Initialization range="0-791"/></SegmentBase>
+  </Representation></AdaptationSet></Period></MPD>`;
+    const asked: string[] = [];
+    // The top index sits at 600 and points at the file's own sidx at 792 (76 bytes).
+    const top = topSidx(792 - 644, 76);
+    const result = await inspectDash(
+      'https://cdn.example/d/h.mpd',
+      async () => ({ ok: true, status: 200, text: mpd }),
+      () => 0,
+      async (_url, range) => {
+        asked.push(range ? `${range.offset}+${range.length}` : 'all');
+        if (range?.offset === 600) return { ok: true, status: 206, bytes: top };
+        return { ok: true, status: 206, bytes: range ? single.slice(range.offset, range.offset + range.length) : single };
+      },
+    );
+    expect(result.findings.filter((f) => f.code.startsWith('segIndex'))).toEqual([]);
+    expect(result.segments?.map((r) => [r.sequence, r.duration])).toEqual([
+      [1, 2],
+      [2, 2],
+    ]);
+    expect(asked.slice(0, 2)).toEqual(['600+44', '792+76']);
+  });
+
+  it('fills $SubNumber$ and reads the first sub-segment of each segment', async () => {
+    const { expandTemplate, dashSegmentSources } = await import('../src/dash-segments');
+    expect(expandTemplate('s_$Number$_$SubNumber%02d$.m4s', { id: 'v', bandwidth: 1 }, 7, 0, 3)).toBe('s_7_03.m4s');
+    const mpd = parseMpd(
+      `<MPD type="static" mediaPresentationDuration="PT8S"><Period><AdaptationSet contentType="video">
+        <Representation id="v" bandwidth="1" codecs="avc1.64001f" width="1" height="1">
+          <SegmentTemplate timescale="1000" media="s_$Number$_$SubNumber$.m4s" startNumber="1">
+            <SegmentTimeline><S t="0" d="4000" k="4" r="1"/></SegmentTimeline>
+          </SegmentTemplate>
+        </Representation></AdaptationSet></Period></MPD>`,
+      'https://cdn.example/d/sub.mpd',
+    )!;
+    const { sources } = await dashSegmentSources(mpd, mpd.representations, 0, async () => ({ ok: false, status: 0, bytes: new Uint8Array() }));
+    expect(sources[0]!.playlist.segments.map((s) => [s.uri, s.duration])).toEqual([
+      ['https://cdn.example/d/s_1_1.m4s', 1],
+      ['https://cdn.example/d/s_2_1.m4s', 1],
+    ]);
+  });
+});
+
+describe('DASH in the DevTools panel and the log', () => {
+  it('gives SegmentList segments their length, by address and byte range', () => {
+    const model = new NetworkModel();
+    const mpd = `<MPD type="static" mediaPresentationDuration="PT6S"><Period><AdaptationSet contentType="video">
+      <Representation id="v" bandwidth="1" codecs="avc1.64001f"><BaseURL>v.mp4</BaseURL>
+        <SegmentList timescale="1000" duration="2000"><SegmentURL mediaRange="100-199"/><SegmentURL mediaRange="200-299"/></SegmentList>
+      </Representation></AdaptationSet></Period></MPD>`;
+    const base = { status: 200, startedAt: 1_000_000, time: 100, timings: { wait: 20, receive: 80 }, bytes: 100 };
+    model.push([
+      { ...base, url: 'https://cdn.example/l.mpd', mimeType: 'application/dash+xml', content: mpd },
+      { ...base, url: 'https://cdn.example/v.mp4', mimeType: 'video/mp4', range: { start: 200, end: 299 } },
+    ]);
+    expect(model.snapshot().requests[0]!.duration).toBe(2);
+  });
+
+  it('logs a period change and flags a stall at it', () => {
+    const agg = new Aggregator();
+    agg.push([
+      session,
+      { type: 'adBreak', t: 100, id: 'period:p2', start: 30, duration: null, source: 'period' },
+      { type: 'adBreak', t: 100, id: 'period:p2', start: 30, duration: null, source: 'period' },
+      { type: 'stallStart', t: 200, position: 30.2 } as RawEvent,
+    ]);
+    const log = agg.snapshot().log;
+    expect(log.filter((l) => l.kind === 'periodChange')).toHaveLength(1);
+    const s = agg.summary();
+    expect(s.adBreakCount).toBe(0);
+    expect(s.adBoundaryStallCount).toBe(1);
   });
 });

@@ -22,6 +22,7 @@ export class TrackCollector {
   private maxSwitchMs: number | null = null;
   private failCount = 0;
   private readonly breaks = new Map<string, { start: number | null; duration: number | null }>();
+  private readonly periods = new Map<string, { start: number | null; duration: number | null }>();
   private boundaryStalls = 0;
 
   constructor(private readonly ctx: MetricContext) {}
@@ -64,14 +65,21 @@ export class TrackCollector {
   }
 
   adBreak(e: AdBreakEvent): void {
-    if (this.breaks.has(e.id)) return;
+    if (this.breaks.has(e.id) || this.periods.has(e.id)) return;
+    if (e.source === 'period') {
+      // A period start is an edge where content is often spliced, not a break with a length: only its start is kept.
+      if (this.periods.size >= 200) this.periods.delete(this.periods.keys().next().value as string);
+      this.periods.set(e.id, { start: e.start, duration: null });
+      this.ctx.log({ kind: 'periodChange', t: e.t, start: e.start });
+      return;
+    }
     this.breaks.set(e.id, { start: e.start, duration: e.duration });
     this.ctx.log({ kind: 'adBreak', t: e.t, start: e.start, duration: e.duration, source: e.source });
   }
 
   /** A stall began at this media position: was it at an ad break's start or end? */
   stallAt(position: number): void {
-    for (const b of this.breaks.values()) {
+    for (const b of [...this.breaks.values(), ...this.periods.values()]) {
       if (b.start === null) continue;
       const edges = b.duration === null ? [b.start] : [b.start, b.start + b.duration];
       if (edges.some((edge) => position >= edge - BOUNDARY_BEFORE_S && position <= edge + BOUNDARY_AFTER_S)) {

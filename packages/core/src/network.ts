@@ -398,7 +398,7 @@ export class NetworkModel {
     if (byUrl !== undefined) return byUrl;
     for (const matchers of this.mpds.values()) {
       for (const m of matchers) {
-        const d = m.durationOf(e.url);
+        const d = m.durationOf(e.url, e.range?.start);
         if (d !== null) return d;
       }
     }

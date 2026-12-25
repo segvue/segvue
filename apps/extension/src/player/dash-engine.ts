@@ -75,7 +75,14 @@ export function createDashEngine(ctx: EngineContext): Engine {
   const audioInfos = () => safe(() => player.getTracksFor('audio'), [] as MediaInfo[]);
   let textInfos: MediaInfo[] = [];
   const listOf = (kind: TrackKind): PlayerTrack[] =>
-    (kind === 'audio' ? audioInfos() : textInfos).map((info, id) => ({ id, kind, label: labelOf(info, id), language: info.lang ?? null }));
+    (kind === 'audio' ? audioInfos() : textInfos).map((info, id) => ({
+      id,
+      kind,
+      label: labelOf(info, id),
+      language: info.lang ?? null,
+      // dash.js lists CEA-608 captions carried in the video (signalled by Accessibility) with the subtitles, so Off turns them off too.
+      ...(kind === 'subtitle' && (info as { isEmbedded?: boolean }).isEmbedded ? { captions: true } : {}),
+    }));
   const currentAudio = (): number | null => {
     const current = safe(() => player.getCurrentTrackFor('audio'), null);
     if (!current) return null;
@@ -86,6 +93,30 @@ export function createDashEngine(ctx: EngineContext): Engine {
     if (!safe(() => player.isTextEnabled(), false)) return null;
     const index = safe(() => player.getCurrentTextTrackIndex(), -1);
     return index >= 0 ? index : null;
+  };
+
+  // A subtitle change is done once the text track that shows has cues: at once for a WebVTT file dash.js
+  // already read, after its first segment for subtitles in segments. Turning subtitles off is done at once.
+  let cueWait: ReturnType<typeof setInterval> | null = null;
+  const waitForCues = (label: string | null, on: boolean) => {
+    if (cueWait !== null) clearInterval(cueWait);
+    cueWait = null;
+    const done = () => {
+      ctx.emit({ type: 'track', t: ctx.now(), phase: 'switched', kind: 'subtitle', label });
+      ctx.onTracks();
+    };
+    if (!on) return done();
+    const hasCues = () => Array.from(ctx.video.textTracks).some((track) => track.mode === 'showing' && (track.cues?.length ?? 0) > 0);
+    if (hasCues()) return done();
+    let tries = 0;
+    cueWait = setInterval(() => {
+      tries += 1;
+      if (hasCues()) done();
+      // Subtitles that bring no cue within 15 seconds leave the change unfinished rather than timed wrongly.
+      else if (tries < 150) return;
+      if (cueWait !== null) clearInterval(cueWait);
+      cueWait = null;
+    }, 100);
   };
 
   let started = false;
@@ -110,6 +141,13 @@ export function createDashEngine(ctx: EngineContext): Engine {
     const id = audioInfos().findIndex((info) => info.id === e.newMediaInfo?.id && info.lang === e.newMediaInfo?.lang);
     ctx.emit({ type: 'track', t: ctx.now(), phase: 'switched', kind: 'audio', label: labelOf(e.newMediaInfo, Math.max(0, id)) });
     ctx.onTracks();
+  });
+
+  // Period changes: not ad breaks by themselves, but content is often spliced there, so they go to the log and stalls at them are flagged.
+  player.on(MediaPlayer.events.PERIOD_SWITCH_COMPLETED, (e: { fromStreamInfo?: { id?: string } | null; toStreamInfo?: { id?: string; start?: number; duration?: number } | null }) => {
+    const to = e.toStreamInfo;
+    if (!e.fromStreamInfo || !to) return;
+    ctx.emit({ type: 'adBreak', t: ctx.now(), id: `period:${to.id ?? to.start}`, start: finite(to.start), duration: null, source: 'period' });
   });
 
   // Ad breaks: SCTE-35 events from MPD EventStreams and inband emsg boxes, as dash.js receives them.
@@ -137,7 +175,10 @@ export function createDashEngine(ctx: EngineContext): Engine {
   const repIdOf = (req: FragmentRequest) => (req as RuntimeRequest).representation?.id ?? req.representationId;
 
   // Downloads that never finished: abandoned for a lower rendition, or failed.
+  // The last request that failed, so an error dash.js reports without an address still names its host.
+  let lastFailed: { url: string; t: number } | null = null;
   const abandoned = (req: FragmentRequest, reason: 'aborted' | 'failed') => {
+    if (reason === 'failed' && req.url) lastFailed = { url: req.url, t: ctx.now() };
     if (req.type !== 'MediaSegment') return;
     const tRequest = rel(req.startDate);
     if (tRequest === null) return;
@@ -220,10 +261,13 @@ export function createDashEngine(ctx: EngineContext): Engine {
 
   // dash.js retries most failures itself; only some codes mean playback can't go on.
   player.on(MediaPlayer.events.ERROR, (e: unknown) => {
-    const err = (e as { error?: { code?: number | string; message?: string } }).error;
+    const err = (e as { error?: { code?: number | string; message?: string; data?: { request?: { url?: string }; url?: string } } }).error;
     const code = String(err?.code ?? 'unknown');
     const fatal = isFatalDashError(err?.code, started);
-    ctx.emit({ type: 'error', t: ctx.now(), fatal, category: 'dash', code });
+    // A failed request reported within the last few seconds is what the error is about.
+    const recent = lastFailed && ctx.now() - lastFailed.t < 5000 ? lastFailed.url : undefined;
+    const url = err?.data?.request?.url ?? err?.data?.url ?? recent;
+    ctx.emit({ type: 'error', t: ctx.now(), fatal, category: 'dash', code, ...(url ? { url } : {}) });
     if (fatal) ctx.onFatal(code);
   });
   // The video element itself failed: nothing to recover.
@@ -362,12 +406,11 @@ export function createDashEngine(ctx: EngineContext): Engine {
         player.setCurrentTrack(info);
         return;
       }
-      // dash.js shows text from the buffer it already has, so a subtitle change is done at once.
       if (id >= 0) player.enableText(true);
       player.setTextTrack(id);
       const label = id < 0 ? null : labelOf(textInfos[id], id);
       ctx.emit({ type: 'track', t, phase: 'switching', kind, label, requested: true });
-      ctx.emit({ type: 'track', t, phase: 'switched', kind, label });
+      waitForCues(label, id >= 0);
       ctx.onTracks();
     },
     setLevel(index) {
@@ -377,6 +420,7 @@ export function createDashEngine(ctx: EngineContext): Engine {
       if (!auto) player.setRepresentationForTypeByIndex('video', index, true);
     },
     destroy() {
+      if (cueWait !== null) clearInterval(cueWait);
       player.destroy();
     },
   };

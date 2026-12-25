@@ -264,7 +264,8 @@ export interface AdBreakEvent {
   id: string;
   start: number | null;
   duration: number | null;
-  source: 'daterange' | 'cue' | 'event';
+  /** `period`: a DASH period began. Not an ad break by itself, but splices often sit there, so stalls at it are flagged the same way. */
+  source: 'daterange' | 'cue' | 'event' | 'period';
 }
 
 export type RawEvent =
@@ -333,7 +334,8 @@ export type LogBody =
   | { kind: 'authRefused'; t: number; status: number; url?: string }
   | { kind: 'trackSwitch'; t: number; trackKind: TrackKind; label: string | null; durationMs: number | null }
   | { kind: 'trackFailed'; t: number; trackKind: TrackKind; label: string | null; detail: string }
-  | { kind: 'adBreak'; t: number; start: number | null; duration: number | null; source: AdBreakEvent['source'] };
+  | { kind: 'adBreak'; t: number; start: number | null; duration: number | null; source: Exclude<AdBreakEvent['source'], 'period'> }
+  | { kind: 'periodChange'; t: number; start: number | null };
 
 /** A log entry with an id that stays the same for the whole session, for list keys. */
 export type LogEntry = LogBody & { id: number };
