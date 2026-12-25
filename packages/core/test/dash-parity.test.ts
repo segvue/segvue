@@ -218,3 +218,15 @@ describe('DASH in the DevTools panel and the log', () => {
     expect(s.adBoundaryStallCount).toBe(1);
   });
 });
+
+describe('DASH manifest check', () => {
+  it('reports a shared bandwidth only within one adaptation set', async () => {
+    const { checkMpd } = await import('../src/inspect');
+    const mpd = (sets: string) => parseMpd(`<MPD type="static" mediaPresentationDuration="PT6S"><Period>${sets}</Period></MPD>`, 'https://x/a.mpd')!;
+    const audio = (id: string, lang: string, reps: string) => `<AdaptationSet id="${id}" contentType="audio" lang="${lang}">${reps}</AdaptationSet>`;
+    const rep = (id: string) => `<Representation id="${id}" bandwidth="128000" codecs="mp4a.40.2"><SegmentTemplate timescale="1" duration="2" media="${id}-$Number$.m4s"/></Representation>`;
+    const codes = (m: ReturnType<typeof mpd>) => checkMpd(m).map((f) => f.code);
+    expect(codes(mpd(audio('1', 'en', rep('a')) + audio('2', 'ko', rep('b'))))).not.toContain('dashDuplicateBandwidth');
+    expect(codes(mpd(audio('1', 'en', rep('a') + rep('b'))))).toContain('dashDuplicateBandwidth');
+  });
+});
