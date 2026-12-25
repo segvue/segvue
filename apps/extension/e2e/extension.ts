@@ -33,9 +33,11 @@ const TYPES: Record<string, string> = {
  * under /auth/ they need the header X-SegVue-Key: test; under /token/ every
  * request needs the query token=ok, as a signed CDN address would.
  * POST /license is a ClearKey license server for the drm/ stream.
- * /stalled.m3u8 is a live playlist that keeps answering with the same segments, as when an encoder stops.
+ * /stalled.m3u8 is a live playlist that keeps answering with the same segments, as when an encoder stops;
+ * /stalled.mpd is the same for a live DASH MPD.
  */
 async function serveFixtures(): Promise<{ server: Server; origin: string }> {
+  let stalledStart: string | undefined;
   const server = createServer(async (req, res) => {
     let path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)).replace(/^([/\\])+/, '');
     const cors = !path.startsWith('nocors/');
@@ -72,6 +74,24 @@ async function serveFixtures(): Promise<{ server: Server; origin: string }> {
       const segments = [0, 1, 2, 3].map((i) => `#EXTINF:2.000000,\nhls/seg_${i}.ts`).join('\n');
       res.writeHead(200, { 'content-type': TYPES['.m3u8'] ?? 'application/vnd.apple.mpegurl', 'cache-control': 'no-store', ...allow });
       res.end(`#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n${segments}\n`);
+      return;
+    }
+    if (path === 'stalled.mpd') {
+      // The three video segments of the dash/ stream, made available from the first load on and never added to.
+      stalledStart ??= new Date(Date.now() - 6000).toISOString();
+      res.writeHead(200, { 'content-type': TYPES['.mpd'] ?? 'application/dash+xml', 'cache-control': 'no-store', ...allow });
+      res.end(`<?xml version="1.0"?>
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" profiles="urn:mpeg:dash:profile:isoff-live:2011" type="dynamic" availabilityStartTime="${stalledStart}" publishTime="${stalledStart}" minimumUpdatePeriod="PT1S" minBufferTime="PT2S" timeShiftBufferDepth="PT60S">
+  <Period id="0" start="PT0S">
+    <AdaptationSet id="0" contentType="video" mimeType="video/mp4" segmentAlignment="true" startWithSAP="1">
+      <Representation id="0" codecs="vp09.00.10.08" bandwidth="60000" width="160" height="90">
+        <SegmentTemplate timescale="12800" initialization="dash/init-stream$RepresentationID$.m4s" media="dash/chunk-stream$RepresentationID$-$Number%05d$.m4s" startNumber="1">
+          <SegmentTimeline><S t="0" d="25600" r="2"/></SegmentTimeline>
+        </SegmentTemplate>
+      </Representation>
+    </AdaptationSet>
+  </Period>
+</MPD>`);
       return;
     }
     if (path.includes('..')) {

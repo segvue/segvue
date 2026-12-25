@@ -13,13 +13,15 @@ const LISTED = 4;
 /** Representations read per stream, video first: fits within SEGMENT_VARIANTS. */
 const MAX_VIDEO = 4;
 const MAX_AUDIO = 2;
+/** Levels of a hierarchical sidx followed before giving up. */
+const MAX_SIDX_DEPTH = 3;
 
-/** Fills $RepresentationID$, $Number$, $Time$ and $Bandwidth$ (with %0Nd widths) in a template URL. */
-export function expandTemplate(template: string, rep: Pick<DashRepresentation, 'id' | 'bandwidth'>, number: number, time: number): string {
-  return template.replace(/\$(RepresentationID|Number|Time|Bandwidth)?(?:%0(\d+)d)?\$/g, (_all, id: string | undefined, width: string | undefined) => {
+/** Fills $RepresentationID$, $Number$, $Time$, $SubNumber$ and $Bandwidth$ (with %0Nd widths) in a template URL. */
+export function expandTemplate(template: string, rep: Pick<DashRepresentation, 'id' | 'bandwidth'>, number: number, time: number, sub = 1): string {
+  return template.replace(/\$(RepresentationID|SubNumber|Number|Time|Bandwidth)?(?:%0(\d+)d)?\$/g, (_all, id: string | undefined, width: string | undefined) => {
     if (!id) return '$';
     if (id === 'RepresentationID') return rep.id;
-    const value = String(id === 'Number' ? number : id === 'Time' ? time : (rep.bandwidth ?? 0));
+    const value = String(id === 'Number' ? number : id === 'Time' ? time : id === 'SubNumber' ? sub : (rep.bandwidth ?? 0));
     return width ? value.padStart(Number(width), '0') : value;
   });
 }
@@ -60,7 +62,9 @@ function templateEntries(rep: DashRepresentation, mpd: DashManifest, now: number
   const live = mpd.type === 'dynamic';
   if (rep.timeline.length) {
     const { from, items } = pickWindow(rep.timeline, live);
-    return items.map((e, i) => ({ number: rep.startNumber + rep.timelineSkipped + from + i, time: e.t, duration: e.d / rep.timescale }));
+    // A segment split into sub-segments ($SubNumber$, S@k) is read by its first sub-segment.
+    const subs = !!rep.media && /\$SubNumber(%0\d+d)?\$/.test(rep.media);
+    return items.map((e, i) => ({ number: rep.startNumber + rep.timelineSkipped + from + i, time: e.t, duration: e.d / rep.timescale / (subs ? (e.k ?? 1) : 1) }));
   }
   if (rep.duration === null || rep.duration <= 0) return [];
   const step = rep.duration / rep.timescale;
@@ -88,8 +92,15 @@ function templateEntries(rep: DashRepresentation, mpd: DashManifest, now: number
   return out;
 }
 
-/** Reads a sidx box: where each subsegment sits in the file and how long it plays. */
-export function parseSidx(data: Uint8Array, at: number): Array<{ range: ByteRange; duration: number }> | null {
+/** One sidx reference: media, or (`index`) another sidx of a hierarchical index. */
+export interface SidxRef {
+  range: ByteRange;
+  duration: number;
+  index?: true;
+}
+
+/** Reads a sidx box: where each subsegment (or the next level of index) sits in the file and how long it plays. */
+export function parseSidx(data: Uint8Array, at: number): SidxRef[] | null {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   for (let i = 0; i + 8 <= data.length; ) {
     const size = view.getUint32(i);
@@ -122,13 +133,14 @@ export function parseSidx(data: Uint8Array, at: number): Array<{ range: ByteRang
     p += 2;
     if (!timescale) return null;
     let offset = at + end + firstOffset;
-    const out: Array<{ range: ByteRange; duration: number }> = [];
+    const out: SidxRef[] = [];
     for (let r = 0; r < count && p + 12 <= end; r++, p += 12) {
       const word = view.getUint32(p);
-      // A reference to another sidx (hierarchical index) isn't followed.
-      if (word & 0x80000000) return null;
       const length = word & 0x7fffffff;
-      out.push({ range: { offset, length }, duration: view.getUint32(p + 4) / timescale });
+      const ref: SidxRef = { range: { offset, length }, duration: view.getUint32(p + 4) / timescale };
+      // reference_type 1: this points at another sidx (a hierarchical index).
+      if (word & 0x80000000) ref.index = true;
+      out.push(ref);
       offset += length;
     }
     return out;
@@ -167,8 +179,20 @@ async function build(rep: DashRepresentation, variant: number, mpd: DashManifest
       res = null;
     }
     if (!res?.ok) return { playlist: null, finding: finding('segIndexFailed', { variant, values: { status: res?.status ?? 0 } }) };
-    const refs = parseSidx(res.bytes, indexRange.offset);
-    if (!refs?.length) return { playlist: null, finding: finding('segIndexUnreadable', { variant }) };
+    let refs = parseSidx(res.bytes, indexRange.offset);
+    // A hierarchical index: follow the first reference down to the sidx that lists media.
+    for (let depth = 0; refs?.[0]?.index && depth < MAX_SIDX_DEPTH; depth += 1) {
+      const next = refs[0].range;
+      let sub: Awaited<ReturnType<ByteFetcher>> | null;
+      try {
+        sub = await fetchBytes(rep.baseUrl, next);
+      } catch {
+        sub = null;
+      }
+      if (!sub?.ok) return { playlist: null, finding: finding('segIndexFailed', { variant, values: { status: sub?.status ?? 0 } }) };
+      refs = parseSidx(sub.bytes, next.offset);
+    }
+    if (!refs?.length || refs.some((r) => r.index)) return { playlist: null, finding: finding('segIndexUnreadable', { variant }) };
     // Without its own range, the initialization is everything before the index.
     const initRange = init ?? (indexRange.offset > 0 ? { offset: 0, length: indexRange.offset } : null);
     const map = initRange ? { uri: rep.baseUrl, byteRange: initRange } : null;

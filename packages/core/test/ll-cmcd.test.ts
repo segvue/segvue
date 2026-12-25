@@ -72,7 +72,7 @@ describe('Low-Latency HLS checks', () => {
         'https://x/l.mpd',
       )!;
     const withTarget = mpd('<ServiceDescription><Latency target="3000" min="2000" max="6000"/></ServiceDescription>');
-    expect(withTarget.lowLatency).toEqual({ targetLatency: 3, availabilityTimeOffset: 1.5 });
+    expect(withTarget.lowLatency).toEqual({ targetLatency: 3, availabilityTimeOffset: 1.5, chunked: true });
     expect(codes(checkMpd(withTarget)).filter((c) => c.startsWith('dashL'))).toEqual(['dashLowLatency']);
     expect(codes(checkMpd(mpd(''))).filter((c) => c.startsWith('dashL'))).toEqual(['dashLowLatency', 'dashLlNoTarget']);
   });

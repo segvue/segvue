@@ -92,6 +92,8 @@ export interface DashTimelineEntry {
   t: number;
   /** Duration, in timescale units. */
   d: number;
+  /** Sub-segments the segment is split into (S@k), addressed with $SubNumber$; 1 when not split. */
+  k?: number;
 }
 
 export interface DashRepresentation {
@@ -114,6 +116,8 @@ export interface DashRepresentation {
   timelineCount: number;
   /** Entries dropped from the front of a long live timeline; adds to the index of `timeline`. */
   timelineSkipped: number;
+  /** Start of the first segment the whole timeline lists, in timescale units; null without a timeline. */
+  timelineStart: number | null;
   /** Adaptation set the representation belongs to; segments line up only within one set. */
   group: string;
   /** Resolved BaseURL of the representation: the media file for SegmentBase. */
@@ -188,7 +192,7 @@ export interface DashManifest {
   periodCount: number;
   representations: DashRepresentation[];
   /** Low-latency DASH: ServiceDescription target latency (seconds) and the largest availabilityTimeOffset. */
-  lowLatency: { targetLatency: number | null; availabilityTimeOffset: number | null };
+  lowLatency: { targetLatency: number | null; availabilityTimeOffset: number | null; chunked: boolean };
   eventStreams: DashEventStream[];
 }
 
@@ -225,8 +229,9 @@ export const MAX_TIMELINE = 20_000;
  * `end` (the period end in timescale units) for the last S. Keeps the first
  * entries, or the newest ones when `newest` is set, and counts them all.
  */
-function expandTimeline(node: XmlNode | undefined, end: number | null, newest: boolean): { entries: DashTimelineEntry[]; count: number; skipped: number } {
+function expandTimeline(node: XmlNode | undefined, end: number | null, newest: boolean): { entries: DashTimelineEntry[]; count: number; skipped: number; start: number | null } {
   let entries: DashTimelineEntry[] = [];
+  let first: number | null = null;
   let count = 0;
   let dropped = 0;
   let t = 0;
@@ -236,6 +241,7 @@ function expandTimeline(node: XmlNode | undefined, end: number | null, newest: b
     if (d === null || d <= 0) return;
     const start = num(s.attrs.t);
     if (start !== null) t = start;
+    if (first === null) first = t;
     let r = num(s.attrs.r) ?? 0;
     if (r < 0) {
       const next = items.slice(index + 1).map((n) => num(n.attrs.t)).find((v) => v !== null) ?? null;
@@ -243,6 +249,8 @@ function expandTimeline(node: XmlNode | undefined, end: number | null, newest: b
       r = until !== null && until > t ? Math.ceil((until - t) / d) - 1 : 0;
     }
     const total = Math.floor(r) + 1;
+    const k = num(s.attrs.k);
+    const split = k !== null && k > 1 ? Math.floor(k) : undefined;
     // Past the cap a VOD only needs the count; a live stream keeps moving its window to the newest.
     if (!newest && entries.length >= MAX_TIMELINE) {
       count += total;
@@ -255,7 +263,7 @@ function expandTimeline(node: XmlNode | undefined, end: number | null, newest: b
       dropped += entries.length + skip;
       entries = [];
     }
-    for (let i = skip; i < total && (newest || entries.length < MAX_TIMELINE); i += 1) entries.push({ t: t + i * d, d });
+    for (let i = skip; i < total && (newest || entries.length < MAX_TIMELINE); i += 1) entries.push(split ? { t: t + i * d, d, k: split } : { t: t + i * d, d });
     if (newest && entries.length > MAX_TIMELINE * 2) {
       dropped += entries.length - MAX_TIMELINE;
       entries = entries.slice(-MAX_TIMELINE);
@@ -267,7 +275,7 @@ function expandTimeline(node: XmlNode | undefined, end: number | null, newest: b
     dropped += entries.length - MAX_TIMELINE;
     entries = entries.slice(-MAX_TIMELINE);
   }
-  return { entries, count, skipped: newest ? dropped : 0 };
+  return { entries, count, skipped: newest ? dropped : 0, start: first };
 }
 
 const kidHex = (v: string | undefined) => (v ? v.replace(/-/g, '').trim().toLowerCase() : null);
@@ -388,6 +396,7 @@ export function parseMpd(text: string, url: string): DashManifest | null {
           timeline: timeline.entries,
           timelineCount: timeline.count,
           timelineSkipped: timeline.skipped,
+          timelineStart: timeline.start,
           group: `${periods.indexOf(period)}:${set.attrs.id ?? kids(period, 'AdaptationSet').indexOf(set)}`,
           baseUrl: repBase,
           initialization: templates.length && attrs.initialization ? resolve(repBase, attrs.initialization) : null,
@@ -423,7 +432,12 @@ export function parseMpd(text: string, url: string): DashManifest | null {
     periodCount: periods.length,
     representations,
     eventStreams: eventStreams(periods),
-    lowLatency: { targetLatency: serviceTarget(mpd), availabilityTimeOffset: availabilityTimeOffset === Infinity ? null : availabilityTimeOffset },
+    lowLatency: {
+      targetLatency: serviceTarget(mpd),
+      availabilityTimeOffset: availabilityTimeOffset === Infinity ? null : availabilityTimeOffset,
+      // Segments offered before they're whole: a live MPD with availabilityTimeOffset.
+      chunked: live && availabilityTimeOffset !== null && availabilityTimeOffset > 0,
+    },
   };
 }
 
@@ -441,7 +455,10 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Matches segment URLs of one representation and tells their media duration in seconds. */
 export interface DashSegmentMatcher {
-  durationOf(url: string): number | null;
+  /** `rangeStart` is the first byte asked for, for SegmentList segments that share one file. */
+  durationOf(url: string, rangeStart?: number): number | null;
+  /** The MPD offers its segments before they're whole (low-latency DASH), so their download time includes the encoder's. */
+  chunked: boolean;
 }
 
 /**
@@ -451,6 +468,10 @@ export interface DashSegmentMatcher {
 export function segmentMatchers(manifest: DashManifest): DashSegmentMatcher[] {
   const out: DashSegmentMatcher[] = [];
   for (const rep of manifest.representations) {
+    if (rep.list) {
+      out.push(listMatcher(rep, rep.list.segments, manifest.lowLatency.chunked));
+      continue;
+    }
     if (!rep.media) continue;
     const path = rep.media.split(/[?#]/)[0] as string;
     let field: 'Number' | 'Time' | null = null;
@@ -472,6 +493,7 @@ export function segmentMatchers(manifest: DashManifest): DashSegmentMatcher[] {
     const re = new RegExp(`^${pattern}$`);
     const byTime = new Map(rep.timeline.map((e) => [e.t, e.d]));
     out.push({
+      chunked: manifest.lowLatency.chunked,
       durationOf(url) {
         const m = re.exec(url.split(/[?#]/)[0] as string);
         if (!m) return null;
@@ -489,4 +511,24 @@ export function segmentMatchers(manifest: DashManifest): DashSegmentMatcher[] {
     });
   }
   return out;
+}
+
+/** SegmentList: each SegmentURL (and byte range) with its length, from the timeline or the fixed duration. */
+function listMatcher(rep: DashRepresentation, segments: DashSegmentRef[], chunked: boolean): DashSegmentMatcher {
+  const bare = (url: string) => url.split(/[?#]/)[0] as string;
+  const byKey = new Map<string, number>();
+  const fixed = typicalSegmentDuration(rep);
+  segments.forEach((seg, i) => {
+    const entry = rep.timeline[i - rep.timelineSkipped];
+    const d = entry ? entry.d / rep.timescale : fixed;
+    if (d === null) return;
+    byKey.set(seg.range ? `${bare(seg.url)}#${seg.range.offset}` : bare(seg.url), d);
+  });
+  return {
+    chunked,
+    durationOf(url, rangeStart) {
+      const path = bare(url);
+      return (rangeStart !== undefined ? byKey.get(`${path}#${rangeStart}`) : undefined) ?? byKey.get(path) ?? null;
+    },
+  };
 }

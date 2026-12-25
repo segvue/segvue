@@ -1395,6 +1395,17 @@
       }
     }
   },
+  "summaryChunked": {
+    "message": "作成中に取得 $COUNT$個",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipLowLatencyDash": {
+    "message": "低遅延DASH: dash.jsはパッケージャーがセグメントを作っている途中でリクエストし、チャンクで受け取ります。ダウンロード時間にエンコーダーを待つ時間が含まれるため、スループットと余裕率から外します。"
+  },
   "llOff": {
     "message": "オフ"
   },
@@ -1880,7 +1891,7 @@
     }
   },
   "logPlaylistStalled": {
-    "message": "ライブプレイリスト停止"
+    "message": "ライブマニフェスト停止"
   },
   "logPlaylistStalledDetail": {
     "message": "$SEQ$の次のセグメントが$DURATION$ありません",
@@ -1911,7 +1922,7 @@
     }
   },
   "logPlaylistReset": {
-    "message": "ライブプレイリストの番号が再開"
+    "message": "ライブマニフェストの番号が再開"
   },
   "logPlaylistResetDetail": {
     "message": "$FROM$から$TO$へ",
@@ -1925,7 +1936,7 @@
     }
   },
   "logPlaylistLate": {
-    "message": "遅れたプレイリスト更新"
+    "message": "遅れたマニフェスト更新"
   },
   "logPlaylistLateDetail": {
     "message": "前回から$GAP$(目標 $TARGET$)",
@@ -2247,7 +2258,7 @@
     }
   },
   "notePlaylistStalled": {
-    "message": "ライブプレイリスト停止$COUNT$回 (最長待ち$DURATION$)",
+    "message": "ライブマニフェスト停止$COUNT$回 (最長待ち$DURATION$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2258,7 +2269,7 @@
     }
   },
   "notePlaylistSkipped": {
-    "message": "更新で見る前にライブプレイリストから消えたセグメント$COUNT$個",
+    "message": "更新で見る前にライブマニフェストから消えたセグメント$COUNT$個",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2266,7 +2277,7 @@
     }
   },
   "notePlaylistReset": {
-    "message": "ライブプレイリストの番号再開$COUNT$回 (エンコーダー再起動)",
+    "message": "ライブマニフェストの番号再開$COUNT$回 (エンコーダー再起動)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2274,7 +2285,7 @@
     }
   },
   "notePlaylistLate": {
-    "message": "プレイリスト更新の遅れ$COUNT$回 (最大$GAP$)",
+    "message": "マニフェスト更新の遅れ$COUNT$回 (最大$GAP$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2679,6 +2690,17 @@
   "logAdBreak": {
     "message": "広告枠"
   },
+  "logPeriodChange": {
+    "message": "ピリオド切り替え"
+  },
+  "logPeriodChangeDetail": {
+    "message": "$START$で",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
   "logAdBreakDetail": {
     "message": "$START$から$DURATION$",
     "placeholders": {
@@ -2741,7 +2763,7 @@
     }
   },
   "noteAdBoundaryStall": {
-    "message": "広告枠の境界で$COUNT$回停止しました。広告をつないだ箇所のタイムスタンプとコーデックを確認してください。",
+    "message": "広告枠の境界かDASHのピリオド切り替えで$COUNT$回停止しました。つないだ箇所のタイムスタンプとコーデックを確認してください。",
     "placeholders": {
       "count": {
         "content": "$1"

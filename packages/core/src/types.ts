@@ -61,6 +61,13 @@ export interface SegmentEvent {
    * counted, but left out of the throughput and headroom figures.
    */
   part?: boolean;
+  /**
+   * A low-latency DASH segment asked for while the packager was still making
+   * it (chunked transfer): like an LL-HLS part, its download time includes
+   * waiting for the encoder, so it counts as a segment but is left out of the
+   * throughput and headroom figures.
+   */
+  chunked?: boolean;
   /** Where the segment sits on the media timeline, in seconds, and its sequence number, for the timeline. */
   start?: number | null;
   sn?: number | null;
@@ -139,6 +146,14 @@ export interface ManifestEvent {
   type: 'manifest';
   t: number;
   tRequest: number;
+}
+
+/** A DASH MPD the player loaded, first or on a live refresh, for live change tracking in the worker. */
+export interface MpdEvent {
+  type: 'mpd';
+  t: number;
+  url: string;
+  text: string;
 }
 
 export interface StallStartEvent {
@@ -249,7 +264,8 @@ export interface AdBreakEvent {
   id: string;
   start: number | null;
   duration: number | null;
-  source: 'daterange' | 'cue' | 'event';
+  /** `period`: a DASH period began. Not an ad break by itself, but splices often sit there, so stalls at it are flagged the same way. */
+  source: 'daterange' | 'cue' | 'event' | 'period';
 }
 
 export type RawEvent =
@@ -263,6 +279,7 @@ export type RawEvent =
   | SeekEvent
   | PlaylistEvent
   | ManifestEvent
+  | MpdEvent
   | StallStartEvent
   | StallEndEvent
   | ErrorEvent
@@ -317,7 +334,8 @@ export type LogBody =
   | { kind: 'authRefused'; t: number; status: number; url?: string }
   | { kind: 'trackSwitch'; t: number; trackKind: TrackKind; label: string | null; durationMs: number | null }
   | { kind: 'trackFailed'; t: number; trackKind: TrackKind; label: string | null; detail: string }
-  | { kind: 'adBreak'; t: number; start: number | null; duration: number | null; source: AdBreakEvent['source'] };
+  | { kind: 'adBreak'; t: number; start: number | null; duration: number | null; source: Exclude<AdBreakEvent['source'], 'period'> }
+  | { kind: 'periodChange'; t: number; start: number | null };
 
 /** A log entry with an id that stays the same for the whole session, for list keys. */
 export type LogEntry = LogBody & { id: number };
@@ -407,6 +425,8 @@ export interface Summary {
   videoHeight: number | null;
   /** Low-Latency HLS parts loaded, the part target, and whether the player plays in low-latency mode. */
   partCount: number;
+  /** Low-latency DASH segments downloaded while they were being made, left out of throughput and headroom. */
+  chunkedCount: number;
   partTarget: number | null;
   lowLatencyMode: boolean | null;
   /** EME key system the player picked (com.widevine.alpha…); null for clear streams. */

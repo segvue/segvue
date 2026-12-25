@@ -22,16 +22,22 @@ export class PlaylistCollector {
     if (mode !== undefined) this.lowLatencyMode = mode;
   }
 
-  loaded(t: number, key: string, live: boolean, targetDuration: number | null, firstSequence?: number | null, lastSequence?: number | null): void {
+  /**
+   * One load of a live playlist or MPD. `reloadEvery` is how often it should
+   * reload, seconds, when that isn't `targetDuration` (a DASH MPD's
+   * minimumUpdatePeriod); null leaves the load out of the lateness check.
+   */
+  loaded(t: number, key: string, live: boolean, targetDuration: number | null, firstSequence?: number | null, lastSequence?: number | null, reloadEvery?: number | null): void {
     const previous = this.loads.get(key);
     this.loads.set(key, t);
     if (live && firstSequence != null && lastSequence != null) {
       for (const change of this.live.observe(t, key, firstSequence, lastSequence, targetDuration)) this.ctx.log(change);
     }
-    if (!live || previous === undefined || targetDuration === null || targetDuration <= 0) return;
+    const every = reloadEvery === undefined ? targetDuration : reloadEvery;
+    if (!live || previous === undefined || every === null || every <= 0) return;
     const gapMs = t - previous;
     this.maxGapMs = Math.max(this.maxGapMs ?? 0, gapMs);
-    const targetMs = targetDuration * 1000;
+    const targetMs = every * 1000;
     if (gapMs > targetMs * LATE_FACTOR) {
       this.lateCount += 1;
       this.ctx.log({ kind: 'playlistLate', t, gapMs, targetMs });

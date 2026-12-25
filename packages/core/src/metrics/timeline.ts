@@ -21,6 +21,7 @@ export class TimelineCollector {
   private readonly steps = new Map<WaterfallStepId, WaterfallStep>();
   private drm = false;
   private audioPlaylist = false;
+  private dash = false;
 
   constructor(private readonly ctx: MetricContext) {
     this.entries = new RingBuffer(ctx.opts.maxTimeline);
@@ -139,11 +140,18 @@ export class TimelineCollector {
   }
 
   /** The start-up steps in the order they are drawn; steps the stream doesn't have are marked. */
+  /** A DASH MPD has no media playlists; it has separate audio when an audio adaptation set is listed. */
+  dashManifest(hasAudio: boolean): void {
+    this.dash = true;
+    if (hasAudio) this.audioPlaylist = true;
+  }
+
   waterfall(): WaterfallStep[] {
     const order: WaterfallStepId[] = ['manifest', 'playlist', 'audioPlaylist', 'key', 'license', 'init', 'firstVideo', 'firstAudio', 'playRequest', 'firstFrame'];
     return order.flatMap((id): WaterfallStep[] => {
       const got = this.steps.get(id);
       if (got) return [{ ...got }];
+      if (this.dash && (id === 'playlist' || id === 'audioPlaylist')) return [];
       if (id === 'license' && !this.drm) return [{ id, start: null, end: null, none: true }];
       // Without a separate audio playlist or a key, those steps aren't part of this stream.
       if ((id === 'audioPlaylist' || id === 'firstAudio') && !this.audioPlaylist) return [];

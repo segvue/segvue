@@ -8,6 +8,7 @@ export { applyColumnsDelta, sampleColumns, segmentColumns } from './columns';
 export { TimelineCollector } from './metrics/timeline';
 export { timelineCsv, timelineProblems, type TimelineProblem } from './timeline-view';
 export { slope, BusyTime } from './trend';
+export { dashLiveWindows, type DashLiveWindow } from './dash-live';
 export { parseMpd, parseXml, isoDuration, segmentMatchers, typicalSegmentDuration, type DashManifest, type DashRepresentation, type DashSegmentMatcher } from './dash-mpd';
 export {
   parseHlsPlaylist,

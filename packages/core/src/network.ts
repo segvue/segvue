@@ -1,4 +1,5 @@
 import { LiveTracker, type LiveFigures } from './live-tracker';
+import { dashLiveWindows } from './dash-live';
 import { playlistKey } from './token';
 import { CmcdStats, formatCmcd, parseCmcd, type CmcdFigures } from './cmcd';
 import { parseHlsPlaylist } from './hls-playlist';
@@ -334,7 +335,7 @@ export class NetworkModel {
       if (e.content !== undefined) {
         this.keepBody(e.url, e.content);
         if (kind === 'hlsManifest') ({ playlistType, live } = this.indexPlaylist(e.url, e.content, failed || fromCache ? null : t));
-        else this.indexMpd(e.url, e.content);
+        else this.indexMpd(e.url, e.content, failed || fromCache ? null : t);
       }
       this.delivery.add({
         segment: false,
@@ -356,7 +357,8 @@ export class NetworkModel {
     const downloadMs = Math.max(0, e.time - queuedMs);
     const ttfbMs = Math.min(downloadMs, ttfbFromTimings(e.timings));
     // A cached response says nothing about the network: keep the row, leave it out of the figures.
-    const timed = !failed && !cached;
+    // Nor does a low-latency DASH segment read while it was being made: its time includes the encoder's.
+    const timed = !failed && !cached && !this.chunkedSegment(e.url);
     const throughputBps = downloadMs > 0 && timed ? (bytes * 8 * 1000) / downloadMs : null;
     const duration = this.durationOf(e);
 
@@ -396,18 +398,28 @@ export class NetworkModel {
     if (byUrl !== undefined) return byUrl;
     for (const matchers of this.mpds.values()) {
       for (const m of matchers) {
-        const d = m.durationOf(e.url);
+        const d = m.durationOf(e.url, e.range?.start);
         if (d !== null) return d;
       }
     }
     return null;
   }
 
-  /** Keeps segment matchers from a DASH manifest the page loaded. */
-  private indexMpd(url: string, text: string): void {
+  /** The segment belongs to a low-latency MPD that offers segments before they're whole. */
+  private chunkedSegment(url: string): boolean {
+    for (const matchers of this.mpds.values()) {
+      for (const m of matchers) if (m.chunked && m.durationOf(url) !== null) return true;
+    }
+    return false;
+  }
+
+  /** Keeps segment matchers from a DASH manifest the page loaded, and follows a live one from load to load. */
+  private indexMpd(url: string, text: string, t: number | null = null): void {
     try {
       const mpd = parseMpd(text, url);
-      if (mpd) setCapped(this.mpds, url, segmentMatchers(mpd), MAX_MPDS);
+      if (!mpd) return;
+      setCapped(this.mpds, url, segmentMatchers(mpd), MAX_MPDS);
+      if (t !== null) for (const w of dashLiveWindows(mpd)) this.live.observe(t, `${playlistKey(url)} ${w.key}`, w.first, w.last, w.segmentDuration);
     } catch {
       // A manifest we can't read: segments stay without durations.
     }

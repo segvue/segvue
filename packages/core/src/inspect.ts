@@ -532,10 +532,19 @@ export function checkMpd(mpd: DashManifest): Finding[] {
     if (r.bandwidth === null) out.push(finding('dashMissingBandwidth', { variant }));
     if (r.contentType === 'video' && (r.width === null || r.height === null)) out.push(finding('dashMissingResolution', { variant }));
   });
-  for (const type of ['video', 'audio'] as const) {
-    const seen = new Map<number, number>();
-    for (const r of reps) if (r.contentType === type && r.bandwidth !== null) seen.set(r.bandwidth, (seen.get(r.bandwidth) ?? 0) + 1);
-    for (const [bandwidth, count] of seen) if (count > 1) out.push(finding('dashDuplicateBandwidth', { values: { bandwidth, count } }));
+  // The player picks between representations of one adaptation set by bandwidth, so only a tie within a set is a problem;
+  // two audio languages, or an HEVC and an AVC set, may well share a bandwidth.
+  const seen = new Map<string, number>();
+  for (const r of reps) {
+    if ((r.contentType === 'video' || r.contentType === 'audio') && r.bandwidth !== null) seen.set(`${r.group} ${r.bandwidth}`, (seen.get(`${r.group} ${r.bandwidth}`) ?? 0) + 1);
+  }
+  const reported = new Set<number>();
+  for (const [key, count] of seen) {
+    const bandwidth = Number(key.slice(key.indexOf(' ') + 1));
+    if (count > 1 && !reported.has(bandwidth)) {
+      reported.add(bandwidth);
+      out.push(finding('dashDuplicateBandwidth', { values: { bandwidth, count } }));
+    }
   }
   const durations = [...new Set(reps.filter((r) => r.contentType === 'video').map(typicalSegmentDuration).filter((d): d is number => d !== null).map(round3))];
   if (durations.length > 1) out.push(finding('dashSegmentDurationMismatch', { values: { values: durations.sort((a, b) => a - b).join(', ') } }));

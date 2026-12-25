@@ -1395,6 +1395,17 @@
       }
     }
   },
+  "summaryChunked": {
+    "message": "$COUNT$ fetched while being made",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipLowLatencyDash": {
+    "message": "Low-latency DASH: dash.js asks for segments while the packager is still making them and reads them in chunks. Their download time includes waiting for the encoder, so they're left out of throughput and headroom."
+  },
   "llOff": {
     "message": "Off"
   },
@@ -1880,7 +1891,7 @@
     }
   },
   "logPlaylistStalled": {
-    "message": "Live playlist stopped"
+    "message": "Live manifest stopped"
   },
   "logPlaylistStalledDetail": {
     "message": "no segment after $SEQ$ for $DURATION$",
@@ -1894,7 +1905,7 @@
     }
   },
   "logPlaylistSkipped": {
-    "message": "Segments left the playlist unseen"
+    "message": "Segments left the manifest unseen"
   },
   "logPlaylistSkippedDetail": {
     "message": "$COUNT$ segments ($FROM$–$TO$)",
@@ -1911,7 +1922,7 @@
     }
   },
   "logPlaylistReset": {
-    "message": "Live playlist numbering restarted"
+    "message": "Live manifest numbering restarted"
   },
   "logPlaylistResetDetail": {
     "message": "from $FROM$ to $TO$",
@@ -1925,7 +1936,7 @@
     }
   },
   "logPlaylistLate": {
-    "message": "Late playlist reload"
+    "message": "Late manifest reload"
   },
   "logPlaylistLateDetail": {
     "message": "$GAP$ since the last one (target $TARGET$)",
@@ -2247,7 +2258,7 @@
     }
   },
   "notePlaylistStalled": {
-    "message": "Live playlist stopped $COUNT$ times (longest wait $DURATION$)",
+    "message": "Live manifest stopped $COUNT$ times (longest wait $DURATION$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2258,7 +2269,7 @@
     }
   },
   "notePlaylistSkipped": {
-    "message": "$COUNT$ segments left the live playlist before a reload saw them",
+    "message": "$COUNT$ segments left the live manifest before a reload saw them",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2266,7 +2277,7 @@
     }
   },
   "notePlaylistReset": {
-    "message": "Live playlist numbering restarted $COUNT$ times (encoder restart)",
+    "message": "Live manifest numbering restarted $COUNT$ times (encoder restart)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2274,7 +2285,7 @@
     }
   },
   "notePlaylistLate": {
-    "message": "$COUNT$ late playlist reloads (max $GAP$)",
+    "message": "$COUNT$ late manifest reloads (max $GAP$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2679,6 +2690,17 @@
   "logAdBreak": {
     "message": "Ad break"
   },
+  "logPeriodChange": {
+    "message": "Period change"
+  },
+  "logPeriodChangeDetail": {
+    "message": "at $START$",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      }
+    }
+  },
   "logAdBreakDetail": {
     "message": "at $START$, $DURATION$ long",
     "placeholders": {
@@ -2741,7 +2763,7 @@
     }
   },
   "noteAdBoundaryStall": {
-    "message": "$COUNT$ stalls began at an ad break's edge. Check timestamps and codecs where the ad is spliced in.",
+    "message": "$COUNT$ stalls began at an ad break's edge or a DASH period change. Check timestamps and codecs where content is spliced in.",
     "placeholders": {
       "count": {
         "content": "$1"
