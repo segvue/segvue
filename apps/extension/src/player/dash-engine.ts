@@ -176,6 +176,7 @@ export function createDashEngine(ctx: EngineContext): Engine {
       // Throughput is not available before the first measurements.
     }
     if (req.type === 'MediaSegment' && req.url) ctx.sawUrl('segment', req.url);
+    const chunked = req.type === 'MediaSegment' && inProgress(req);
     ctx.emit({
       type: 'segment',
       t: tEnd,
@@ -187,9 +188,25 @@ export function createDashEngine(ctx: EngineContext): Engine {
       tFirstByte: rel(req.firstByteDate) ?? tRequest,
       tEnd,
       bwEstimate: Number.isFinite(kbps) && kbps > 0 ? kbps * 1000 : null,
+      ...(chunked ? { chunked: true } : {}),
       ...(req.type === 'MediaSegment' ? { start: finite(req.startTime), sn: finite(req.index), ...(req.url ? { url: req.url } : {}) } : {}),
     });
   });
+
+  /**
+   * In low-latency mode dash.js asks for a segment while the packager is still
+   * making it and reads it in chunks. A request sent before the segment could be
+   * whole (its availability plus its own length) is taken as one of those.
+   */
+  const inProgress = (req: FragmentRequest): boolean => {
+    const lowLatency = safe(() => player.isDynamic() && player.getLowLatencyModeEnabled(), false);
+    if (!lowLatency) return false;
+    const available = Number(req.availabilityStartTime);
+    const sent = req.startDate?.getTime();
+    // Without a usable availability time, every low-latency segment is counted as in progress.
+    if (!Number.isFinite(available) || available < 1e12 || sent === undefined) return true;
+    return sent < available + (finite(req.duration) ?? 0) * 1000;
+  };
 
   // A switch to the video rendition the user just locked is manual, not adaptive.
   let lockedTo: number | null = null;

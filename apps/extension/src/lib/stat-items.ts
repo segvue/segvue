@@ -270,7 +270,17 @@ export function playerGroups(s: Summary, goal: Goal): StatGroup[] {
                     tip: t('tipLowLatency'),
                   },
                 ]
-              : []),
+              : (s.chunkedCount ?? 0) > 0
+                ? [
+                    {
+                      stat: 'parts' as const,
+                      label: t('summaryLowLatency'),
+                      value: 'LL-DASH',
+                      sub: t('summaryChunked', formatInt(s.chunkedCount)),
+                      tip: t('tipLowLatencyDash'),
+                    },
+                  ]
+                : []),
             {
               stat: 'playlistLate',
               label: t('summaryPlaylistLate'),

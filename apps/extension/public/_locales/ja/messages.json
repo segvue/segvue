@@ -1395,6 +1395,17 @@
       }
     }
   },
+  "summaryChunked": {
+    "message": "作成中に取得 $COUNT$個",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipLowLatencyDash": {
+    "message": "低遅延DASH: dash.jsはパッケージャーがセグメントを作っている途中でリクエストし、チャンクで受け取ります。ダウンロード時間にエンコーダーを待つ時間が含まれるため、スループットと余裕率から外します。"
+  },
   "llOff": {
     "message": "オフ"
   },

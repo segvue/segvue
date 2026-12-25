@@ -190,7 +190,7 @@ export interface DashManifest {
   periodCount: number;
   representations: DashRepresentation[];
   /** Low-latency DASH: ServiceDescription target latency (seconds) and the largest availabilityTimeOffset. */
-  lowLatency: { targetLatency: number | null; availabilityTimeOffset: number | null };
+  lowLatency: { targetLatency: number | null; availabilityTimeOffset: number | null; chunked: boolean };
   eventStreams: DashEventStream[];
 }
 
@@ -428,7 +428,12 @@ export function parseMpd(text: string, url: string): DashManifest | null {
     periodCount: periods.length,
     representations,
     eventStreams: eventStreams(periods),
-    lowLatency: { targetLatency: serviceTarget(mpd), availabilityTimeOffset: availabilityTimeOffset === Infinity ? null : availabilityTimeOffset },
+    lowLatency: {
+      targetLatency: serviceTarget(mpd),
+      availabilityTimeOffset: availabilityTimeOffset === Infinity ? null : availabilityTimeOffset,
+      // Segments offered before they're whole: a live MPD with availabilityTimeOffset.
+      chunked: live && availabilityTimeOffset !== null && availabilityTimeOffset > 0,
+    },
   };
 }
 
@@ -447,6 +452,8 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Matches segment URLs of one representation and tells their media duration in seconds. */
 export interface DashSegmentMatcher {
   durationOf(url: string): number | null;
+  /** The MPD offers its segments before they're whole (low-latency DASH), so their download time includes the encoder's. */
+  chunked: boolean;
 }
 
 /**
@@ -477,6 +484,7 @@ export function segmentMatchers(manifest: DashManifest): DashSegmentMatcher[] {
     const re = new RegExp(`^${pattern}$`);
     const byTime = new Map(rep.timeline.map((e) => [e.t, e.d]));
     out.push({
+      chunked: manifest.lowLatency.chunked,
       durationOf(url) {
         const m = re.exec(url.split(/[?#]/)[0] as string);
         if (!m) return null;

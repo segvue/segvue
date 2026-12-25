@@ -1395,6 +1395,17 @@
       }
     }
   },
+  "summaryChunked": {
+    "message": "$COUNT$ fetched while being made",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipLowLatencyDash": {
+    "message": "Low-latency DASH: dash.js asks for segments while the packager is still making them and reads them in chunks. Their download time includes waiting for the encoder, so they're left out of throughput and headroom."
+  },
   "llOff": {
     "message": "Off"
   },

@@ -824,6 +824,13 @@ MESSAGES = {
     "noteCmcdInvalid": ("$COUNT$ requests carry CMCD that breaks CTA-5004; the CDN may drop it.", "요청 $COUNT$개의 CMCD가 CTA-5004에 맞지 않아요. CDN이 무시할 수 있어요.", "$COUNT$件のリクエストのCMCDがCTA-5004に合いません。CDNが無視することがあります。", {"count": 1}),
     "summaryLowLatency": ("Low latency", "저지연", "低遅延", None),
     "summaryParts": ("parts $TARGET$ s · $COUNT$", "파트 $TARGET$초 · $COUNT$개", "パート$TARGET$秒・$COUNT$個", {"target": 1, "count": 2}),
+    "summaryChunked": ("$COUNT$ fetched while being made", "만드는 중 받은 세그먼트 $COUNT$개", "作成中に取得 $COUNT$個", {"count": 1}),
+    "tipLowLatencyDash": (
+        "Low-latency DASH: dash.js asks for segments while the packager is still making them and reads them in chunks. Their download time includes waiting for the encoder, so they're left out of throughput and headroom.",
+        "저지연 DASH: dash.js는 패키저가 세그먼트를 만드는 중에 요청해 조각으로 받습니다. 다운로드 시간에 인코더를 기다린 시간이 들어가므로 처리량과 여유율에서 뺍니다.",
+        "低遅延DASH: dash.jsはパッケージャーがセグメントを作っている途中でリクエストし、チャンクで受け取ります。ダウンロード時間にエンコーダーを待つ時間が含まれるため、スループットと余裕率から外します。",
+        None,
+    ),
     "llOff": ("Off", "꺼짐", "オフ", None),
     "tipLowLatency": (
         "Low-Latency HLS: the stream offers parts shorter than a segment, and the player loads them to stay close to live. Parts are counted but left out of throughput and headroom, since the player asks for them before they exist.",

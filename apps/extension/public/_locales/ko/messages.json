@@ -1395,6 +1395,17 @@
       }
     }
   },
+  "summaryChunked": {
+    "message": "만드는 중 받은 세그먼트 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tipLowLatencyDash": {
+    "message": "저지연 DASH: dash.js는 패키저가 세그먼트를 만드는 중에 요청해 조각으로 받습니다. 다운로드 시간에 인코더를 기다린 시간이 들어가므로 처리량과 여유율에서 뺍니다."
+  },
   "llOff": {
     "message": "꺼짐"
   },

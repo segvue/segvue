@@ -98,6 +98,7 @@ export class Aggregator {
         return;
       case 'segment':
         this.downloads.add(e);
+        if (e.chunked) this.playlists.lowLatency(undefined, true);
         return;
       case 'sample':
         this.samples.add(e);

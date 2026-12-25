@@ -61,6 +61,13 @@ export interface SegmentEvent {
    * counted, but left out of the throughput and headroom figures.
    */
   part?: boolean;
+  /**
+   * A low-latency DASH segment asked for while the packager was still making
+   * it (chunked transfer): like an LL-HLS part, its download time includes
+   * waiting for the encoder, so it counts as a segment but is left out of the
+   * throughput and headroom figures.
+   */
+  chunked?: boolean;
   /** Where the segment sits on the media timeline, in seconds, and its sequence number, for the timeline. */
   start?: number | null;
   sn?: number | null;
@@ -416,6 +423,8 @@ export interface Summary {
   videoHeight: number | null;
   /** Low-Latency HLS parts loaded, the part target, and whether the player plays in low-latency mode. */
   partCount: number;
+  /** Low-latency DASH segments downloaded while they were being made, left out of throughput and headroom. */
+  chunkedCount: number;
   partTarget: number | null;
   lowLatencyMode: boolean | null;
   /** EME key system the player picked (com.widevine.alpha…); null for clear streams. */

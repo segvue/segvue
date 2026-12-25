@@ -94,3 +94,26 @@ describe('live DASH changes in the DevTools panel', () => {
     expect(model.summary().playlistStallCount).toBe(2);
   });
 });
+
+describe('low-latency DASH segments read while being made', () => {
+  it('counts them but leaves them out of throughput and headroom in the player', () => {
+    const agg = new Aggregator();
+    const seg = (t: number, chunked: boolean): RawEvent => ({ type: 'segment', t, kind: 'video', level: 0, duration: 2, bytes: 250_000, tRequest: t - 1900, tFirstByte: t - 1880, tEnd: t, ...(chunked ? { chunked: true } : {}) });
+    agg.push([session, seg(2000, true), seg(4000, true), seg(6000, true)]);
+    const s = agg.summary();
+    expect(s).toMatchObject({ segmentCount: 3, chunkedCount: 3, minHeadroom: null, lowLatencyMode: true });
+    agg.push([seg(8000, false)]);
+    expect(agg.summary().minHeadroom).toBeGreaterThan(1);
+  });
+
+  it('leaves them out in the DevTools panel when the MPD offers segments early', () => {
+    const model = new NetworkModel();
+    const ll = liveMpd(10, 5, { number: true }).replace('<SegmentTemplate timescale="1000" media="v-', '<SegmentTemplate availabilityTimeOffset="1.5" timescale="1000" media="v-');
+    const req = (url: string, mimeType: string, content?: string): NetRequest => ({ url, status: 200, mimeType, startedAt: 1_000_000, time: 1900, timings: { wait: 20, receive: 1880 }, bytes: 250_000, ...(content ? { content } : {}) });
+    model.push([req('https://cdn.example/live.mpd', 'application/dash+xml', ll), req('https://cdn.example/v-12.m4s', 'video/mp4')]);
+    const row = model.snapshot().requests[0]!;
+    expect(row.duration).toBe(2);
+    expect(row.headroom).toBeNull();
+    expect(row.throughputBps).toBeNull();
+  });
+});
