@@ -4,6 +4,16 @@
 
 - **Segment timeline:** a Timeline tab beside the player's charts places each segment request on the media timeline, by quality, with failed and abandoned requests, holes between segments, stalls, quality changes and the playhead marked. It zooms to 30 s, 2 min or the whole session and follows live or playback; a strip of the whole session lists the problems with previous and next buttons. A segment's record shows its timing, status, whether the manifest check sampled it, the buffer and bandwidth estimate at that moment and its address, with a link to the event log. The visible range exports as CSV.
 - **Steps to the first frame:** the startup figure opens the manifest, playlists, key, license and first segments up to the first frame, as bars in the order they started.
+- **DASH on a par with HLS:**
+  - Live MPDs are followed from load to load in the player and the DevTools panel: no new segment, segments that left unseen, a restart, and reloads later than `minimumUpdatePeriod`. Log lines now say manifest, for both.
+  - The MPD is timed in the steps to the first frame, which leave out playlist steps for DASH.
+  - Low-latency DASH segments read while being made are left out of throughput and headroom, so headroom no longer reads low; the live group shows LL-DASH.
+  - Subtitle changes are timed until the text has its cues; CEA-608 captions dash.js lists are marked as captions.
+  - Period changes go to the log, and stalls at them are flagged like ad edges.
+  - Errors without an address name the request that just failed, so its host is offered for access.
+  - The segment check follows a hierarchical `sidx` and fills `$SubNumber$`; the DevTools panel gives `SegmentList` segments their length.
+  - The manifest check no longer warns about two audio languages (or codecs) that share a bandwidth; only a tie within one adaptation set counts.
+  - New e2e tests: a live MPD that stops, the DASH timeline, and a stream with two audio sets and WebVTT subtitles.
 
 ## 1.0.1 (2026-12-24)
 
