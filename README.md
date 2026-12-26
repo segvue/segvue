@@ -53,7 +53,7 @@ How the code is laid out is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Rel
 
 ## Support
 
-SegVue is free and open source. If it saves you time, you can [tip with PayPal](https://paypal.me/meet2u). The extension's About page has the same link.
+SegVue is free and open source. If it saves you time, you can [sponsor it on GitHub](https://github.com/sponsors/segvue) or [tip with PayPal](https://paypal.me/meet2u). The extension's About page has the same links.
 
 ## License
 
@@ -78,7 +78,7 @@ SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세�
 
 자세한 기능과 알려진 제약은 [docs/FEATURES.md](docs/FEATURES.md#한국어)에 있습니다.
 
-SegVue는 무료 오픈 소스입니다. 도움이 되었다면 [PayPal로 후원](https://paypal.me/meet2u)해 주세요. 개발을 이어 가는 데 큰 힘이 됩니다.
+SegVue는 무료 오픈 소스입니다. 도움이 되었다면 [GitHub Sponsors](https://github.com/sponsors/segvue)나 [PayPal](https://paypal.me/meet2u)로 후원해 주세요. 개발을 이어 가는 데 큰 힘이 됩니다.
 
 ## 日本語
 
@@ -95,4 +95,4 @@ SegVueは、HLS(`.m3u8`)・DASH(`.mpd`)ストリームをChromeで再生し、�
 
 詳しい機能と既知の制限は[docs/FEATURES.md](docs/FEATURES.md#日本語)にあります。
 
-SegVueは無料のオープンソースです。役に立ったら[PayPalで支援](https://paypal.me/meet2u)していただけると、開発の励みになります。
+SegVueは無料のオープンソースです。役に立ったら[GitHub Sponsors](https://github.com/sponsors/segvue)か[PayPal](https://paypal.me/meet2u)で支援していただけると、開発の励みになります。
