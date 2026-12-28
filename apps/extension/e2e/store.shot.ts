@@ -112,7 +112,7 @@ for (const lang of ['en', 'ko', 'ja']) {
     type Feed = (u: string, mime: string, status: number, wait: number, content: string) => void;
     const feed = (u: string, mime: string, status: number, wait: number, content = '') =>
       panel.evaluate(([a, b, c, d, e]) => (window as unknown as { __feed: Feed }).__feed(a, b, c, d, e), [u, mime, status, wait, content] as [string, string, number, number, string]);
-    const cdn = 'https://cdn.example.com/live';
+    const cdn = `${fixtureOrigin}/live`;
     const playlist = ['#EXTM3U', '#EXT-X-TARGETDURATION:4', '#EXT-X-MEDIA-SEQUENCE:0', ...Array.from({ length: 12 }, (_, i) => `#EXTINF:4,\nseg${i}.ts`)].join('\n');
     await feed(`${cdn}/720p.m3u8`, 'application/vnd.apple.mpegurl', 200, 40, playlist);
     // The panel reads the playlist's text a moment later; segment lengths (and so headroom) come from it.
