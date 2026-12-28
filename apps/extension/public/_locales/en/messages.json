@@ -2428,7 +2428,7 @@
     "message": "The address's signature has expired."
   },
   "vEvNoNewSegment": {
-    "message": "Stopped $COUNT$ times, longest wait $DURATION$",
+    "message": "Longest wait $DURATION$ (stopped $COUNT$×)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2437,6 +2437,9 @@
         "content": "$2"
       }
     }
+  },
+  "vEvHeadroomPlenty": {
+    "message": "Segments download far faster than they play."
   },
   "vEvReloadsOnTime": {
     "message": "The CDN answered every reload on time, with the same old segments."

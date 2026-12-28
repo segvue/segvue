@@ -169,6 +169,8 @@ interface Kpi {
   id: string;
   label: string;
   value: string;
+  /** Shown as one piece, not split into number and unit. */
+  whole?: boolean;
   sub?: string;
   level?: 'warn' | 'bad';
 }
@@ -180,7 +182,8 @@ export function viewerKpis(s: Summary, verdict: VerdictData, levels: Assessment[
   out.push({
     id: 'startup',
     label: t('kFirstFrame'),
-    value: s.startupMs === null ? '–' : formatDuration(s.startupMs),
+    value: s.startupMs === null ? (s.startupState === 'waiting' ? t('startupWaiting') : '–') : formatDuration(s.startupMs),
+    whole: s.startupMs === null,
     sub: preloaded ? t('kFirstFrameLoaded', formatDuration(s.firstFrameMs)) : undefined,
     level: levels.startup,
   });
@@ -201,6 +204,7 @@ export function viewerKpis(s: Summary, verdict: VerdictData, levels: Assessment[
     id: 'quality',
     label: t('kQuality'),
     value: s.videoHeight ? `${s.videoHeight}p` : formatResolution(s.videoWidth, s.videoHeight),
+    whole: true,
     sub: s.avgPlayedBitrate !== null ? formatBitrate(s.avgPlayedBitrate) : undefined,
     level: levels.downswitches ?? levels.playedBitrate,
   });
@@ -222,7 +226,7 @@ export function ViewerKpis({ items, startupAction }: { items: Kpi[]; startupActi
   return (
     <dl class="kpis">
       {items.map((k) => {
-        const { number, unit } = splitUnit(k.value);
+        const { number, unit } = k.whole ? { number: k.value, unit: '' } : splitUnit(k.value);
         return (
           <div key={k.id} class={`kpi${k.level ? ` kpi-${k.level}` : ''}`} id={`kpi-${k.id}`}>
             <dt>
@@ -230,7 +234,7 @@ export function ViewerKpis({ items, startupAction }: { items: Kpi[]; startupActi
               {k.label}
             </dt>
             <dd class="kpi-value">
-              <span class="metric-value">{number}</span>
+              <span class={`metric-value${k.whole && k.id === 'startup' ? ' kpi-word' : ''}`}>{number}</span>
               {unit && <span class="metric-unit">{unit}</span>}
             </dd>
             {k.sub && <dd class="kpi-sub">{k.sub}</dd>}

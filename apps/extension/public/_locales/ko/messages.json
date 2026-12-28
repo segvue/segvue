@@ -2428,7 +2428,7 @@
     "message": "주소의 서명 시간이 지났어요."
   },
   "vEvNoNewSegment": {
-    "message": "$COUNT$번 멈춤, 가장 길게 $DURATION$ 기다림",
+    "message": "가장 길게 $DURATION$ 기다림 ($COUNT$번 멈춤)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2437,6 +2437,9 @@
         "content": "$2"
       }
     }
+  },
+  "vEvHeadroomPlenty": {
+    "message": "세그먼트는 재생보다 훨씬 빨리 받아요."
   },
   "vEvReloadsOnTime": {
     "message": "CDN은 매번 제때 답했지만 같은 예전 세그먼트만 줬어요."

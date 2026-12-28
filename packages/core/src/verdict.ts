@@ -181,6 +181,9 @@ function failed(s: Summary): VerdictFinding | null {
   }
 }
 
+/** Fast delivery as evidence; past 10× real time the exact figure says nothing more. */
+const headroomFine = (h: number): VerdictLine => (h >= 10 ? { message: 'vEvHeadroomPlenty', values: [] } : { message: 'vEvHeadroomFine', values: [{ times: h }] });
+
 /** Network delivery looks healthy: fast enough segments and no slow share. */
 function deliveryHealthy(s: Summary): boolean {
   return s.segmentCount > 0 && (s.p10Headroom === null || s.p10Headroom >= 1.5) && (s.slowShare === null || s.slowShare < 0.05);
@@ -199,7 +202,7 @@ function liveStalled(s: Summary): VerdictFinding | null {
   }
   if (deliveryHealthy(s)) {
     cleared.push('network');
-    if (s.p10Headroom !== null) evidence.push({ message: 'vEvHeadroomFine', values: [{ times: s.p10Headroom }] });
+    if (s.p10Headroom !== null) evidence.push(headroomFine(s.p10Headroom));
   }
   if (buffer !== null) evidence.push({ message: 'vEvBufferLeft', values: [{ seconds: buffer }] });
   return {
@@ -249,7 +252,7 @@ function rebuffering(s: Summary, explained: boolean): VerdictFinding | null {
   } else {
     suspects = ['player'];
     cleared = deliveryHealthy(s) ? ['network', 'cdn'] : [];
-    if (s.p10Headroom !== null) evidence.push({ message: 'vEvHeadroomFine', values: [{ times: s.p10Headroom }] });
+    if (s.p10Headroom !== null) evidence.push(headroomFine(s.p10Headroom));
     actions = ['vActPlayerBuffer'];
   }
   return {

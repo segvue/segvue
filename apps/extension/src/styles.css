@@ -348,3 +348,4 @@ td:has(> .cache-mark), td:has(> .cmcd-mark) { white-space: nowrap; overflow: hid
 .all-figures { margin-top: var(--sv-space-3); }
 .all-figures > summary { cursor: pointer; font-weight: 600; color: var(--sv-text-2); padding: var(--sv-space-1) 0; }
 .all-figures[open] > summary { margin-bottom: var(--sv-space-2); }
+.kpi-value .metric-value.kpi-word { font-size: var(--sv-fs-4); }

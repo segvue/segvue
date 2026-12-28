@@ -53,6 +53,7 @@ describe('verdict while playing', () => {
     const f = v.findings[0]!;
     expect(f).toMatchObject({ id: 'liveStalled', level: 'bad', suspects: ['packager', 'origin'] });
     expect(f.cleared).toEqual(['cdn', 'network', 'player']);
+    expect(f.evidence).toContainEqual({ message: 'vEvHeadroomFine', values: [{ times: 4 }] });
     expect(f.impact).toEqual({ message: 'vImpactBufferLeft', values: [{ seconds: 5.9 }] });
     // The stalls it causes are part of the same finding, not a second one.
     const stalled = judge({ ...s, stallCount: 2, totalStallMs: 4000 }, 'live');

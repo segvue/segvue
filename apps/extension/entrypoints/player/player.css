@@ -36,6 +36,7 @@ video { width: 100%; height: 100%; display: block; background: var(--sv-video-bg
 .status .stream-url { font-family: var(--sv-mono); font-size: var(--sv-fs-1); color: var(--sv-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
 
 
+.ladder { overflow-x: auto; }
 .ladder table + table { margin-top: var(--sv-space-3); }
 .ladder tr.row { cursor: pointer; }
 .ladder tr.row:hover td { background: var(--sv-surface-2); }

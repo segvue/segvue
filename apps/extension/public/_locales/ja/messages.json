@@ -2428,7 +2428,7 @@
     "message": "アドレスの署名の期限が切れています。"
   },
   "vEvNoNewSegment": {
-    "message": "$COUNT$回停止、最長$DURATION$待機",
+    "message": "最長$DURATION$待機($COUNT$回停止)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -2437,6 +2437,9 @@
         "content": "$2"
       }
     }
+  },
+  "vEvHeadroomPlenty": {
+    "message": "セグメントは再生よりはるかに速く届きます。"
   },
   "vEvReloadsOnTime": {
     "message": "CDNは毎回時間どおりに応答しましたが、古いセグメントのままでした。"

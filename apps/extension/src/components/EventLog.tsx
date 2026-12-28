@@ -117,7 +117,7 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
     case 'stall':
       return t('logStallDetail', [formatMs(entry.durationMs), formatSeconds(entry.position)]);
     case 'error':
-      return `${entry.category} · ${entry.code}`;
+      return `${entry.category} · ${entry.code}${entry.status ? ` · HTTP ${entry.status}` : ''}`;
     case 'lowHeadroom':
       return t('logHeadroomDetail', [formatRatio(entry.headroom), formatSeconds(entry.bufferAhead)]);
     case 'abandoned':
