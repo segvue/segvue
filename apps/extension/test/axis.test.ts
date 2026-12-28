@@ -3,15 +3,15 @@ import { distinctLabels, logRange } from '../src/lib/axis';
 
 describe('chart axes', () => {
   it('keeps a log axis to the data instead of whole decades', () => {
-    const [lo, hi] = logRange(0.25, 148);
-    expect(lo).toBeCloseTo(0.25 / 10 ** 0.2, 5);
-    expect(hi).toBeCloseTo(148 * 10 ** 0.2, 3);
+    // 0.25 to 148 Mb/s, a fifth of a decade either side, rounded out to 1, 2 or 5 of a decade.
+    expect(logRange(0.25, 148)).toEqual([0.1, 500]);
   });
 
   it('makes a flat log line at least a decade tall, centred on it', () => {
-    const [lo, hi] = logRange(3, 3);
-    expect(Math.log10(hi) - Math.log10(lo)).toBeCloseTo(1, 9);
-    expect(Math.sqrt(lo * hi)).toBeCloseTo(3, 9);
+    const [lo, hi] = logRange(34, 34);
+    expect(lo).toBeLessThanOrEqual(34 / Math.sqrt(10));
+    expect(hi).toBeGreaterThanOrEqual(34 * Math.sqrt(10));
+    expect([lo, hi]).toEqual([10, 200]);
     expect(logRange(null, null)).toEqual([1, 10]);
   });
 

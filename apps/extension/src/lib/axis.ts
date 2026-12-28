@@ -20,5 +20,15 @@ export function logRange(min: number | null, max: number | null): [number, numbe
     lo = mid - 0.5;
     hi = mid + 0.5;
   }
-  return [10 ** lo, 10 ** hi];
+  // uPlot counts log ticks up from the bottom of the range, so start and end on 1, 2 or 5 of a decade.
+  return [roundLog(10 ** lo, 'down'), roundLog(10 ** hi, 'up')];
+}
+
+/** The nearest 1, 2 or 5 times a power of ten, below or above. */
+function roundLog(v: number, way: 'down' | 'up'): number {
+  const power = 10 ** Math.floor(Math.log10(v));
+  const steps = [1, 2, 5, 10];
+  const m = v / power;
+  const step = way === 'down' ? [...steps].reverse().find((x) => x <= m + 1e-9) ?? 1 : steps.find((x) => x >= m - 1e-9) ?? 10;
+  return step * power;
 }
