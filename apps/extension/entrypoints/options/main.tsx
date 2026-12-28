@@ -4,9 +4,13 @@ import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { ISSUES_URL, PRIVACY_URL, REPO_URL, activeSponsorLinks, type SponsorLink } from '@/src/lib/links';
 import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
 import { PrivacyToggles } from '@/src/components/PrivacyToggles';
+import { ThemeSelect } from '@/src/components/ThemeSelect';
 import '@/src/styles.css';
+import { initTheme } from '@/src/lib/theme';
 import './options.css';
 import { SaveFailedNote } from '@/src/components/SaveFailedNote';
+
+initTheme();
 
 const SPONSOR_LABEL: Record<SponsorLink['id'], MessageKey> = {
   githubSponsors: 'sponsorGithub',
@@ -36,6 +40,7 @@ function About() {
 
       <section class="panel">
         <h2>{t('aboutSettings')}</h2>
+        <ThemeSelect />
         <AutoOpenToggle />
         <PrivacyToggles />
       </section>

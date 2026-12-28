@@ -870,10 +870,10 @@
     "message": "Above 1× the player is catching up with the live edge; below, it is letting the buffer grow."
   },
   "tipPlaylistStalls": {
-    "message": "Times a live playlist went more than 1.5 target durations without a new segment, though it kept reloading: the encoder or packager stopped. Under it: segments that left the playlist before a reload saw them, and restarts of the numbering."
+    "message": "Times a live manifest went more than 1.5 target durations without a new segment, though it kept reloading: the encoder or packager stopped. Under it: segments that left the manifest before a reload saw them, and restarts of the numbering."
   },
   "tipPlaylistLate": {
-    "message": "Live playlist reloads that came more than 1.5 target durations after the previous one. The tooltip gives the longest gap."
+    "message": "Live manifest reloads that came more than 1.5 target durations after the previous one. The tooltip gives the longest gap."
   },
   "tipLongestGap": {
     "message": "Longest gap: $GAP$",
@@ -917,6 +917,21 @@
   },
   "aboutSettings": {
     "message": "Settings"
+  },
+  "themeLabel": {
+    "message": "Theme"
+  },
+  "themeSystem": {
+    "message": "Same as system"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
+  "themeHint": {
+    "message": "In the DevTools panel, Same as system follows DevTools' own theme."
   },
   "aboutSupport": {
     "message": "Support SegVue"
@@ -1100,7 +1115,7 @@
     "message": "Playback rate"
   },
   "summaryPlaylistStalls": {
-    "message": "Live playlist stops"
+    "message": "Live manifest stops"
   },
   "summaryPlaylistSkipped": {
     "message": "$COUNT$ segments skipped",
@@ -1127,7 +1142,7 @@
     }
   },
   "summaryPlaylistLate": {
-    "message": "Late playlist reloads"
+    "message": "Late manifest reloads"
   },
   "chartBitrate": {
     "message": "Bitrate"
@@ -2104,7 +2119,7 @@
     "message": "Playback rate: above 1× is catch-up"
   },
   "guideLive4": {
-    "message": "Playlist reload: about once per target duration"
+    "message": "Manifest reload: about once per target duration"
   },
   "guideLive5": {
     "message": "Headroom: every segment above 1×"

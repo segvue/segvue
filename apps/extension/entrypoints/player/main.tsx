@@ -20,8 +20,11 @@ import { useHostAccess } from '@/src/player/use-host-access';
 import { usePlayerSession } from '@/src/player/use-player-session';
 import { compareUrl } from '@/src/lib/saved-sessions';
 import '@/src/styles.css';
+import { initTheme } from '@/src/lib/theme';
 import './player.css';
 import { SaveFailedNote } from '@/src/components/SaveFailedNote';
+
+initTheme();
 
 type ProtocolChoice = 'auto' | StreamProtocol;
 

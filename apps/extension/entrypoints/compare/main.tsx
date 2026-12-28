@@ -9,8 +9,11 @@ import { initLanguage, t, uiLocale, type MessageKey } from '@/src/lib/i18n';
 import { keepExisting, listSaved, newSessionId, onSavedChange, removeSaved, storeSaved } from '@/src/lib/saved-sessions';
 import { fullUrlsSetting } from '@/src/lib/settings';
 import '@/src/styles.css';
+import { initTheme } from '@/src/lib/theme';
 import './compare.css';
 import { SaveFailedNote } from '@/src/components/SaveFailedNote';
+
+initTheme();
 
 /** More columns than this don't fit side by side. */
 const MAX_COMPARE = 4;

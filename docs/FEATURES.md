@@ -57,7 +57,8 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - English, Korean and Japanese UI, following the browser language, or picked from the language menu.
 - Right-click a `.m3u8` or `.mpd` link and choose **Open in SegVue**.
 - Optional auto-open: turn it on in the popup and stream links you open go straight to the player.
-- Settings (**About and support** page): auto-open, **Keep tokens in exported files** and **Remember recent addresses**. A setting that can't be saved goes back to its stored value, with a short note.
+- Light and dark themes, or the system's: pick under **Theme** in settings; every open page follows. In the DevTools panel, **Same as system** follows DevTools' own theme.
+- Settings (**About and support** page): theme, auto-open, **Keep tokens in exported files** and **Remember recent addresses**. A setting that can't be saved goes back to its stored value, with a short note.
 
 ## Known limits
 
@@ -95,7 +96,8 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - **매니페스트 검사:** HLS(변형, 대체 렌디션, I-frame 재생목록)와 DASH MPD를 검사합니다.
 - **DevTools 패널:** 다른 사이트에서 재생 중인 스트림의 요청을 보고, 브라우저 대기열·캐시 응답을 구분해 측정합니다. CDN 이름과 엣지 캐시 적중률, 미스 응답 시간, 라이브 재생목록 캐시 시간, 요청별 DNS·연결·TLS·서버 대기·수신 단계, 사이트 플레이어의 video 요소 상태(버퍼, 끊김, 해상도, 누락 프레임)도 보여 줍니다.
 - **내보내기·개인정보:** 내보낸 파일, 저장한 세션, 비교 페이지에서 연 세션 파일은 주소의 쿼리와 프래그먼트(토큰이 주로 있는 곳)를 뺍니다. 설정의 **내보낸 파일에 토큰 남기기**를 켜면 남깁니다(경로 안의 토큰은 남습니다). 재생목록에 직접 적힌 키는 항상 가립니다.
-- **설정(정보·후원 페이지):** 자동 열기, **내보낸 파일에 토큰 남기기**, **최근 주소 기억하기**. 설정을 저장하지 못하면 저장된 값으로 되돌리고 한 줄로 알립니다.
+- **라이트·다크 테마:** 설정의 **테마**에서 고르거나 시스템 설정을 따르고, 열린 페이지가 모두 함께 바뀝니다. DevTools 패널에서 **시스템 설정 따르기**는 DevTools 테마를 따라갑니다.
+- **설정(정보·후원 페이지):** 테마, 자동 열기, **내보낸 파일에 토큰 남기기**, **최근 주소 기억하기**. 설정을 저장하지 못하면 저장된 값으로 되돌리고 한 줄로 알립니다.
 - **제약:** 긴 세션도 가볍도록 기록에 상한이 있습니다(차트 최근 3,000점, 로그 500개, DevTools 요청 2,000개, DevTools 매니페스트 원문 50개 또는 1,600만 자). 세그먼트 차트는 다운로드가 끝날 때만 점이 생겨서, 버퍼가 가득 차면 몇 초씩 그대로일 수 있습니다. 좁은 DevTools 패널에서는 요청 표가 단계·여유율·처리량·다운로드 시간 열을 이 순서로 빼고, 더 좁으면 가로로 스크롤합니다.
 
 ## 日本語
@@ -119,5 +121,6 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - **マニフェスト検査:** HLS(バリアント、代替レンディション、Iフレームプレイリスト)とDASH MPDを検査します。
 - **DevToolsパネル:** 他のサイトで再生中のストリームのリクエストを表示し、ブラウザのキューとキャッシュ応答を分けて計測します。CDN名とエッジキャッシュヒット率、ミスの応答時間、ライブプレイリストのキャッシュ時間、リクエストごとのDNS・接続・TLS・サーバー待ち・受信のフェーズ、サイトのプレーヤーのvideo要素の状態(バッファー、途切れ、解像度、ドロップフレーム)も表示します。
 - **書き出し・プライバシー:** 書き出したファイル、保存したセッション、比較ページで開いたセッションファイルは、アドレスのクエリとフラグメント(トークンが主にある部分)を除きます。設定の**書き出したファイルにトークンを残す**をオンにすると残します(パス内のトークンは残ります)。プレイリストに直接書かれたキーは常に隠します。
-- **設定(情報・支援ページ):** 自動で開く、**書き出したファイルにトークンを残す**、**最近のアドレスを記憶**。設定を保存できなかったときは保存済みの値に戻し、1行で知らせます。
+- **ライト・ダークテーマ:** 設定の**テーマ**で選ぶかシステムに合わせ、開いているページがすべて切り替わります。DevToolsパネルでは**システムに合わせる**がDevToolsのテーマに従います。
+- **設定(情報・支援ページ):** テーマ、自動で開く、**書き出したファイルにトークンを残す**、**最近のアドレスを記憶**。設定を保存できなかったときは保存済みの値に戻し、1行で知らせます。
 - **制限:** 長いセッションでも軽く動くよう、記録に上限があります(グラフは直近3,000点、ログ500件、DevToolsのリクエスト2,000件、DevToolsのマニフェスト本文50件または1,600万文字)。セグメントのグラフはダウンロードが終わったときだけ点が増えるため、バッファが満杯だと数秒間変わらないことがあります。狭いDevToolsパネルでは、リクエスト表がフェーズ・余裕率・スループット・ダウンロード時間の列をこの順に省き、さらに狭いと横にスクロールします。

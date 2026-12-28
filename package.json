@@ -10,6 +10,7 @@
     "build": "pnpm --filter @segvue/extension build",
     "zip": "pnpm --filter @segvue/extension zip",
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm --filter @segvue/extension lint:tokens"
   }
 }

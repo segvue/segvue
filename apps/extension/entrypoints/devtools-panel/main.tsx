@@ -19,8 +19,12 @@ import { formatInt } from '@/src/lib/format';
 import { currentLanguage, initLanguage, t } from '@/src/lib/i18n';
 import { announcePanel } from '@/src/lib/panel-link';
 import '@/src/styles.css';
+import { initTheme } from '@/src/lib/theme';
 import './panel.css';
 import { SaveFailedNote } from '@/src/components/SaveFailedNote';
+
+// DevTools has its own light/dark setting; "System" follows it here.
+initTheme({ devtoolsTheme: browser.devtools?.panels?.themeName });
 
 /** Segment download chart; redraws only when requests change. */
 const RequestChart = memo(function RequestChart({ requests }: { requests: ReadonlySignal<RequestRow[]> }) {
