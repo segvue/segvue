@@ -15,7 +15,9 @@
 
 * { box-sizing: border-box; }
 /* Grayscale anti-aliasing (it takes effect on macOS) and kerning/ligatures for crisper text. */
-body { margin: 0; font: var(--sv-fs-3) / 1.5 var(--sv-font); background: var(--sv-bg); color: var(--sv-text); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; font-kerning: normal; }
+/* Set on <html>, as before the tokens, so rem-sized parts keep their size. */
+:root { font: var(--sv-fs-3) / 1.5 var(--sv-font); }
+body { margin: 0; background: var(--sv-bg); color: var(--sv-text); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; font-kerning: normal; }
 /* Korean reads better slightly tighter; Japanese needs Japanese glyph forms for kanji, so Japanese fonts come before Korean ones. */
 :root:lang(ko) body { letter-spacing: -0.01em; }
 :root:lang(ja) { --sv-font: 'SegVue Sans', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', 'Meiryo UI', 'Noto Sans JP', system-ui, sans-serif; }
