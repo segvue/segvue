@@ -11,7 +11,7 @@ import { TrackPicker } from '@/src/components/TrackPicker';
 import { PlayerCharts } from '@/src/components/PlayerCharts';
 import { TimelinePanel } from '@/src/components/TimelinePanel';
 import { SummaryCards } from '@/src/components/SummaryCards';
-import { VerdictBanner, ViewerKpis, viewerKpis } from '@/src/components/Verdict';
+import { aboutToStall, evidenceText, VerdictBanner, ViewerKpis, viewerKpis } from '@/src/components/Verdict';
 import { Waterfall } from '@/src/components/Waterfall';
 import { fullUrlsSetting, goalSetting } from '@/src/lib/settings';
 import { SupportNote } from '@/src/components/SupportNote';
@@ -294,10 +294,9 @@ function App() {
         <div class="verdict-row">
           <VerdictBanner
             verdict={judged.verdict}
-            summary={judged.s}
-            url={active.url}
-            engine={state.engineName.value}
-            fullUrls={fullUrlsSetting.value.value}
+            copyText={() => evidenceText(judged.verdict, judged.s, active.url, state.engineName.value, fullUrlsSetting.value.value)}
+            basis={t('vBasis', state.engineName.value || 'SegVue')}
+            soon={aboutToStall(judged.verdict, judged.s)}
             access={accessBox}
             onTimeline={openTimeline}
             onFigures={failedEmpty ? undefined : openFigures}

@@ -27,23 +27,22 @@ export function lineText(line: Line): string {
 const places = (list: readonly Place[]) => list.map((p) => t(PLACE_KEY[p])).join(', ');
 
 /** The chip's words: a live stream about to run dry says so rather than just "problem". */
-function chipKey(state: VerdictData['state'], top: Finding | undefined, s: Summary): MessageKey {
+function chipKey(state: VerdictData['state'], soon: boolean): MessageKey {
   if (state === 'failed') return 'vStateFailed';
   if (state === 'waiting') return 'vStateWaiting';
   if (state === 'ok') return 'vStateOk';
-  if (top?.id === 'liveStalled' && s.stallCount === 0) return 'vStateSoon';
+  if (soon) return 'vStateSoon';
   return state === 'bad' ? 'vStateBad' : 'vStateWarn';
 }
 
-const CHIP_TONE: Record<VerdictData['state'], string> = { failed: 'danger', bad: 'danger', warn: 'warn', ok: '', waiting: '' };
+/** On the player page, a live manifest that stopped while the buffer still plays. */
+export const aboutToStall = (verdict: VerdictData, s: Summary): boolean => verdict.findings[0]?.id === 'liveStalled' && s.stallCount === 0 && s.bufferAhead !== null;
 
-/** The evidence as plain text for a ticket: what, where, why, what to try, and the key figures. */
-export function evidenceText(verdict: VerdictData, s: Summary, url: string, engine: string, fullUrls: boolean): string {
-  const shown = fullUrls ? url : url.replace(/[?#].*$/, '');
-  const lines = [`${t('vCopyTitle')} · ${new Date().toISOString()}`, `${t('vCopyStream')}: ${shown}`, `${t('vCopyPlayer')}: ${engine || 'SegVue'}`, ''];
-  const findings = verdict.findings;
-  if (findings.length === 0) lines.push(t(verdict.state === 'waiting' ? 'vWaiting' : 'vAllGood'));
-  for (const f of findings) {
+/** The findings part of the evidence text, shared by the player page and the DevTools panel. */
+export function findingsText(verdict: VerdictData, fullUrls: boolean): string[] {
+  const lines: string[] = [];
+  if (verdict.findings.length === 0) lines.push(t(verdict.state === 'waiting' ? 'vWaiting' : 'vAllGood'), '');
+  for (const f of verdict.findings) {
     lines.push(`[${t(f.level === 'bad' ? 'vStateBad' : 'vStateWarn')}] ${lineText(f.headline)}`);
     if (f.impact) lines.push(lineText(f.impact));
     if (f.suspects.length) lines.push(t('vSuspects', places(f.suspects)));
@@ -52,6 +51,15 @@ export function evidenceText(verdict: VerdictData, s: Summary, url: string, engi
     if (f.actions.length) lines.push(`${t('vTry')}:`, ...f.actions.map((a, i) => `${i + 1}. ${t(a as MessageKey)}`));
     lines.push('');
   }
+  return lines;
+}
+
+const CHIP_TONE: Record<VerdictData['state'], string> = { failed: 'danger', bad: 'danger', warn: 'warn', ok: '', waiting: '' };
+
+/** The evidence as plain text for a ticket: what, where, why, what to try, and the key figures. */
+export function evidenceText(verdict: VerdictData, s: Summary, url: string, engine: string, fullUrls: boolean): string {
+  const shown = fullUrls ? url : url.replace(/[?#].*$/, '');
+  const lines = [`${t('vCopyTitle')} · ${new Date().toISOString()}`, `${t('vCopyStream')}: ${shown}`, `${t('vCopyPlayer')}: ${engine || 'SegVue'}`, '', ...findingsText(verdict, fullUrls)];
   const ratio = rebufferRatio(s);
   lines.push(
     `${t('vCopyFigures')}: ${t('kFirstFrame')} ${formatDuration(s.startupMs)}, ${t('kStalls')} ${s.stallCount} (${formatDuration(s.totalStallMs)}${ratio !== null ? `, ${formatPercent(ratio)}` : ''}), ${t('kQuality')} ${formatResolution(s.videoWidth, s.videoHeight)} ${formatBitrate(s.avgPlayedBitrate)}${s.live ? `, ${t('kLatency')} ${formatSeconds(s.liveLatency)}` : ''}`,
@@ -95,12 +103,15 @@ function FindingBody({ f }: { f: Finding }) {
 
 interface Props {
   verdict: VerdictData;
-  summary: Summary;
-  url: string;
-  engine: string;
-  fullUrls: boolean;
+  /** The evidence as plain text, built when Copy is pressed. */
+  copyText: () => string;
+  /** What the verdict rests on, under it. */
+  basis: string;
+  soon?: boolean;
   /** Shown inside the verdict when the failure needs SegVue to be allowed on a site. */
   access?: preact.ComponentChildren;
+  /** More buttons beside Copy, such as a request filter. */
+  actions?: preact.ComponentChildren;
   onTimeline?: () => void;
   onFigures?: () => void;
 }
@@ -109,12 +120,12 @@ interface Props {
  * The verdict first: one sentence on what is wrong, where it likely comes
  * from, the figures that point there and what to try.
  */
-export function VerdictBanner({ verdict, summary: s, url, engine, fullUrls, access, onTimeline, onFigures }: Props) {
+export function VerdictBanner({ verdict, copyText, basis, soon = false, access, actions, onTimeline, onFigures }: Props) {
   const [copied, setCopied] = useState(false);
   const [top, ...rest] = verdict.findings;
   const tone = CHIP_TONE[verdict.state];
   const copy = () => {
-    void navigator.clipboard.writeText(evidenceText(verdict, s, url, engine, fullUrls)).then(() => {
+    void navigator.clipboard.writeText(copyText()).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
@@ -123,7 +134,7 @@ export function VerdictBanner({ verdict, summary: s, url, engine, fullUrls, acce
     <section class={`verdict${tone ? ` verdict-${tone}` : ''}`} aria-label={t('guideTitle')} aria-live="polite">
       <span class={`pill${tone ? ` ${tone}` : ''} verdict-chip`}>
         {verdict.state === 'ok' ? <Icon name="check" size={12} /> : verdict.state !== 'waiting' && <Icon name="alert" size={12} />}
-        {t(chipKey(verdict.state, top, s))}
+        {t(chipKey(verdict.state, soon))}
       </span>
       <h2 class="verdict-headline">{top ? lineText(top.headline) : t(verdict.state === 'waiting' ? 'vWaiting' : 'vAllGood')}</h2>
       {top && <FindingBody f={top} />}
@@ -149,6 +160,7 @@ export function VerdictBanner({ verdict, summary: s, url, engine, fullUrls, acce
             {copied ? t('vCopied') : t('vCopy')}
           </button>
         )}
+        {actions}
         {onTimeline && verdict.state !== 'failed' && verdict.state !== 'waiting' && (
           <button type="button" class="small" onClick={onTimeline}>
             {t('vShowTimeline')}
@@ -160,7 +172,7 @@ export function VerdictBanner({ verdict, summary: s, url, engine, fullUrls, acce
           </button>
         )}
       </div>
-      <p class="verdict-basis">{t('vBasis', engine || 'SegVue')}</p>
+      <p class="verdict-basis">{basis}</p>
     </section>
   );
 }

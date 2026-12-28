@@ -3,10 +3,10 @@ import type { CmcdProblem, NetworkSummary, StatKey } from '@segvue/core';
 import { assessNetwork, resolveGoal, WATCH, WATCH_DEVTOOLS } from '@segvue/core';
 import { memo } from '../lib/memo';
 import { goalSetting } from '../lib/settings';
-import { DELIVERY_HERO, deliveryGroups, NETWORK_HERO, networkGroups } from '../lib/stat-items';
+import { deliveryGroups, networkGroups } from '../lib/stat-items';
 import { t, type MessageKey } from '../lib/i18n';
 import { GuidePanel, NoteList } from './GuidePanel';
-import { pickHero, StatSummary } from './Metric';
+import { StatSummary } from './Metric';
 
 const CMCD_PROBLEM: Record<CmcdProblem['code'], MessageKey> = {
   malformed: 'cmcdProblemMalformed',
@@ -47,7 +47,12 @@ export const NetworkStats = memo(function NetworkStats({ summary }: { summary: R
       />
       {(() => {
         const groups = networkGroups(s);
-        return <StatSummary groups={groups} levels={assessment.levels} hero={pickHero(groups, assessment.levels, NETWORK_HERO)} />;
+        return (
+          <details class="all-figures">
+            <summary>{t('vAllFigures', String(groups.reduce((n, g) => n + g.items.length, 0)))}</summary>
+            <StatSummary groups={groups} levels={assessment.levels} hero={[]} />
+          </details>
+        );
       })()}
       {s.cmcd && s.cmcd.problems.length > 0 && (
         <div class="cmcd-problems">
@@ -85,7 +90,12 @@ export const DeliveryStats = memo(function DeliveryStats({ summary }: { summary:
       {notes.length > 0 && <NoteList notes={notes} />}
       {(() => {
         const groups = deliveryGroups(s.delivery);
-        return <StatSummary groups={groups} levels={assessment.levels} hero={pickHero(groups, assessment.levels, DELIVERY_HERO)} />;
+        return (
+          <details class="all-figures">
+            <summary>{t('vAllFigures', String(groups.reduce((n, g) => n + g.items.length, 0)))}</summary>
+            <StatSummary groups={groups} levels={assessment.levels} hero={[]} />
+          </details>
+        );
       })()}
     </>
   );

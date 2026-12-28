@@ -117,3 +117,37 @@ describe('summary figures the verdict reads', () => {
     expect(preloaded.summary()).toMatchObject({ startupMs: 40, firstFrameMs: 3040 });
   });
 });
+
+describe('network verdict', () => {
+  const net = async () => (await import('../src')) as typeof import('../src');
+  const base = (over: Record<string, unknown> = {}) => ({
+    requestCount: 9, segmentCount: 8, failedCount: 0, totalBytes: 1, avgThroughputBps: 8e6, medianTtfbMs: 60, p95TtfbMs: 2600, medianQueuedMs: 0,
+    p95DownloadMs: 300, minHeadroom: 1.5, p10Headroom: 1.5, slowShare: 0, slowCount: 0, cachedCount: 0, cmcd: null, keyCount: 0, keyFailCount: 0, authFailCount: 0,
+    playlistStallCount: 0, maxNoNewSegmentMs: null, playlistSkippedSegments: 0, playlistResetCount: 0,
+    delivery: { cdns: ['CloudFront'], hit: 5, miss: 2, stale: 0, unknown: 0, hitRatio: 5 / 7, medianHitTtfbMs: 60, medianMissTtfbMs: 1750, playlistMaxAge: null, playlistTarget: null, http: [], newConnections: 0, networkRequests: 8, medianDnsMs: null, medianConnectMs: null, medianTlsMs: null, medianWaitMs: null, medianReceiveMs: null },
+    ...over,
+  });
+  const row = (i: number, over: Record<string, unknown> = {}) => ({ url: `https://cdn.example/seg${i}.ts`, status: 200, kind: 'segment', ttfbMs: 60, headroom: 5, cached: false, cache: 'hit' as const, ...over });
+
+  it('ties slow first bytes to cache misses and keeps a lone failure second', async () => {
+    const { assessNetwork, networkVerdictOf } = await net();
+    const s = base({ failedCount: 1 }) as never;
+    const requests = [row(0), row(1), row(2), row(3, { ttfbMs: 2600, cache: 'miss' }), row(4), row(5, { ttfbMs: 900, cache: 'miss' }), row(6, { status: 404 }), row(7)];
+    const v = networkVerdictOf(s, assessNetwork(s), requests);
+    expect(v.findings.map((f) => f.id)).toEqual(['missesSlow', 'failedRequests']);
+    expect(v.findings[0]).toMatchObject({ level: 'bad', suspects: ['origin', 'cdn'], cleared: ['network'] });
+    expect(v.findings[0]!.evidence).toContainEqual({ message: 'vEvSlowestMiss', values: [{ duration: 2600 }], text: 'https://cdn.example/seg3.ts' });
+    expect(v.findings[1]).toMatchObject({ level: 'warn', headline: { message: 'vReqFailed', values: [{ count: 1 }, { count: 404 }] } });
+  });
+
+  it('reads failures by their status and waits before any request', async () => {
+    const { assessNetwork, networkVerdictOf } = await net();
+    const fast = base({ p95TtfbMs: 80, delivery: null }) as never;
+    const refused = networkVerdictOf(fast, assessNetwork(fast), [0, 1, 2].map((i) => row(i, { status: 403 })));
+    expect(refused.findings[0]).toMatchObject({ id: 'failedRequests', level: 'bad', suspects: ['auth'] });
+    const blocked = networkVerdictOf(fast, assessNetwork(fast), [row(0, { status: 0, kind: 'hlsManifest' })]);
+    expect(blocked.findings[0]!.headline.message).toBe('vReqFailedNoAnswer');
+    const empty = base({ requestCount: 0, segmentCount: 0 }) as never;
+    expect(networkVerdictOf(empty, assessNetwork(empty), []).state).toBe('waiting');
+  });
+});

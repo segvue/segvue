@@ -1,4 +1,5 @@
 import type { Assessment, Goal, Level, NoteValue, StatKey } from './diagnosis';
+import type { NetworkSummary } from './network';
 import type { FatalError, Summary } from './types';
 
 /**
@@ -388,4 +389,190 @@ export function rebufferRatio(s: Summary): number | null {
   const played = playedMs(s);
   if (played + s.totalStallMs <= 0) return null;
   return s.totalStallMs / (played + s.totalStallMs);
+}
+
+// ---------------------------------------------------------------------------
+// DevTools panel: the same reading over the tab's network requests.
+
+/** The requests a network verdict needs: status, timing and cache, as the panel lists them. */
+export interface VerdictRequest {
+  url: string;
+  status: number;
+  kind: string;
+  ttfbMs: number;
+  headroom: number | null;
+  cached: boolean;
+  cache?: 'hit' | 'miss' | 'stale';
+}
+
+/** A request that failed: an HTTP error, or no answer at all (status 0). */
+export const requestFailed = (r: Pick<VerdictRequest, 'status'>): boolean => r.status === 0 || r.status >= 400;
+/** A segment that came slower than it plays, or waited a second for its first byte. */
+export const requestSlow = (r: Pick<VerdictRequest, 'headroom' | 'ttfbMs' | 'status'>): boolean =>
+  !requestFailed(r) && ((r.headroom !== null && r.headroom < 1) || r.ttfbMs >= 1000);
+
+function failedRequests(s: NetworkSummary, requests: readonly VerdictRequest[]): VerdictFinding | null {
+  const failed = requests.filter(requestFailed);
+  if (s.failedCount === 0 && failed.length === 0) return null;
+  const byStatus = new Map<number, number>();
+  for (const r of failed) byStatus.set(r.status, (byStatus.get(r.status) ?? 0) + 1);
+  const [status] = [...byStatus.entries()].sort((a, b) => b[1] - a[1])[0] ?? [0, 0];
+  const count = Math.max(s.failedCount, failed.length);
+  const last = [...failed].reverse().find((r) => r.status === status);
+  const evidence: VerdictLine[] = [];
+  if (last) evidence.push({ message: 'vEvFailedExample', values: status ? [{ count: status }] : [], text: last.url });
+  if (byStatus.size > 1) evidence.push({ message: 'vEvFailedMixed', values: [{ count: byStatus.size }] });
+  let suspects: Place[];
+  let actions: string[];
+  if (status === 401 || status === 403) {
+    suspects = ['auth'];
+    actions = ['vActFreshUrl', 'vActCarryToken'];
+  } else if (status === 404 || status === 410) {
+    suspects = ['origin', 'packager'];
+    actions = ['vActCheckOrigin', 'vActCheckPackager'];
+  } else if (status >= 500) {
+    suspects = ['origin', 'cdn'];
+    actions = ['vActRetryLater', 'vActCheckOrigin'];
+  } else {
+    suspects = ['network', 'cdn'];
+    actions = ['vActOpenDirect', 'vActOtherNetwork'];
+  }
+  const share = requests.length > 0 ? count / requests.length : 1;
+  return {
+    id: 'failedRequests',
+    level: count >= 3 || share >= 0.2 || failed.some((r) => r.kind !== 'segment') ? 'bad' : 'warn',
+    headline: status ? { message: 'vReqFailed', values: [{ count }, { count: status }] } : { message: 'vReqFailedNoAnswer', values: [{ count }] },
+    suspects,
+    cleared: [],
+    evidence,
+    actions,
+    stats: ['failed'],
+  };
+}
+
+function firstByte(s: NetworkSummary, levels: Assessment['levels'], requests: readonly VerdictRequest[]): VerdictFinding | null {
+  const d = s.delivery;
+  const slowTail = levels.ttfbP95 ?? levels.ttfb;
+  const hit = d?.medianHitTtfbMs ?? null;
+  const miss = d?.medianMissTtfbMs ?? null;
+  const missesSlow = d !== null && d.miss >= 2 && hit !== null && miss !== null && miss >= 300 && miss >= 3 * hit;
+  if (!slowTail && !missesSlow) return null;
+  const timed = requests.filter((r) => !requestFailed(r) && !r.cached && r.kind === 'segment');
+  const slowest = timed.reduce<VerdictRequest | null>((a, r) => (a === null || r.ttfbMs > a.ttfbMs ? r : a), null);
+  if (missesSlow && d) {
+    const evidence: VerdictLine[] = [];
+    if (d.hitRatio !== null) evidence.push({ message: 'vEvHitRatio', values: [{ share: d.hitRatio }, { count: d.miss }, { count: d.hit + d.stale + d.miss }] });
+    if (slowest?.cache === 'miss') evidence.push({ message: 'vEvSlowestMiss', values: [{ duration: slowest.ttfbMs }], text: slowest.url });
+    if (s.p95TtfbMs !== null) evidence.push({ message: 'vEvTtfbP95', values: [{ duration: s.p95TtfbMs }] });
+    return {
+      id: 'missesSlow',
+      level: slowTail ?? 'warn',
+      headline: { message: 'vMissSlow', values: [] },
+      impact: { message: 'vMissSlowImpact', values: [{ duration: miss! }, { duration: hit! }] },
+      suspects: ['origin', 'cdn'],
+      cleared: ['network'],
+      evidence,
+      actions: ['vActOriginTime', 'vActCacheKey'],
+      stats: ['missTtfb', 'cacheHit', 'ttfbP95'],
+    };
+  }
+  const evidence: VerdictLine[] = [];
+  if (s.medianTtfbMs !== null) evidence.push({ message: 'vEvTtfbHigh', values: [{ duration: s.medianTtfbMs }] });
+  if (slowest) evidence.push({ message: 'vEvSlowest', values: [{ duration: slowest.ttfbMs }], text: slowest.url });
+  return {
+    id: 'firstByteSlow',
+    level: slowTail!,
+    headline: { message: 'vTtfbSlow', values: [{ duration: s.p95TtfbMs ?? 0 }] },
+    suspects: hit !== null && hit >= 300 ? ['cdn', 'network'] : ['network', 'cdn'],
+    cleared: [],
+    evidence,
+    actions: ['vActCheckCdnCache', 'vActOtherNetwork'],
+    stats: ['ttfbP95', 'ttfb'],
+  };
+}
+
+function hitRatioLow(s: NetworkSummary, levels: Assessment['levels'], covered: boolean): VerdictFinding | null {
+  const d = s.delivery;
+  if (!levels.cacheHit || !d || d.hitRatio === null || covered) return null;
+  return {
+    id: 'hitRatioLow',
+    level: levels.cacheHit,
+    headline: { message: 'vHitRatioLow', values: [{ share: d.hitRatio }] },
+    suspects: ['cdn'],
+    cleared: [],
+    evidence: [{ message: 'vEvHitRatio', values: [{ share: d.hitRatio }, { count: d.miss }, { count: d.hit + d.stale + d.miss }] }],
+    actions: ['vActCacheKey', 'vActCacheTtl'],
+    stats: ['cacheHit'],
+  };
+}
+
+function networkSlow(s: NetworkSummary, levels: Assessment['levels']): VerdictFinding | null {
+  const level = levels.slowShare ?? levels.headroom;
+  if (!level) return null;
+  const slowFirstByte = s.medianTtfbMs !== null && s.medianTtfbMs >= 400;
+  const evidence: VerdictLine[] = [];
+  if (s.p10Headroom !== null) evidence.push({ message: 'vEvHeadroomLow', values: [{ times: s.p10Headroom }] });
+  if (slowFirstByte && s.medianTtfbMs !== null) evidence.push({ message: 'vEvTtfbHigh', values: [{ duration: s.medianTtfbMs }] });
+  return {
+    id: 'segmentsSlow',
+    level,
+    headline: { message: 'vSegmentsSlow', values: [{ share: s.slowShare ?? 0 }] },
+    suspects: slowFirstByte ? ['cdn', 'origin', 'network'] : ['network', 'cdn'],
+    cleared: [],
+    evidence,
+    actions: slowFirstByte ? ['vActCheckCdnCache', 'vActLowerRung'] : ['vActLowerRung', 'vActOtherNetwork'],
+    stats: ['headroom', 'slowShare'],
+  };
+}
+
+function networkLive(s: NetworkSummary): VerdictFinding | null {
+  if (s.playlistStallCount > 0) {
+    const cleared: Place[] = deliveryOk(s) ? ['network'] : [];
+    return {
+      id: 'liveStalled',
+      level: 'warn',
+      headline: { message: 'vLiveStalled', values: [{ duration: s.maxNoNewSegmentMs ?? 0 }] },
+      suspects: ['packager', 'origin'],
+      cleared,
+      evidence: [{ message: 'vEvNoNewSegment', values: [{ count: s.playlistStallCount }, { duration: s.maxNoNewSegmentMs ?? 0 }] }],
+      actions: ['vActCheckPackager', 'vActCheckOriginManifest'],
+      stats: ['liveChanges'],
+    };
+  }
+  const d = s.delivery;
+  if (d && d.playlistMaxAge !== null && d.playlistTarget !== null && d.playlistMaxAge > d.playlistTarget / 2) {
+    return {
+      id: 'playlistCached',
+      level: 'warn',
+      headline: { message: 'vPlaylistCached', values: [{ seconds: d.playlistMaxAge }, { seconds: d.playlistTarget }] },
+      suspects: ['cdn', 'origin'],
+      cleared: [],
+      evidence: [],
+      actions: ['vActPlaylistTtl'],
+      stats: ['playlistCache'],
+    };
+  }
+  return null;
+}
+
+const deliveryOk = (s: NetworkSummary) => s.segmentCount > 0 && (s.p10Headroom === null || s.p10Headroom >= 1.5) && (s.slowShare === null || s.slowShare < 0.05);
+
+/**
+ * The panel's verdict over what the tab requested: failures by status, slow
+ * first bytes tied to cache misses, a low hit ratio, slow segments and live
+ * manifests that stop or are cached too long.
+ */
+export function networkVerdictOf(s: NetworkSummary, assessment: Assessment, requests: readonly VerdictRequest[]): Verdict {
+  if (s.requestCount === 0 && requests.length === 0) return { state: 'waiting', findings: [] };
+  const byte = firstByte(s, assessment.levels, requests);
+  const findings = [
+    failedRequests(s, requests),
+    networkLive(s),
+    byte,
+    hitRatioLow(s, assessment.levels, byte?.id === 'missesSlow'),
+    networkSlow(s, assessment.levels),
+  ].filter((f): f is VerdictFinding => f !== null);
+  findings.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
+  const state: VerdictState = findings.some((f) => f.level === 'bad') ? 'bad' : findings.length > 0 ? 'warn' : 'ok';
+  return { state, findings };
 }

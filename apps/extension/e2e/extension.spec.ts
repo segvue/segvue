@@ -381,6 +381,63 @@ test.describe('SegVue in Chromium', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test('ties slow first bytes to cache misses in the DevTools panel, and filters the requests', async ({ context, extensionId, fixtureOrigin }) => {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const finished: Array<(e: unknown) => void> = [];
+      const noop = { addListener() {}, removeListener() {} };
+      const api = {
+        inspectedWindow: { tabId: 999_998, eval: (_c: string, cb?: (r: unknown, e: unknown) => void) => cb?.(undefined, { isException: true }) },
+        network: {
+          getHAR: (cb: (log: { entries: unknown[] }) => void) => cb({ entries: [] }),
+          onRequestFinished: { addListener: (fn: (e: unknown) => void) => finished.push(fn), removeListener() {} },
+          onNavigated: noop,
+        },
+        panels: { themeName: 'default' },
+      };
+      for (const host of [(globalThis as { chrome?: object }).chrome, (globalThis as { browser?: object }).browser]) {
+        if (host) Object.defineProperty(host, 'devtools', { value: api, configurable: true });
+      }
+      (window as unknown as { __feed: (url: string, mime: string, status: number, wait: number, content: string) => void }).__feed = (url, mime, status, wait, content) => {
+        const entry = {
+          request: { url, method: 'GET', headers: [] },
+          response: { status, headers: [{ name: 'x-cache', value: wait > 200 ? 'MISS' : 'HIT' }, { name: 'server', value: 'cloudfront' }], httpVersion: 'h2', bodySize: 400_000, content: { mimeType: mime, size: 400_000 } },
+          startedDateTime: new Date().toISOString(),
+          time: wait + 80,
+          timings: { blocked: 2, dns: -1, connect: -1, ssl: -1, send: 0, wait, receive: 80 },
+          getContent: (cb: (c: string, enc: string) => void) => cb(content, ''),
+        };
+        for (const fn of finished) fn(entry);
+      };
+    });
+    await page.goto(`chrome-extension://${extensionId}/devtools-panel.html`);
+    type Feed = (u: string, mime: string, status: number, wait: number, content: string) => void;
+    const feed = (u: string, mime: string, status: number, wait: number, content = '') =>
+      page.evaluate(([a, b, c, d, e]) => (window as unknown as { __feed: Feed }).__feed(a, b, c, d, e), [u, mime, status, wait, content] as [string, string, number, number, string]);
+    const playlist = ['#EXTM3U', '#EXT-X-TARGETDURATION:4', '#EXT-X-MEDIA-SEQUENCE:0', ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `#EXTINF:4,\nseg${i}.ts`)].join('\n');
+    await feed(`${fixtureOrigin}/v/720p.m3u8`, 'application/vnd.apple.mpegurl', 200, 40, playlist);
+    for (let i = 0; i < 8; i++) await feed(`${fixtureOrigin}/v/seg${i}.ts`, 'video/mp2t', i === 6 ? 404 : 200, i === 3 ? 2600 : i === 5 ? 900 : 60);
+
+    // One finding names the cause: misses are slow, hits are fast, so the line is fine.
+    await expect(page.locator('.verdict .verdict-headline')).toHaveText('Slow first bytes come from CDN cache misses.', { timeout: 10_000 });
+    await expect(page.locator('.verdict .cleared')).toContainText('network');
+    await expect(page.locator('.verdict')).toContainText('The slowest request (2.6 sec) was a miss too');
+    // The failed segment is a finding of its own, under the first.
+    await expect(page.locator('.verdict-other')).toContainText('404');
+    // The verdict's button filters the list to the misses; the chips switch back.
+    await page.getByRole('button', { name: 'Show misses only' }).click();
+    await expect(page.locator('table.requests tbody tr.row')).toHaveCount(2);
+    await page.locator('.filter-chips .chip', { hasText: 'Failed' }).click();
+    await expect(page.locator('table.requests tbody tr.row')).toHaveCount(1);
+    await page.locator('.filter-chips .chip', { hasText: 'All' }).click();
+    await expect(page.locator('table.requests tbody tr.row')).toHaveCount(8);
+    // Docked narrow, the figures go two to a row and nothing runs past the edge.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    const [a, b] = await page.locator('.kpis .kpi').evaluateAll((els) => els.slice(0, 2).map((el) => el.getBoundingClientRect().top));
+    expect(a).toBe(b);
+  });
+
   test('keeps request URLs readable in a narrow DevTools panel', async ({ context, extensionId, fixtureOrigin }) => {
     // The panel page runs as an ordinary extension page with the devtools API stubbed; finished requests are fed in.
     const page = await context.newPage();

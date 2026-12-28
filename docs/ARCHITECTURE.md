@@ -27,7 +27,7 @@ The UI thread only drives playback, timestamps player and `<video>` events, and 
 - `metrics/`: one collector per group of figures (downloads, playback, quality, samples, playlists, timeline). The aggregator routes events to them and assembles the summary. A new figure goes in the collector it belongs to.
 - `metrics/segment-stats.ts`: throughput, first byte and headroom, shared by the player page and the DevTools panel so both compute them the same way.
 - `diagnosis.ts`: the stream diagnosis as a table of rules, each with its figure, direction and limits per goal. Tune limits there.
-- `verdict.ts`: reads the summary as a whole into findings: what happened, where it most likely comes from (packager, origin, CDN, network, player, device, DRM, the address, a token, site access), what is ruled out, the evidence and what to try. It reuses the rule table's limits; the player page shows it first.
+- `verdict.ts`: reads the summary as a whole into findings: what happened, where it most likely comes from (packager, origin, CDN, network, player, device, DRM, the address, a token, site access), what is ruled out, the evidence and what to try. It reuses the rule table's limits; the player page shows it first. `networkVerdictOf` does the same for the DevTools panel from its network summary and request rows (cache misses against hits, failures by status, live manifests).
 - `checks.ts`: every manifest check with its severity, message and the values its message shows. A new check is one row there plus its message.
 
 The core returns codes and numbers only; all text is translated in the UI from `_locales`. Each language's text is its own chunk, loaded only when picked; with Auto, pages use Chrome's own copy.
