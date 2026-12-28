@@ -142,6 +142,8 @@ video { width: 100%; height: 100%; display: block; background: var(--sv-video-bg
 /* Start-up waterfall, opened from the start-up figure. */
 .metric-action { margin: 4px 0 0; }
 .metric-action button.link, .stat-line button.link { padding: 2px 0; color: var(--sv-accent-text); font-weight: 700; }
+/* In the list, the action goes on its own line under the value. */
+.stat-line button.link { display: block; margin: 2px 0 0 auto; }
 .waterfall { display: grid; gap: var(--sv-space-2); margin: var(--sv-space-3) 0; padding-top: var(--sv-space-3); border-top: 1px solid var(--sv-border); }
 .wf-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sv-space-2); font-size: var(--sv-fs-2); }
 .wf-scroll { overflow-x: auto; }

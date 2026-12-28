@@ -150,8 +150,9 @@ select option { color: var(--sv-text); background: var(--sv-surface); }
 .stat-list-group dl { margin: 0; }
 .stat-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sv-space-2); padding: 5px 0; border-bottom: 1px dashed var(--sv-border); cursor: help; }
 .stat-line:last-child { border-bottom: none; }
-.stat-line dt { font-size: var(--sv-fs-2); color: var(--sv-text-2); min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
-.stat-line dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The name takes the room it needs and wraps between words; the value keeps to the right. */
+.stat-line dt { flex: 1 1 7em; min-width: 6em; font-size: var(--sv-fs-2); color: var(--sv-text-2); overflow-wrap: break-word; line-height: 1.35; }
+.stat-line dd { flex: 0 1 auto; min-width: 0; margin: 0; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stat-line-value { font-size: var(--sv-fs-4); font-weight: 700; color: var(--sv-text); }
 .stat-line-value .metric-unit { margin-left: 2px; font-weight: 500; }
 .stat-line-sub { display: block; font-size: var(--sv-fs-1); color: var(--sv-text-muted); }

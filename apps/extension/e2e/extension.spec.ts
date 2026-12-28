@@ -334,11 +334,13 @@ test.describe('SegVue in Chromium', () => {
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
     await expect(page.locator('table.log')).toContainText('Live manifest stopped', { timeout: 30_000 });
     await expect(page.locator('table.log')).toContainText('no segment after 3');
-    // The start-up figure's "Show steps" has its own line, clear of the value above it.
-    const startup = page.locator('.metric:has(.metric-action)');
-    const value = await startup.locator('.metric-value').boundingBox();
-    const action = await startup.locator('.metric-action button').boundingBox();
-    expect(value && action && action.y >= value.y + value.height).toBe(true);
+    // The start-up figure's "Show steps" sits on its own line under the value, and its name isn't squeezed.
+    const startup = page.locator('#stat-startup');
+    const value = await startup.locator('.metric-value, .stat-line-value').boundingBox();
+    const action = await startup.getByRole('button', { name: 'Show steps' }).boundingBox();
+    const name = await startup.locator('dt').boundingBox();
+    expect(value && action && action.y >= value.y + value.height - 1).toBe(true);
+    expect(name && name.height < 48 && name.width > 40).toBe(true);
     // The start-up steps time the MPD and have no playlist step, since DASH has none.
     await page.getByRole('button', { name: 'Show steps' }).click();
     const steps = page.locator('#startup-steps');
