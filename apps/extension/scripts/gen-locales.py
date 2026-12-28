@@ -1174,6 +1174,7 @@ MESSAGES = {
     "kThroughput": ("Throughput", "처리량", "スループット", None),
     "vBasisNetwork": ("From this tab's network requests only.", "이 탭의 네트워크 요청만 보고 판단했어요.", "このタブのネットワーク要求だけで判断しています。", None),
     "kFirstFrame": ("First frame", "첫 화면까지", "最初の画面まで", None),
+    "kFirstFrameReady": ("already buffered before Play", "재생 전에 이미 받아 둠", "再生前に読み込み済み", None),
     "kFirstFrameLoaded": ("loaded ahead, $DURATION$ from opening", "미리 받아 둠, 열고부터 $DURATION$", "事前に読み込み、開いてから$DURATION$", {"duration": 1}),
     "kStalls": ("Stalls", "멈춤", "停止", None),
     "kStallsSub": ("$DURATION$, $SHARE$ of watching", "$DURATION$, 시청 시간의 $SHARE$", "$DURATION$、視聴時間の$SHARE$", {"duration": 1, "share": 2}),
@@ -1476,7 +1477,10 @@ MESSAGES = {
     "compareBad": ("$COUNT$ over limit", "기준 초과 $COUNT$", "基準超え$COUNT$", {"count": 1}),
     "compareWarn": ("$COUNT$ near limit", "주의 $COUNT$", "注意$COUNT$", {"count": 1}),
     "compareFigures": ("Figures", "수치 비교", "数値の比較", None),
-    "compareBaseline": ("Changes are against the first column. Best and worst of each row are coloured.", "변화는 첫 번째 열과 비교한 값이에요. 줄마다 가장 좋은 값과 나쁜 값에 색을 칠해요.", "変化は1列目との比較です。行ごとに最良と最悪の値に色を付けます。", None),
+    "compareBaseline": ("Changes are against the first column; changes of 10% or more are coloured. Each row marks its best and worst value.", "변화는 첫 번째 열과 비교한 값이고, 10% 이상 달라진 것만 색을 칠해요. 줄마다 가장 좋은 값과 나쁜 값을 표시해요.", "変化は1列目との比較で、10%以上の変化だけ色を付けます。行ごとに最良と最悪の値に印を付けます。", None),
+    "chartsEmpty": ("Charts appear once the stream starts playing.", "재생이 시작되면 차트가 나타나요.", "再生が始まるとグラフが表示されます。", None),
+    "compareBest": ("best", "최고", "最良", None),
+    "compareWorst": ("worst", "최저", "最悪", None),
     "compareLength": ("Session length", "세션 길이", "セッションの長さ", None),
 }
 

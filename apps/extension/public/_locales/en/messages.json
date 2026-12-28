@@ -2837,6 +2837,9 @@
   "kFirstFrame": {
     "message": "First frame"
   },
+  "kFirstFrameReady": {
+    "message": "already buffered before Play"
+  },
   "kFirstFrameLoaded": {
     "message": "loaded ahead, $DURATION$ from opening",
     "placeholders": {
@@ -4183,7 +4186,16 @@
     "message": "Figures"
   },
   "compareBaseline": {
-    "message": "Changes are against the first column. Best and worst of each row are coloured."
+    "message": "Changes are against the first column; changes of 10% or more are coloured. Each row marks its best and worst value."
+  },
+  "chartsEmpty": {
+    "message": "Charts appear once the stream starts playing."
+  },
+  "compareBest": {
+    "message": "best"
+  },
+  "compareWorst": {
+    "message": "worst"
   },
   "compareLength": {
     "message": "Session length"

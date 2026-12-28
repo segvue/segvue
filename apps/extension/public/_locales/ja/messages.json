@@ -2837,6 +2837,9 @@
   "kFirstFrame": {
     "message": "最初の画面まで"
   },
+  "kFirstFrameReady": {
+    "message": "再生前に読み込み済み"
+  },
   "kFirstFrameLoaded": {
     "message": "事前に読み込み、開いてから$DURATION$",
     "placeholders": {
@@ -4183,7 +4186,16 @@
     "message": "数値の比較"
   },
   "compareBaseline": {
-    "message": "変化は1列目との比較です。行ごとに最良と最悪の値に色を付けます。"
+    "message": "変化は1列目との比較で、10%以上の変化だけ色を付けます。行ごとに最良と最悪の値に印を付けます。"
+  },
+  "chartsEmpty": {
+    "message": "再生が始まるとグラフが表示されます。"
+  },
+  "compareBest": {
+    "message": "最良"
+  },
+  "compareWorst": {
+    "message": "最悪"
   },
   "compareLength": {
     "message": "セッションの長さ"

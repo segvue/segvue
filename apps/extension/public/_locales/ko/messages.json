@@ -2837,6 +2837,9 @@
   "kFirstFrame": {
     "message": "첫 화면까지"
   },
+  "kFirstFrameReady": {
+    "message": "재생 전에 이미 받아 둠"
+  },
   "kFirstFrameLoaded": {
     "message": "미리 받아 둠, 열고부터 $DURATION$",
     "placeholders": {
@@ -4183,7 +4186,16 @@
     "message": "수치 비교"
   },
   "compareBaseline": {
-    "message": "변화는 첫 번째 열과 비교한 값이에요. 줄마다 가장 좋은 값과 나쁜 값에 색을 칠해요."
+    "message": "변화는 첫 번째 열과 비교한 값이고, 10% 이상 달라진 것만 색을 칠해요. 줄마다 가장 좋은 값과 나쁜 값을 표시해요."
+  },
+  "chartsEmpty": {
+    "message": "재생이 시작되면 차트가 나타나요."
+  },
+  "compareBest": {
+    "message": "최고"
+  },
+  "compareWorst": {
+    "message": "최저"
   },
   "compareLength": {
     "message": "세션 길이"
