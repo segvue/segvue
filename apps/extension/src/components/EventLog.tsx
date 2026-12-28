@@ -108,7 +108,9 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
       const describe = (index: number | null) => {
         if (index === null) return DASH;
         const r = ladder.find((x) => x.index === index && x.kind === entry.mediaKind);
-        return r?.height ? `${r.height}p ${formatBitrate(r.bitrate)}` : formatBitrate(r?.bitrate);
+        if (r?.height) return `${r.height}p ${formatBitrate(r.bitrate)}`;
+        // A media playlist alone has no resolution or bitrate: name the rendition by its place.
+        return r?.bitrate ? formatBitrate(r.bitrate) : `#${index + 1}`;
       };
       const arrow = entry.direction === 'down' ? '↓' : entry.direction === 'up' ? '↑' : '→';
       const manual = entry.manual ? ` · ${t('logSwitchManual')}` : '';

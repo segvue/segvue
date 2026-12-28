@@ -275,6 +275,7 @@ tr.warn td, tr.warn td.time { color: var(--sv-bad); }
 .chart + .chart { margin-top: var(--sv-space-4); padding-top: var(--sv-space-4); border-top: 1px solid var(--sv-border); }
 /* Charts sit two to a row where each still gets a readable width. */
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: var(--sv-space-5); }
+.chart-empty { margin: 0; padding: var(--sv-space-6) var(--sv-space-2); text-align: center; }
 .charts > .chart + .chart { margin-top: 0; padding-top: 0; border-top: 0; }
 .chart .u-legend { font-size: var(--sv-fs-2); text-align: left; color: var(--sv-text-2); margin-top: var(--sv-space-1); }
 .chart .u-legend th { color: var(--sv-text-2); font-weight: 500; font-size: var(--sv-fs-2); background: none; position: static; }

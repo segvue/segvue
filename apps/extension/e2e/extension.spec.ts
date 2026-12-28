@@ -100,6 +100,9 @@ test.describe('SegVue in Chromium', () => {
 
   test('plays a ClearKey stream with a license server', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const page = await openPage('player.html');
+    // Before any stream, the chart panel says when charts come instead of drawing empty axes.
+    await expect(page.locator('.chart-empty')).toHaveText('Charts appear once the stream starts playing.');
+    await expect(page.locator('.charts')).toHaveCount(0);
     await page.locator('.urlbar .request-toggle').click();
     await page.locator('.license-system select').selectOption('clearkey');
     await page.locator('.request-options input.license-url').fill(`${fixtureOrigin}/license`);
@@ -258,6 +261,13 @@ test.describe('SegVue in Chromium', () => {
     // The two newest are picked at the start, side by side.
     await expect(page.locator('table.compare thead th')).toHaveCount(3);
     await expect(page.locator('table.compare tbody tr').first()).toBeVisible();
+    // Best and worst are only relative, so they are named, not painted red or green.
+    const ranked = page.locator('table.compare td.worst').first();
+    if (await ranked.count()) {
+      await expect(ranked.locator('.rank')).toHaveText('worst');
+      const [cell, text] = await ranked.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el.closest('table')!).color]);
+      expect(cell).toBe(text);
+    }
     // Taking one out leaves one column.
     await page.locator('table.saved-list input[type=checkbox]').first().uncheck();
     await expect(page.locator('table.compare thead th')).toHaveCount(2);

@@ -41,7 +41,8 @@ function f(): Formatters {
 export const DASH = '–';
 
 export function formatBitrate(bps: number | null | undefined): string {
-  if (bps == null || !Number.isFinite(bps)) return DASH;
+  // A manifest with no bitrate reads as 0: unknown, not "0 kb/s".
+  if (bps == null || !Number.isFinite(bps) || bps <= 0) return DASH;
   if (bps >= 1e9) return f().gbps.format(bps / 1e9);
   return bps >= 1e6 ? f().mbps.format(bps / 1e6) : f().kbps.format(bps / 1000);
 }

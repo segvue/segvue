@@ -53,6 +53,9 @@ export const PlayerCharts = memo(function PlayerCharts({ samples, segments, pane
     if (open.value) feed.send(data as unknown as Array<ArrayLike<number | null>>);
   });
 
+  // Before the first sample, empty axes would only show made-up ranges.
+  if (samples.value.t.length === 0) return <p class="muted chart-empty">{t('chartsEmpty')}</p>;
+
   return (
     <div class="charts">
       <Chart

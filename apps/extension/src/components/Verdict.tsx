@@ -196,7 +196,8 @@ export function viewerKpis(s: Summary, verdict: VerdictData, levels: Assessment[
     label: t('kFirstFrame'),
     value: s.startupMs === null ? (s.startupState === 'waiting' ? t('startupWaiting') : '–') : formatDuration(s.startupMs),
     whole: s.startupMs === null,
-    sub: preloaded ? t('kFirstFrameLoaded', formatDuration(s.firstFrameMs)) : undefined,
+    // A few milliseconds means the picture was already buffered when Play was pressed, not a fast server.
+    sub: preloaded ? t('kFirstFrameLoaded', formatDuration(s.firstFrameMs)) : s.startupMs !== null && s.startupMs < 50 ? t('kFirstFrameReady') : undefined,
     level: levels.startup,
   });
   const soon = verdict.findings.find((f) => f.id === 'liveStalled');
