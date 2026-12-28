@@ -137,7 +137,7 @@ describe('network verdict', () => {
     expect(v.findings.map((f) => f.id)).toEqual(['missesSlow', 'failedRequests']);
     expect(v.findings[0]).toMatchObject({ level: 'bad', suspects: ['origin', 'cdn'], cleared: ['network'] });
     expect(v.findings[0]!.evidence).toContainEqual({ message: 'vEvSlowestMiss', values: [{ duration: 2600 }], text: 'https://cdn.example/seg3.ts' });
-    expect(v.findings[1]).toMatchObject({ level: 'warn', headline: { message: 'vReqFailed', values: [{ count: 1 }, { count: 404 }] } });
+    expect(v.findings[1]).toMatchObject({ level: 'warn', headline: { message: 'vReqFailedOne', values: [{ count: 404 }] } });
   });
 
   it('reads failures by their status and waits before any request', async () => {

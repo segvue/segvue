@@ -2665,6 +2665,22 @@
       }
     }
   },
+  "vSegmentsTight": {
+    "message": "セグメントの余裕が少なく、遅い10%は実時間の$TIMES$です。",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vReqFailedOne": {
+    "message": "1件の要求が$STATUS$で失敗しました。",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
   "vSegmentsSlow": {
     "message": "セグメントの$SHARE$が再生より遅く届きました。",
     "placeholders": {

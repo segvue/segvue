@@ -1144,6 +1144,8 @@ MESSAGES = {
     "vMissSlowImpact": ("Misses wait $MISS$ for the first byte (median), hits $HIT$.", "미스는 첫 바이트까지 중앙값 $MISS$, 히트는 $HIT$예요.", "ミスは最初のバイトまで中央値$MISS$、ヒットは$HIT$です。", {"miss": 1, "hit": 2}),
     "vTtfbSlow": ("The first byte takes $DURATION$ at the 95th percentile.", "첫 바이트가 95%에서 $DURATION$ 걸려요.", "最初のバイトが95パーセンタイルで$DURATION$かかります。", {"duration": 1}),
     "vHitRatioLow": ("The CDN cache served only $SHARE$ of segments.", "CDN 캐시가 세그먼트의 $SHARE$만 내줬어요.", "CDNキャッシュはセグメントの$SHARE$しか返していません。", {"share": 1}),
+    "vSegmentsTight": ("Segments arrive with little room: the slowest tenth at $TIMES$ real time.", "세그먼트가 여유 없이 받아져요. 느린 10%는 실시간의 $TIMES$예요.", "セグメントの余裕が少なく、遅い10%は実時間の$TIMES$です。", {"times": 1}),
+    "vReqFailedOne": ("1 request failed, with $STATUS$.", "요청 1개가 $STATUS$로 실패했어요.", "1件の要求が$STATUS$で失敗しました。", {"status": 1}),
     "vSegmentsSlow": ("$SHARE$ of segments downloaded slower than they play.", "세그먼트의 $SHARE$가 재생보다 느리게 받아졌어요.", "セグメントの$SHARE$が再生より遅く届きました。", {"share": 1}),
     "vPlaylistCached": ("The live manifest is cached for $MAXAGE$, more than half its $TARGET$ target duration.", "라이브 매니페스트가 $MAXAGE$ 캐시돼요. 목표 길이 $TARGET$의 절반이 넘어요.", "ライブマニフェストが$MAXAGE$キャッシュされます。目標長$TARGET$の半分を超えています。", {"maxage": 1, "target": 2}),
     "vEvFailedExample": ("Latest", "가장 최근", "最新", None),

@@ -2665,6 +2665,22 @@
       }
     }
   },
+  "vSegmentsTight": {
+    "message": "Segments arrive with little room: the slowest tenth at $TIMES$ real time.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vReqFailedOne": {
+    "message": "1 request failed, with $STATUS$.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
   "vSegmentsSlow": {
     "message": "$SHARE$ of segments downloaded slower than they play.",
     "placeholders": {
