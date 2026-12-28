@@ -15,8 +15,9 @@ table.compare th[scope='row'] { text-align: left; font-weight: 600; color: var(-
 table.compare thead th { vertical-align: bottom; font-family: var(--sv-mono); font-size: var(--sv-fs-1); font-weight: 500; word-break: break-all; }
 table.compare .col-index { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; background: var(--sv-accent-soft); color: var(--sv-accent-text); font-family: var(--sv-font); font-weight: 700; }
 table.compare .col-when { display: block; color: var(--sv-text-muted); font-family: var(--sv-font); }
-table.compare td.best { color: var(--sv-good); font-weight: 600; }
-table.compare td.worst { color: var(--sv-bad); font-weight: 600; }
+/* Best and worst are relative: the worst of four healthy runs is still healthy, so they get weight, not a verdict colour. */
+table.compare td.best, table.compare td.worst { font-weight: 600; }
+table.compare .rank { margin-inline-start: var(--sv-space-1); font-size: var(--sv-fs-1); font-weight: 400; color: var(--sv-text-muted); }
 table.compare .diff { display: block; font-size: var(--sv-fs-1); color: var(--sv-text-muted); font-weight: 400; }
 table.compare .diff.ok { color: var(--sv-good); }
 table.compare .diff.danger { color: var(--sv-bad); }
