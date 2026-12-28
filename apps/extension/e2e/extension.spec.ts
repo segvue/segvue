@@ -17,6 +17,33 @@ test.describe('SegVue in Chromium', () => {
     // The ladder from the master playlist, with its frame rate column.
     await expect(page.locator('.ladder table')).toContainText('320×180');
     await expect(page.locator('.chart canvas').first()).toBeVisible();
+    // The verdict comes first, with what the viewer got under it.
+    await expect(page.locator('.verdict .verdict-headline')).not.toBeEmpty();
+    await expect(page.locator('.kpis .kpi')).toHaveCount(4);
+    // Every figure is folded under the verdict until asked for.
+    await expect(page.locator('.summary-panel details.all-figures')).not.toHaveAttribute('open', '');
+    // At phone width nothing pushes the page wider than the screen.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('tells a missing stream apart from a blocked one', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const page = await openPage(`player.html?url=${encodeURIComponent(`${fixtureOrigin}/nothing/here.m3u8`)}`);
+    // The server answered 404: the verdict says the file isn't there, and doesn't ask for site access.
+    await expect(page.locator('.verdict .verdict-headline')).toContainText('404', { timeout: 30_000 });
+    await expect(page.locator('.verdict')).toContainText("isn't at this address");
+    await expect(page.locator('.access')).toHaveCount(0);
+    // Nothing was measured, so the empty figures and charts stay out of the way.
+    await expect(page.locator('.summary-panel')).toHaveCount(0);
+    await expect(page.locator('#charts-panel')).toBeHidden();
+    // The evidence copies as text for a ticket.
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: 'Copy evidence' }).click();
+    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain('404');
+    expect(copied).toContain('/nothing/here.m3u8');
     expect(pageErrors).toEqual([]);
   });
 
@@ -262,6 +289,7 @@ test.describe('SegVue in Chromium', () => {
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
     // Without site access the player itself is refused and offers to ask for it...
     await expect(page.locator('.access button.primary')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.verdict .verdict-headline')).toContainText('No answer came back');
     // ...and the check panel says why, without running the manifest check. Playlists and
     // segments are probed only once the player loads them, which needs the site access.
     await expect(page.locator('.inspection .finding', { hasText: 'CORS' })).toHaveCount(1, { timeout: 20_000 });
@@ -325,6 +353,9 @@ test.describe('SegVue in Chromium', () => {
     const url = `${fixtureOrigin}/stalled.m3u8`;
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
     await expect(page.locator('table.log')).toContainText('Live manifest stopped', { timeout: 30_000 });
+    // The verdict reads it as one finding and points at the packager or origin.
+    await expect(page.locator('.verdict .verdict-headline')).toContainText('brought no new segment');
+    await expect(page.locator('.verdict .suspects')).toContainText('encoder or packager');
     await expect(page.locator('table.log')).toContainText('no segment after 3');
     expect(pageErrors).toEqual([]);
   });
@@ -335,7 +366,7 @@ test.describe('SegVue in Chromium', () => {
     await expect(page.locator('table.log')).toContainText('Live manifest stopped', { timeout: 30_000 });
     await expect(page.locator('table.log')).toContainText('no segment after 3');
     // The start-up figure's "Show steps" sits on its own line under the value, and its name isn't squeezed.
-    const startup = page.locator('#stat-startup');
+    const startup = page.locator('#kpi-startup');
     const value = await startup.locator('.metric-value, .stat-line-value').boundingBox();
     const action = await startup.getByRole('button', { name: 'Show steps' }).boundingBox();
     const name = await startup.locator('dt').boundingBox();

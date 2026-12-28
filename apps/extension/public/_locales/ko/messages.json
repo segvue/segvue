@@ -2154,6 +2154,525 @@
   "guideDevtools2": {
     "message": "첫 바이트 95%: 중앙값에 가깝게"
   },
+  "vStateWaiting": {
+    "message": "측정 중"
+  },
+  "vStateOk": {
+    "message": "잘 재생돼요"
+  },
+  "vStateWarn": {
+    "message": "살펴볼 것"
+  },
+  "vStateBad": {
+    "message": "문제"
+  },
+  "vStateSoon": {
+    "message": "곧 멈춰요"
+  },
+  "vStateFailed": {
+    "message": "재생 못 함"
+  },
+  "vWaiting": {
+    "message": "재생을 판단할 첫 세그먼트를 기다리고 있어요."
+  },
+  "vAllGood": {
+    "message": "지금까지 문제 없이 재생돼요."
+  },
+  "vSuspects": {
+    "message": "원인 쪽: $PLACES$",
+    "placeholders": {
+      "places": {
+        "content": "$1"
+      }
+    }
+  },
+  "vCleared": {
+    "message": "정상으로 보임: $PLACES$",
+    "placeholders": {
+      "places": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTry": {
+    "message": "해 볼 것"
+  },
+  "vOther": {
+    "message": "그 밖에"
+  },
+  "vCopy": {
+    "message": "근거 복사"
+  },
+  "vCopied": {
+    "message": "복사했어요"
+  },
+  "vShowTimeline": {
+    "message": "타임라인에서 보기"
+  },
+  "vWhy": {
+    "message": "지표별 판정 보기"
+  },
+  "vAllFigures": {
+    "message": "모든 지표 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vBasis": {
+    "message": "SegVue 자체 플레이어($ENGINE$)에서 잰 값이에요. 사이트 플레이어는 다를 수 있어요.",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
+  },
+  "vPlaceAddress": {
+    "message": "주소"
+  },
+  "vPlaceAuth": {
+    "message": "토큰·인증"
+  },
+  "vPlaceAccess": {
+    "message": "SegVue 사이트 접근 권한"
+  },
+  "vPlacePackager": {
+    "message": "인코더·패키저"
+  },
+  "vPlaceOrigin": {
+    "message": "오리진"
+  },
+  "vPlaceCdn": {
+    "message": "CDN"
+  },
+  "vPlaceNetwork": {
+    "message": "회선"
+  },
+  "vPlaceDrm": {
+    "message": "DRM 라이선스"
+  },
+  "vPlaceAds": {
+    "message": "광고 삽입"
+  },
+  "vPlacePlayer": {
+    "message": "플레이어"
+  },
+  "vPlaceDevice": {
+    "message": "기기·브라우저"
+  },
+  "vFailed": {
+    "message": "재생이 시작되지 않았어요."
+  },
+  "vNotFound": {
+    "message": "서버가 $STATUS$로 답했어요. 이 주소에 스트림이 없어요.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vNotFoundWhy": {
+    "message": "권한이나 CORS 문제는 아니에요. 서버는 응답했고, 그 파일이 없다고 했어요. 주소가 틀렸거나, 라이브가 끝났거나, 서명 주소가 다른 파일을 가리키는 경우가 많아요."
+  },
+  "vRefused": {
+    "message": "서버가 $STATUS$로 요청을 거절했어요. 받아들이지 않는 토큰, 서명이나 쿠키예요.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vServerError": {
+    "message": "서버가 $STATUS$ 오류로 답했어요.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vOtherStatus": {
+    "message": "서버가 $STATUS$로 답해서 불러오지 못했어요.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vMediaError": {
+    "message": "브라우저가 이 스트림을 디코딩하지 못했어요."
+  },
+  "vNoResponse": {
+    "message": "응답을 받지 못했어요. 요청이 막혔거나 연결되지 않았어요."
+  },
+  "vNoResponseWhy": {
+    "message": "HTTP 상태가 없으면 보통 SegVue에 사이트 접근 권한이 없거나, 서버가 다른 사이트를 허용하지 않거나(CORS), 회선이나 DNS가 실패한 경우예요."
+  },
+  "vLicenseFailed": {
+    "message": "DRM 라이선스 요청이 실패했어요."
+  },
+  "vKeyIssue": {
+    "message": "이 기기나 출력에서는 DRM 키를 쓸 수 없어요."
+  },
+  "vLiveStalled": {
+    "message": "라이브 매니페스트가 $DURATION$ 동안 새 세그먼트를 내놓지 않았어요.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vImpactBufferLeft": {
+    "message": "남은 버퍼 $SECONDS$가 다 쓰이면 화면이 멈춰요.",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vImpactStalled": {
+    "message": "시청자는 $COUNT$번, 모두 $DURATION$ 멈춤을 겪었어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vRebuffering": {
+    "message": "재생이 $COUNT$번, 모두 $DURATION$ 멈췄어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vSlowStart": {
+    "message": "첫 화면까지 $DURATION$ 걸렸어요.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vAuthLater": {
+    "message": "재생 중 요청 $COUNT$개가 $STATUS$로 거절됐어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vQualityDrops": {
+    "message": "화질이 $COUNT$번 내려갔어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vBitrateOver": {
+    "message": "세그먼트 실제 비트레이트가 매니페스트에 적힌 값의 $TIMES$예요.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vPeakOver": {
+    "message": "가장 높은 세그먼트 비트레이트가 적힌 최대값의 $TIMES$예요.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vLatency": {
+    "message": "시청자가 라이브보다 $SECONDS$ 늦게 보고 있어요.",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vWhatManifest": {
+    "message": "실패한 요청: 매니페스트"
+  },
+  "vWhatSegment": {
+    "message": "실패한 요청: 세그먼트"
+  },
+  "vWhatKey": {
+    "message": "실패한 요청: 키 파일"
+  },
+  "vWhatRequest": {
+    "message": "실패한 요청"
+  },
+  "vEvRequest": {
+    "message": "주소"
+  },
+  "vEvPlayerCode": {
+    "message": "플레이어 오류 코드"
+  },
+  "vEvKeySystem": {
+    "message": "키 시스템"
+  },
+  "vEvTokenExpired": {
+    "message": "주소의 서명 시간이 지났어요."
+  },
+  "vEvNoNewSegment": {
+    "message": "$COUNT$번 멈춤, 가장 길게 $DURATION$ 기다림",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvReloadsOnTime": {
+    "message": "CDN은 매번 제때 답했지만 같은 예전 세그먼트만 줬어요."
+  },
+  "vEvHeadroomFine": {
+    "message": "세그먼트는 빨리 받아요. 느린 10%도 실시간의 $TIMES$예요.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvHeadroomLow": {
+    "message": "느린 10% 세그먼트는 실시간의 $TIMES$ 속도로 받았어요.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvSlowShare": {
+    "message": "세그먼트의 $SHARE$가 재생 길이보다 오래 걸려 받아졌어요.",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvTtfbHigh": {
+    "message": "첫 바이트까지 중앙값 $DURATION$ 걸려요.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvThroughput": {
+    "message": "받는 속도 $DOWN$ kb/s, 본 화질 $PLAYED$ kb/s",
+    "placeholders": {
+      "down": {
+        "content": "$1"
+      },
+      "played": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvAdBoundary": {
+    "message": "멈춤 $COUNT$번이 광고 경계에서 시작됐어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvDrops": {
+    "message": "프레임의 $SHARE$가 버려졌어요.",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvBufferLeft": {
+    "message": "남은 버퍼: $SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvLicenseTime": {
+    "message": "라이선스에 $DURATION$ 걸렸어요.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvTarget": {
+    "message": "목표 지연 $SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvLatencyRising": {
+    "message": "지연이 늘고 있어요: $RATE$",
+    "placeholders": {
+      "rate": {
+        "content": "$1"
+      }
+    }
+  },
+  "vActCheckPath": {
+    "message": "주소의 경로와 파일 이름을 확인해요."
+  },
+  "vActCopyFromSite": {
+    "message": "사이트에서 재생된다면 DevTools의 SegVue 탭에서 실제로 쓰는 주소를 복사해요."
+  },
+  "vActSignedUrl": {
+    "message": "서명 주소라면 토큰이 붙은 전체 주소로 다시 열어요."
+  },
+  "vActFreshUrl": {
+    "message": "사이트에서 새 서명 주소를 받아 다시 열어요."
+  },
+  "vActHeaders": {
+    "message": "요청 옵션에 사이트가 보내는 헤더나 쿠키를 넣어요."
+  },
+  "vActCarryToken": {
+    "message": "요청 옵션에서 주소의 쿼리(토큰)를 세그먼트와 키에도 붙이게 켜요."
+  },
+  "vActRetryLater": {
+    "message": "잠시 뒤 다시 해 보고, 계속되면 오리진이나 CDN 로그를 확인해요."
+  },
+  "vActCheckOrigin": {
+    "message": "같은 주소를 오리진에 직접 요청해 CDN과 오리진 중 어디의 응답인지 봐요."
+  },
+  "vActCheckCodecs": {
+    "message": "매니페스트의 CODECS가 실제 세그먼트와 맞는지 봐요. 매니페스트 검사가 비교해 줘요."
+  },
+  "vActOtherBrowser": {
+    "message": "다른 브라우저나 기기에서도 재생해 봐요."
+  },
+  "vActLicenseServer": {
+    "message": "라이선스 서버 주소와 그 응답을 확인해요."
+  },
+  "vActLicenseHeaders": {
+    "message": "요청 옵션에 라이선스 서버가 요구하는 헤더를 넣어요."
+  },
+  "vActHdcp": {
+    "message": "라이선스가 보호된 출력(HDCP)을 요구해요. 외부 모니터나 화면 캡처 없이 해 봐요."
+  },
+  "vActRetry": {
+    "message": "다시 재생해 보고, 같은 식으로 실패하면 근거를 복사해 티켓에 붙여요."
+  },
+  "vActAllowAccess": {
+    "message": "SegVue가 묻는다면 이 사이트 접근을 허용해요."
+  },
+  "vActCors": {
+    "message": "다른 사이트에서도 재생돼야 한다면 서버에 CORS 허용 헤더가 필요해요."
+  },
+  "vActOpenDirect": {
+    "message": "주소를 새 탭에서 열어 응답이 오는지 봐요."
+  },
+  "vActCheckPackager": {
+    "message": "인코더에 입력이 들어오는지, 패키저가 새 세그먼트를 쓰고 있는지 확인해요."
+  },
+  "vActCheckOriginManifest": {
+    "message": "오리진에서 매니페스트를 직접 받아 봐요. 거기서도 그대로면 CDN 탓이 아니에요."
+  },
+  "vActCheckCdnCache": {
+    "message": "DevTools 패널에서 캐시 히트와 미스를 비교해요. 미스가 느리면 오리진 쪽이에요."
+  },
+  "vActLowerRung": {
+    "message": "화질 단계에 더 낮은 것을 넣거나 낮은 화질로 시작해요."
+  },
+  "vActOtherNetwork": {
+    "message": "다른 회선에서 재생해 회선과 CDN을 구분해요."
+  },
+  "vActAdSplice": {
+    "message": "광고가 붙는 자리를 확인해요. 광고 경계에서 세그먼트가 맞물려야 해요."
+  },
+  "vActPlayerBuffer": {
+    "message": "전송은 충분히 빨랐어요. 플레이어의 버퍼 설정을 살펴봐요."
+  },
+  "vActShortFirstSegment": {
+    "message": "첫 세그먼트를 짧게 하거나 낮은 화질로 시작하면 빨라져요."
+  },
+  "vActFixDeclared": {
+    "message": "매니페스트의 BANDWIDTH를 실제 세그먼트에 맞춰요. 그래야 플레이어가 화질을 제대로 골라요."
+  },
+  "vActLiveSync": {
+    "message": "플레이어의 라이브 동기화 설정과 매니페스트의 목표 지연을 확인해요."
+  },
+  "kFirstFrame": {
+    "message": "첫 화면까지"
+  },
+  "kFirstFrameLoaded": {
+    "message": "미리 받아 둠, 열고부터 $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "kStalls": {
+    "message": "멈춤"
+  },
+  "kStallsSub": {
+    "message": "$DURATION$, 시청 시간의 $SHARE$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "share": {
+        "content": "$2"
+      }
+    }
+  },
+  "kStallIn": {
+    "message": "멈춤까지 남은 시간"
+  },
+  "kStallInSub": {
+    "message": "새 구간 없음"
+  },
+  "kQuality": {
+    "message": "본 화질"
+  },
+  "kLatency": {
+    "message": "라이브 지연"
+  },
+  "kLatencyTarget": {
+    "message": "목표 $SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "kBuffer": {
+    "message": "버퍼"
+  },
+  "vCopyTitle": {
+    "message": "SegVue 진단"
+  },
+  "vCopyStream": {
+    "message": "스트림"
+  },
+  "vCopyPlayer": {
+    "message": "플레이어"
+  },
+  "vCopyFigures": {
+    "message": "수치"
+  },
   "perspectiveAuto": {
     "message": "자동($CURRENT$)",
     "placeholders": {
@@ -2166,7 +2685,7 @@
     "message": "일반"
   },
   "perspectiveLive": {
-    "message": "저지연 라이브"
+    "message": "라이브"
   },
   "perspectiveVod": {
     "message": "끊김 없는 VOD"

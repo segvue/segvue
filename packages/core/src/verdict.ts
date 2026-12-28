@@ -1,0 +1,388 @@
+import type { Assessment, Goal, Level, NoteValue, StatKey } from './diagnosis';
+import type { FatalError, Summary } from './types';
+
+/**
+ * The verdict: what is wrong, where in the delivery chain it most likely
+ * comes from, the figures that point there, and what to try. The rule
+ * table in diagnosis.ts judges one figure at a time; this reads them
+ * together, so a stalled live manifest with a full buffer is one finding
+ * ("will stall in 6 s, the packager stopped") rather than three notes.
+ *
+ * Pure and DOM-free like the rest of the core; message keys are resolved by
+ * the app's translations.
+ */
+
+/** Places a problem can come from, from the stream's source to the screen. */
+export type Place = 'address' | 'auth' | 'access' | 'packager' | 'origin' | 'cdn' | 'network' | 'drm' | 'ads' | 'player' | 'device';
+
+export const PLACES: readonly Place[] = ['packager', 'origin', 'cdn', 'network', 'player', 'device'];
+
+export interface VerdictLine {
+  message: string;
+  values: NoteValue[];
+  /** A request address or other text that goes in as it is. */
+  text?: string;
+}
+
+export interface VerdictFinding {
+  id: string;
+  level: Level;
+  /** One sentence: what happened, with its figures. */
+  headline: VerdictLine;
+  /** What it means for the viewer, when that isn't the headline itself. */
+  impact?: VerdictLine;
+  /** Where it most likely comes from, most likely first. */
+  suspects: Place[];
+  /** Places the figures rule out, so the reader doesn't chase them. */
+  cleared: Place[];
+  evidence: VerdictLine[];
+  /** Message keys of things to try, in order. */
+  actions: string[];
+  /** Figures this finding rests on, for jumping to them. */
+  stats: StatKey[];
+}
+
+export type VerdictState = 'waiting' | 'ok' | 'warn' | 'bad' | 'failed';
+
+export interface Verdict {
+  state: VerdictState;
+  findings: VerdictFinding[];
+}
+
+const LEVEL_ORDER: Record<Level, number> = { bad: 0, warn: 1 };
+
+/** Status classes of a failed request, each with its own cause and fix. */
+export type FailureKind = 'notFound' | 'refused' | 'serverError' | 'otherStatus' | 'noResponse' | 'media' | 'drm';
+
+export function failureKind(e: FatalError): FailureKind {
+  const s = e.status;
+  if (s === 404 || s === 410) return 'notFound';
+  if (s === 401 || s === 403) return 'refused';
+  if (s !== null && s >= 500) return 'serverError';
+  if (s !== null) return 'otherStatus';
+  if (/^(media|MEDIA|mediaError)/.test(e.category) || /^media-/.test(e.code) || /bufferAppend|bufferAdd|manifestIncompatible|Parsing|parse|CAPABILITY|unsupported/i.test(e.code)) return 'media';
+  if (/key|license|drm|eme/i.test(`${e.category} ${e.code}`)) return 'drm';
+  return 'noResponse';
+}
+
+/** What the failed request was for, read from the player's error code. */
+function requestWhat(e: FatalError): 'manifest' | 'segment' | 'key' | 'other' {
+  const c = `${e.code} ${e.url ?? ''}`;
+  if (/manifest|level|playlist|\.m3u8|\.mpd|MANIFEST|\b1[01]\b|\b25\b/i.test(c)) return 'manifest';
+  if (/frag|segment|\.ts\b|\.m4s|\.mp4/i.test(c)) return 'segment';
+  if (/key/i.test(c)) return 'key';
+  return 'other';
+}
+
+const WHAT_KEY = { manifest: 'vWhatManifest', segment: 'vWhatSegment', key: 'vWhatKey', other: 'vWhatRequest' } as const;
+
+function failed(s: Summary): VerdictFinding | null {
+  const e = s.fatalError;
+  if (s.startupState !== 'failed' && !e) return null;
+  if (s.licenseFailCount > 0 || s.keyIssue) {
+    return {
+      id: 'licenseFailed',
+      level: 'bad',
+      headline: { message: s.keyIssue ? 'vKeyIssue' : 'vLicenseFailed', values: [{ count: s.licenseFailCount }] },
+      suspects: ['drm'],
+      cleared: [],
+      evidence: s.keySystem ? [{ message: 'vEvKeySystem', values: [], text: s.keySystem }] : [],
+      actions: s.keyIssue === 'output-restricted' ? ['vActHdcp'] : ['vActLicenseServer', 'vActLicenseHeaders'],
+      stats: ['license'],
+    };
+  }
+  if (!e) {
+    return { id: 'failed', level: 'bad', headline: { message: 'vFailed', values: [] }, suspects: [], cleared: [], evidence: [], actions: ['vActRetry'], stats: ['errors'] };
+  }
+  const kind = failureKind(e);
+  const what: VerdictLine = { message: WHAT_KEY[requestWhat(e)], values: [] };
+  const request: VerdictLine[] = e.url ? [{ message: 'vEvRequest', values: e.status ? [{ count: e.status }] : [], text: e.url }] : [];
+  const code: VerdictLine = { message: 'vEvPlayerCode', values: [], text: e.code };
+  switch (kind) {
+    case 'notFound':
+      return {
+        id: 'notFound',
+        level: 'bad',
+        headline: { message: 'vNotFound', values: [{ count: e.status ?? 404 }] },
+        impact: { message: 'vNotFoundWhy', values: [] },
+        suspects: ['address', 'origin'],
+        cleared: ['access'],
+        evidence: [what, ...request],
+        actions: ['vActCheckPath', 'vActCopyFromSite', 'vActSignedUrl'],
+        stats: ['errors'],
+      };
+    case 'refused':
+      return {
+        id: 'refused',
+        level: 'bad',
+        headline: { message: 'vRefused', values: [{ count: e.status ?? 403 }] },
+        suspects: ['auth'],
+        cleared: ['access'],
+        evidence: [what, ...request, ...(s.tokenExpired ? [{ message: 'vEvTokenExpired', values: [] }] : [])],
+        actions: s.tokenExpired ? ['vActFreshUrl', 'vActHeaders'] : ['vActHeaders', 'vActFreshUrl', 'vActCarryToken'],
+        stats: ['access'],
+      };
+    case 'serverError':
+      return {
+        id: 'serverError',
+        level: 'bad',
+        headline: { message: 'vServerError', values: [{ count: e.status ?? 500 }] },
+        suspects: ['origin', 'cdn'],
+        cleared: ['access'],
+        evidence: [what, ...request],
+        actions: ['vActRetryLater', 'vActCheckOrigin'],
+        stats: ['errors'],
+      };
+    case 'otherStatus':
+      return {
+        id: 'otherStatus',
+        level: 'bad',
+        headline: { message: 'vOtherStatus', values: [{ count: e.status ?? 0 }] },
+        suspects: ['origin', 'cdn'],
+        cleared: ['access'],
+        evidence: [what, ...request, code],
+        actions: ['vActCheckOrigin'],
+        stats: ['errors'],
+      };
+    case 'media':
+      return {
+        id: 'mediaError',
+        level: 'bad',
+        headline: { message: 'vMediaError', values: [] },
+        suspects: ['packager', 'device'],
+        cleared: ['network', 'cdn'],
+        evidence: [code, ...request],
+        actions: ['vActCheckCodecs', 'vActOtherBrowser'],
+        stats: ['errors'],
+      };
+    case 'drm':
+      return {
+        id: 'drmError',
+        level: 'bad',
+        headline: { message: 'vLicenseFailed', values: [{ count: 0 }] },
+        suspects: ['drm'],
+        cleared: [],
+        evidence: [code],
+        actions: ['vActLicenseServer'],
+        stats: ['license'],
+      };
+    default:
+      return {
+        id: 'noResponse',
+        level: 'bad',
+        headline: { message: 'vNoResponse', values: [] },
+        impact: { message: 'vNoResponseWhy', values: [] },
+        suspects: ['access', 'network'],
+        cleared: [],
+        evidence: [what, ...request, code],
+        actions: ['vActAllowAccess', 'vActCors', 'vActOpenDirect'],
+        stats: ['errors'],
+      };
+  }
+}
+
+/** Network delivery looks healthy: fast enough segments and no slow share. */
+function deliveryHealthy(s: Summary): boolean {
+  return s.segmentCount > 0 && (s.p10Headroom === null || s.p10Headroom >= 1.5) && (s.slowShare === null || s.slowShare < 0.05);
+}
+
+function liveStalled(s: Summary): VerdictFinding | null {
+  if (!s.live || s.playlistStallCount === 0) return null;
+  const wait = s.maxNoNewSegmentMs ?? 0;
+  const stalledAlready = s.stallCount > 0;
+  const buffer = s.bufferAhead;
+  const cleared: Place[] = [];
+  const evidence: VerdictLine[] = [{ message: 'vEvNoNewSegment', values: [{ count: s.playlistStallCount }, { duration: wait }] }];
+  if (s.playlistLateCount === 0) {
+    cleared.push('cdn');
+    evidence.push({ message: 'vEvReloadsOnTime', values: [] });
+  }
+  if (deliveryHealthy(s)) {
+    cleared.push('network');
+    if (s.p10Headroom !== null) evidence.push({ message: 'vEvHeadroomFine', values: [{ times: s.p10Headroom }] });
+  }
+  if (buffer !== null) evidence.push({ message: 'vEvBufferLeft', values: [{ seconds: buffer }] });
+  return {
+    id: 'liveStalled',
+    level: stalledAlready || (buffer !== null && buffer < 10) ? 'bad' : 'warn',
+    headline: { message: 'vLiveStalled', values: [{ duration: wait }] },
+    impact: stalledAlready
+      ? { message: 'vImpactStalled', values: [{ count: s.stallCount }, { duration: s.totalStallMs }] }
+      : buffer !== null
+        ? { message: 'vImpactBufferLeft', values: [{ seconds: buffer }] }
+        : undefined,
+    suspects: ['packager', 'origin'],
+    cleared: [...cleared, 'player'],
+    evidence,
+    actions: ['vActCheckPackager', 'vActCheckOriginManifest'],
+    stats: ['liveChanges', 'buffer', 'playlistLate'],
+  };
+}
+
+function rebuffering(s: Summary, explained: boolean): VerdictFinding | null {
+  if (s.stallCount === 0 || explained) return null;
+  const slow = (s.slowShare !== null && s.slowShare >= 0.1) || (s.p10Headroom !== null && s.p10Headroom < 1);
+  const evidence: VerdictLine[] = [];
+  let suspects: Place[];
+  let cleared: Place[] = [];
+  let actions: string[];
+  const dropShare = s.totalFrames && s.droppedFrames !== null && s.totalFrames > 0 ? s.droppedFrames / s.totalFrames : null;
+  if (slow) {
+    const slowFirstByte = s.medianTtfbMs !== null && s.medianTtfbMs >= 400;
+    suspects = slowFirstByte ? ['cdn', 'origin', 'network'] : ['network', 'cdn'];
+    cleared = ['player'];
+    if (s.p10Headroom !== null) evidence.push({ message: 'vEvHeadroomLow', values: [{ times: s.p10Headroom }] });
+    if (s.slowShare !== null) evidence.push({ message: 'vEvSlowShare', values: [{ share: s.slowShare }] });
+    if (slowFirstByte && s.medianTtfbMs !== null) evidence.push({ message: 'vEvTtfbHigh', values: [{ duration: s.medianTtfbMs }] });
+    else if (s.avgThroughputBps !== null && s.avgPlayedBitrate !== null) evidence.push({ message: 'vEvThroughput', values: [{ count: Math.round(s.avgThroughputBps / 1000) }, { count: Math.round(s.avgPlayedBitrate / 1000) }] });
+    actions = slowFirstByte ? ['vActCheckCdnCache', 'vActLowerRung'] : ['vActLowerRung', 'vActOtherNetwork'];
+  } else if (s.adBoundaryStallCount > 0) {
+    suspects = ['ads'];
+    cleared = deliveryHealthy(s) ? ['network', 'cdn'] : [];
+    evidence.push({ message: 'vEvAdBoundary', values: [{ count: s.adBoundaryStallCount }] });
+    actions = ['vActAdSplice'];
+  } else if (dropShare !== null && dropShare >= 0.05) {
+    suspects = ['device', 'player'];
+    cleared = deliveryHealthy(s) ? ['network', 'cdn'] : [];
+    evidence.push({ message: 'vEvDrops', values: [{ share: dropShare }] });
+    actions = ['vActLowerRung', 'vActOtherBrowser'];
+  } else {
+    suspects = ['player'];
+    cleared = deliveryHealthy(s) ? ['network', 'cdn'] : [];
+    if (s.p10Headroom !== null) evidence.push({ message: 'vEvHeadroomFine', values: [{ times: s.p10Headroom }] });
+    actions = ['vActPlayerBuffer'];
+  }
+  return {
+    id: 'rebuffering',
+    level: s.totalStallMs >= 2000 || s.stallCount >= 2 ? 'bad' : 'warn',
+    headline: { message: 'vRebuffering', values: [{ count: s.stallCount }, { duration: s.totalStallMs }] },
+    suspects,
+    cleared,
+    evidence,
+    actions,
+    stats: ['stalls', 'stallTime', 'headroom', 'slowShare'],
+  };
+}
+
+function slowStart(s: Summary, levels: Assessment['levels']): VerdictFinding | null {
+  const level = levels.startup;
+  if (!level || s.startupMs === null) return null;
+  const evidence: VerdictLine[] = [];
+  let suspects: Place[] = ['network', 'cdn'];
+  let actions = ['vActShortFirstSegment', 'vActCheckCdnCache'];
+  if (s.licenseMs !== null && s.licenseMs >= s.startupMs * 0.4) {
+    suspects = ['drm'];
+    evidence.push({ message: 'vEvLicenseTime', values: [{ duration: s.licenseMs }] });
+    actions = ['vActLicenseServer'];
+  } else if (s.medianTtfbMs !== null && s.medianTtfbMs >= 400) {
+    suspects = ['cdn', 'origin'];
+    evidence.push({ message: 'vEvTtfbHigh', values: [{ duration: s.medianTtfbMs }] });
+  }
+  return {
+    id: 'slowStart',
+    level,
+    headline: { message: 'vSlowStart', values: [{ duration: s.startupMs }] },
+    suspects,
+    cleared: [],
+    evidence,
+    actions,
+    stats: ['startup', 'license', 'ttfb'],
+  };
+}
+
+function authLater(s: Summary): VerdictFinding | null {
+  if (s.authFailCount === 0 || s.startupState === 'failed') return null;
+  return {
+    id: 'authLater',
+    level: 'bad',
+    headline: { message: 'vAuthLater', values: [{ count: s.authFailCount }, { count: s.authFailStatus ?? 403 }] },
+    suspects: ['auth'],
+    cleared: ['access'],
+    evidence: s.tokenExpired ? [{ message: 'vEvTokenExpired', values: [] }] : [],
+    actions: ['vActCarryToken', 'vActFreshUrl'],
+    stats: ['access'],
+  };
+}
+
+function quality(s: Summary): VerdictFinding | null {
+  if (s.downswitchCount < 3 || s.stallCount > 0) return null;
+  return {
+    id: 'qualityDrops',
+    level: 'warn',
+    headline: { message: 'vQualityDrops', values: [{ count: s.downswitchCount }] },
+    suspects: ['network', 'cdn'],
+    cleared: [],
+    evidence: s.p10Headroom !== null ? [{ message: 'vEvHeadroomLow', values: [{ times: s.p10Headroom }] }] : [],
+    actions: ['vActLowerRung'],
+    stats: ['downswitches', 'headroom'],
+  };
+}
+
+function declaredBitrate(s: Summary): VerdictFinding | null {
+  const over = s.bitrateRatio !== null && s.bitrateRatio >= 1.3;
+  const peak = s.peakBitrateRatio !== null && s.peakBitrateRatio >= 1.2;
+  if (!over && !peak) return null;
+  return {
+    id: 'declaredBitrate',
+    level: 'warn',
+    headline: { message: over ? 'vBitrateOver' : 'vPeakOver', values: [{ times: over ? s.bitrateRatio! : s.peakBitrateRatio! }] },
+    suspects: ['packager'],
+    cleared: [],
+    evidence: [],
+    actions: ['vActFixDeclared'],
+    stats: ['bitrateRatio'],
+  };
+}
+
+function latency(s: Summary, goal: Goal, levels: Assessment['levels']): VerdictFinding | null {
+  if (!s.live || goal !== 'live' || !levels.latency || s.liveLatency === null) return null;
+  const evidence: VerdictLine[] = [];
+  if (s.targetLatency !== null) evidence.push({ message: 'vEvTarget', values: [{ seconds: s.targetLatency }] });
+  if (s.latencyTrend !== null && s.latencyTrend > 0.5) evidence.push({ message: 'vEvLatencyRising', values: [{ perMinute: s.latencyTrend }] });
+  return {
+    id: 'latency',
+    level: levels.latency,
+    headline: { message: 'vLatency', values: [{ seconds: s.liveLatency }] },
+    suspects: s.playlistStallCount > 0 ? ['packager', 'player'] : ['player'],
+    cleared: [],
+    evidence,
+    actions: ['vActLiveSync'],
+    stats: ['latency', 'latencyTrend'],
+  };
+}
+
+/**
+ * Reads the summary as a whole. `assessment` is the rule table's judgment of
+ * the same summary, reused for the limits it already knows (startup, latency).
+ */
+export function verdictOf(s: Summary, goal: Goal, assessment: Assessment): Verdict {
+  const fail = failed(s);
+  if (fail) return { state: 'failed', findings: [fail] };
+  if (s.startupState !== 'started' && s.segmentCount === 0) return { state: 'waiting', findings: [] };
+  const live = liveStalled(s);
+  const findings = [
+    live,
+    authLater(s),
+    rebuffering(s, live !== null),
+    slowStart(s, assessment.levels),
+    latency(s, goal, assessment.levels),
+    quality(s),
+    declaredBitrate(s),
+  ].filter((f): f is VerdictFinding => f !== null);
+  findings.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
+  const state: VerdictState = findings.some((f) => f.level === 'bad') ? 'bad' : findings.length > 0 ? 'warn' : 'ok';
+  return { state, findings };
+}
+
+/** Played time in milliseconds, from the time spent on each video rendition. */
+export function playedMs(s: Summary): number {
+  const video = s.renditionTime.filter((r) => r.kind === 'video');
+  return (video.length > 0 ? video : s.renditionTime).reduce((sum, r) => sum + r.ms, 0);
+}
+
+/** Stall time as a share of stall plus played time, the usual rebuffering ratio; null before anything played. */
+export function rebufferRatio(s: Summary): number | null {
+  const played = playedMs(s);
+  if (played + s.totalStallMs <= 0) return null;
+  return s.totalStallMs / (played + s.totalStallMs);
+}

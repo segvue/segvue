@@ -6,6 +6,7 @@ const PATHS = {
   refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
   trash: 'M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13',
   check: 'M5 12.5l4.5 4.5L19 7',
+  copy: 'M9 9h11v11H9zM5 15V4h11',
   alert: 'M12 4l9 16H3zM12 10v4m0 3v.5',
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM16.5 16.5L21 21',
   chart: 'M4 19h16M7 15l4-5 3 3 5-7',

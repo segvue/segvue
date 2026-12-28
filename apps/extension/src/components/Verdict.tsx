@@ -1,0 +1,243 @@
+import { useState } from 'preact/hooks';
+import type { Assessment, Place, Summary, Verdict as VerdictData, VerdictFinding as Finding, VerdictLine as Line } from '@segvue/core';
+import { rebufferRatio } from '@segvue/core';
+import { formatBitrate, formatDuration, formatPercent, formatResolution, formatSeconds, splitUnit } from '../lib/format';
+import { t, type MessageKey } from '../lib/i18n';
+import { formatValue } from './GuidePanel';
+import { Icon } from './Icon';
+
+const PLACE_KEY: Record<Place, MessageKey> = {
+  address: 'vPlaceAddress',
+  auth: 'vPlaceAuth',
+  access: 'vPlaceAccess',
+  packager: 'vPlacePackager',
+  origin: 'vPlaceOrigin',
+  cdn: 'vPlaceCdn',
+  network: 'vPlaceNetwork',
+  drm: 'vPlaceDrm',
+  ads: 'vPlaceAds',
+  player: 'vPlacePlayer',
+  device: 'vPlaceDevice',
+};
+
+export function lineText(line: Line): string {
+  return t(line.message as MessageKey, line.values.map(formatValue));
+}
+
+const places = (list: readonly Place[]) => list.map((p) => t(PLACE_KEY[p])).join(', ');
+
+/** The chip's words: a live stream about to run dry says so rather than just "problem". */
+function chipKey(state: VerdictData['state'], top: Finding | undefined, s: Summary): MessageKey {
+  if (state === 'failed') return 'vStateFailed';
+  if (state === 'waiting') return 'vStateWaiting';
+  if (state === 'ok') return 'vStateOk';
+  if (top?.id === 'liveStalled' && s.stallCount === 0) return 'vStateSoon';
+  return state === 'bad' ? 'vStateBad' : 'vStateWarn';
+}
+
+const CHIP_TONE: Record<VerdictData['state'], string> = { failed: 'danger', bad: 'danger', warn: 'warn', ok: '', waiting: '' };
+
+/** The evidence as plain text for a ticket: what, where, why, what to try, and the key figures. */
+export function evidenceText(verdict: VerdictData, s: Summary, url: string, engine: string, fullUrls: boolean): string {
+  const shown = fullUrls ? url : url.replace(/[?#].*$/, '');
+  const lines = [`${t('vCopyTitle')} · ${new Date().toISOString()}`, `${t('vCopyStream')}: ${shown}`, `${t('vCopyPlayer')}: ${engine || 'SegVue'}`, ''];
+  const findings = verdict.findings;
+  if (findings.length === 0) lines.push(t(verdict.state === 'waiting' ? 'vWaiting' : 'vAllGood'));
+  for (const f of findings) {
+    lines.push(`[${t(f.level === 'bad' ? 'vStateBad' : 'vStateWarn')}] ${lineText(f.headline)}`);
+    if (f.impact) lines.push(lineText(f.impact));
+    if (f.suspects.length) lines.push(t('vSuspects', places(f.suspects)));
+    if (f.cleared.length) lines.push(t('vCleared', places(f.cleared)));
+    for (const e of f.evidence) lines.push(`- ${lineText(e)}${e.text ? `: ${fullUrls ? e.text : e.text.replace(/[?#].*$/, '')}` : ''}`);
+    if (f.actions.length) lines.push(`${t('vTry')}:`, ...f.actions.map((a, i) => `${i + 1}. ${t(a as MessageKey)}`));
+    lines.push('');
+  }
+  const ratio = rebufferRatio(s);
+  lines.push(
+    `${t('vCopyFigures')}: ${t('kFirstFrame')} ${formatDuration(s.startupMs)}, ${t('kStalls')} ${s.stallCount} (${formatDuration(s.totalStallMs)}${ratio !== null ? `, ${formatPercent(ratio)}` : ''}), ${t('kQuality')} ${formatResolution(s.videoWidth, s.videoHeight)} ${formatBitrate(s.avgPlayedBitrate)}${s.live ? `, ${t('kLatency')} ${formatSeconds(s.liveLatency)}` : ''}`,
+  );
+  return lines.join('\n');
+}
+
+function FindingBody({ f }: { f: Finding }) {
+  return (
+    <>
+      {f.impact && <p class="verdict-impact">{lineText(f.impact)}</p>}
+      {(f.suspects.length > 0 || f.cleared.length > 0) && (
+        <p class="verdict-places">
+          {f.suspects.length > 0 && <span class="suspects">{t('vSuspects', places(f.suspects))}</span>}
+          {f.cleared.length > 0 && <span class="cleared">{t('vCleared', places(f.cleared))}</span>}
+        </p>
+      )}
+      {f.evidence.length > 0 && (
+        <ul class="verdict-evidence">
+          {f.evidence.map((e) => (
+            <li key={e.message}>
+              {lineText(e)}
+              {e.text && <code>{e.text}</code>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {f.actions.length > 0 && (
+        <div class="verdict-try">
+          <h4>{t('vTry')}</h4>
+          <ol>
+            {f.actions.map((a) => (
+              <li key={a}>{t(a as MessageKey)}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+    </>
+  );
+}
+
+interface Props {
+  verdict: VerdictData;
+  summary: Summary;
+  url: string;
+  engine: string;
+  fullUrls: boolean;
+  /** Shown inside the verdict when the failure needs SegVue to be allowed on a site. */
+  access?: preact.ComponentChildren;
+  onTimeline?: () => void;
+  onFigures?: () => void;
+}
+
+/**
+ * The verdict first: one sentence on what is wrong, where it likely comes
+ * from, the figures that point there and what to try.
+ */
+export function VerdictBanner({ verdict, summary: s, url, engine, fullUrls, access, onTimeline, onFigures }: Props) {
+  const [copied, setCopied] = useState(false);
+  const [top, ...rest] = verdict.findings;
+  const tone = CHIP_TONE[verdict.state];
+  const copy = () => {
+    void navigator.clipboard.writeText(evidenceText(verdict, s, url, engine, fullUrls)).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+  return (
+    <section class={`verdict${tone ? ` verdict-${tone}` : ''}`} aria-label={t('guideTitle')} aria-live="polite">
+      <span class={`pill${tone ? ` ${tone}` : ''} verdict-chip`}>
+        {verdict.state === 'ok' ? <Icon name="check" size={12} /> : verdict.state !== 'waiting' && <Icon name="alert" size={12} />}
+        {t(chipKey(verdict.state, top, s))}
+      </span>
+      <h2 class="verdict-headline">{top ? lineText(top.headline) : t(verdict.state === 'waiting' ? 'vWaiting' : 'vAllGood')}</h2>
+      {top && <FindingBody f={top} />}
+      {access}
+      {rest.length > 0 && (
+        <div class="verdict-other">
+          <h4>{t('vOther')}</h4>
+          {rest.map((f) => (
+            <details key={f.id} class="verdict-more">
+              <summary>
+                <span class={`pill ${f.level === 'bad' ? 'danger' : 'warn'}`}>{t(f.level === 'bad' ? 'vStateBad' : 'vStateWarn')}</span>
+                {lineText(f.headline)}
+              </summary>
+              <FindingBody f={f} />
+            </details>
+          ))}
+        </div>
+      )}
+      <div class="verdict-actions">
+        {verdict.state !== 'waiting' && (
+          <button type="button" class="small primary" onClick={copy}>
+            <Icon name="copy" size={14} />
+            {copied ? t('vCopied') : t('vCopy')}
+          </button>
+        )}
+        {onTimeline && verdict.state !== 'failed' && verdict.state !== 'waiting' && (
+          <button type="button" class="small" onClick={onTimeline}>
+            {t('vShowTimeline')}
+          </button>
+        )}
+        {onFigures && (
+          <button type="button" class="small ghost" onClick={onFigures}>
+            {t('vWhy')}
+          </button>
+        )}
+      </div>
+      <p class="verdict-basis">{t('vBasis', engine || 'SegVue')}</p>
+    </section>
+  );
+}
+
+interface Kpi {
+  id: string;
+  label: string;
+  value: string;
+  sub?: string;
+  level?: 'warn' | 'bad';
+}
+
+/** What the viewer got: the first frame, stalls, the picture, and live delay or buffer. */
+export function viewerKpis(s: Summary, verdict: VerdictData, levels: Assessment['levels']): Kpi[] {
+  const out: Kpi[] = [];
+  const preloaded = s.startupMs !== null && s.firstFrameMs !== null && s.firstFrameMs - s.startupMs > 500;
+  out.push({
+    id: 'startup',
+    label: t('kFirstFrame'),
+    value: s.startupMs === null ? '–' : formatDuration(s.startupMs),
+    sub: preloaded ? t('kFirstFrameLoaded', formatDuration(s.firstFrameMs)) : undefined,
+    level: levels.startup,
+  });
+  const soon = verdict.findings.find((f) => f.id === 'liveStalled');
+  if (soon && s.stallCount === 0 && s.bufferAhead !== null) {
+    out.push({ id: 'stalls', label: t('kStallIn'), value: formatSeconds(s.bufferAhead), sub: t('kStallInSub'), level: soon.level });
+  } else {
+    const ratio = rebufferRatio(s);
+    out.push({
+      id: 'stalls',
+      label: t('kStalls'),
+      value: String(s.stallCount),
+      sub: s.stallCount > 0 ? t('kStallsSub', [formatDuration(s.totalStallMs), formatPercent(ratio)]) : undefined,
+      level: levels.stalls ?? levels.stallTime,
+    });
+  }
+  out.push({
+    id: 'quality',
+    label: t('kQuality'),
+    value: s.videoHeight ? `${s.videoHeight}p` : formatResolution(s.videoWidth, s.videoHeight),
+    sub: s.avgPlayedBitrate !== null ? formatBitrate(s.avgPlayedBitrate) : undefined,
+    level: levels.downswitches ?? levels.playedBitrate,
+  });
+  if (s.live) {
+    out.push({
+      id: 'latency',
+      label: t('kLatency'),
+      value: formatSeconds(s.liveLatency),
+      sub: s.targetLatency !== null ? t('kLatencyTarget', formatSeconds(s.targetLatency)) : undefined,
+      level: levels.latency,
+    });
+  } else {
+    out.push({ id: 'buffer', label: t('kBuffer'), value: formatSeconds(s.bufferAhead), level: levels.buffer });
+  }
+  return out;
+}
+
+export function ViewerKpis({ items, startupAction }: { items: Kpi[]; startupAction?: preact.ComponentChildren }) {
+  return (
+    <dl class="kpis">
+      {items.map((k) => {
+        const { number, unit } = splitUnit(k.value);
+        return (
+          <div key={k.id} class={`kpi${k.level ? ` kpi-${k.level}` : ''}`} id={`kpi-${k.id}`}>
+            <dt>
+              {k.level && <Icon name="alert" size={12} />}
+              {k.label}
+            </dt>
+            <dd class="kpi-value">
+              <span class="metric-value">{number}</span>
+              {unit && <span class="metric-unit">{unit}</span>}
+            </dd>
+            {k.sub && <dd class="kpi-sub">{k.sub}</dd>}
+            {k.id === 'startup' && startupAction && <dd class="metric-action">{startupAction}</dd>}
+          </div>
+        );
+      })}
+    </dl>
+  );
+}

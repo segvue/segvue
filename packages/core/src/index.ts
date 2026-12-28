@@ -110,3 +110,4 @@ export { compareSessions, isSavedSession, savedFromExport, sessionIssues, SAVED_
 export { checkKeys, decryptAes128, isAes128, ivFor, keyUrl, validIv, MAX_KEY_FETCHES, type KeySource, type KeyStore } from './aes-key';
 export { carryQuery, playlistKey, tokenExpiry, type TokenExpiry } from './token';
 export { LiveTracker, STALL_FACTOR, type LiveChange, type LiveFigures } from './live-tracker';
+export * from './verdict';
