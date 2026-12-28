@@ -67,6 +67,11 @@ for (const lang of ['en', 'ko', 'ja']) {
     // 4. A live stream whose manifest stops: the verdict names the cause before viewers stall.
     const stalled = await openPage(`player.html?url=${encodeURIComponent(`${fixtureOrigin}/stalled.m3u8`)}`);
     await stalled.setViewportSize(SIZE);
+    await expect(stalled.locator('.status .pill.live')).toBeVisible({ timeout: 30_000 });
+    await stalled.locator('video').evaluate((v: HTMLVideoElement) => {
+      v.muted = true;
+      return v.play();
+    });
     await expect(stalled.locator('.verdict .verdict-headline')).toBeVisible({ timeout: 30_000 });
     await stalled.waitForTimeout(12_000);
     await stalled.evaluate(() => window.scrollTo(0, 0));
@@ -110,6 +115,8 @@ for (const lang of ['en', 'ko', 'ja']) {
     const cdn = 'https://cdn.example.com/live';
     const playlist = ['#EXTM3U', '#EXT-X-TARGETDURATION:4', '#EXT-X-MEDIA-SEQUENCE:0', ...Array.from({ length: 12 }, (_, i) => `#EXTINF:4,\nseg${i}.ts`)].join('\n');
     await feed(`${cdn}/720p.m3u8`, 'application/vnd.apple.mpegurl', 200, 40, playlist);
+    // The panel reads the playlist's text a moment later; segment lengths (and so headroom) come from it.
+    await panel.waitForTimeout(800);
     const waits = [60, 55, 70, 1900, 65, 58, 950, 62, 1200, 60, 66, 59];
     for (let i = 0; i < waits.length; i++) await feed(`${cdn}/seg${i}.ts`, 'video/mp2t', 200, waits[i]!);
     await expect(panel.locator('.verdict .verdict-headline')).toBeVisible({ timeout: 10_000 });

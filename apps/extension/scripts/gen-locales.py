@@ -1215,7 +1215,7 @@ MESSAGES = {
     "noteLatencyHigh": ("Latency $LATENCY$, target $TARGET$", "지연 $LATENCY$, 목표 $TARGET$", "遅延$LATENCY$、目標$TARGET$", {"latency": 1, "target": 2}),
     "noteLatencyRising": ("Latency rising $TREND$", "지연 증가 $TREND$", "遅延増加 $TREND$", {"trend": 1}),
     "noteCatchUp": ("Catching up at $RATE$", "$RATE$로 따라잡는 중", "$RATE$で追いつき中", {"rate": 1}),
-    "notePlaylistStalled": ("Live manifest stopped $COUNT$ times (longest wait $DURATION$)", "라이브 매니페스트 멈춤 $COUNT$번 (최장 대기 $DURATION$)", "ライブマニフェスト停止$COUNT$回 (最長待ち$DURATION$)", {"count": 1, "duration": 2}),
+    "notePlaylistStalled": ("Live manifest stops: $COUNT$ (longest wait $DURATION$)", "라이브 매니페스트 멈춤 $COUNT$번 (최장 대기 $DURATION$)", "ライブマニフェスト停止$COUNT$回 (最長待ち$DURATION$)", {"count": 1, "duration": 2}),
     "notePlaylistSkipped": ("$COUNT$ segments left the live manifest before a reload saw them", "갱신이 보기 전에 라이브 매니페스트에서 빠진 세그먼트 $COUNT$개", "更新で見る前にライブマニフェストから消えたセグメント$COUNT$個", {"count": 1}),
     "notePlaylistReset": ("Live manifest numbering restarted $COUNT$ times (encoder restart)", "라이브 매니페스트 번호 재시작 $COUNT$번 (인코더 재시작)", "ライブマニフェストの番号再開$COUNT$回 (エンコーダー再起動)", {"count": 1}),
     "notePlaylistLate": (
@@ -1235,7 +1235,7 @@ MESSAGES = {
     "noteBitratePeak": ("Segment bitrate up to $RATIO$ the declared peak", "세그먼트 비트레이트가 선언 최대값의 $RATIO$", "セグメントのビットレートが宣言最大値の$RATIO$", {"ratio": 1}),
     "noteTtfbTail": ("P95 TTFB $DURATION$", "첫 바이트 95% $DURATION$", "TTFB P95 $DURATION$", {"duration": 1}),
     "noteSeekSlow": ("Seek wait $DURATION$ on average", "탐색 대기 평균 $DURATION$", "シーク待ち平均$DURATION$", {"duration": 1}),
-    "noteFailed": ("$COUNT$ failed requests", "실패한 요청 $COUNT$개", "失敗したリクエスト$COUNT$件", {"count": 1}),
+    "noteFailed": ("Failed requests: $COUNT$", "실패한 요청 $COUNT$개", "失敗したリクエスト$COUNT$件", {"count": 1}),
     "noteQueued": ("Browser queue $DURATION$ (median)", "브라우저 대기열 $DURATION$ (중앙값)", "ブラウザキュー$DURATION$ (中央値)", {"duration": 1}),
     "noteCached": ("$COUNT$ cached segments left out", "캐시 응답 세그먼트 $COUNT$개 제외", "キャッシュ応答$COUNT$件を除外", {"count": 1}),
     "chartElapsed": ("Elapsed", "경과", "経過", None),
