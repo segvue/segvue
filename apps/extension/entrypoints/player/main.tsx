@@ -1,7 +1,7 @@
 import { useComputed, useSignal } from '@preact/signals';
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { detectProtocol, hasRequestOptions, timelineProblems, isStreamUrl, KEY_SYSTEM_NAME, parseHeaderLines, type HeaderProblem, type LicenseOptions, type LicenseSystem, type RequestOptions, type StreamProtocol } from '@segvue/core';
+import { assessPlayback, detectProtocol, hasRequestOptions, resolveGoal, timelineProblems, isStreamUrl, KEY_SYSTEM_NAME, parseHeaderLines, verdictOf, type HeaderProblem, type LicenseOptions, type LicenseSystem, type RequestOptions, type StreamProtocol } from '@segvue/core';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { EventLog } from '@/src/components/EventLog';
 import { ExportMenu } from '@/src/components/ExportMenu';
@@ -11,6 +11,9 @@ import { TrackPicker } from '@/src/components/TrackPicker';
 import { PlayerCharts } from '@/src/components/PlayerCharts';
 import { TimelinePanel } from '@/src/components/TimelinePanel';
 import { SummaryCards } from '@/src/components/SummaryCards';
+import { aboutToStall, evidenceText, VerdictBanner, ViewerKpis, viewerKpis } from '@/src/components/Verdict';
+import { Waterfall } from '@/src/components/Waterfall';
+import { fullUrlsSetting, goalSetting } from '@/src/lib/settings';
 import { SupportNote } from '@/src/components/SupportNote';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
@@ -20,8 +23,11 @@ import { useHostAccess } from '@/src/player/use-host-access';
 import { usePlayerSession } from '@/src/player/use-player-session';
 import { compareUrl } from '@/src/lib/saved-sessions';
 import '@/src/styles.css';
+import { initTheme } from '@/src/lib/theme';
 import './player.css';
 import { SaveFailedNote } from '@/src/components/SaveFailedNote';
+
+initTheme();
 
 type ProtocolChoice = 'auto' | StreamProtocol;
 
@@ -132,6 +138,33 @@ function App() {
 
   const access = useHostAccess(state, () => active && play(active.url, choice));
   const stalled = playback.stalled.value;
+  // The verdict reads the whole summary; the figure-by-figure judgment below stays as the reasons.
+  const judged = useComputed(() => {
+    const s = playback.summary.value;
+    if (!s) return null;
+    const goal = resolveGoal(goalSetting.value.value, s.live);
+    const assessment = assessPlayback(s, goal);
+    return { s, assessment, verdict: verdictOf(s, goal, assessment) };
+  }).value;
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const steps = playback.waterfall.value;
+  const failedEmpty = judged?.verdict.state === 'failed' && judged.s.segmentCount === 0;
+  // Asking for site access helps only when no HTTP answer came back; a 404 or 403 came from a server that was reached.
+  const needsAccess = access.failed && access.missing.length > 0 && !judged?.s.fatalError?.status;
+  const accessBox = needsAccess ? (
+    <div class="access">
+      <p class="hint">{t('allowSiteHint')}</p>
+      <button class="primary" type="button" onClick={access.allow}>
+        {t('allowSite', access.hosts)}
+      </button>
+      {access.denied && <p class="error">{t('allowSiteDenied')}</p>}
+    </div>
+  ) : undefined;
+  const openTimeline = () => {
+    chartTab.value = 'timeline';
+    document.getElementById('charts-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  const openFigures = () => document.querySelector('.summary-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
 
   return (
     <div class="player">
@@ -257,6 +290,33 @@ function App() {
       )}
       {problem && <p class="error">{problem()}</p>}
 
+      {active && judged && (
+        <div class="verdict-row">
+          <VerdictBanner
+            verdict={judged.verdict}
+            copyText={() => evidenceText(judged.verdict, judged.s, active.url, state.engineName.value, fullUrlsSetting.value.value)}
+            basis={t('vBasis', state.engineName.value || 'SegVue')}
+            soon={aboutToStall(judged.verdict, judged.s)}
+            access={accessBox}
+            onTimeline={openTimeline}
+            onFigures={failedEmpty ? undefined : openFigures}
+          />
+          {!failedEmpty && (
+            <ViewerKpis
+              items={viewerKpis(judged.s, judged.verdict, judged.assessment.levels)}
+              startupAction={
+                steps.length > 0 ? (
+                  <button type="button" class="link" aria-expanded={stepsOpen} aria-controls="startup-steps" onClick={() => setStepsOpen(!stepsOpen)}>
+                    {stepsOpen ? t('wfHide') : t('wfShow')} {stepsOpen ? '▲' : '▼'}
+                  </button>
+                ) : undefined
+              }
+            />
+          )}
+          {stepsOpen && steps.length > 0 && <Waterfall steps={steps} id="startup-steps" />}
+        </div>
+      )}
+
       <div class="layout">
         <div>
           <div class="panel video-panel">
@@ -309,20 +369,11 @@ function App() {
             <ErrorBoundary>
               <TrackPicker tracks={state.tracks} onPick={player.track} />
             </ErrorBoundary>
-            {fatal && <p class="error">{t('fatalError', fatal)}</p>}
+            {fatal && !judged && <p class="error">{t('fatalError', fatal)}</p>}
             {state.coreStopped.value ? <p class="error">{t('coreStopped')}</p> : state.coreError.value && <p class="hint">{t('coreError')}</p>}
-            {access.failed && access.missing.length > 0 && (
-              <div class="access">
-                <p class="hint">{t('allowSiteHint')}</p>
-                <button class="primary" type="button" onClick={access.allow}>
-                  {t('allowSite', access.hosts)}
-                </button>
-                {access.denied && <p class="error">{t('allowSiteDenied')}</p>}
-              </div>
-            )}
-            {access.failed && access.missing.length === 0 && <p class="hint">{t('corsHint')}</p>}
+            {!judged && accessBox}
           </div>
-          <div class="panel">
+          <div class="panel" hidden={failedEmpty && playback.ladder.value.length === 0}>
             <h2>{t('sectionLadder')}</h2>
             <ErrorBoundary>
               <Ladder ladder={playback.ladder} currentLevel={playback.currentLevel} locked={state.locked} summary={playback.summary} onLock={player.lock} />
@@ -342,7 +393,7 @@ function App() {
         </div>
 
         <div>
-          {playback.hasData.value && (
+          {playback.hasData.value && !failedEmpty && (
             <div class="panel summary-panel">
               <div class="panel-head">
                 <h2>{t('sectionSummary')}</h2>
@@ -364,13 +415,13 @@ function App() {
                 </div>
               </div>
               <ErrorBoundary>
-                <SummaryCards summary={playback.summary} engine={state.engineName} waterfall={playback.waterfall} />
+                <SummaryCards summary={playback.summary} engine={state.engineName} />
               </ErrorBoundary>
               <SupportNote visible={state.exported.value} />
             </div>
           )}
           {/* Charts are rebuilt for a new stream or language, since their labels are set when they are created. */}
-          <div class="panel" key={`${active?.id ?? 0}-${currentLanguage()}`}>
+          <div class="panel" id="charts-panel" hidden={failedEmpty} key={`${active?.id ?? 0}-${currentLanguage()}`}>
             <div class="chart-tabs" role="tablist" aria-label={t('tlViews')}>
               {(['charts', 'timeline'] as const).map((tab) => (
                 <button

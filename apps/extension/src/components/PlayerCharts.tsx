@@ -53,6 +53,9 @@ export const PlayerCharts = memo(function PlayerCharts({ samples, segments, pane
     if (open.value) feed.send(data as unknown as Array<ArrayLike<number | null>>);
   });
 
+  // Before the first sample, empty axes would only show made-up ranges.
+  if (samples.value.t.length === 0) return <p class="muted chart-empty">{t('chartsEmpty')}</p>;
+
   return (
     <div class="charts">
       <Chart
@@ -62,8 +65,8 @@ export const PlayerCharts = memo(function PlayerCharts({ samples, segments, pane
         yLog
         yTick={mbpsTick}
         series={[
-          { label: t('chartLevelBitrate'), color: 'var(--series-1)', scale: 'y', format: mbpsValue },
-          { label: t('chartBwEstimate'), color: 'var(--series-2)', scale: 'y', dash: [6, 4], format: mbpsValue },
+          { label: t('chartLevelBitrate'), color: 'var(--sv-series-1)', scale: 'y', format: mbpsValue },
+          { label: t('chartBwEstimate'), color: 'var(--sv-series-2)', scale: 'y', dash: [6, 4], format: mbpsValue },
         ]}
       />
       <Chart
@@ -71,7 +74,7 @@ export const PlayerCharts = memo(function PlayerCharts({ samples, segments, pane
         data={series.buffer}
         yLabel="s"
         yTick={(v) => formatSeconds(v)}
-        series={[{ label: t('chartBuffer'), color: 'var(--series-1)', scale: 'y', format: (v) => formatSeconds(v) }]}
+        series={[{ label: t('chartBuffer'), color: 'var(--sv-series-1)', scale: 'y', format: (v) => formatSeconds(v) }]}
       />
       {series.latency && (
         <Chart
@@ -79,7 +82,7 @@ export const PlayerCharts = memo(function PlayerCharts({ samples, segments, pane
           data={series.latency}
           yLabel="s"
           yTick={(v) => formatSeconds(v)}
-          series={[{ label: t('chartLatency'), color: 'var(--series-2)', scale: 'y', format: (v) => formatSeconds(v) }]}
+          series={[{ label: t('chartLatency'), color: 'var(--sv-series-2)', scale: 'y', format: (v) => formatSeconds(v) }]}
         />
       )}
       {/* While the DevTools panel is open it shows this chart, so the page leaves it out. */}

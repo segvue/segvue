@@ -317,7 +317,7 @@ export interface SamplePoint {
 export type LogBody =
   | { kind: 'switch'; t: number; mediaKind: MediaKind; from: number | null; to: number; bitrate: number | null; manual: boolean; direction: 'up' | 'down' | null }
   | { kind: 'stall'; t: number; position: number; durationMs: number | null }
-  | { kind: 'error'; t: number; fatal: boolean; category: string; code: string; url?: string; stallRelated: boolean }
+  | { kind: 'error'; t: number; fatal: boolean; category: string; code: string; url?: string; status?: number; stallRelated: boolean }
   | { kind: 'lowHeadroom'; t: number; level: number | null; headroom: number; bufferAhead: number | null }
   | { kind: 'abandoned'; t: number; mediaKind: MediaKind; level: number | null; reason: 'aborted' | 'failed'; bytes: number; durationMs: number }
   | { kind: 'seek'; t: number; durationMs: number }
@@ -349,6 +349,15 @@ export interface RenditionTime {
 
 export type StartupState = 'waiting' | 'loading' | 'started' | 'failed';
 
+export interface FatalError {
+  t: number;
+  category: string;
+  code: string;
+  url: string | null;
+  /** HTTP status of the failed request; null when there was no response (network, CORS, blocked). */
+  status: number | null;
+}
+
 export interface Summary {
   segmentCount: number;
   totalBytes: number;
@@ -370,6 +379,13 @@ export interface Summary {
   slowCount: number;
   /** From the first play request to the first frame. */
   startupMs: number | null;
+  /**
+   * From loading the address to the first frame. With the stream loaded before
+   * Play, startup can read near 0 while this shows what loading took.
+   */
+  firstFrameMs: number | null;
+  /** The first error that stopped playback, with the HTTP status when the server answered. */
+  fatalError: FatalError | null;
   startupState: StartupState;
   stallCount: number;
   /** Includes a stall still in progress. */

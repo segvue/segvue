@@ -13,14 +13,19 @@ import { ManifestTable } from '@/src/components/ManifestTable';
 import { DeliveryStats, NetworkStats } from '@/src/components/NetworkStats';
 import { PageVideoPanel } from '@/src/components/PageVideoPanel';
 import { RequestTable } from '@/src/components/RequestTable';
+import { FILTERS, FilterChips, NetworkVerdict, type RequestFilter } from '@/src/components/NetworkVerdict';
 import { SegmentChart } from '@/src/components/SegmentChart';
 import { useNetworkCapture } from '@/src/devtools/use-network-capture';
 import { formatInt } from '@/src/lib/format';
 import { currentLanguage, initLanguage, t } from '@/src/lib/i18n';
 import { announcePanel } from '@/src/lib/panel-link';
 import '@/src/styles.css';
+import { initTheme } from '@/src/lib/theme';
 import './panel.css';
 import { SaveFailedNote } from '@/src/components/SaveFailedNote';
+
+// DevTools has its own light/dark setting; "System" follows it here.
+initTheme({ devtoolsTheme: browser.devtools?.panels?.themeName });
 
 /** Segment download chart; redraws only when requests change. */
 const RequestChart = memo(function RequestChart({ requests }: { requests: ReadonlySignal<RequestRow[]> }) {
@@ -62,6 +67,11 @@ function Panel() {
   );
   const playerChart = onPlayerTab.value ? playerSegments.value : null;
 
+  // The request list's filter, also set from the verdict's own button.
+  const filter = useSignal<RequestFilter>('all');
+  const shown = useComputed(() => (filter.value === 'all' ? network.requests.value : network.requests.value.filter(FILTERS[filter.value])));
+  const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+
   const selectedManifest = useComputed(() => network.manifests.value.find((m) => m.url === selected.value)).value;
   const { check } = net;
   const rerun = useCallback(() => selectedManifest && check(selectedManifest), [selectedManifest, check]);
@@ -72,13 +82,13 @@ function Panel() {
         <Brand compact />
         <span class="hint">{t('dtNavigateHint')}</span>
         <span class="spacer" />
-        <button type="button" class="small" disabled={!hasData} onClick={net.exportCsv}>
+        <button type="button" class="small" disabled={!hasData} onClick={net.exportCsv} title={t('exportRequests')}>
           <Icon name="download" size={14} />
-          {t('exportRequests')}
+          <span class="label">{t('exportRequests')}</span>
         </button>
-        <button type="button" class="small" onClick={net.clear}>
+        <button type="button" class="small" onClick={net.clear} title={t('dtClear')}>
           <Icon name="trash" size={14} />
-          {t('dtClear')}
+          <span class="label">{t('dtClear')}</span>
         </button>
         <LanguageMenu />
       </header>
@@ -112,8 +122,11 @@ function Panel() {
 
       {hasData && (
         <div class="stack">
+          <ErrorBoundary>
+            <NetworkVerdict summary={network.summary} requests={network.requests} filter={filter} onFigures={() => scrollTo('dt-figures')} onRequests={() => scrollTo('dt-requests')} />
+          </ErrorBoundary>
           {/* On SegVue's own player tab the page already shows the summary and diagnosis: show only what the network log adds. */}
-          <div class="panel">
+          <div class="panel" id="dt-figures">
             <ErrorBoundary>{onPlayerTab.value ? <DeliveryStats summary={network.summary} /> : <NetworkStats summary={network.summary} />}</ErrorBoundary>
           </div>
 
@@ -147,13 +160,14 @@ function Panel() {
                 </ErrorBoundary>
                 <p class="hint">{playerChart ? t('dtPlayerHistory') : t('dtHeadroomHint')}</p>
               </div>
-              <div class="panel">
+              <div class="panel" id="dt-requests">
                 <div class="panel-head">
                   <h2>{t('dtRequests')}</h2>
                   <RequestCount requests={network.requests} />
                 </div>
+                <FilterChips requests={network.requests} filter={filter} />
                 <ErrorBoundary>
-                  <RequestTable requests={network.requests} />
+                  {shown.value.length > 0 || filter.value === 'all' ? <RequestTable requests={shown} /> : <p class="hint">{t('fNone')}</p>}
                 </ErrorBoundary>
               </div>
             </div>

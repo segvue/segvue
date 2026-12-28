@@ -17,6 +17,33 @@ test.describe('SegVue in Chromium', () => {
     // The ladder from the master playlist, with its frame rate column.
     await expect(page.locator('.ladder table')).toContainText('320×180');
     await expect(page.locator('.chart canvas').first()).toBeVisible();
+    // The verdict comes first, with what the viewer got under it.
+    await expect(page.locator('.verdict .verdict-headline')).not.toBeEmpty();
+    await expect(page.locator('.kpis .kpi')).toHaveCount(4);
+    // Every figure is folded under the verdict until asked for.
+    await expect(page.locator('.summary-panel details.all-figures')).not.toHaveAttribute('open', '');
+    // At phone width nothing pushes the page wider than the screen.
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('tells a missing stream apart from a blocked one', async ({ openPage, fixtureOrigin, pageErrors }) => {
+    const page = await openPage(`player.html?url=${encodeURIComponent(`${fixtureOrigin}/nothing/here.m3u8`)}`);
+    // The server answered 404: the verdict says the file isn't there, and doesn't ask for site access.
+    await expect(page.locator('.verdict .verdict-headline')).toContainText('404', { timeout: 30_000 });
+    await expect(page.locator('.verdict')).toContainText("isn't at this address");
+    await expect(page.locator('.access')).toHaveCount(0);
+    // Nothing was measured, so the empty figures and charts stay out of the way.
+    await expect(page.locator('.summary-panel')).toHaveCount(0);
+    await expect(page.locator('#charts-panel')).toBeHidden();
+    // The evidence copies as text for a ticket.
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: 'Copy evidence' }).click();
+    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain('404');
+    expect(copied).toContain('/nothing/here.m3u8');
     expect(pageErrors).toEqual([]);
   });
 
@@ -73,6 +100,9 @@ test.describe('SegVue in Chromium', () => {
 
   test('plays a ClearKey stream with a license server', async ({ openPage, fixtureOrigin, pageErrors }) => {
     const page = await openPage('player.html');
+    // Before any stream, the chart panel says when charts come instead of drawing empty axes.
+    await expect(page.locator('.chart-empty')).toHaveText('Charts appear once the stream starts playing.');
+    await expect(page.locator('.charts')).toHaveCount(0);
     await page.locator('.urlbar .request-toggle').click();
     await page.locator('.license-system select').selectOption('clearkey');
     await page.locator('.request-options input.license-url').fill(`${fixtureOrigin}/license`);
@@ -231,6 +261,13 @@ test.describe('SegVue in Chromium', () => {
     // The two newest are picked at the start, side by side.
     await expect(page.locator('table.compare thead th')).toHaveCount(3);
     await expect(page.locator('table.compare tbody tr').first()).toBeVisible();
+    // Best and worst are only relative, so they are named, not painted red or green.
+    const ranked = page.locator('table.compare td.worst').first();
+    if (await ranked.count()) {
+      await expect(ranked.locator('.rank')).toHaveText('worst');
+      const [cell, text] = await ranked.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el.closest('table')!).color]);
+      expect(cell).toBe(text);
+    }
     // Taking one out leaves one column.
     await page.locator('table.saved-list input[type=checkbox]').first().uncheck();
     await expect(page.locator('table.compare thead th')).toHaveCount(2);
@@ -262,6 +299,7 @@ test.describe('SegVue in Chromium', () => {
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
     // Without site access the player itself is refused and offers to ask for it...
     await expect(page.locator('.access button.primary')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.verdict .verdict-headline')).toContainText('No answer came back');
     // ...and the check panel says why, without running the manifest check. Playlists and
     // segments are probed only once the player loads them, which needs the site access.
     await expect(page.locator('.inspection .finding', { hasText: 'CORS' })).toHaveCount(1, { timeout: 20_000 });
@@ -325,6 +363,9 @@ test.describe('SegVue in Chromium', () => {
     const url = `${fixtureOrigin}/stalled.m3u8`;
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
     await expect(page.locator('table.log')).toContainText('Live manifest stopped', { timeout: 30_000 });
+    // The verdict reads it as one finding and points at the packager or origin.
+    await expect(page.locator('.verdict .verdict-headline')).toContainText('brought no new segment');
+    await expect(page.locator('.verdict .suspects')).toContainText('encoder or packager');
     await expect(page.locator('table.log')).toContainText('no segment after 3');
     expect(pageErrors).toEqual([]);
   });
@@ -334,6 +375,13 @@ test.describe('SegVue in Chromium', () => {
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
     await expect(page.locator('table.log')).toContainText('Live manifest stopped', { timeout: 30_000 });
     await expect(page.locator('table.log')).toContainText('no segment after 3');
+    // The start-up figure's "Show steps" sits on its own line under the value, and its name isn't squeezed.
+    const startup = page.locator('#kpi-startup');
+    const value = await startup.locator('.metric-value, .stat-line-value').boundingBox();
+    const action = await startup.getByRole('button', { name: 'Show steps' }).boundingBox();
+    const name = await startup.locator('dt').boundingBox();
+    expect(value && action && action.y >= value.y + value.height - 1).toBe(true);
+    expect(name && name.height < 48 && name.width > 40).toBe(true);
     // The start-up steps time the MPD and have no playlist step, since DASH has none.
     await page.getByRole('button', { name: 'Show steps' }).click();
     const steps = page.locator('#startup-steps');
@@ -341,6 +389,63 @@ test.describe('SegVue in Chromium', () => {
     await expect(steps).not.toContainText('Not measured', { timeout: 10_000 });
     await expect(steps).not.toContainText('Media playlist');
     expect(pageErrors).toEqual([]);
+  });
+
+  test('ties slow first bytes to cache misses in the DevTools panel, and filters the requests', async ({ context, extensionId, fixtureOrigin }) => {
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const finished: Array<(e: unknown) => void> = [];
+      const noop = { addListener() {}, removeListener() {} };
+      const api = {
+        inspectedWindow: { tabId: 999_998, eval: (_c: string, cb?: (r: unknown, e: unknown) => void) => cb?.(undefined, { isException: true }) },
+        network: {
+          getHAR: (cb: (log: { entries: unknown[] }) => void) => cb({ entries: [] }),
+          onRequestFinished: { addListener: (fn: (e: unknown) => void) => finished.push(fn), removeListener() {} },
+          onNavigated: noop,
+        },
+        panels: { themeName: 'default' },
+      };
+      for (const host of [(globalThis as { chrome?: object }).chrome, (globalThis as { browser?: object }).browser]) {
+        if (host) Object.defineProperty(host, 'devtools', { value: api, configurable: true });
+      }
+      (window as unknown as { __feed: (url: string, mime: string, status: number, wait: number, content: string) => void }).__feed = (url, mime, status, wait, content) => {
+        const entry = {
+          request: { url, method: 'GET', headers: [] },
+          response: { status, headers: [{ name: 'x-cache', value: wait > 200 ? 'MISS' : 'HIT' }, { name: 'server', value: 'cloudfront' }], httpVersion: 'h2', bodySize: 400_000, content: { mimeType: mime, size: 400_000 } },
+          startedDateTime: new Date().toISOString(),
+          time: wait + 80,
+          timings: { blocked: 2, dns: -1, connect: -1, ssl: -1, send: 0, wait, receive: 80 },
+          getContent: (cb: (c: string, enc: string) => void) => cb(content, ''),
+        };
+        for (const fn of finished) fn(entry);
+      };
+    });
+    await page.goto(`chrome-extension://${extensionId}/devtools-panel.html`);
+    type Feed = (u: string, mime: string, status: number, wait: number, content: string) => void;
+    const feed = (u: string, mime: string, status: number, wait: number, content = '') =>
+      page.evaluate(([a, b, c, d, e]) => (window as unknown as { __feed: Feed }).__feed(a, b, c, d, e), [u, mime, status, wait, content] as [string, string, number, number, string]);
+    const playlist = ['#EXTM3U', '#EXT-X-TARGETDURATION:4', '#EXT-X-MEDIA-SEQUENCE:0', ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `#EXTINF:4,\nseg${i}.ts`)].join('\n');
+    await feed(`${fixtureOrigin}/v/720p.m3u8`, 'application/vnd.apple.mpegurl', 200, 40, playlist);
+    for (let i = 0; i < 8; i++) await feed(`${fixtureOrigin}/v/seg${i}.ts`, 'video/mp2t', i === 6 ? 404 : 200, i === 3 ? 2600 : i === 5 ? 900 : 60);
+
+    // One finding names the cause: misses are slow, hits are fast, so the line is fine.
+    await expect(page.locator('.verdict .verdict-headline')).toHaveText('Slow first bytes come from CDN cache misses.', { timeout: 10_000 });
+    await expect(page.locator('.verdict .cleared')).toContainText('network');
+    await expect(page.locator('.verdict')).toContainText('The slowest request (2.6 sec) was a miss too');
+    // The failed segment is a finding of its own, under the first.
+    await expect(page.locator('.verdict-other')).toContainText('404');
+    // The verdict's button filters the list to the misses; the chips switch back.
+    await page.getByRole('button', { name: 'Show misses only' }).click();
+    await expect(page.locator('table.requests tbody tr.row')).toHaveCount(2);
+    await page.locator('.filter-chips .chip', { hasText: 'Failed' }).click();
+    await expect(page.locator('table.requests tbody tr.row')).toHaveCount(1);
+    await page.locator('.filter-chips .chip', { hasText: 'All' }).click();
+    await expect(page.locator('table.requests tbody tr.row')).toHaveCount(8);
+    // Docked narrow, the figures go two to a row and nothing runs past the edge.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    const [a, b] = await page.locator('.kpis .kpi').evaluateAll((els) => els.slice(0, 2).map((el) => el.getBoundingClientRect().top));
+    expect(a).toBe(b);
   });
 
   test('keeps request URLs readable in a narrow DevTools panel', async ({ context, extensionId, fixtureOrigin }) => {
@@ -382,6 +487,29 @@ test.describe('SegVue in Chromium', () => {
       const urlWidth = await page.locator('table.requests tbody tr.row td.url').first().evaluate((td) => td.getBoundingClientRect().width);
       expect(urlWidth, `URL column at ${width}px`).toBeGreaterThanOrEqual(200);
     }
+  });
+
+  test('keeps the chosen theme in step across pages', async ({ openPage, pageErrors }) => {
+    const about = await openPage('options.html');
+    const player = await openPage('player.html');
+    // The test browser's system theme is light.
+    await expect(player.locator('html')).toHaveAttribute('data-theme', 'light');
+    await about.locator('.setting-select select').selectOption('dark');
+    await expect(about.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // An open page follows without reloading, and a page opened later starts dark.
+    await expect(player.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect.poll(() => player.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(23, 25, 29)');
+    const popup = await openPage('popup.html');
+    await expect(popup.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // The popup's two links keep a gap between them.
+    const links = popup.locator('.popup-footer a');
+    await expect(links).toHaveCount(2);
+    const [first, second] = [await links.nth(0).boundingBox(), await links.nth(1).boundingBox()];
+    expect(first && second && (second.x >= first.x + first.width + 8 || second.y >= first.y + first.height)).toBe(true);
+    // Back to the system's theme.
+    await about.locator('.setting-select select').selectOption('system');
+    await expect(player.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(pageErrors).toEqual([]);
   });
 
   test('keeps the chosen language in step across pages', async ({ openPage, pageErrors }) => {

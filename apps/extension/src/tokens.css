@@ -1,0 +1,189 @@
+/*
+ * SegVue theme tokens. The only file allowed to hold colour values or font
+ * sizes in px (scripts/check-tokens.mjs fails the build otherwise).
+ *
+ * Three layers:
+ *   1. Base: the palette and scales, named for what they are (--sv-c-*).
+ *   2. Meaning: what a value is for (--sv-text-muted, --sv-bad). Pages and
+ *      components use only these and the component tokens.
+ *   3. Components: values a shared component needs (--sv-control-height).
+ *
+ * Tone: a calm instrument. Neutral surfaces; colour only for a judgment
+ * (warn, bad, and good only where a check says "no problems"); the brand
+ * cyan only for what you press, pick or focus.
+ *
+ * Light and dark: every colour is light-dark(light, dark). :root follows the
+ * system; data-theme="light" or "dark" on <html> pins it (see lib/theme.ts).
+ */
+
+/* 1. Base */
+:root {
+  --sv-c-white: #ffffff;
+  --sv-c-black: #000000;
+  --sv-c-gray-50: #f4f6f9;
+  --sv-c-gray-100: #f1f4f8;
+  --sv-c-gray-150: #e8eff5;
+  --sv-c-gray-200: #e7ebf0;
+  --sv-c-gray-250: #e1e6ed;
+  --sv-c-gray-300: #cbd3de;
+  --sv-c-gray-500: #5b6577;
+  --sv-c-gray-600: #8b94a3;
+  --sv-c-gray-700: #3b4658;
+  --sv-c-gray-800: #2b3648;
+  --sv-c-gray-900: #0f172a;
+
+  --sv-c-ink-950: #17191d;
+  --sv-c-ink-900: #202227;
+  --sv-c-ink-850: #282b31;
+  --sv-c-ink-825: #2c3038;
+  --sv-c-ink-800: #2d3137;
+  --sv-c-ink-750: #33373e;
+  --sv-c-ink-700: #454a53;
+  --sv-c-ink-400: #9ca3af;
+  --sv-c-ink-300: #c3c8d0;
+  --sv-c-ink-200: #d5dae2;
+  --sv-c-ink-100: #e6e8ec;
+
+  --sv-c-cyan-950: #062830;
+  --sv-c-cyan-900: #123a44;
+  --sv-c-cyan-700: #0e7490;
+  --sv-c-cyan-600: #0891b2;
+  --sv-c-cyan-500: #67c5d9;
+  --sv-c-cyan-400: #22d3ee;
+  --sv-c-cyan-300: #67e8f9;
+  --sv-c-cyan-50: #e0f6fb;
+
+  --sv-c-red-950: #3b1d1f;
+  --sv-c-red-700: #b91c1c;
+  --sv-c-red-400: #f87171;
+  --sv-c-red-50: #fdecec;
+
+  --sv-c-amber-950: #3a2d12;
+  --sv-c-amber-700: #b45309;
+  --sv-c-amber-600: #d97706;
+  --sv-c-amber-500: #f59e0b;
+  --sv-c-amber-400: #fbbf24;
+  --sv-c-amber-200: #fde68a;
+  --sv-c-amber-50: #fff4e0;
+
+  --sv-c-green-950: #133328;
+  --sv-c-green-700: #047857;
+  --sv-c-green-400: #34d399;
+  --sv-c-green-50: #e3f6ee;
+
+  --sv-c-violet-600: #7c3aed;
+  --sv-c-violet-400: #a78bfa;
+  --sv-c-pink-400: #f472b6;
+  --sv-c-slate-400: #94a3b8;
+  --sv-c-slate-200: #e2e8f0;
+  --sv-c-video: #0b0f17;
+
+  /* Type scale. fs-0 is only for chart axes, ticks and timeline labels. */
+  --sv-fs-0: 11px;
+  --sv-fs-1: 12px;
+  --sv-fs-2: 13px;
+  --sv-fs-3: 14px;
+  --sv-fs-4: 16px;
+  --sv-fs-5: 20px;
+  --sv-fs-6: 24px;
+  --sv-fw-regular: 400;
+  --sv-fw-medium: 500;
+  --sv-fw-semibold: 600;
+  --sv-fw-bold: 700;
+
+  /* Space on a 4px grid, and corners. */
+  --sv-space-1: 4px;
+  --sv-space-2: 8px;
+  --sv-space-3: 12px;
+  --sv-space-4: 16px;
+  --sv-space-5: 20px;
+  --sv-space-6: 24px;
+  --sv-space-8: 32px;
+  --sv-radius-sm: 6px;
+  --sv-radius: 10px;
+  --sv-radius-pill: 999px;
+}
+
+/* 2. Meaning */
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces */
+  --sv-bg: light-dark(var(--sv-c-gray-50), var(--sv-c-ink-950));
+  --sv-surface: light-dark(var(--sv-c-white), var(--sv-c-ink-900));
+  --sv-surface-2: light-dark(var(--sv-c-gray-100), var(--sv-c-ink-850));
+  --sv-border: light-dark(var(--sv-c-gray-250), var(--sv-c-ink-750));
+  --sv-border-strong: light-dark(var(--sv-c-gray-300), var(--sv-c-ink-700));
+
+  /* Text */
+  --sv-text: light-dark(var(--sv-c-gray-900), var(--sv-c-ink-100));
+  --sv-text-2: light-dark(var(--sv-c-gray-700), var(--sv-c-ink-300));
+  --sv-text-muted: light-dark(var(--sv-c-gray-500), var(--sv-c-ink-400));
+
+  /* Interaction: what you press, pick or focus. */
+  --sv-accent: light-dark(var(--sv-c-cyan-600), var(--sv-c-cyan-400));
+  --sv-accent-strong: light-dark(var(--sv-c-cyan-700), var(--sv-c-cyan-400));
+  --sv-accent-soft: light-dark(var(--sv-c-cyan-50), var(--sv-c-cyan-900));
+  --sv-accent-text: light-dark(var(--sv-c-cyan-700), var(--sv-c-cyan-300));
+  --sv-on-accent: light-dark(var(--sv-c-white), var(--sv-c-cyan-950));
+
+  /* Judgments. Good is only for a check that found nothing, never for a plain figure. */
+  --sv-bad: light-dark(var(--sv-c-red-700), var(--sv-c-red-400));
+  --sv-bad-soft: light-dark(var(--sv-c-red-50), var(--sv-c-red-950));
+  --sv-warn: light-dark(var(--sv-c-amber-700), var(--sv-c-amber-400));
+  --sv-warn-soft: light-dark(var(--sv-c-amber-50), var(--sv-c-amber-950));
+  --sv-good: light-dark(var(--sv-c-green-700), var(--sv-c-green-400));
+  --sv-good-soft: light-dark(var(--sv-c-green-50), var(--sv-c-green-950));
+  /* Text on a solid judgment colour (a timeline flag, a severity chip). */
+  --sv-on-solid: light-dark(var(--sv-c-white), var(--sv-c-gray-900));
+
+  /* Data: chart series, grid, and the timeline's quality shades. */
+  --sv-series-1: light-dark(var(--sv-c-cyan-600), var(--sv-c-cyan-400));
+  --sv-series-2: light-dark(var(--sv-c-violet-600), var(--sv-c-violet-400));
+  --sv-series-3: light-dark(var(--sv-c-amber-600), var(--sv-c-amber-400));
+  --sv-grid: light-dark(var(--sv-c-gray-200), var(--sv-c-ink-800));
+  --sv-axis: var(--sv-text-muted);
+  --sv-q1: var(--sv-c-cyan-700);
+  --sv-q2: var(--sv-c-cyan-600);
+  --sv-q3: var(--sv-c-cyan-500);
+  --sv-on-q: var(--sv-c-white);
+  --sv-on-q3: var(--sv-c-gray-900);
+  --sv-checked: var(--sv-c-amber-200);
+  /* Request phases in the DevTools panel. */
+  --sv-phase-dns: var(--sv-c-violet-400);
+  --sv-phase-connect: var(--sv-c-amber-500);
+  --sv-phase-tls: var(--sv-c-pink-400);
+  --sv-phase-send: var(--sv-c-slate-400);
+  --sv-phase-wait: var(--sv-c-cyan-400);
+  --sv-phase-receive: var(--sv-c-green-400);
+
+  /* The video stage is dark in both themes. */
+  --sv-video-bg: var(--sv-c-video);
+  --sv-on-video: var(--sv-c-slate-200);
+  --sv-on-video-muted: var(--sv-c-slate-400);
+  --sv-video-scrim: color-mix(in srgb, var(--sv-c-gray-900) 70%, transparent);
+
+  /* Type families */
+  --sv-font: 'SegVue Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sv-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+}
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+/* 3. Components */
+:root {
+  --sv-control-height: 34px;
+  --sv-control-height-sm: 30px;
+  --sv-control-shadow: 0 1px 2px light-dark(color-mix(in srgb, var(--sv-c-gray-900) 6%, transparent), transparent);
+  --sv-card-shadow: none;
+  /* Only menus, tooltips and other things that float over the page cast a shadow. */
+  --sv-overlay-shadow: 0 8px 24px light-dark(color-mix(in srgb, var(--sv-c-gray-900) 14%, transparent), color-mix(in srgb, var(--sv-c-black) 40%, transparent));
+  --sv-ring: 0 0 0 3px color-mix(in srgb, var(--sv-accent) 30%, transparent);
+  --sv-table-head: light-dark(var(--sv-c-gray-150), var(--sv-c-ink-825));
+  --sv-table-head-text: light-dark(var(--sv-c-gray-800), var(--sv-c-ink-200));
+  /* A mid grey that reads on both themes. */
+  /* The ✓ ✕ marks in a timeline cell's 12px foot strip. */
+  --sv-tl-foot-size: 9px;
+  --sv-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238b94a3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+}

@@ -17,3 +17,13 @@ describe('check messages', () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe('verdict messages', () => {
+  it('has a translation for every message key the verdict can return', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('../../../packages/core/src/verdict.ts', import.meta.url), 'utf8');
+    const keys = [...new Set(source.match(/'v(?:[A-Z][A-Za-z]+)'/g)?.map((k) => k.slice(1, -1)) ?? [])];
+    expect(keys.length).toBeGreaterThan(40);
+    expect(keys.filter((k) => !(k in en))).toEqual([]);
+  });
+});

@@ -10,7 +10,8 @@ const GOAL_LABEL: Record<Goal, MessageKey> = {
   vod: 'perspectiveVod',
 };
 
-function formatValue(v: NoteValue): string {
+/** A note or verdict value in the reader's language. */
+export function formatValue(v: NoteValue): string {
   if ('duration' in v) return formatDuration(v.duration);
   if ('seconds' in v) return formatSeconds(v.seconds);
   if ('share' in v) return formatPercent(v.share);
@@ -24,6 +25,9 @@ function formatValue(v: NoteValue): string {
 function reveal(note: Note): void {
   const el = document.getElementById(statId(note.key));
   if (!el) return;
+  // Figures are folded under the verdict; open the fold first.
+  const fold = el.closest('details');
+  if (fold && !fold.open) fold.open = true;
   el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   el.classList.remove('flash');
   // Restart the animation when the same note is clicked twice.

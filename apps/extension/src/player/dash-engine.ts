@@ -177,6 +177,7 @@ export function createDashEngine(ctx: EngineContext): Engine {
   // Downloads that never finished: abandoned for a lower rendition, or failed.
   // The last request that failed, so an error dash.js reports without an address still names its host.
   let lastFailed: { url: string; t: number } | null = null;
+  let lastStatus: { url: string; status: number; t: number } | null = null;
   const abandoned = (req: FragmentRequest, reason: 'aborted' | 'failed') => {
     if (reason === 'failed' && req.url) lastFailed = { url: req.url, t: ctx.now() };
     if (req.type !== 'MediaSegment') return;
@@ -267,7 +268,9 @@ export function createDashEngine(ctx: EngineContext): Engine {
     // A failed request reported within the last few seconds is what the error is about.
     const recent = lastFailed && ctx.now() - lastFailed.t < 5000 ? lastFailed.url : undefined;
     const url = err?.data?.request?.url ?? err?.data?.url ?? recent;
-    ctx.emit({ type: 'error', t: ctx.now(), fatal, category: 'dash', code, ...(url ? { url } : {}) });
+    // The HTTP status of that request, when the server answered, tells a missing file from a refused or blocked one.
+    const status = lastStatus && ctx.now() - lastStatus.t < 5000 && (!url || lastStatus.url === url) ? lastStatus.status : undefined;
+    ctx.emit({ type: 'error', t: ctx.now(), fatal, category: 'dash', code, ...(url ? { url } : {}), ...(status ? { status } : {}) });
     if (fatal) ctx.onFatal(code);
   });
   // The video element itself failed: nothing to recover.
@@ -298,6 +301,7 @@ export function createDashEngine(ctx: EngineContext): Engine {
   let manifestSeen = false;
   player.addResponseInterceptor(async (res) => {
     const status = (res as { status?: number }).status;
+    if (status !== undefined && status >= 400 && res.request?.url) lastStatus = { url: res.request.url, status, t: ctx.now() };
     // A 401 or 403 means a token, signature or cookie the server no longer accepts; dash.js only reports a failed load.
     if (status === 401 || status === 403) {
       ctx.emit({ type: 'error', t: ctx.now(), fatal: false, category: 'network', code: `http-${status}`, url: res.request?.url, status });

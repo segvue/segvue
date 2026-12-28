@@ -9,8 +9,11 @@ import { initLanguage, t, uiLocale, type MessageKey } from '@/src/lib/i18n';
 import { keepExisting, listSaved, newSessionId, onSavedChange, removeSaved, storeSaved } from '@/src/lib/saved-sessions';
 import { fullUrlsSetting } from '@/src/lib/settings';
 import '@/src/styles.css';
+import { initTheme } from '@/src/lib/theme';
 import './compare.css';
 import { SaveFailedNote } from '@/src/components/SaveFailedNote';
+
+initTheme();
 
 /** More columns than this don't fit side by side. */
 const MAX_COMPARE = 4;
@@ -37,6 +40,9 @@ function formatValue(format: CompareFormat, value: number | null): string {
   }
 }
 
+/** A change smaller than this share of the first column is shown without colour. */
+const NOTABLE_CHANGE = 0.1;
+
 /** The change from the first column, as a share, when it means anything. */
 function change(row: CompareRow, index: number): { text: string; tone: 'ok' | 'danger' | '' } | null {
   const base = row.values[0];
@@ -47,7 +53,9 @@ function change(row: CompareRow, index: number): { text: string; tone: 'ok' | 'd
   if (base === 0) return null;
   const ratio = (value - base) / Math.abs(base);
   const better = row.better === null ? null : row.better === 'lower' ? value < base : value > base;
-  return { text: `${ratio > 0 ? '+' : ''}${formatNumber1(ratio * 100)}%`, tone: better === null ? '' : better ? 'ok' : 'danger' };
+  // Small changes are noise between two runs of one stream: show them, but don't colour them.
+  const tone = better === null || Math.abs(ratio) < NOTABLE_CHANGE ? '' : better ? 'ok' : 'danger';
+  return { text: `${ratio > 0 ? '+' : ''}${formatNumber1(ratio * 100)}%`, tone };
 }
 
 /** Host and the end of the path, enough to tell streams apart in a narrow column. */
@@ -200,6 +208,7 @@ function Compare() {
                         return (
                           <td key={i} class={`num${mark}`}>
                             {formatValue(row.format, value)}
+                            {mark && <span class="rank">{t(mark === ' best' ? 'compareBest' : 'compareWorst')}</span>}
                             {diff && <span class={`diff ${diff.tone}`}>{diff.text}</span>}
                           </td>
                         );

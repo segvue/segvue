@@ -10,6 +10,7 @@
     "zip": "wxt zip",
     "test": "vitest run",
     "typecheck": "wxt prepare && tsc --noEmit",
+    "lint:tokens": "node scripts/check-tokens.mjs",
     "postinstall": "wxt prepare",
     "gen:icons": "node scripts/gen-icons.mjs",
     "e2e": "playwright test",

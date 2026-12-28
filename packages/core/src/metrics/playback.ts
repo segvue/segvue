@@ -1,4 +1,4 @@
-import type { RawEvent, StartupState, Summary } from '../types';
+import type { FatalError, RawEvent, StartupState, Summary } from '../types';
 import type { MetricContext } from './context';
 
 /** hls.js reports these while the buffer runs dry; they are stalls, already counted as such. */
@@ -7,6 +7,8 @@ export const STALL_CODES = new Set(['bufferStalledError', 'bufferNudgeOnStall', 
 type PlaybackFigures = Pick<
   Summary,
   | 'startupMs'
+  | 'firstFrameMs'
+  | 'fatalError'
   | 'startupState'
   | 'stallCount'
   | 'totalStallMs'
@@ -26,6 +28,8 @@ type PlaybackFigures = Pick<
 export class PlaybackCollector {
   private playRequestT: number | null = null;
   private startupMs: number | null = null;
+  private firstFrameMs: number | null = null;
+  private fatalError: FatalError | null = null;
   private stallStartT: number | null = null;
   private stallStartPos = 0;
   private stallCount = 0;
@@ -52,7 +56,10 @@ export class PlaybackCollector {
         if (this.playRequestT === null) this.playRequestT = e.t;
         return;
       case 'startup':
-        if (this.startupMs === null) this.startupMs = Math.max(0, e.t - (this.playRequestT ?? 0));
+        if (this.startupMs === null) {
+          this.startupMs = Math.max(0, e.t - (this.playRequestT ?? 0));
+          this.firstFrameMs = Math.max(0, e.t);
+        }
         return;
       case 'seek': {
         const durationMs = Math.max(0, e.durationMs);
@@ -78,8 +85,11 @@ export class PlaybackCollector {
       case 'error': {
         const stallRelated = STALL_CODES.has(e.code);
         if (!stallRelated) this.errorCount += 1;
-        if (e.fatal) this.fatalErrorCount += 1;
-        this.ctx.log({ kind: 'error', t: e.t, fatal: e.fatal, category: e.category, code: e.code, stallRelated, ...(e.url ? { url: e.url } : {}) });
+        if (e.fatal) {
+          this.fatalErrorCount += 1;
+          this.fatalError ??= { t: e.t, category: e.category, code: e.code, url: e.url ?? null, status: e.status && e.status > 0 ? e.status : null };
+        }
+        this.ctx.log({ kind: 'error', t: e.t, fatal: e.fatal, category: e.category, code: e.code, stallRelated, ...(e.url ? { url: e.url } : {}), ...(e.status ? { status: e.status } : {}) });
         // 401 and 403 mean the server refused the request: a token, signature or cookie it no longer accepts.
         if (e.status === 401 || e.status === 403) {
           if (this.authFailCount === 0 || this.authFailStatus !== e.status) this.ctx.log({ kind: 'authRefused', t: e.t, status: e.status, ...(e.url ? { url: e.url } : {}) });
@@ -112,6 +122,8 @@ export class PlaybackCollector {
     const currentStallMs = this.stallStartT === null ? 0 : Math.max(0, this.ctx.now() - this.stallStartT);
     return {
       startupMs: this.startupMs,
+      firstFrameMs: this.firstFrameMs,
+      fatalError: this.fatalError,
       startupState: this.startupState(),
       stallCount: this.stallCount,
       totalStallMs: this.totalStallMs + currentStallMs,
