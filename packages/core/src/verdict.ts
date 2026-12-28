@@ -441,7 +441,7 @@ function failedRequests(s: NetworkSummary, requests: readonly VerdictRequest[]):
   return {
     id: 'failedRequests',
     level: count >= 3 || share >= 0.2 || failed.some((r) => r.kind !== 'segment') ? 'bad' : 'warn',
-    headline: status ? { message: 'vReqFailed', values: [{ count }, { count: status }] } : { message: 'vReqFailedNoAnswer', values: [{ count }] },
+    headline: status ? (count === 1 ? { message: 'vReqFailedOne', values: [{ count: status }] } : { message: 'vReqFailed', values: [{ count }, { count: status }] }) : { message: 'vReqFailedNoAnswer', values: [{ count }] },
     suspects,
     cleared: [],
     evidence,
@@ -511,12 +511,13 @@ function networkSlow(s: NetworkSummary, levels: Assessment['levels']): VerdictFi
   if (!level) return null;
   const slowFirstByte = s.medianTtfbMs !== null && s.medianTtfbMs >= 400;
   const evidence: VerdictLine[] = [];
-  if (s.p10Headroom !== null) evidence.push({ message: 'vEvHeadroomLow', values: [{ times: s.p10Headroom }] });
+  const slow = (s.slowShare ?? 0) > 0;
+  if (slow && s.p10Headroom !== null) evidence.push({ message: 'vEvHeadroomLow', values: [{ times: s.p10Headroom }] });
   if (slowFirstByte && s.medianTtfbMs !== null) evidence.push({ message: 'vEvTtfbHigh', values: [{ duration: s.medianTtfbMs }] });
   return {
     id: 'segmentsSlow',
     level,
-    headline: { message: 'vSegmentsSlow', values: [{ share: s.slowShare ?? 0 }] },
+    headline: slow ? { message: 'vSegmentsSlow', values: [{ share: s.slowShare ?? 0 }] } : { message: 'vSegmentsTight', values: [{ times: s.p10Headroom ?? 0 }] },
     suspects: slowFirstByte ? ['cdn', 'origin', 'network'] : ['network', 'cdn'],
     cleared: [],
     evidence,

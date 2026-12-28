@@ -2665,6 +2665,22 @@
       }
     }
   },
+  "vSegmentsTight": {
+    "message": "세그먼트가 여유 없이 받아져요. 느린 10%는 실시간의 $TIMES$예요.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vReqFailedOne": {
+    "message": "요청 1개가 $STATUS$로 실패했어요.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
   "vSegmentsSlow": {
     "message": "세그먼트의 $SHARE$가 재생보다 느리게 받아졌어요.",
     "placeholders": {
