@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { assessPlayback } from '../src/diagnosis';
+import type { Summary } from '../src/types';
+import { failureKind, rebufferRatio, verdictOf } from '../src/verdict';
+import { summary } from './summary-fixture';
+
+const judge = (s: Summary, goal: 'live' | 'vod' | 'general' = 'vod') => verdictOf(s, goal, assessPlayback(s, goal));
+const failedWith = (status: number | null, code = 'manifestLoadError', category = 'networkError'): Summary =>
+  summary({ startupState: 'failed', startupMs: null, segmentCount: 0, fatalErrorCount: 1, fatalError: { t: 100, category, code, url: 'https://cdn.example/live/master.m3u8', status } });
+
+describe('verdict on a failed start', () => {
+  it('tells a missing file apart from a blocked request', () => {
+    const notFound = judge(failedWith(404));
+    expect(notFound.state).toBe('failed');
+    expect(notFound.findings[0]).toMatchObject({ id: 'notFound', suspects: ['address', 'origin'], cleared: ['access'] });
+    expect(notFound.findings[0]!.headline.values).toEqual([{ count: 404 }]);
+    expect(notFound.findings[0]!.evidence).toContainEqual({ message: 'vWhatManifest', values: [] });
+
+    const blocked = judge(failedWith(null));
+    expect(blocked.findings[0]).toMatchObject({ id: 'noResponse', suspects: ['access', 'network'] });
+  });
+
+  it('reads refused, server and media failures', () => {
+    expect(judge(failedWith(403)).findings[0]!.id).toBe('refused');
+    expect(judge(failedWith(401)).findings[0]!.suspects).toEqual(['auth']);
+    expect(judge(failedWith(503)).findings[0]).toMatchObject({ id: 'serverError', suspects: ['origin', 'cdn'] });
+    expect(judge(failedWith(null, 'bufferAppendError', 'mediaError')).findings[0]!.id).toBe('mediaError');
+    expect(judge(failedWith(null, 'media-3', 'media')).findings[0]!.id).toBe('mediaError');
+  });
+
+  it('puts a license failure before the request it stopped', () => {
+    const v = judge({ ...failedWith(null), licenseFailCount: 1, keySystem: 'com.widevine.alpha' });
+    expect(v.findings[0]).toMatchObject({ id: 'licenseFailed', suspects: ['drm'] });
+  });
+
+  it('classes statuses', () => {
+    const e = { t: 0, category: 'x', code: 'y', url: null };
+    expect(failureKind({ ...e, status: 410 })).toBe('notFound');
+    expect(failureKind({ ...e, status: 429 })).toBe('otherStatus');
+    expect(failureKind({ ...e, status: null })).toBe('noResponse');
+  });
+});
+
+describe('verdict while playing', () => {
+  it('is ok for a healthy stream and waits before the first segment', () => {
+    expect(judge(summary())).toEqual({ state: 'ok', findings: [] });
+    expect(judge(summary({ startupState: 'waiting', startupMs: null, segmentCount: 0 })).state).toBe('waiting');
+  });
+
+  it('names the packager when a live manifest stops while delivery is fine', () => {
+    const s = summary({ live: true, playlistStallCount: 1, maxNoNewSegmentMs: 13_000, bufferAhead: 5.9, p10Headroom: 4, slowShare: 0, playlistLateCount: 0 });
+    const v = judge(s, 'live');
+    const f = v.findings[0]!;
+    expect(f).toMatchObject({ id: 'liveStalled', level: 'bad', suspects: ['packager', 'origin'] });
+    expect(f.cleared).toEqual(['cdn', 'network', 'player']);
+    expect(f.evidence).toContainEqual({ message: 'vEvHeadroomFine', values: [{ times: 4 }] });
+    expect(f.impact).toEqual({ message: 'vImpactBufferLeft', values: [{ seconds: 5.9 }] });
+    // The stalls it causes are part of the same finding, not a second one.
+    const stalled = judge({ ...s, stallCount: 2, totalStallMs: 4000 }, 'live');
+    expect(stalled.findings.map((x) => x.id)).not.toContain('rebuffering');
+    expect(stalled.findings[0]!.impact!.message).toBe('vImpactStalled');
+  });
+
+  it('splits stalls by what the figures show', () => {
+    const slow = judge(summary({ stallCount: 2, totalStallMs: 3000, p10Headroom: 0.7, slowShare: 0.3, medianTtfbMs: 80 }));
+    expect(slow.findings[0]).toMatchObject({ id: 'rebuffering', level: 'bad', suspects: ['network', 'cdn'] });
+    const slowFirstByte = judge(summary({ stallCount: 1, totalStallMs: 800, p10Headroom: 0.8, slowShare: 0.2, medianTtfbMs: 900 }));
+    expect(slowFirstByte.findings[0]!.suspects[0]).toBe('cdn');
+    const device = judge(summary({ stallCount: 1, totalStallMs: 800, droppedFrames: 200, totalFrames: 1000 }));
+    expect(device.findings[0]!.suspects[0]).toBe('device');
+    const player = judge(summary({ stallCount: 1, totalStallMs: 800 }));
+    expect(player.findings[0]).toMatchObject({ suspects: ['player'], cleared: ['network', 'cdn'] });
+    const ads = judge(summary({ stallCount: 1, totalStallMs: 800, adBoundaryStallCount: 1 }));
+    expect(ads.findings[0]!.suspects).toEqual(['ads']);
+  });
+
+  it('uses the rule table for a slow start and points at the license when it took the time', () => {
+    const v = judge(summary({ startupMs: 6000, licenseMs: 4000 }));
+    expect(v.findings[0]).toMatchObject({ id: 'slowStart', suspects: ['drm'] });
+  });
+
+  it('flags declared bitrates the segments exceed', () => {
+    expect(judge(summary({ bitrateRatio: 1.5 })).findings[0]).toMatchObject({ id: 'declaredBitrate', suspects: ['packager'], level: 'warn' });
+  });
+
+  it('lists problems before things worth a look', () => {
+    const v = judge(summary({ bitrateRatio: 1.5, stallCount: 3, totalStallMs: 5000 }));
+    expect(v.findings.map((f) => f.level)).toEqual(['bad', 'warn']);
+    expect(v.state).toBe('bad');
+  });
+});
+
+describe('rebuffering ratio', () => {
+  it('is stall time over stall plus played time', () => {
+    const s = summary({ totalStallMs: 1000, renditionTime: [{ kind: 'video', index: 0, ms: 9000 }] });
+    expect(rebufferRatio(s)).toBeCloseTo(0.1);
+    expect(rebufferRatio(summary({ renditionTime: [] }))).toBeNull();
+  });
+});
+
+describe('summary figures the verdict reads', () => {
+  it('keeps the first fatal error with its status, and the time from opening to the first frame', async () => {
+    const { Aggregator } = await import('../src');
+    const session = { type: 'session' as const, t: 0, url: 'https://cdn.example/a.m3u8', protocol: 'hls' as const, engine: 'hls.js' };
+    const failed = new Aggregator();
+    failed.push([
+      session,
+      { type: 'error', t: 50, fatal: false, category: 'networkError', code: 'fragLoadError', url: 'https://cdn.example/s1.ts', status: 500 },
+      { type: 'error', t: 80, fatal: true, category: 'networkError', code: 'manifestLoadError', url: 'https://cdn.example/a.m3u8', status: 404 },
+      { type: 'error', t: 90, fatal: true, category: 'networkError', code: 'levelLoadError' },
+    ]);
+    expect(failed.summary().fatalError).toEqual({ t: 80, category: 'networkError', code: 'manifestLoadError', url: 'https://cdn.example/a.m3u8', status: 404 });
+    expect(failed.snapshot().log.find((l) => l.kind === 'error' && l.fatal)).toMatchObject({ status: 404 });
+
+    const preloaded = new Aggregator();
+    preloaded.push([session, { type: 'playRequest', t: 3000 }, { type: 'startup', t: 3040 }]);
+    expect(preloaded.summary()).toMatchObject({ startupMs: 40, firstFrameMs: 3040 });
+  });
+});

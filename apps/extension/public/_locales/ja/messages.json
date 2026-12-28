@@ -2154,6 +2154,528 @@
   "guideDevtools2": {
     "message": "TTFB P95: 中央値に近い"
   },
+  "vStateWaiting": {
+    "message": "測定中"
+  },
+  "vStateOk": {
+    "message": "問題なく再生中"
+  },
+  "vStateWarn": {
+    "message": "要確認"
+  },
+  "vStateBad": {
+    "message": "問題"
+  },
+  "vStateSoon": {
+    "message": "まもなく停止"
+  },
+  "vStateFailed": {
+    "message": "再生できません"
+  },
+  "vWaiting": {
+    "message": "再生を判断する最初のセグメントを待っています。"
+  },
+  "vAllGood": {
+    "message": "今のところ問題なく再生しています。"
+  },
+  "vSuspects": {
+    "message": "原因の可能性: $PLACES$",
+    "placeholders": {
+      "places": {
+        "content": "$1"
+      }
+    }
+  },
+  "vCleared": {
+    "message": "問題なさそう: $PLACES$",
+    "placeholders": {
+      "places": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTry": {
+    "message": "試すこと"
+  },
+  "vOther": {
+    "message": "ほかに"
+  },
+  "vCopy": {
+    "message": "根拠をコピー"
+  },
+  "vCopied": {
+    "message": "コピーしました"
+  },
+  "vShowTimeline": {
+    "message": "タイムラインで見る"
+  },
+  "vWhy": {
+    "message": "指標ごとの判定"
+  },
+  "vAllFigures": {
+    "message": "すべての指標 ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vBasis": {
+    "message": "SegVue自身のプレーヤー($ENGINE$)での測定です。サイトのプレーヤーでは異なる場合があります。",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
+  },
+  "vPlaceAddress": {
+    "message": "アドレス"
+  },
+  "vPlaceAuth": {
+    "message": "トークン・認証"
+  },
+  "vPlaceAccess": {
+    "message": "SegVueのサイトアクセス"
+  },
+  "vPlacePackager": {
+    "message": "エンコーダー・パッケージャー"
+  },
+  "vPlaceOrigin": {
+    "message": "オリジン"
+  },
+  "vPlaceCdn": {
+    "message": "CDN"
+  },
+  "vPlaceNetwork": {
+    "message": "回線"
+  },
+  "vPlaceDrm": {
+    "message": "DRMライセンス"
+  },
+  "vPlaceAds": {
+    "message": "広告挿入"
+  },
+  "vPlacePlayer": {
+    "message": "プレーヤー"
+  },
+  "vPlaceDevice": {
+    "message": "端末・ブラウザ"
+  },
+  "vFailed": {
+    "message": "再生が始まりませんでした。"
+  },
+  "vNotFound": {
+    "message": "サーバーは$STATUS$を返しました。このアドレスにストリームはありません。",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vNotFoundWhy": {
+    "message": "権限やCORSの問題ではありません。サーバーは応答し、そのファイルはないと返しました。アドレスの誤り、ライブの終了、署名付きアドレスが別のファイルを指している場合がよくあります。"
+  },
+  "vRefused": {
+    "message": "サーバーは$STATUS$で要求を拒否しました。受け付けないトークン、署名、Cookieです。",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vServerError": {
+    "message": "サーバーは$STATUS$エラーを返しました。",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vOtherStatus": {
+    "message": "サーバーが$STATUS$を返したため読み込めませんでした。",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vMediaError": {
+    "message": "ブラウザがこのストリームをデコードできませんでした。"
+  },
+  "vNoResponse": {
+    "message": "応答がありませんでした。要求がブロックされたか、接続できませんでした。"
+  },
+  "vNoResponseWhy": {
+    "message": "HTTPステータスがない場合、SegVueにサイトアクセスがない、サーバーが他サイトを許可していない(CORS)、回線やDNSの失敗がよくある原因です。"
+  },
+  "vLicenseFailed": {
+    "message": "DRMライセンスの要求が失敗しました。"
+  },
+  "vKeyIssue": {
+    "message": "この端末や出力ではDRMキーを使えません。"
+  },
+  "vLiveStalled": {
+    "message": "ライブマニフェストに$DURATION$新しいセグメントがありませんでした。",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vImpactBufferLeft": {
+    "message": "残りのバッファ$SECONDS$を使い切ると映像が止まります。",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vImpactStalled": {
+    "message": "視聴者は$COUNT$回、合計$DURATION$の停止を経験しました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vRebuffering": {
+    "message": "再生が$COUNT$回、合計$DURATION$止まりました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vSlowStart": {
+    "message": "最初の画面まで$DURATION$かかりました。",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vAuthLater": {
+    "message": "再生中に$COUNT$件の要求が$STATUS$で拒否されました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vQualityDrops": {
+    "message": "画質が$COUNT$回下がりました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vBitrateOver": {
+    "message": "セグメントの実ビットレートはマニフェスト記載値の$TIMES$です。",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vPeakOver": {
+    "message": "最大のセグメントビットレートが記載ピークの$TIMES$です。",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vLatency": {
+    "message": "視聴者はライブより$SECONDS$遅れて見ています。",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vWhatManifest": {
+    "message": "失敗した要求: マニフェスト"
+  },
+  "vWhatSegment": {
+    "message": "失敗した要求: セグメント"
+  },
+  "vWhatKey": {
+    "message": "失敗した要求: キーファイル"
+  },
+  "vWhatRequest": {
+    "message": "失敗した要求"
+  },
+  "vEvRequest": {
+    "message": "アドレス"
+  },
+  "vEvPlayerCode": {
+    "message": "プレーヤーのエラーコード"
+  },
+  "vEvKeySystem": {
+    "message": "キーシステム"
+  },
+  "vEvTokenExpired": {
+    "message": "アドレスの署名の期限が切れています。"
+  },
+  "vEvNoNewSegment": {
+    "message": "最長$DURATION$待機($COUNT$回停止)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvHeadroomPlenty": {
+    "message": "セグメントは再生よりはるかに速く届きます。"
+  },
+  "vEvReloadsOnTime": {
+    "message": "CDNは毎回時間どおりに応答しましたが、古いセグメントのままでした。"
+  },
+  "vEvHeadroomFine": {
+    "message": "セグメントは速く届きます。遅い10%でも実時間の$TIMES$です。",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvHeadroomLow": {
+    "message": "遅い10%のセグメントは実時間の$TIMES$で届きました。",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvSlowShare": {
+    "message": "セグメントの$SHARE$は再生時間より受信に長くかかりました。",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvTtfbHigh": {
+    "message": "最初のバイトまで中央値$DURATION$かかります。",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvThroughput": {
+    "message": "受信速度$DOWN$ kb/s、再生画質$PLAYED$ kb/s",
+    "placeholders": {
+      "down": {
+        "content": "$1"
+      },
+      "played": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvAdBoundary": {
+    "message": "$COUNT$回の停止が広告の境目で始まりました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvDrops": {
+    "message": "フレームの$SHARE$が落ちました。",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvBufferLeft": {
+    "message": "残りのバッファ: $SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvLicenseTime": {
+    "message": "ライセンスに$DURATION$かかりました。",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvTarget": {
+    "message": "目標遅延$SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvLatencyRising": {
+    "message": "遅延が増えています: $RATE$",
+    "placeholders": {
+      "rate": {
+        "content": "$1"
+      }
+    }
+  },
+  "vActCheckPath": {
+    "message": "アドレスのパスとファイル名を確認します。"
+  },
+  "vActCopyFromSite": {
+    "message": "サイトで再生できるなら、DevToolsのSegVueタブで実際に使うアドレスをコピーします。"
+  },
+  "vActSignedUrl": {
+    "message": "署名付きアドレスなら、クエリを含む全体で開き直します。"
+  },
+  "vActFreshUrl": {
+    "message": "サイトで新しい署名付きアドレスを取得して開きます。"
+  },
+  "vActHeaders": {
+    "message": "リクエストオプションにサイトが送るヘッダーやCookieを入れます。"
+  },
+  "vActCarryToken": {
+    "message": "リクエストオプションで、アドレスのクエリ(トークン)をセグメントとキーにも付けます。"
+  },
+  "vActRetryLater": {
+    "message": "少し待って再試行し、続くならオリジンやCDNのログを確認します。"
+  },
+  "vActCheckOrigin": {
+    "message": "同じアドレスをオリジンに直接要求し、CDNとオリジンのどちらの応答か確かめます。"
+  },
+  "vActCheckCodecs": {
+    "message": "マニフェストのCODECSが実際のセグメントと合うか確認します。マニフェスト検査が比較します。"
+  },
+  "vActOtherBrowser": {
+    "message": "別のブラウザや端末でも再生してみます。"
+  },
+  "vActLicenseServer": {
+    "message": "ライセンスサーバーのアドレスと応答を確認します。"
+  },
+  "vActLicenseHeaders": {
+    "message": "リクエストオプションにライセンスサーバーが必要とするヘッダーを入れます。"
+  },
+  "vActHdcp": {
+    "message": "ライセンスが保護された出力(HDCP)を求めています。外部ディスプレイや画面キャプチャなしで試します。"
+  },
+  "vActRetry": {
+    "message": "もう一度再生し、同じように失敗するなら根拠をコピーしてチケットに貼ります。"
+  },
+  "vActAllowAccess": {
+    "message": "SegVueが求めたら、このサイトへのアクセスを許可します。"
+  },
+  "vActCors": {
+    "message": "他サイトでも再生する必要があるなら、サーバーにCORS許可ヘッダーが必要です。"
+  },
+  "vActOpenDirect": {
+    "message": "アドレスを新しいタブで開き、応答があるか確かめます。"
+  },
+  "vActCheckPackager": {
+    "message": "エンコーダーに入力があるか、パッケージャーが新しいセグメントを書いているか確認します。"
+  },
+  "vActCheckOriginManifest": {
+    "message": "オリジンからマニフェストを直接取得します。そこでも古いままならCDNが原因ではありません。"
+  },
+  "vActCheckCdnCache": {
+    "message": "DevToolsパネルでキャッシュのヒットとミスを比べます。ミスが遅いならオリジン側です。"
+  },
+  "vActLowerRung": {
+    "message": "画質の段階にもっと低いものを加えるか、低い画質で始めます。"
+  },
+  "vActOtherNetwork": {
+    "message": "別の回線で再生し、回線とCDNを切り分けます。"
+  },
+  "vActAdSplice": {
+    "message": "広告を挿入する位置を確認します。広告の境目でセグメントがそろう必要があります。"
+  },
+  "vActPlayerBuffer": {
+    "message": "配信は十分速いです。プレーヤーのバッファ設定を確認します。"
+  },
+  "vActShortFirstSegment": {
+    "message": "最初のセグメントを短くするか低い画質で始めると速くなります。"
+  },
+  "vActFixDeclared": {
+    "message": "マニフェストのBANDWIDTHを実際のセグメントに合わせます。プレーヤーが正しく画質を選べます。"
+  },
+  "vActLiveSync": {
+    "message": "プレーヤーのライブ同期設定とマニフェストの目標遅延を確認します。"
+  },
+  "kFirstFrame": {
+    "message": "最初の画面まで"
+  },
+  "kFirstFrameLoaded": {
+    "message": "事前に読み込み、開いてから$DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "kStalls": {
+    "message": "停止"
+  },
+  "kStallsSub": {
+    "message": "$DURATION$、視聴時間の$SHARE$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "share": {
+        "content": "$2"
+      }
+    }
+  },
+  "kStallIn": {
+    "message": "停止までの残り"
+  },
+  "kStallInSub": {
+    "message": "新しいセグメントなし"
+  },
+  "kQuality": {
+    "message": "見た画質"
+  },
+  "kLatency": {
+    "message": "ライブ遅延"
+  },
+  "kLatencyTarget": {
+    "message": "目標$SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "kBuffer": {
+    "message": "バッファ"
+  },
+  "vCopyTitle": {
+    "message": "SegVue診断"
+  },
+  "vCopyStream": {
+    "message": "ストリーム"
+  },
+  "vCopyPlayer": {
+    "message": "プレーヤー"
+  },
+  "vCopyFigures": {
+    "message": "数値"
+  },
   "perspectiveAuto": {
     "message": "自動($CURRENT$)",
     "placeholders": {
@@ -2166,7 +2688,7 @@
     "message": "一般"
   },
   "perspectiveLive": {
-    "message": "低遅延ライブ"
+    "message": "ライブ"
   },
   "perspectiveVod": {
     "message": "途切れないVOD"

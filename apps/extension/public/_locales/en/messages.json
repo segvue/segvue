@@ -2154,6 +2154,528 @@
   "guideDevtools2": {
     "message": "P95 TTFB: close to the median"
   },
+  "vStateWaiting": {
+    "message": "Measuring"
+  },
+  "vStateOk": {
+    "message": "Playing well"
+  },
+  "vStateWarn": {
+    "message": "Worth a look"
+  },
+  "vStateBad": {
+    "message": "Problem"
+  },
+  "vStateSoon": {
+    "message": "About to stall"
+  },
+  "vStateFailed": {
+    "message": "Can't play"
+  },
+  "vWaiting": {
+    "message": "Waiting for the first segments to judge playback."
+  },
+  "vAllGood": {
+    "message": "Plays without problems so far."
+  },
+  "vSuspects": {
+    "message": "Most likely at: $PLACES$",
+    "placeholders": {
+      "places": {
+        "content": "$1"
+      }
+    }
+  },
+  "vCleared": {
+    "message": "Looks fine: $PLACES$",
+    "placeholders": {
+      "places": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTry": {
+    "message": "What to try"
+  },
+  "vOther": {
+    "message": "Also"
+  },
+  "vCopy": {
+    "message": "Copy evidence"
+  },
+  "vCopied": {
+    "message": "Copied"
+  },
+  "vShowTimeline": {
+    "message": "Show in timeline"
+  },
+  "vWhy": {
+    "message": "Figure by figure"
+  },
+  "vAllFigures": {
+    "message": "All figures ($COUNT$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vBasis": {
+    "message": "Measured in SegVue's own player ($ENGINE$). The site's player may behave differently.",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
+  },
+  "vPlaceAddress": {
+    "message": "the address"
+  },
+  "vPlaceAuth": {
+    "message": "token or sign-in"
+  },
+  "vPlaceAccess": {
+    "message": "SegVue's site access"
+  },
+  "vPlacePackager": {
+    "message": "encoder or packager"
+  },
+  "vPlaceOrigin": {
+    "message": "origin"
+  },
+  "vPlaceCdn": {
+    "message": "CDN"
+  },
+  "vPlaceNetwork": {
+    "message": "network"
+  },
+  "vPlaceDrm": {
+    "message": "DRM license"
+  },
+  "vPlaceAds": {
+    "message": "ad insertion"
+  },
+  "vPlacePlayer": {
+    "message": "player"
+  },
+  "vPlaceDevice": {
+    "message": "device or browser"
+  },
+  "vFailed": {
+    "message": "Playback didn't start."
+  },
+  "vNotFound": {
+    "message": "The server answered $STATUS$: the stream isn't at this address.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vNotFoundWhy": {
+    "message": "This isn't a permission or CORS problem: the server answered and said the file isn't there. Often the address is wrong, the live event has ended, or a signed address points to another file."
+  },
+  "vRefused": {
+    "message": "The server refused the request with $STATUS$: a token, signature or cookie it doesn't accept.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vServerError": {
+    "message": "The server failed with $STATUS$.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vOtherStatus": {
+    "message": "The server answered $STATUS$, so the player couldn't load it.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vMediaError": {
+    "message": "The browser couldn't decode this stream."
+  },
+  "vNoResponse": {
+    "message": "No answer came back: the request was blocked or couldn't connect."
+  },
+  "vNoResponseWhy": {
+    "message": "Without an HTTP status, the usual causes are SegVue lacking access to the site, a server that doesn't allow other sites (CORS), or a network or DNS failure."
+  },
+  "vLicenseFailed": {
+    "message": "The DRM license request failed."
+  },
+  "vKeyIssue": {
+    "message": "The DRM key can't be used on this device or output."
+  },
+  "vLiveStalled": {
+    "message": "The live manifest brought no new segment for $DURATION$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vImpactBufferLeft": {
+    "message": "Once the $SECONDS$ left in the buffer run out, the picture stops.",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vImpactStalled": {
+    "message": "Viewers saw $COUNT$ stalls, $DURATION$ in all.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vRebuffering": {
+    "message": "Playback stalled $COUNT$ times, $DURATION$ in all.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vSlowStart": {
+    "message": "The first frame took $DURATION$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vAuthLater": {
+    "message": "$COUNT$ requests were refused with $STATUS$ during playback.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vQualityDrops": {
+    "message": "Quality went down $COUNT$ times.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vBitrateOver": {
+    "message": "Segments run at $TIMES$ the bitrate the manifest declares.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vPeakOver": {
+    "message": "The highest segment bitrate is $TIMES$ the declared peak.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vLatency": {
+    "message": "Viewers are $SECONDS$ behind live.",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vWhatManifest": {
+    "message": "Failed request: the manifest"
+  },
+  "vWhatSegment": {
+    "message": "Failed request: a segment"
+  },
+  "vWhatKey": {
+    "message": "Failed request: the key file"
+  },
+  "vWhatRequest": {
+    "message": "Failed request"
+  },
+  "vEvRequest": {
+    "message": "Address"
+  },
+  "vEvPlayerCode": {
+    "message": "Player error code"
+  },
+  "vEvKeySystem": {
+    "message": "Key system"
+  },
+  "vEvTokenExpired": {
+    "message": "The address's signature has expired."
+  },
+  "vEvNoNewSegment": {
+    "message": "Longest wait $DURATION$ (stopped $COUNT$×)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvHeadroomPlenty": {
+    "message": "Segments download far faster than they play."
+  },
+  "vEvReloadsOnTime": {
+    "message": "The CDN answered every reload on time, with the same old segments."
+  },
+  "vEvHeadroomFine": {
+    "message": "Segments download fast: even the slowest tenth at $TIMES$ real time.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvHeadroomLow": {
+    "message": "The slowest tenth of segments download at $TIMES$ real time.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvSlowShare": {
+    "message": "$SHARE$ of segments took longer to download than to play.",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvTtfbHigh": {
+    "message": "The first byte takes $DURATION$ (median).",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvThroughput": {
+    "message": "Throughput $DOWN$ kb/s for $PLAYED$ kb/s played",
+    "placeholders": {
+      "down": {
+        "content": "$1"
+      },
+      "played": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvAdBoundary": {
+    "message": "$COUNT$ stalls began at an ad edge.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvDrops": {
+    "message": "$SHARE$ of frames were dropped.",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvBufferLeft": {
+    "message": "Buffer left: $SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvLicenseTime": {
+    "message": "The license took $DURATION$.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvTarget": {
+    "message": "Target latency $SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvLatencyRising": {
+    "message": "Latency rising $RATE$",
+    "placeholders": {
+      "rate": {
+        "content": "$1"
+      }
+    }
+  },
+  "vActCheckPath": {
+    "message": "Check the address's path and file name."
+  },
+  "vActCopyFromSite": {
+    "message": "If a site plays it, copy the address it really uses from SegVue's DevTools tab."
+  },
+  "vActSignedUrl": {
+    "message": "For a signed address, open it again with its whole query."
+  },
+  "vActFreshUrl": {
+    "message": "Get a fresh signed address from the site and open it."
+  },
+  "vActHeaders": {
+    "message": "Add the headers or cookies the site sends, under request options."
+  },
+  "vActCarryToken": {
+    "message": "Turn on carrying the address's query (token) to its segments and keys, under request options."
+  },
+  "vActRetryLater": {
+    "message": "Try again in a moment; if it keeps failing, the origin or CDN logs will show why."
+  },
+  "vActCheckOrigin": {
+    "message": "Request the same address straight from the origin to see whether the CDN or the origin answers this way."
+  },
+  "vActCheckCodecs": {
+    "message": "Check the manifest's CODECS against the segments; the manifest check compares them."
+  },
+  "vActOtherBrowser": {
+    "message": "Try the stream in another browser or on another device."
+  },
+  "vActLicenseServer": {
+    "message": "Check the license server's address and its answer."
+  },
+  "vActLicenseHeaders": {
+    "message": "Add the headers the license server needs, under request options."
+  },
+  "vActHdcp": {
+    "message": "The license asks for protected output (HDCP): try without an external display or screen capture."
+  },
+  "vActRetry": {
+    "message": "Play again; if it fails the same way, copy the evidence for a ticket."
+  },
+  "vActAllowAccess": {
+    "message": "Allow SegVue to read this site, if it asks."
+  },
+  "vActCors": {
+    "message": "If the stream must play on other sites, its server needs CORS headers for them."
+  },
+  "vActOpenDirect": {
+    "message": "Open the address in a tab to see whether anything answers."
+  },
+  "vActCheckPackager": {
+    "message": "Check that the encoder still gets input and the packager is writing new segments."
+  },
+  "vActCheckOriginManifest": {
+    "message": "Load the manifest straight from the origin: if it's stale there too, the CDN isn't the cause."
+  },
+  "vActCheckCdnCache": {
+    "message": "Compare cache hits and misses in the DevTools panel; slow misses point at the origin."
+  },
+  "vActLowerRung": {
+    "message": "Add a lower quality to the ladder, or start lower."
+  },
+  "vActOtherNetwork": {
+    "message": "Play it on another network to tell the line from the CDN."
+  },
+  "vActAdSplice": {
+    "message": "Check where ads are spliced in: segments should line up at the ad edges."
+  },
+  "vActPlayerBuffer": {
+    "message": "Delivery was fast enough; look at the player's buffer settings."
+  },
+  "vActShortFirstSegment": {
+    "message": "A shorter first segment or a lower starting quality makes the start quicker."
+  },
+  "vActFixDeclared": {
+    "message": "Make the manifest's BANDWIDTH match the segments, so players pick the right quality."
+  },
+  "vActLiveSync": {
+    "message": "Check the player's live sync settings and the target latency in the manifest."
+  },
+  "kFirstFrame": {
+    "message": "First frame"
+  },
+  "kFirstFrameLoaded": {
+    "message": "loaded ahead, $DURATION$ from opening",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "kStalls": {
+    "message": "Stalls"
+  },
+  "kStallsSub": {
+    "message": "$DURATION$, $SHARE$ of watching",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      },
+      "share": {
+        "content": "$2"
+      }
+    }
+  },
+  "kStallIn": {
+    "message": "Until it stops"
+  },
+  "kStallInSub": {
+    "message": "no new segments"
+  },
+  "kQuality": {
+    "message": "Quality seen"
+  },
+  "kLatency": {
+    "message": "Behind live"
+  },
+  "kLatencyTarget": {
+    "message": "target $SECONDS$",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "kBuffer": {
+    "message": "Buffer"
+  },
+  "vCopyTitle": {
+    "message": "SegVue diagnosis"
+  },
+  "vCopyStream": {
+    "message": "Stream"
+  },
+  "vCopyPlayer": {
+    "message": "Player"
+  },
+  "vCopyFigures": {
+    "message": "Figures"
+  },
   "perspectiveAuto": {
     "message": "Auto ($CURRENT$)",
     "placeholders": {
@@ -2166,7 +2688,7 @@
     "message": "General"
   },
   "perspectiveLive": {
-    "message": "Low-latency live"
+    "message": "Live"
   },
   "perspectiveVod": {
     "message": "Smooth VOD"
