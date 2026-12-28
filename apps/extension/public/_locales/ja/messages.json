@@ -2616,6 +2616,224 @@
   "vActLiveSync": {
     "message": "プレーヤーのライブ同期設定とマニフェストの目標遅延を確認します。"
   },
+  "vReqFailed": {
+    "message": "$COUNT$件の要求が失敗しました。多くは$STATUS$です。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vReqFailedNoAnswer": {
+    "message": "$COUNT$件の要求が応答なしで失敗しました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vMissSlow": {
+    "message": "遅い最初のバイトはCDNのキャッシュミスから来ています。"
+  },
+  "vMissSlowImpact": {
+    "message": "ミスは最初のバイトまで中央値$MISS$、ヒットは$HIT$です。",
+    "placeholders": {
+      "miss": {
+        "content": "$1"
+      },
+      "hit": {
+        "content": "$2"
+      }
+    }
+  },
+  "vTtfbSlow": {
+    "message": "最初のバイトが95パーセンタイルで$DURATION$かかります。",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vHitRatioLow": {
+    "message": "CDNキャッシュはセグメントの$SHARE$しか返していません。",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vSegmentsTight": {
+    "message": "セグメントの余裕が少なく、遅い10%は実時間の$TIMES$です。",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vReqFailedOne": {
+    "message": "1件の要求が$STATUS$で失敗しました。",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vSegmentsSlow": {
+    "message": "セグメントの$SHARE$が再生より遅く届きました。",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vPlaylistCached": {
+    "message": "ライブマニフェストが$MAXAGE$キャッシュされます。目標長$TARGET$の半分を超えています。",
+    "placeholders": {
+      "maxage": {
+        "content": "$1"
+      },
+      "target": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvFailedExample": {
+    "message": "最新"
+  },
+  "vEvFailedMixed": {
+    "message": "ステータスは全部で$COUNT$種類です。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvHitRatio": {
+    "message": "エッジキャッシュのヒット$SHARE$($ALL$件中ミス$MISS$件)",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      },
+      "miss": {
+        "content": "$2"
+      },
+      "all": {
+        "content": "$3"
+      }
+    }
+  },
+  "vEvSlowestMiss": {
+    "message": "最も遅い要求($DURATION$)もミスでした",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvSlowest": {
+    "message": "最も遅い要求: $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvTtfbP95": {
+    "message": "最初のバイト95パーセンタイル: $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vActOriginTime": {
+    "message": "これらのセグメントにオリジンが応答する時間を確認します。"
+  },
+  "vActCacheKey": {
+    "message": "キャッシュキーにトークンやクエリが入り、要求ごとにミスになっていないか確認します。"
+  },
+  "vActCacheTtl": {
+    "message": "CDNでのセグメントのキャッシュ保持時間を確認します。"
+  },
+  "vActPlaylistTtl": {
+    "message": "ライブマニフェストは目標長の半分以下だけキャッシュします。"
+  },
+  "vShowMisses": {
+    "message": "ミスだけ表示"
+  },
+  "vShowFailed": {
+    "message": "失敗だけ表示"
+  },
+  "vShowSlow": {
+    "message": "遅い要求だけ表示"
+  },
+  "fAll": {
+    "message": "すべて $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fFailed": {
+    "message": "失敗 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fSlow": {
+    "message": "遅い $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fMiss": {
+    "message": "ミス $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fNone": {
+    "message": "該当する要求はありません。"
+  },
+  "fLabel": {
+    "message": "要求の絞り込み"
+  },
+  "kHitSub": {
+    "message": "ヒット$HIT$・ミス$MISS$",
+    "placeholders": {
+      "hit": {
+        "content": "$1"
+      },
+      "miss": {
+        "content": "$2"
+      }
+    }
+  },
+  "kTtfbP95": {
+    "message": "最初のバイトP95"
+  },
+  "kHitRatio": {
+    "message": "エッジヒット"
+  },
+  "kHeadroom": {
+    "message": "余裕(下位10%)"
+  },
+  "kThroughput": {
+    "message": "スループット"
+  },
+  "vBasisNetwork": {
+    "message": "このタブのネットワーク要求だけで判断しています。"
+  },
   "kFirstFrame": {
     "message": "最初の画面まで"
   },

@@ -45,7 +45,9 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 
 - Open DevTools on any page that plays HLS or DASH and pick the **SegVue** tab. It lists the page's manifest and segment requests with status, size, time to first byte (the browser's own queue is shown apart), download time and throughput.
 - Headroom comes from the HLS media playlists or DASH manifests the page loaded. Responses from the browser cache are marked and left out of timing figures; byte-range segments are measured one by one.
-- The same stream diagnosis, with limits for downloads: failed requests, long browser queues, a slow tail of first bytes, and slow segments.
+- **Verdict first, as on the player page:** what the tab's requests say is wrong, where it most likely comes from and what to try, with Copy evidence. Slow first bytes are tied to cache misses when misses wait far longer than hits ("slow first bytes come from CDN cache misses: misses 1.8 sec, hits 60 ms; the slowest request was a miss too"), failed requests are read by their status, and a live manifest that stops or is cached too long is its own finding. Four figures follow: the first byte's 95th percentile, edge cache hits, headroom and throughput, two to a row in a narrow panel; every other figure is folded.
+- **Request filters:** All, Failed, Slow (slower than real time or a second to the first byte) and Miss, each with its count; the verdict's own button filters to the requests it points at.
+- The same stream diagnosis, figure by figure, with limits for downloads: failed requests, long browser queues, a slow tail of first bytes, and slow segments.
 - **CDN and cache:** names the CDN from its own headers, shows the edge cache hit ratio (`X-Cache`, `CF-Cache-Status`, `Age`), time to first byte of misses next to hits (a wide gap points to a slow origin), and flags a live playlist cached longer than half its target duration. Each segment row is marked HIT or MISS.
 - **Connection phases:** each request is drawn as DNS, connect, TLS, send, server wait and receive, with the medians, how many requests opened a new connection, and the HTTP version.
 - **The site's own player:** reads the page's `<video>` element every second, whatever player the site uses: state, buffer ahead, stalls, decoded size against the size on screen, and dropped frames.
@@ -96,7 +98,7 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - **세션 저장·비교:** 플레이어의 세션 저장으로 세션 수치를 이 컴퓨터에 남기고, 비교 페이지(팝업이나 플레이어의 비교)에서 최대 4개를 나란히 놓고 수치마다 가장 좋은 값과 나쁜 값, 첫 세션 대비 변화를 보여 줍니다. SegVue에서 내보낸 세션 JSON 파일도 열 수 있어 동료나 다른 네트워크에서 잰 결과와도 비교할 수 있습니다.
 - **다른 사이트 재생 확인(CORS):** SegVue는 자체 사이트 권한으로 읽어 CORS를 건너뜁니다. 권한 없는 샌드박스 페이지로 매니페스트·재생목록·세그먼트를 읽어 보고, 다른 사이트의 웹 플레이어에서 막힐지 알려 줍니다.
 - **매니페스트 검사:** HLS(변형, 대체 렌디션, I-frame 재생목록)와 DASH MPD를 검사합니다.
-- **DevTools 패널:** 다른 사이트에서 재생 중인 스트림의 요청을 보고, 브라우저 대기열·캐시 응답을 구분해 측정합니다. CDN 이름과 엣지 캐시 적중률, 미스 응답 시간, 라이브 재생목록 캐시 시간, 요청별 DNS·연결·TLS·서버 대기·수신 단계, 사이트 플레이어의 video 요소 상태(버퍼, 끊김, 해상도, 누락 프레임)도 보여 줍니다.
+- **DevTools 패널:** 다른 사이트에서 재생 중인 스트림의 요청을 보고, 브라우저 대기열·캐시 응답을 구분해 측정합니다. 플레이어 페이지처럼 판정을 먼저 보여 주고, 미스가 히트보다 훨씬 느리면 느린 첫 바이트를 캐시 미스와 묶어 말하며, 실패한 요청은 상태 코드별로 읽습니다. 첫 바이트 95%, 엣지 적중, 여유, 처리량 네 수치를 좁은 패널에서는 두 줄로 보여 주고, 요청 목록은 전체·실패·느림·미스로 거를 수 있습니다. CDN 이름과 엣지 캐시 적중률, 미스 응답 시간, 라이브 재생목록 캐시 시간, 요청별 DNS·연결·TLS·서버 대기·수신 단계, 사이트 플레이어의 video 요소 상태(버퍼, 끊김, 해상도, 누락 프레임)도 보여 줍니다.
 - **내보내기·개인정보:** 내보낸 파일, 저장한 세션, 비교 페이지에서 연 세션 파일은 주소의 쿼리와 프래그먼트(토큰이 주로 있는 곳)를 뺍니다. 설정의 **내보낸 파일에 토큰 남기기**를 켜면 남깁니다(경로 안의 토큰은 남습니다). 재생목록에 직접 적힌 키는 항상 가립니다.
 - **라이트·다크 테마:** 설정의 **테마**에서 고르거나 시스템 설정을 따르고, 열린 페이지가 모두 함께 바뀝니다. DevTools 패널에서 **시스템 설정 따르기**는 DevTools 테마를 따라갑니다.
 - **설정(정보·후원 페이지):** 테마, 자동 열기, **내보낸 파일에 토큰 남기기**, **최근 주소 기억하기**. 설정을 저장하지 못하면 저장된 값으로 되돌리고 한 줄로 알립니다.
@@ -122,7 +124,7 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - **セッションの保存・比較:** プレーヤーのセッション保存で数値をこのコンピューターに残し、比較ページ(ポップアップまたはプレーヤーの比較)で最大4件を並べて、数値ごとの最良・最悪と1件目からの変化を示します。SegVueで書き出したセッションJSONファイルも開けるので、同僚や別のネットワークで測った結果とも比べられます。
 - **他サイトでの再生確認(CORS):** SegVueは自身のサイト権限で読み込むためCORSを通りません。権限のないサンドボックスページでマニフェスト・プレイリスト・セグメントを読み、他サイトのWebプレーヤーでブロックされるかを知らせます。
 - **マニフェスト検査:** HLS(バリアント、代替レンディション、Iフレームプレイリスト)とDASH MPDを検査します。
-- **DevToolsパネル:** 他のサイトで再生中のストリームのリクエストを表示し、ブラウザのキューとキャッシュ応答を分けて計測します。CDN名とエッジキャッシュヒット率、ミスの応答時間、ライブプレイリストのキャッシュ時間、リクエストごとのDNS・接続・TLS・サーバー待ち・受信のフェーズ、サイトのプレーヤーのvideo要素の状態(バッファー、途切れ、解像度、ドロップフレーム)も表示します。
+- **DevToolsパネル:** 他のサイトで再生中のストリームのリクエストを表示し、ブラウザのキューとキャッシュ応答を分けて計測します。CDN名とエッジキャッシュヒット率、ミスの応答時間、ライブプレイリストのキャッシュ時間、リクエストごとのDNS・接続・TLS・サーバー待ち・受信のフェーズ、サイトのプレーヤーのvideo要素の状態(バッファー、途切れ、解像度、ドロップフレーム)も表示します。 プレーヤーページと同じく判定を先に示し、ミスがヒットよりはるかに遅いときは遅い最初のバイトをキャッシュミスと結び付けて伝え、失敗した要求はステータス別に読みます。最初のバイト95パーセンタイル、エッジヒット、余裕、スループットの4つの数値を狭いパネルでは2列で表示し、要求一覧はすべて・失敗・遅い・ミスで絞り込めます。
 - **書き出し・プライバシー:** 書き出したファイル、保存したセッション、比較ページで開いたセッションファイルは、アドレスのクエリとフラグメント(トークンが主にある部分)を除きます。設定の**書き出したファイルにトークンを残す**をオンにすると残します(パス内のトークンは残ります)。プレイリストに直接書かれたキーは常に隠します。
 - **ライト・ダークテーマ:** 設定の**テーマ**で選ぶかシステムに合わせ、開いているページがすべて切り替わります。DevToolsパネルでは**システムに合わせる**がDevToolsのテーマに従います。
 - **設定(情報・支援ページ):** テーマ、自動で開く、**書き出したファイルにトークンを残す**、**最近のアドレスを記憶**。設定を保存できなかったときは保存済みの値に戻し、1行で知らせます。

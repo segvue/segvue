@@ -2616,6 +2616,224 @@
   "vActLiveSync": {
     "message": "플레이어의 라이브 동기화 설정과 매니페스트의 목표 지연을 확인해요."
   },
+  "vReqFailed": {
+    "message": "요청 $COUNT$개가 실패했어요. 대부분 $STATUS$예요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vReqFailedNoAnswer": {
+    "message": "요청 $COUNT$개가 응답 없이 실패했어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vMissSlow": {
+    "message": "느린 첫 바이트는 CDN 캐시 미스에서 나와요."
+  },
+  "vMissSlowImpact": {
+    "message": "미스는 첫 바이트까지 중앙값 $MISS$, 히트는 $HIT$예요.",
+    "placeholders": {
+      "miss": {
+        "content": "$1"
+      },
+      "hit": {
+        "content": "$2"
+      }
+    }
+  },
+  "vTtfbSlow": {
+    "message": "첫 바이트가 95%에서 $DURATION$ 걸려요.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vHitRatioLow": {
+    "message": "CDN 캐시가 세그먼트의 $SHARE$만 내줬어요.",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vSegmentsTight": {
+    "message": "세그먼트가 여유 없이 받아져요. 느린 10%는 실시간의 $TIMES$예요.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vReqFailedOne": {
+    "message": "요청 1개가 $STATUS$로 실패했어요.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vSegmentsSlow": {
+    "message": "세그먼트의 $SHARE$가 재생보다 느리게 받아졌어요.",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vPlaylistCached": {
+    "message": "라이브 매니페스트가 $MAXAGE$ 캐시돼요. 목표 길이 $TARGET$의 절반이 넘어요.",
+    "placeholders": {
+      "maxage": {
+        "content": "$1"
+      },
+      "target": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvFailedExample": {
+    "message": "가장 최근"
+  },
+  "vEvFailedMixed": {
+    "message": "상태 코드는 모두 $COUNT$가지예요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvHitRatio": {
+    "message": "엣지 캐시 적중 $SHARE$ ($ALL$개 중 미스 $MISS$개)",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      },
+      "miss": {
+        "content": "$2"
+      },
+      "all": {
+        "content": "$3"
+      }
+    }
+  },
+  "vEvSlowestMiss": {
+    "message": "가장 느린 요청($DURATION$)도 미스였어요",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvSlowest": {
+    "message": "가장 느린 요청: $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvTtfbP95": {
+    "message": "첫 바이트 95%: $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vActOriginTime": {
+    "message": "이 세그먼트들에 오리진이 답하는 시간을 확인해요."
+  },
+  "vActCacheKey": {
+    "message": "캐시 키에 토큰이나 쿼리가 들어가 요청마다 미스가 나는지 봐요."
+  },
+  "vActCacheTtl": {
+    "message": "CDN에서 세그먼트의 캐시 유지 시간을 확인해요."
+  },
+  "vActPlaylistTtl": {
+    "message": "라이브 매니페스트는 목표 길이의 절반 이하로만 캐시해요."
+  },
+  "vShowMisses": {
+    "message": "미스 요청만 보기"
+  },
+  "vShowFailed": {
+    "message": "실패한 요청만 보기"
+  },
+  "vShowSlow": {
+    "message": "느린 요청만 보기"
+  },
+  "fAll": {
+    "message": "전체 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fFailed": {
+    "message": "실패 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fSlow": {
+    "message": "느림 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fMiss": {
+    "message": "미스 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fNone": {
+    "message": "맞는 요청이 없어요."
+  },
+  "fLabel": {
+    "message": "요청 거르기"
+  },
+  "kHitSub": {
+    "message": "히트 $HIT$ · 미스 $MISS$",
+    "placeholders": {
+      "hit": {
+        "content": "$1"
+      },
+      "miss": {
+        "content": "$2"
+      }
+    }
+  },
+  "kTtfbP95": {
+    "message": "첫 바이트 P95"
+  },
+  "kHitRatio": {
+    "message": "엣지 적중"
+  },
+  "kHeadroom": {
+    "message": "여유 (하위 10%)"
+  },
+  "kThroughput": {
+    "message": "처리량"
+  },
+  "vBasisNetwork": {
+    "message": "이 탭의 네트워크 요청만 보고 판단했어요."
+  },
   "kFirstFrame": {
     "message": "첫 화면까지"
   },

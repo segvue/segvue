@@ -2616,6 +2616,224 @@
   "vActLiveSync": {
     "message": "Check the player's live sync settings and the target latency in the manifest."
   },
+  "vReqFailed": {
+    "message": "$COUNT$ requests failed, most with $STATUS$.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vReqFailedNoAnswer": {
+    "message": "$COUNT$ requests failed without an answer.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vMissSlow": {
+    "message": "Slow first bytes come from CDN cache misses."
+  },
+  "vMissSlowImpact": {
+    "message": "Misses wait $MISS$ for the first byte (median), hits $HIT$.",
+    "placeholders": {
+      "miss": {
+        "content": "$1"
+      },
+      "hit": {
+        "content": "$2"
+      }
+    }
+  },
+  "vTtfbSlow": {
+    "message": "The first byte takes $DURATION$ at the 95th percentile.",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vHitRatioLow": {
+    "message": "The CDN cache served only $SHARE$ of segments.",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vSegmentsTight": {
+    "message": "Segments arrive with little room: the slowest tenth at $TIMES$ real time.",
+    "placeholders": {
+      "times": {
+        "content": "$1"
+      }
+    }
+  },
+  "vReqFailedOne": {
+    "message": "1 request failed, with $STATUS$.",
+    "placeholders": {
+      "status": {
+        "content": "$1"
+      }
+    }
+  },
+  "vSegmentsSlow": {
+    "message": "$SHARE$ of segments downloaded slower than they play.",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "vPlaylistCached": {
+    "message": "The live manifest is cached for $MAXAGE$, more than half its $TARGET$ target duration.",
+    "placeholders": {
+      "maxage": {
+        "content": "$1"
+      },
+      "target": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvFailedExample": {
+    "message": "Latest"
+  },
+  "vEvFailedMixed": {
+    "message": "$COUNT$ different statuses in all.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvHitRatio": {
+    "message": "Edge cache hits $SHARE$ ($MISS$ misses of $ALL$)",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      },
+      "miss": {
+        "content": "$2"
+      },
+      "all": {
+        "content": "$3"
+      }
+    }
+  },
+  "vEvSlowestMiss": {
+    "message": "The slowest request ($DURATION$) was a miss too",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvSlowest": {
+    "message": "Slowest request: $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vEvTtfbP95": {
+    "message": "First byte at the 95th percentile: $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "vActOriginTime": {
+    "message": "Check how long the origin takes to answer for these segments."
+  },
+  "vActCacheKey": {
+    "message": "Check whether a token or query in the cache key makes each request a miss."
+  },
+  "vActCacheTtl": {
+    "message": "Check the segments' cache lifetime at the CDN."
+  },
+  "vActPlaylistTtl": {
+    "message": "Cache the live manifest for at most half the target duration."
+  },
+  "vShowMisses": {
+    "message": "Show misses only"
+  },
+  "vShowFailed": {
+    "message": "Show failed only"
+  },
+  "vShowSlow": {
+    "message": "Show slow only"
+  },
+  "fAll": {
+    "message": "All $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fFailed": {
+    "message": "Failed $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fSlow": {
+    "message": "Slow $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fMiss": {
+    "message": "Miss $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "fNone": {
+    "message": "No requests match."
+  },
+  "fLabel": {
+    "message": "Filter requests"
+  },
+  "kHitSub": {
+    "message": "$HIT$ hit · $MISS$ miss",
+    "placeholders": {
+      "hit": {
+        "content": "$1"
+      },
+      "miss": {
+        "content": "$2"
+      }
+    }
+  },
+  "kTtfbP95": {
+    "message": "First byte P95"
+  },
+  "kHitRatio": {
+    "message": "Edge cache hits"
+  },
+  "kHeadroom": {
+    "message": "Headroom, lowest 10%"
+  },
+  "kThroughput": {
+    "message": "Throughput"
+  },
+  "vBasisNetwork": {
+    "message": "From this tab's network requests only."
+  },
   "kFirstFrame": {
     "message": "First frame"
   },

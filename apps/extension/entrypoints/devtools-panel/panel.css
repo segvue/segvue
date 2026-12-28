@@ -71,3 +71,25 @@
 .cmcd-problems { margin-top: var(--sv-space-3); font-size: var(--sv-fs-2); }
 .cmcd-problems h3 { margin: 0 0 var(--sv-space-1); font-size: var(--sv-fs-2); color: var(--sv-text-2); }
 .cmcd-problems ul { margin: 0; padding-left: 1.2em; color: var(--sv-warn, var(--sv-text)); }
+
+/* Verdict and figures at the top of the panel. */
+.dt .verdict-row { margin-bottom: 0; }
+.dt .verdict { padding: var(--sv-space-4); }
+.dt .verdict .verdict-headline { font-size: var(--sv-fs-4); }
+.dt .verdict-impact { font-size: var(--sv-fs-3); }
+.dt .kpis { grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); }
+.dt .kpi { padding: var(--sv-space-2) var(--sv-space-3); }
+.dt .kpi-value .metric-value { font-size: var(--sv-fs-5); }
+
+/* Request filters. */
+.filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--sv-space-2); }
+.filter-chips .chip { height: 28px; padding: 0 10px; border-radius: var(--sv-radius-pill); font-size: var(--sv-fs-1); font-weight: 600; box-shadow: none; }
+.filter-chips .chip.on { background: var(--sv-text); border-color: var(--sv-text); color: var(--sv-surface); }
+
+/* A narrow docked panel: buttons keep their icons, the note goes under the header row. */
+@media (max-width: 520px) {
+  .dt header .hint { order: 10; flex-basis: 100%; font-size: var(--sv-fs-1); }
+  .dt header button .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .dt header button { padding: 0 8px; }
+  .dt .panel { padding: var(--sv-space-3); }
+}
