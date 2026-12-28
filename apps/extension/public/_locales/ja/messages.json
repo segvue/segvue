@@ -870,10 +870,10 @@
     "message": "1×より大きいとプレーヤーがライブの最先端に追いつこうとしており、小さいとバッファを増やしています。"
   },
   "tipPlaylistStalls": {
-    "message": "ライブプレイリストは更新され続けているのに、目標セグメント長の1.5倍以上新しいセグメントがなかった回数です。エンコーダーやパッケージャーが止まった場合です。下には、更新で見る前にリストから消えたセグメントと番号の再開を表示します。"
+    "message": "ライブマニフェストは更新され続けているのに、目標セグメント長の1.5倍以上新しいセグメントがなかった回数です。エンコーダーやパッケージャーが止まった場合です。下には、更新で見る前にリストから消えたセグメントと番号の再開を表示します。"
   },
   "tipPlaylistLate": {
-    "message": "前回から目標セグメント長の1.5倍以上遅れたライブプレイリストの更新回数です。"
+    "message": "前回から目標セグメント長の1.5倍以上遅れたライブマニフェストの更新回数です。"
   },
   "tipLongestGap": {
     "message": "最長の間隔: $GAP$",
@@ -917,6 +917,21 @@
   },
   "aboutSettings": {
     "message": "設定"
+  },
+  "themeLabel": {
+    "message": "テーマ"
+  },
+  "themeSystem": {
+    "message": "システムに合わせる"
+  },
+  "themeLight": {
+    "message": "ライト"
+  },
+  "themeDark": {
+    "message": "ダーク"
+  },
+  "themeHint": {
+    "message": "DevToolsパネルでは、システムに合わせるを選ぶとDevToolsのテーマに従います。"
   },
   "aboutSupport": {
     "message": "SegVueを支援"
@@ -1100,7 +1115,7 @@
     "message": "再生速度"
   },
   "summaryPlaylistStalls": {
-    "message": "ライブプレイリスト停止"
+    "message": "ライブマニフェスト停止"
   },
   "summaryPlaylistSkipped": {
     "message": "飛ばしたセグメント$COUNT$個",
@@ -1127,7 +1142,7 @@
     }
   },
   "summaryPlaylistLate": {
-    "message": "遅れたプレイリスト更新"
+    "message": "遅れたマニフェスト更新"
   },
   "chartBitrate": {
     "message": "ビットレート"
@@ -2104,7 +2119,7 @@
     "message": "再生速度: 1×超は追いつき中"
   },
   "guideLive4": {
-    "message": "プレイリスト更新: 目標長ごとに1回"
+    "message": "マニフェスト更新: 目標長ごとに1回"
   },
   "guideLive5": {
     "message": "余裕率: 全セグメント1×以上"

@@ -14,8 +14,8 @@ export function SegmentChart({ data }: { data: AlignedData }) {
       yTick={(v) => formatMs(v)}
       y2Tick={(v) => formatRatio(v)}
       series={[
-        { label: t('chartDownloadTime'), color: 'var(--series-1)', scale: 'y', points: true, format: (v) => formatMs(v) },
-        { label: t('chartHeadroom'), color: 'var(--series-3)', scale: 'y2', points: true, format: (v) => formatTimes(v) },
+        { label: t('chartDownloadTime'), color: 'var(--sv-series-1)', scale: 'y', points: true, format: (v) => formatMs(v) },
+        { label: t('chartHeadroom'), color: 'var(--sv-series-3)', scale: 'y2', points: true, format: (v) => formatTimes(v) },
       ]}
     />
   );

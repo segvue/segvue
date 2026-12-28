@@ -870,10 +870,10 @@
     "message": "1×보다 크면 플레이어가 라이브 끝을 따라잡는 중이고, 작으면 버퍼를 늘리는 중이에요."
   },
   "tipPlaylistStalls": {
-    "message": "라이브 재생목록은 계속 갱신되는데 목표 세그먼트 길이의 1.5배 넘게 새 세그먼트가 없던 횟수예요. 인코더나 패키저가 멈춘 경우예요. 아래에는 갱신이 보기 전에 목록에서 빠진 세그먼트와 번호 재시작을 보여 줘요."
+    "message": "라이브 매니페스트는 계속 갱신되는데 목표 세그먼트 길이의 1.5배 넘게 새 세그먼트가 없던 횟수예요. 인코더나 패키저가 멈춘 경우예요. 아래에는 갱신이 보기 전에 목록에서 빠진 세그먼트와 번호 재시작을 보여 줘요."
   },
   "tipPlaylistLate": {
-    "message": "이전 갱신보다 목표 세그먼트 길이의 1.5배 넘게 늦은 라이브 재생목록 갱신 수예요."
+    "message": "이전 갱신보다 목표 세그먼트 길이의 1.5배 넘게 늦은 라이브 매니페스트 갱신 수예요."
   },
   "tipLongestGap": {
     "message": "가장 긴 간격: $GAP$",
@@ -917,6 +917,21 @@
   },
   "aboutSettings": {
     "message": "설정"
+  },
+  "themeLabel": {
+    "message": "테마"
+  },
+  "themeSystem": {
+    "message": "시스템 설정 따르기"
+  },
+  "themeLight": {
+    "message": "라이트"
+  },
+  "themeDark": {
+    "message": "다크"
+  },
+  "themeHint": {
+    "message": "DevTools 패널에서는 시스템 설정 따르기를 고르면 DevTools 테마를 따라가요."
   },
   "aboutSupport": {
     "message": "SegVue 후원"
@@ -1100,7 +1115,7 @@
     "message": "재생 속도"
   },
   "summaryPlaylistStalls": {
-    "message": "라이브 재생목록 멈춤"
+    "message": "라이브 매니페스트 멈춤"
   },
   "summaryPlaylistSkipped": {
     "message": "건너뛴 세그먼트 $COUNT$개",
@@ -1127,7 +1142,7 @@
     }
   },
   "summaryPlaylistLate": {
-    "message": "늦은 재생목록 갱신"
+    "message": "늦은 매니페스트 갱신"
   },
   "chartBitrate": {
     "message": "비트레이트"
@@ -2104,7 +2119,7 @@
     "message": "재생 속도: 1× 초과는 따라잡는 중"
   },
   "guideLive4": {
-    "message": "재생목록 갱신: 목표 길이마다 한 번"
+    "message": "매니페스트 갱신: 목표 길이마다 한 번"
   },
   "guideLive5": {
     "message": "여유율: 모든 세그먼트 1× 이상"

@@ -10,7 +10,10 @@ import { compareUrl } from '@/src/lib/saved-sessions';
 import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
 import { SaveFailedNote } from '@/src/components/SaveFailedNote';
 import '@/src/styles.css';
+import { initTheme } from '@/src/lib/theme';
 import './popup.css';
+
+initTheme();
 
 async function openPlayer(url: string): Promise<void> {
   await browser.tabs.create({ url: playerUrl(url) });

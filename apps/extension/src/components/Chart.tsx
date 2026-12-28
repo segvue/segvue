@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import uPlot, { type AlignedData, type Options } from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import { lastFinite } from '../lib/series';
+import { currentTheme } from '../lib/theme';
 import { observeWidth } from '../lib/resize';
 import { formatSeconds } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -41,8 +42,19 @@ const FONT_FAMILY = "'SegVue Sans', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Hir
 const AXIS_FONT = `13px ${FONT_FAMILY}`;
 const AXIS_LABEL_FONT = `600 13px ${FONT_FAMILY}`;
 
+/**
+ * A token's colour as the canvas needs it. Theme colours are light-dark()
+ * pairs, which only an element's computed style resolves, so read it from a
+ * hidden probe.
+ */
 function cssVar(name: string): string {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888';
+  const probe = document.createElement('span');
+  probe.style.color = `var(${name})`;
+  probe.hidden = true;
+  document.body.append(probe);
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color || 'gray';
 }
 
 /** Canvas cannot use CSS variables, so resolve `var(--x)` to its value. */
@@ -142,12 +154,14 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
   // they change, as when the language changes or its text finishes loading.
   const elapsed = t('chartElapsed');
   const labels = [elapsed, yLabel, y2Label ?? '', ...series.map((s) => s.label)].join('\n');
+  // Colours are read when the chart is built, so build it again for a new theme.
+  const theme = currentTheme.value;
 
   useEffect(() => {
     const el = host.current;
     if (!el) return;
-    const axisColor = cssVar('--muted');
-    const gridColor = cssVar('--grid');
+    const axisColor = cssVar('--sv-text-muted');
+    const gridColor = cssVar('--sv-grid');
     const axis = {
       stroke: axisColor,
       font: AXIS_FONT,
@@ -221,9 +235,9 @@ export function Chart({ title, series, data, yLabel, y2Label, yTick, y2Tick, yLo
       plot.current?.destroy();
       plot.current = null;
     };
-    // Rebuilt for a new pixel ratio or new labels; data updates go through setData below.
+    // Rebuilt for a new pixel ratio, labels or theme; data updates go through setData below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pixelRatio, labels]);
+  }, [pixelRatio, labels, theme]);
 
   useEffect(() => {
     const u = plot.current;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Theme:** light, dark or the system's, picked in settings and followed by every open page; the DevTools panel can follow DevTools' theme. All pages now share one set of theme tokens: colour marks only warnings and problems (a plain figure of 0 is no longer green, section titles lose the cyan bar), and type uses one scale. Charts redraw when the theme changes.
+- Fixes: the popup's two links no longer run together; **Show steps** no longer overlaps the start-up figure; long figure names wrap instead of being cut off; live stall and late-reload figures say manifest, like the log.
 - **Segment timeline:** a Timeline tab beside the player's charts places each segment request on the media timeline, by quality, with failed and abandoned requests, holes between segments, stalls, quality changes and the playhead marked. It zooms to 30 s, 2 min or the whole session and follows live or playback; a strip of the whole session lists the problems with previous and next buttons. A segment's record shows its timing, status, whether the manifest check sampled it, the buffer and bandwidth estimate at that moment and its address, with a link to the event log. The visible range exports as CSV.
 - **Steps to the first frame:** the startup figure opens the manifest, playlists, key, license and first segments up to the first frame, as bars in the order they started.
 - **DASH on a par with HLS:**

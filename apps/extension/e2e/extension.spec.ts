@@ -334,6 +334,13 @@ test.describe('SegVue in Chromium', () => {
     const page = await openPage(`player.html?url=${encodeURIComponent(url)}`);
     await expect(page.locator('table.log')).toContainText('Live manifest stopped', { timeout: 30_000 });
     await expect(page.locator('table.log')).toContainText('no segment after 3');
+    // The start-up figure's "Show steps" sits on its own line under the value, and its name isn't squeezed.
+    const startup = page.locator('#stat-startup');
+    const value = await startup.locator('.metric-value, .stat-line-value').boundingBox();
+    const action = await startup.getByRole('button', { name: 'Show steps' }).boundingBox();
+    const name = await startup.locator('dt').boundingBox();
+    expect(value && action && action.y >= value.y + value.height - 1).toBe(true);
+    expect(name && name.height < 48 && name.width > 40).toBe(true);
     // The start-up steps time the MPD and have no playlist step, since DASH has none.
     await page.getByRole('button', { name: 'Show steps' }).click();
     const steps = page.locator('#startup-steps');
@@ -382,6 +389,29 @@ test.describe('SegVue in Chromium', () => {
       const urlWidth = await page.locator('table.requests tbody tr.row td.url').first().evaluate((td) => td.getBoundingClientRect().width);
       expect(urlWidth, `URL column at ${width}px`).toBeGreaterThanOrEqual(200);
     }
+  });
+
+  test('keeps the chosen theme in step across pages', async ({ openPage, pageErrors }) => {
+    const about = await openPage('options.html');
+    const player = await openPage('player.html');
+    // The test browser's system theme is light.
+    await expect(player.locator('html')).toHaveAttribute('data-theme', 'light');
+    await about.locator('.setting-select select').selectOption('dark');
+    await expect(about.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // An open page follows without reloading, and a page opened later starts dark.
+    await expect(player.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect.poll(() => player.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgb(23, 25, 29)');
+    const popup = await openPage('popup.html');
+    await expect(popup.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // The popup's two links keep a gap between them.
+    const links = popup.locator('.popup-footer a');
+    await expect(links).toHaveCount(2);
+    const [first, second] = [await links.nth(0).boundingBox(), await links.nth(1).boundingBox()];
+    expect(first && second && (second.x >= first.x + first.width + 8 || second.y >= first.y + first.height)).toBe(true);
+    // Back to the system's theme.
+    await about.locator('.setting-select select').selectOption('system');
+    await expect(player.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(pageErrors).toEqual([]);
   });
 
   test('keeps the chosen language in step across pages', async ({ openPage, pageErrors }) => {

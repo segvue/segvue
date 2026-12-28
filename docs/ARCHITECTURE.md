@@ -31,6 +31,12 @@ The UI thread only drives playback, timestamps player and `<video>` events, and 
 
 The core returns codes and numbers only; all text is translated in the UI from `_locales`. Each language's text is its own chunk, loaded only when picked; with Auto, pages use Chrome's own copy.
 
+## Theme
+
+Every colour, font size and weight comes from `apps/extension/src/tokens.css`, in three layers: base values (`--sv-c-*`, the type and space scales), meanings that pages use (`--sv-text-muted`, `--sv-bad`, `--sv-series-1`) and a few component values. Colours are `light-dark()` pairs; `src/lib/theme.ts` sets `data-theme` on `<html>` from the stored choice, the system or DevTools' theme, and charts rebuild in the new colours. Shared components (buttons, cards, figures, pills, tables, empty states, charts) are in `src/styles.css`; page CSS only lays them out. `pnpm lint` (`scripts/check-tokens.mjs`, run in CI) fails on a colour value, a px font size or an off-scale weight anywhere else.
+
+The tone: colour only for a judgment (warn and bad; good only where a check found nothing), the brand cyan only for what you press, pick or focus, flat 1px lines.
+
 ## Logo and UI text
 
 The logo is drawn by `apps/extension/scripts/gen-icons.mjs`, which writes the SVG sources in `assets/brand/` and the PNG icons in `apps/extension/public/icon/` (`pnpm --filter @segvue/extension gen:icons`).
