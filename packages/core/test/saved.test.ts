@@ -6,6 +6,12 @@ const meta = { app: 'SegVue', appVersion: '0.1.0', engine: 'hls.js 1', startedAt
 function exported(stalls: number, samples = 10): string {
   const agg = new Aggregator();
   agg.push([{ type: 'session', t: 0, url: 'https://cdn.example/live/master.m3u8', protocol: 'hls', engine: 'hls.js 1', startedAt: 0 }] as never);
+  // A session that started and loaded a segment, so the player's verdict judges it.
+  agg.push([
+    { type: 'playRequest', t: 0 },
+    { type: 'startup', t: 500 },
+    { type: 'segment', t: 900, kind: 'main', level: 0, duration: 4, bytes: 1_000_000, tRequest: 600, tFirstByte: 650, tEnd: 900, bwEstimate: 5_000_000, start: 0, sn: 1 },
+  ] as never);
   for (let i = 0; i < samples; i += 1) {
     agg.push([{ type: 'sample', t: i * 1000, position: i, bufferAhead: 10, playing: true, levelBitrate: 2_000_000, bwEstimate: 5_000_000, live: false }] as never);
   }
@@ -49,5 +55,20 @@ describe('saved sessions', () => {
     expect(rows.some((r) => r.key === 'license')).toBe(false);
     expect(sessionIssues(b).bad + sessionIssues(b).warn).toBeGreaterThan(0);
     expect(sessionIssues(a)).toEqual({ warn: 0, bad: 0 });
+  });
+});
+
+describe('compare counts what the verdict found', () => {
+  it('counts a finding the figure levels leave out, and follows the chosen goal', async () => {
+    const { syntheticCases } = await import('./captures/synthetic');
+    const { Aggregator: Agg } = await import('../src');
+    const c = syntheticCases()['player-short-stalls-2x100-with-drops'];
+    if (!c || c.source !== 'player') throw new Error('missing case');
+    const agg = new Agg();
+    agg.push(c.events);
+    const saved = { summary: agg.summary() } as unknown as SavedSession;
+    // Three quality drops: the player says "worth a look"; the compare list said nothing before 1.2.0's fix.
+    expect(sessionIssues(saved)).toEqual({ warn: 1, bad: 0 });
+    expect(sessionIssues(saved, 'vod').warn).toBeGreaterThan(0);
   });
 });

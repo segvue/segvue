@@ -88,6 +88,7 @@ export {
   countLevels,
   parseGoal,
   resolveGoal,
+  resolveNetworkGoal,
   PLAYBACK_RULES,
   NETWORK_RULES,
   WATCH,

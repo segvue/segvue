@@ -80,7 +80,9 @@ video { width: 100%; height: 100%; display: block; background: var(--sv-video-bg
 .tl-window { position: absolute; top: 0; bottom: 0; border: 2px solid var(--sv-text); border-radius: 6px; background: color-mix(in srgb, var(--sv-surface) 55%, transparent); box-sizing: border-box; pointer-events: none; }
 .tl-mark { position: absolute; top: 3px; bottom: 3px; width: 12px; min-width: 0; height: auto; padding: 0; border: 2px solid var(--sv-surface); border-radius: 3px; box-shadow: none; }
 .tl-mark-failed, .tl-strip button.tl-mark-failed { background: var(--sv-bad); }
-.tl-mark-aborted, .tl-mark-stall, .tl-strip button.tl-mark-aborted, .tl-strip button.tl-mark-stall { background: var(--sv-warn); }
+.tl-mark-aborted, .tl-mark-stall, .tl-mark-tooEarly, .tl-strip button.tl-mark-aborted, .tl-strip button.tl-mark-stall, .tl-strip button.tl-mark-tooEarly { background: var(--sv-warn); }
+/* Listed but not counted: a stall too short to notice, or an attempt a retry brought. */
+.tl-strip button.tl-mark.minor { opacity: 0.45; }
 .tl-mark-gap, .tl-strip button.tl-mark-gap { background: var(--sv-text-muted); }
 .tl-range { font-size: var(--sv-fs-1); color: var(--sv-text-2); }
 .tl-body { display: flex; flex-wrap: wrap; gap: var(--sv-space-4); align-items: flex-start; }

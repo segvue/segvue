@@ -6,7 +6,7 @@ import type { TimelineEntry, TimelineStall } from './types';
 
 /** Something on the timeline worth a look, at a media position in seconds. */
 export type TimelineProblem =
-  | { kind: 'failed' | 'aborted' | 'tooEarly'; at: number; entry: TimelineEntry }
+  | { kind: 'failed' | 'aborted' | 'tooEarly'; at: number; entry: TimelineEntry; minor?: true }
   | { kind: 'gap'; at: number; length: number; entry: TimelineEntry }
   | { kind: 'stall'; at: number; stall: TimelineStall; minor?: true };
 
@@ -17,22 +17,23 @@ export function entryAnswer(e: Pick<TimelineEntry, 'status' | 'httpStatus'>): Re
 
 /**
  * Failed and abandoned requests, holes between segments and stalls, in media
- * order. With `tinyStalls` (the session-wide rule in diagnosis.ts: at most two
+ * order. An attempt a retry brought is listed as minor. With `tinyStalls` (the session-wide rule in diagnosis.ts: at most two
  * stalls, under 250 ms in all) the stalls stay listed, with their own length,
  * but as minor, so the count on the timeline says what the notes say.
  */
 export function timelineProblems(entries: readonly TimelineEntry[], stalls: readonly TimelineStall[], opts: { tinyStalls?: boolean } = {}): TimelineProblem[] {
   const out: TimelineProblem[] = [];
   for (const e of entries) {
-    if (e.status !== 'ok') out.push({ kind: entryAnswer(e) === 'tooEarly' ? 'tooEarly' : e.status, at: e.start, entry: e });
+    // A failed or abandoned attempt that a retry brought after all stays listed, as minor, as the error count leaves it out.
+    if (e.status !== 'ok') out.push({ kind: entryAnswer(e) === 'tooEarly' ? 'tooEarly' : e.status, at: e.start, entry: e, ...(recoveredBy(e, entries) ? { minor: true as const } : {}) });
     if (e.gapBefore !== null) out.push({ kind: 'gap', at: e.start - e.gapBefore, length: e.gapBefore, entry: e });
   }
   for (const s of stalls) out.push({ kind: 'stall', at: s.position, stall: s, ...(opts.tinyStalls ? { minor: true as const } : {}) });
   return out.sort((a, b) => a.at - b.at);
 }
 
-/** Problems that count: a minor one is still listed, but not counted. */
-export const problemCount = (problems: readonly TimelineProblem[]): number => problems.filter((p) => !(p.kind === 'stall' && p.minor)).length;
+/** Problems that count: a minor one (a stall too short to notice, a retry that worked) is still listed, but not counted. */
+export const problemCount = (problems: readonly TimelineProblem[]): number => problems.filter((p) => !('minor' in p && p.minor)).length;
 
 /** Problems that count between two media positions (seconds): the same rule as the session's count, so a range never shows more. */
 export const problemCountBetween = (problems: readonly TimelineProblem[], from: number, to: number): number =>

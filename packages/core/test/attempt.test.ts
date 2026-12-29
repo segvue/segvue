@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Aggregator, recoveredBy, type RawEvent } from '../src';
+import { Aggregator, problemCount, recoveredBy, timelineProblems, type RawEvent } from '../src';
 import { sameSegment } from '../src/attempt';
 
 const URL_ = 'https://cdn.example/v/s.ts';
@@ -16,7 +16,7 @@ function failThenLoad(failed: { sn: number | null; start: number | null; part?: 
   agg.push(ev);
   const entries = (agg as unknown as { timeline: { entries: { toArray(): import('../src').TimelineEntry[] } } }).timeline.entries.toArray();
   const failedEntry = entries.find((e) => e.status !== 'ok');
-  return { errors: agg.summary().errorCount, recovered: failedEntry ? recoveredBy(failedEntry, entries) !== null : null };
+  return { errors: agg.summary().errorCount, recovered: failedEntry ? recoveredBy(failedEntry, entries) !== null : null, problems: problemCount(timelineProblems(entries, [])) };
 }
 
 describe('one rule ties a retry to its failed attempt (EVALUATION 23.1)', () => {
@@ -36,6 +36,8 @@ describe('one rule ties a retry to its failed attempt (EVALUATION 23.1)', () => 
       const r = failThenLoad(failed, later);
       expect(r.recovered).toBe(tied);
       expect(r.errors).toBe(tied ? 0 : 1);
+      // The timeline's count says what the error count says: a retry that worked is listed, not counted.
+      expect(r.problems).toBe(r.errors);
     });
   }
 
@@ -62,5 +64,28 @@ describe('timeline range count (EVALUATION 23.1)', () => {
     const counted = timelineProblems([], [stall]);
     expect(problemCountBetween(counted, 0, 60)).toBe(1);
     expect(problemCountBetween(counted, 13, 60)).toBe(0);
+  });
+});
+
+describe('the panel picks live limits for a live stream (re-review of 1.2.0)', () => {
+  it('auto is live once a live manifest was read, general before and for a stream that is not live', async () => {
+    const { resolveNetworkGoal } = await import('../src');
+    expect(resolveNetworkGoal('auto', true)).toBe('live');
+    expect(resolveNetworkGoal('auto', false)).toBe('general');
+    expect(resolveNetworkGoal('auto', null)).toBe('general');
+    expect(resolveNetworkGoal('vod', true)).toBe('vod');
+  });
+
+  it('judges a live stream by the live first-byte limit', async () => {
+    const { NetworkModel, evaluateNetwork, resolveNetworkGoal } = await import('../src');
+    const { syntheticCases } = await import('./captures/synthetic');
+    const c = syntheticCases()['panel-slow-first-byte-with-425'];
+    if (!c || c.source !== 'panel') throw new Error('missing case');
+    const m = new NetworkModel();
+    m.push(c.requests);
+    const { summary, requests } = m.snapshot();
+    const level = (live: boolean | null) => evaluateNetwork({ ...summary, streamLive: live }, resolveNetworkGoal('auto', live), requests).assessment.levels.ttfbP95;
+    expect(level(null)).toBe('warn');
+    expect(level(true)).toBe('bad');
   });
 });

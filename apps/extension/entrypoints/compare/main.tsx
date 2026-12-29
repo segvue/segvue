@@ -7,7 +7,7 @@ import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { DASH, formatBitrate, formatBytes, formatDuration, formatInt, formatNumber1, formatPercent, formatSeconds, formatTimes } from '@/src/lib/format';
 import { initLanguage, t, uiLocale, type MessageKey } from '@/src/lib/i18n';
 import { keepExisting, listSaved, newSessionId, onSavedChange, removeSaved, storeSaved } from '@/src/lib/saved-sessions';
-import { fullUrlsSetting } from '@/src/lib/settings';
+import { fullUrlsSetting, goalSetting } from '@/src/lib/settings';
 import '@/src/styles.css';
 import { initTheme } from '@/src/lib/theme';
 import './compare.css';
@@ -141,7 +141,7 @@ function Compare() {
             <table class="saved-list">
               <tbody>
                 {sessions.map((s) => {
-                  const issues = sessionIssues(s);
+                  const issues = sessionIssues(s, goalSetting.value.value);
                   const on = picked.includes(s.id);
                   return (
                     <tr key={s.id} class={on ? 'picked' : ''}>
@@ -225,7 +225,7 @@ function Compare() {
   );
 }
 
-void Promise.all([initLanguage(), fullUrlsSetting.load()]).then(() =>
+void Promise.all([initLanguage(), fullUrlsSetting.load(), goalSetting.load()]).then(() =>
   render(
     <ErrorBoundary>
       <Compare />

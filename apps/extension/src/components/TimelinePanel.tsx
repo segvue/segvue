@@ -291,7 +291,7 @@ export const TimelinePanel = memo(function TimelinePanel(props: Props) {
             <button
               key={`${p.kind}:${p.at}:${n}`}
               type="button"
-              class={`tl-mark tl-mark-${p.kind}`}
+              class={`tl-mark tl-mark-${p.kind}${'minor' in p && p.minor ? ' minor' : ''}`}
               style={{ left: `calc(${((p.at - first) / whole) * 100}% - 6px)` }}
               aria-label={`${problemName(p)} ${pos(p.at)}`}
               onClick={() => go(n)}

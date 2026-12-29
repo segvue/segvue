@@ -10,7 +10,9 @@ The way SegVue reads a session was rebuilt so that each judgment is made once, i
 - **425 (Too Early) that the player gives up on** is counted as too early, not as an abandoned download. The timeline shows it in amber.
 - **A segment that fails and then arrives on a retry** is no longer also counted as an error. A segment that never arrives still is, from the first.
 - **The timeline ties a retry to the failed attempt** only by the player's own segment number and position, by the same rule as the error count, so a retry the timeline shows as recovered is never still counted as an error. A Low-Latency HLS part is tied only to a retry of the same part.
-- **The timeline's problem count leaves out stalls too short to notice**, as the notes do, for the whole session and for the visible range alike; they stay listed with their length.
+- **The timeline's problem count leaves out stalls too short to notice and attempts a retry brought**, as the summary does, for the whole session, the visible range and the tab badge alike; they stay listed, dimmed. 425 marks show in amber on the overview strip.
+- **The compare page counts what the player's verdict found**, for the goal you picked, instead of figure by figure: a session with three quality drops no longer shows no issues.
+- **The DevTools panel judges a live stream by live limits** on the auto goal once it has read a live manifest (first byte 500 ms, cache hits 90%); other streams keep the general limits.
 - **The DevTools verdict's button opens rows that show the problem:** when only a manifest failed it opens the manifest table, and when the rows behind a finding are no longer kept it says so instead of opening an empty list.
 - **Live DASH costs less:** an MPD that comes back unchanged reuses its parse, about 5 to 24 times less work per reload, while each reload is still recorded.
 - **Explanations in one place:** one table says which finding explains which, such as a stalled live manifest explaining the stalls, which explain the quality drops.
