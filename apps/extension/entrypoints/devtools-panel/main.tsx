@@ -135,7 +135,7 @@ function Panel() {
           </ErrorBoundary>
           {/* On SegVue's own player tab the page already shows the summary and diagnosis: show only what the network log adds. */}
           <div class="panel" id="dt-figures">
-            <ErrorBoundary>{onPlayerTab.value ? <DeliveryStats summary={network.summary} /> : <NetworkStats summary={network.summary} />}</ErrorBoundary>
+            <ErrorBoundary>{onPlayerTab.value ? <DeliveryStats summary={network.summary} /> : <NetworkStats summary={network.summary} requests={network.requests} />}</ErrorBoundary>
           </div>
 
           <div class="grid">

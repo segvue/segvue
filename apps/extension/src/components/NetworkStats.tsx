@@ -1,11 +1,12 @@
 import type { ReadonlySignal } from '@preact/signals';
-import type { CmcdProblem, NetworkSummary, StatKey } from '@segvue/core';
-import { assessNetwork, resolveNetworkGoal, WATCH, WATCH_DEVTOOLS } from '@segvue/core';
+import type { CmcdProblem, NetworkSummary, RequestRow, StatKey } from '@segvue/core';
+import { assessNetwork, evaluateNetwork, groupNotes, resolveNetworkGoal, WATCH, WATCH_DEVTOOLS } from '@segvue/core';
 import { memo } from '../lib/memo';
 import { goalSetting } from '../lib/settings';
 import { deliveryGroups, networkGroups } from '../lib/stat-items';
 import { t, type MessageKey } from '../lib/i18n';
 import { GuidePanel, NoteList } from './GuidePanel';
+import { lineText } from './Verdict';
 import { StatSummary } from './Metric';
 
 const CMCD_PROBLEM: Record<CmcdProblem['code'], MessageKey> = {
@@ -27,24 +28,27 @@ function cmcdProblemText(p: CmcdProblem): string {
  * requests, so auto means general, or live once a live manifest was read; a
  * picked goal sets the limits.
  */
-export const NetworkStats = memo(function NetworkStats({ summary }: { summary: ReadonlySignal<NetworkSummary | null> }) {
+export const NetworkStats = memo(function NetworkStats({ summary, requests }: { summary: ReadonlySignal<NetworkSummary | null>; requests: ReadonlySignal<RequestRow[]> }) {
   const s = summary.value;
   const choice = goalSetting.value.value;
   if (!s) return null;
   const goal = resolveNetworkGoal(choice, s.streamLive);
-  const assessment = assessNetwork(s, goal);
+  const evaluation = evaluateNetwork(s, goal, requests.value);
+  const { assessment } = evaluation;
+  const groups = groupNotes(evaluation).map((g) => ({ headline: g.finding ? lineText(g.finding.headline) : null, level: g.finding?.level ?? null, notes: g.notes }));
   const watch = goal === 'general' ? WATCH_DEVTOOLS : WATCH[goal];
   return (
     <>
       <GuidePanel
         choice={choice}
         goal={goal}
-        autoPick="general"
+        autoPick={resolveNetworkGoal('auto', s.streamLive)}
         onChoose={(next) => void goalSetting.save(next)}
         assessment={assessment}
         watch={watch}
         ready={s.segmentCount > 0}
         basis={t('guideBasisNetwork')}
+        groups={groups}
       />
       {(() => {
         const groups = networkGroups(s);

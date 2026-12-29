@@ -3055,6 +3055,12 @@
   "vShowFailed": {
     "message": "失敗だけ表示"
   },
+  "logRecovered": {
+    "message": "再試行で受信"
+  },
+  "guideOtherNotes": {
+    "message": "その他の注意"
+  },
   "vShowFailedManifests": {
     "message": "失敗したマニフェストを表示"
   },

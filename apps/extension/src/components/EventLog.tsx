@@ -1,7 +1,7 @@
 import type { ReadonlySignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { memo } from '../lib/memo';
-import { emeSystemName, type LogEntry, type Rendition } from '@segvue/core';
+import { emeSystemName, recoveredLogIds, type LogEntry, type Rendition, type TimelineEntry } from '@segvue/core';
 import { formatBitrate, formatBytes, formatClock, formatDuration, formatInt, formatMs, formatRatio, formatSeconds, formatSignedSeconds, DASH } from '../lib/format';
 import { kindLabel, t } from '../lib/i18n';
 
@@ -9,6 +9,8 @@ interface Props {
   log: ReadonlySignal<LogEntry[]>;
   ladder: ReadonlySignal<Rendition[]>;
   stalled: ReadonlySignal<boolean>;
+  /** The timeline's attempts, to mark the error lines of a segment a retry brought after all. */
+  timeline?: ReadonlySignal<TimelineEntry[]>;
   /** A session time (ms) to bring into view, from the timeline; `n` changes with each request. */
   focus?: ReadonlySignal<{ t: number; n: number } | null>;
 }
@@ -164,12 +166,14 @@ function detail(entry: LogEntry, ladder: Rendition[]): string {
   }
 }
 
-/** Newest first. Redraws only when the log, the ladder or the stall state changes. */
+/** Newest first. Redraws only when the log, the ladder, the stall state or the timeline changes. */
 export const EventLog = memo(function EventLog(props: Props) {
   const log = props.log.value;
   const ladder = props.ladder.value;
   const stalled = props.stalled.value;
   const focus = props.focus?.value ?? null;
+  // Lines about a failed attempt that a retry brought: shown as recovered, as the error count leaves them out.
+  const recovered = props.timeline ? recoveredLogIds(log, props.timeline.value) : new Set<number>();
   // The entry closest in time to the one asked for.
   let focusedId: number | null = null;
   if (focus) {
@@ -211,7 +215,8 @@ export const EventLog = memo(function EventLog(props: Props) {
           <tr key={entry.id} id={`log-${entry.id}`} class={entry.id === focusedId ? 'focused' : undefined}>
             <td class="time">{formatClock(entry.t)}</td>
             <td>
-              <span class={`pill ${pill(entry)}`}>{label(entry)}</span>
+              <span class={`pill ${recovered.has(entry.id) ? '' : pill(entry)}`}>{label(entry)}</span>
+              {recovered.has(entry.id) && <span class="pill ok log-recovered">{t('logRecovered')}</span>}
             </td>
             <td>{detail(entry, ladder)}</td>
           </tr>

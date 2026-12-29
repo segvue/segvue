@@ -3055,6 +3055,12 @@
   "vShowFailed": {
     "message": "Show failed only"
   },
+  "logRecovered": {
+    "message": "Arrived on retry"
+  },
+  "guideOtherNotes": {
+    "message": "Other notes"
+  },
   "vShowFailedManifests": {
     "message": "Show failed manifests"
   },

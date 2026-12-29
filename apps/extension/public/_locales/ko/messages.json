@@ -3055,6 +3055,12 @@
   "vShowFailed": {
     "message": "실패한 요청만 보기"
   },
+  "logRecovered": {
+    "message": "재시도로 받음"
+  },
+  "guideOtherNotes": {
+    "message": "그 밖의 안내"
+  },
   "vShowFailedManifests": {
     "message": "실패한 매니페스트 보기"
   },

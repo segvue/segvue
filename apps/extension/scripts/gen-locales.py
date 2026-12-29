@@ -1197,6 +1197,8 @@ MESSAGES = {
     "vActPlaylistTtl": ("Cache the live manifest for at most half the target duration.", "라이브 매니페스트는 목표 길이의 절반 이하로만 캐시해요.", "ライブマニフェストは目標長の半分以下だけキャッシュします。", None),
     "vShowMisses": ("Show misses only", "미스 요청만 보기", "ミスだけ表示", None),
     "vShowFailed": ("Show failed only", "실패한 요청만 보기", "失敗だけ表示", None),
+    "logRecovered": ("Arrived on retry", "재시도로 받음", "再試行で受信", None),
+    "guideOtherNotes": ("Other notes", "그 밖의 안내", "その他の注意", None),
     "vShowFailedManifests": ("Show failed manifests", "실패한 매니페스트 보기", "失敗したマニフェストを表示", None),
     "vEvidenceNotKept": ("The requests behind this are older than the ones the list still keeps.", "이 판정의 근거가 된 요청은 목록에 남은 최근 요청보다 앞서 있어요.", "この判定の根拠となった要求は、一覧に残っている最近の要求より前のものです。", None),
     "vShowSlow": ("Show slow only", "느린 요청만 보기", "遅い要求だけ表示", None),
