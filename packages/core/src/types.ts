@@ -403,9 +403,12 @@ export interface Summary {
   /** Errors other than the player's stall reports, which are counted as stalls. */
   errorCount: number;
   fatalErrorCount: number;
+  /** Downloads the player gave up on or that failed; a 425 isn't one, it is counted in tooEarlyCount. */
   abandonedCount: number;
   abandonedBytes: number;
   abandonedMs: number;
+  /** Segments the player gave up on after the server answered 425 (Too Early): asked ahead of the edge. */
+  tooEarlyCount?: number;
   droppedFrames: number | null;
   totalFrames: number | null;
   /** Dropped share of frames over the last 10 seconds, 0 to 1. */

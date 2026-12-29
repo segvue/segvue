@@ -1,18 +1,24 @@
 import { toCsv, type ExportFile } from './export';
+import { classifyAbandoned, type ResponseClass } from './response';
 import { cutAddress } from './sanitize';
 import type { TimelineEntry, TimelineStall } from './types';
 
 /** Something on the timeline worth a look, at a media position in seconds. */
 export type TimelineProblem =
-  | { kind: 'failed' | 'aborted'; at: number; entry: TimelineEntry }
+  | { kind: 'failed' | 'aborted' | 'tooEarly'; at: number; entry: TimelineEntry }
   | { kind: 'gap'; at: number; length: number; entry: TimelineEntry }
   | { kind: 'stall'; at: number; stall: TimelineStall };
+
+/** What a timeline entry's answer means, from the same status table as the panel's requests. */
+export function entryAnswer(e: Pick<TimelineEntry, 'status' | 'httpStatus'>): ResponseClass {
+  return e.status === 'ok' ? 'media' : classifyAbandoned(e.status, e.httpStatus);
+}
 
 /** Failed and abandoned requests, holes between segments and stalls, in media order. */
 export function timelineProblems(entries: readonly TimelineEntry[], stalls: readonly TimelineStall[]): TimelineProblem[] {
   const out: TimelineProblem[] = [];
   for (const e of entries) {
-    if (e.status !== 'ok') out.push({ kind: e.status, at: e.start, entry: e });
+    if (e.status !== 'ok') out.push({ kind: entryAnswer(e) === 'tooEarly' ? 'tooEarly' : e.status, at: e.start, entry: e });
     if (e.gapBefore !== null) out.push({ kind: 'gap', at: e.start - e.gapBefore, length: e.gapBefore, entry: e });
   }
   for (const s of stalls) out.push({ kind: 'stall', at: s.position, stall: s });

@@ -1,3 +1,4 @@
+import { classifyAbandoned } from '../response';
 import type { FatalError, RawEvent, StartupState, Summary } from '../types';
 import type { MetricContext } from './context';
 
@@ -22,6 +23,7 @@ type PlaybackFigures = Pick<
   | 'abandonedCount'
   | 'abandonedBytes'
   | 'abandonedMs'
+  | 'tooEarlyCount'
 >;
 
 /** Startup, stalls, seeks, errors and abandoned downloads. */
@@ -43,6 +45,7 @@ export class PlaybackCollector {
   private abandonedCount = 0;
   private abandonedBytes = 0;
   private abandonedMs = 0;
+  private tooEarlyCount = 0;
 
   constructor(private readonly ctx: MetricContext) {}
 
@@ -101,6 +104,10 @@ export class PlaybackCollector {
       case 'segmentAbandoned': {
         const durationMs = Math.max(0, e.tEnd - e.tRequest);
         const bytes = Math.max(0, e.bytes);
+        if (classifyAbandoned(e.reason, e.status) === 'tooEarly') {
+          this.tooEarlyCount += 1;
+          return;
+        }
         this.abandonedCount += 1;
         this.abandonedBytes += bytes;
         this.abandonedMs += durationMs;
@@ -137,6 +144,7 @@ export class PlaybackCollector {
       abandonedCount: this.abandonedCount,
       abandonedBytes: this.abandonedBytes,
       abandonedMs: this.abandonedMs,
+      tooEarlyCount: this.tooEarlyCount,
     };
   }
 }

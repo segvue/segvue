@@ -39,11 +39,14 @@ export async function toNetRequest(entry: HarEntry, readBody = true): Promise<Ne
   const httpVersion = entry.response.httpVersion || undefined;
   // Chrome marks responses from its own cache with _fromCache.
   const fromCache = (entry as { _fromCache?: string })._fromCache !== undefined;
+  // A request the page called off shows status 0 with Chrome's net::ERR_ABORTED; it is a cancel, not a failure.
+  const cancelled = status === 0 && /ERR_ABORTED/.test(String((entry as { _error?: unknown })._error ?? ''));
   return {
     ...(Object.keys(cmcdHeaders).length ? { cmcdHeaders } : {}),
     ...(Object.keys(responseHeaders).length ? { responseHeaders } : {}),
     ...(httpVersion ? { httpVersion } : {}),
     ...(fromCache ? { fromCache } : {}),
+    ...(cancelled ? { cancelled } : {}),
     url,
     status,
     mimeType,

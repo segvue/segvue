@@ -180,6 +180,8 @@ export function createDashEngine(ctx: EngineContext): Engine {
   let lastStatus: { url: string; status: number; t: number } | null = null;
   const abandoned = (req: FragmentRequest, reason: 'aborted' | 'failed') => {
     if (reason === 'failed' && req.url) lastFailed = { url: req.url, t: ctx.now() };
+    // dash.js reports the failure without its status; the response interceptor saw the last answer for this address.
+    const status = reason === 'failed' && req.url && lastStatus?.url === req.url && ctx.now() - lastStatus.t < 30_000 ? lastStatus.status : undefined;
     if (req.type !== 'MediaSegment') return;
     const tRequest = rel(req.startDate);
     if (tRequest === null) return;
@@ -197,6 +199,7 @@ export function createDashEngine(ctx: EngineContext): Engine {
       duration: finite(req.duration),
       sn: finite(req.index),
       ...(req.url ? { url: req.url } : {}),
+      ...(status ? { status } : {}),
     });
   };
   player.on(MediaPlayer.events.FRAGMENT_LOADING_ABANDONED, (e: FragmentLoadingAbandonedEvent) => abandoned(e.request as FragmentRequest, 'aborted'));

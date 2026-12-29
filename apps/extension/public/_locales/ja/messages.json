@@ -4187,6 +4187,9 @@
   "tlAborted": {
     "message": "途中で中止"
   },
+  "tlTooEarly": {
+    "message": "早すぎる要求 (425)"
+  },
   "tlGap": {
     "message": "時間の空白"
   },

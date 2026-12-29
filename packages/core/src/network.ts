@@ -5,7 +5,7 @@ import { CmcdStats, formatCmcd, parseCmcd, type CmcdFigures } from './cmcd';
 import { parseHlsPlaylist } from './hls-playlist';
 import { parseMpd, segmentMatchers, type DashSegmentMatcher } from './dash-mpd';
 import { RingBuffer, setCapped } from './ring';
-import { requestFailed } from './verdict';
+import { classifyResponse, emptyResponseCounts, type ResponseCounts } from './response';
 import { SegmentStats } from './metrics/segment-stats';
 import { cacheStatus, cdnOf, DeliveryStats, httpVersionOf, maxAgeOf, phasesOf, type CacheStatus, type DeliveryFigures, type RequestPhases } from './delivery';
 
@@ -42,6 +42,8 @@ export interface NetRequest {
   responseHeaders?: Record<string, string>;
   /** HAR httpVersion, such as "h2". */
   httpVersion?: string;
+  /** The page called the request off before it was answered (DevTools reports status 0). */
+  cancelled?: boolean;
 }
 
 export interface RequestRow {
@@ -52,6 +54,8 @@ export interface RequestRow {
   kind: RequestKind;
   url: string;
   status: number;
+  /** The page called it off; such a row has status 0 but isn't a failure. */
+  cancelled?: true;
   bytes: number;
   /** Server and connection time before the first byte, without the browser's queue. */
   ttfbMs: number;
@@ -84,6 +88,7 @@ export interface ManifestRow {
   kind: 'hlsManifest' | 'dashManifest';
   url: string;
   status: number;
+  cancelled?: true;
   bytes: number;
   /** HLS: master or media playlist. */
   playlistType: 'master' | 'media' | null;
@@ -121,6 +126,8 @@ export interface NetworkSummary extends LiveFigures {
   /** Segment requests answered 425 (Too Early), and how many came in a row since the last segment that brought media. */
   tooEarlyCount?: number;
   tooEarlyRun?: number;
+  /** Segment requests by what their answer means; they add up to all segment requests. */
+  segmentAnswers?: ResponseCounts;
   /** Whether a manifest the page loaded was live; null before one was read. */
   streamLive?: boolean | null;
 }
@@ -254,6 +261,7 @@ export class NetworkModel {
   /** How the page's live playlists move from load to load. */
   private live = new LiveTracker();
   private tooEarlyCount = 0;
+  private segmentAnswers = emptyResponseCounts();
   private tooEarlyRun = 0;
   private streamLive: boolean | null = null;
   /** Numbers of $Time$ segments, kept from one MPD load to the next. */
@@ -327,9 +335,10 @@ export class NetworkModel {
     if (this.origin === null) this.origin = e.startedAt;
     const t = e.startedAt - this.origin;
     this.requestCount += 1;
-    const failed = requestFailed(e);
-    // Only an answered request carries media; a 425 (Too Early) isn't a failure, but it brought no segment either.
-    const noMedia = failed || e.status === 425;
+    const answer = classifyResponse(e);
+    const failed = answer === 'failed';
+    // Only a 2xx with a body brings media; 204, 304, other 3xx, 425 and a cancel aren't failures, but bring no segment either.
+    const noMedia = answer !== 'media';
     if (failed) {
       this.failedCount += 1;
       this.failedByStatus.set(e.status, (this.failedByStatus.get(e.status) ?? 0) + 1);
@@ -368,7 +377,7 @@ export class NetworkModel {
         fromCache,
         ...(live && !noMedia ? { livePlaylist: { maxAge: maxAgeOf(headers), targetDuration: live.targetDuration } } : {}),
       });
-      this.manifests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, bytes, playlistType });
+      this.manifests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, ...(answer === 'cancelled' ? { cancelled: true as const } : {}), bytes, playlistType });
       this.manifestVersion += 1;
       return;
     }
@@ -383,8 +392,9 @@ export class NetworkModel {
     const throughputBps = downloadMs > 0 && timed ? (bytes * 8 * 1000) / downloadMs : null;
     const duration = this.durationOf(e);
 
+    this.segmentAnswers[answer] += 1;
     if (!noMedia) this.segmentCount += 1;
-    if (e.status === 425) {
+    if (answer === 'tooEarly') {
       this.tooEarlyCount += 1;
       this.tooEarlyRun += 1;
     } else if (!noMedia) this.tooEarlyRun = 0;
@@ -398,6 +408,7 @@ export class NetworkModel {
       kind,
       url: e.url,
       status: e.status,
+      ...(answer === 'cancelled' ? { cancelled: true as const } : {}),
       bytes,
       ttfbMs,
       queuedMs,
@@ -531,6 +542,7 @@ export class NetworkModel {
       keyFailCount: this.keyFailCount,
       authFailCount: this.authFailCount,
       tooEarlyCount: this.tooEarlyCount,
+      segmentAnswers: { ...this.segmentAnswers },
       tooEarlyRun: this.tooEarlyRun,
       streamLive: this.streamLive,
     };

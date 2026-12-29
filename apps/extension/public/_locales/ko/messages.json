@@ -4187,6 +4187,9 @@
   "tlAborted": {
     "message": "중간에 버림"
   },
+  "tlTooEarly": {
+    "message": "너무 이른 요청(425)"
+  },
   "tlGap": {
     "message": "시간 공백"
   },

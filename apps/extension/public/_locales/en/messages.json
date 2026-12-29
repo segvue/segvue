@@ -4187,6 +4187,9 @@
   "tlAborted": {
     "message": "Abandoned"
   },
+  "tlTooEarly": {
+    "message": "Asked too early (425)"
+  },
   "tlGap": {
     "message": "Gap in time"
   },

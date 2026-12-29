@@ -1,3 +1,4 @@
+import { classifyResponse } from './response';
 import { onlyTinyStalls, type Assessment, type Goal, type Level, type NoteValue, type StatKey } from './diagnosis';
 import type { NetworkSummary } from './network';
 import type { FatalError, Summary } from './types';
@@ -399,6 +400,7 @@ export function rebufferRatio(s: Summary): number | null {
 export interface VerdictRequest {
   url: string;
   status: number;
+  cancelled?: boolean;
   kind: string;
   ttfbMs: number;
   headroom: number | null;
@@ -408,15 +410,15 @@ export interface VerdictRequest {
   cache?: 'hit' | 'miss' | 'stale';
 }
 
-/** A request that got no answer or an error. 425 (Too Early) isn't one: a live DASH player asked ahead of the edge and will ask again. */
-export const requestFailed = (r: Pick<VerdictRequest, 'status'>): boolean => r.status === 0 || (r.status >= 400 && r.status !== 425);
+/** A request that got no answer or an error: the status table in response.ts decides. 425, 204, 304, other 3xx and a cancel aren't failures. */
+export const requestFailed = (r: Pick<VerdictRequest, 'status' | 'cancelled'>): boolean => classifyResponse(r) === 'failed';
 /** 425 (Too Early): not a failure, but it brought no media either. */
-export const requestTooEarly = (r: Pick<VerdictRequest, 'status'>): boolean => r.status === 425;
-/** A segment that came slower than it plays, or waited a second for its first byte. */
-export const requestSlow = (r: Pick<VerdictRequest, 'headroom' | 'ttfbMs' | 'status'>): boolean =>
-  !requestFailed(r) && !requestTooEarly(r) && ((r.headroom !== null && r.headroom < 1) || r.ttfbMs >= 1000);
+export const requestTooEarly = (r: Pick<VerdictRequest, 'status' | 'cancelled'>): boolean => classifyResponse(r) === 'tooEarly';
+/** A segment that brought media and came slower than it plays, or waited a second for its first byte. */
+export const requestSlow = (r: Pick<VerdictRequest, 'headroom' | 'ttfbMs' | 'status' | 'cancelled'>): boolean =>
+  classifyResponse(r) === 'media' && ((r.headroom !== null && r.headroom < 1) || r.ttfbMs >= 1000);
 /** The same rows the timing figures count, so evidence never names a request the figures left out. */
-const requestTimed = (r: VerdictRequest): boolean => r.kind === 'segment' && (r.timed ?? (!requestFailed(r) && !requestTooEarly(r) && !r.cached));
+const requestTimed = (r: VerdictRequest): boolean => r.kind === 'segment' && (r.timed ?? (classifyResponse(r) === 'media' && !r.cached));
 /** 425s in a row, with no segment between, before the panel says so. */
 const TOO_EARLY_RUN = 3;
 

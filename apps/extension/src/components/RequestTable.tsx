@@ -143,7 +143,7 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
               <td class="time">{formatClock(r.t)}</td>
               <UrlCell url={r.url} />
               <td>
-                <StatusPill status={r.status} />
+                <StatusPill status={r.status} cancelled={r.cancelled} />
                 {r.cached && <span class="pill cache-mark" title={t('dtCached')}>{t('dtCachedMark')}</span>}
                 {!r.cached && r.cache && (
                   <span class={`pill cdn-mark ${r.cache}`} title={t('dtCdnCacheTip')}>

@@ -1,0 +1,108 @@
+{
+  "figures": {
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": null,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "requestCount": 8,
+    "segmentCount": 6,
+    "failedCount": 2,
+    "totalBytes": 2000000,
+    "avgThroughputBps": 26666666.67,
+    "medianTtfbMs": 41,
+    "p95TtfbMs": 41,
+    "p95DownloadMs": 100,
+    "minHeadroom": null,
+    "p10Headroom": null,
+    "slowShare": null,
+    "slowCount": 0,
+    "medianQueuedMs": 0,
+    "cachedCount": 0,
+    "cmcd": null,
+    "keyCount": 0,
+    "keyFailCount": 0,
+    "authFailCount": 0,
+    "tooEarlyCount": 0,
+    "tooEarlyRun": 0,
+    "streamLive": null
+  },
+  "assessment": {
+    "levels": {
+      "failed": "warn"
+    },
+    "notes": [
+      {
+        "level": "warn",
+        "key": "failed",
+        "message": "noteFailed",
+        "values": [
+          {
+            "count": 2
+          }
+        ]
+      }
+    ]
+  },
+  "verdict": {
+    "state": "bad",
+    "findings": [
+      {
+        "id": "failedRequests",
+        "level": "bad",
+        "headline": {
+          "message": "vReqFailedMixed",
+          "values": [
+            {
+              "count": 2
+            },
+            {
+              "count": 2
+            }
+          ]
+        },
+        "suspects": [
+          "origin",
+          "cdn"
+        ],
+        "cleared": [],
+        "evidence": [
+          {
+            "message": "vEvFailedExample",
+            "values": [
+              {
+                "count": 599
+              }
+            ],
+            "text": "https://cdn.example/v/seg5.ts"
+          },
+          {
+            "message": "vEvFailedMixed",
+            "values": [
+              {
+                "count": 2
+              }
+            ]
+          },
+          {
+            "message": "vEvFailedWith",
+            "values": [
+              {
+                "count": 1
+              },
+              {
+                "count": 600
+              }
+            ]
+          }
+        ],
+        "actions": [
+          "vActRetryLater",
+          "vActCheckOrigin"
+        ],
+        "stats": [
+          "failed"
+        ]
+      }
+    ]
+  }
+}

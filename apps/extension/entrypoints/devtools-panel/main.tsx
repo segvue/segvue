@@ -4,7 +4,7 @@ import { memo } from '@/src/lib/memo';
 import { useCallback, useEffect } from 'preact/hooks';
 import type { AlignedData } from 'uplot';
 import type { ChartColumns } from '@/src/lib/panel-link';
-import type { RequestRow } from '@segvue/core';
+import { classifyResponse, type RequestRow } from '@segvue/core';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { Brand, Icon } from '@/src/components/Icon';
@@ -30,7 +30,7 @@ initTheme({ devtoolsTheme: browser.devtools?.panels?.themeName });
 /** Segment download chart; redraws only when requests change. */
 const RequestChart = memo(function RequestChart({ requests }: { requests: ReadonlySignal<RequestRow[]> }) {
   const data = useComputed(() => {
-    const rows = requests.value.filter((r) => r.status > 0 && r.status < 400);
+    const rows = requests.value.filter((r) => classifyResponse(r) === 'media');
     return [rows.map((r) => r.t / 1000), rows.map((r) => r.downloadMs), rows.map((r) => r.headroom)] as AlignedData;
   });
   return <SegmentChart data={data.value} />;

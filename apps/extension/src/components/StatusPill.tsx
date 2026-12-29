@@ -1,8 +1,8 @@
-import { requestFailed, requestTooEarly } from '@segvue/core';
+import { classifyResponse, RESPONSE_TONE } from '@segvue/core';
 import { DASH } from '../lib/format';
 
-/** HTTP status as a pill: green for 2xx/3xx, amber for 425 (asked too early, no media), red for errors and failed requests. */
-export function StatusPill({ status }: { status: number }) {
-  const tone = requestFailed({ status }) ? 'danger' : requestTooEarly({ status }) ? 'warn' : 'ok';
+/** HTTP status as a pill, coloured by the core's status table: green when it brought media or was a redirect or 304, amber for no media (425, 204, a cancel), red for errors and no answer. */
+export function StatusPill({ status, cancelled }: { status: number; cancelled?: boolean }) {
+  const tone = RESPONSE_TONE[classifyResponse({ status, cancelled })];
   return <span class={`pill ${tone}`}>{status || DASH}</span>;
 }

@@ -1,7 +1,7 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { RefObject } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { timelineProblems, type Inspection, type MediaKind, type Rendition, type SampleColumns, type SegmentReport, type TimelineEntry, type TimelineProblem, type TimelineStall } from '@segvue/core';
+import { entryAnswer, timelineProblems, type Inspection, type MediaKind, type Rendition, type SampleColumns, type SegmentReport, type TimelineEntry, type TimelineProblem, type TimelineStall } from '@segvue/core';
 import { memo } from '../lib/memo';
 import { formatBitrate, formatBytes, formatClock, formatMs, formatRatio, formatSeconds, DASH } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -129,12 +129,14 @@ export const TimelinePanel = memo(function TimelinePanel(props: Props) {
   const cell = (e: TimelineEntry, extra: string) => {
     const k = keyOf(e);
     const isChecked = e.status === 'ok' && e.url !== null && checked.has(e.url);
-    const cls = ['tl-cell', `tl-${e.status}`, e.status === 'ok' ? (isVideo(e.kind) ? shade(e.level) : 'tl-q2') : '', isChecked ? 'tl-checked' : '', extra, k === pick ? 'picked' : '', only && e.status === 'ok' ? 'dim' : '']
+    // A 425 the player gave up on asked ahead of the edge: no media, but not an error.
+    const early = entryAnswer(e) === 'tooEarly';
+    const cls = ['tl-cell', early ? 'tl-aborted' : `tl-${e.status}`, e.status === 'ok' ? (isVideo(e.kind) ? shade(e.level) : 'tl-q2') : '', isChecked ? 'tl-checked' : '', extra, k === pick ? 'picked' : '', only && e.status === 'ok' ? 'dim' : '']
       .filter(Boolean)
       .join(' ');
     const label = zoom === 30 && isVideo(e.kind) && e.status === 'ok' && !split ? levelName(e.level).replace(/p$/, '') : '';
-    const mark = e.status === 'failed' ? '✕' : isChecked ? '✓' : '';
-    const stateName = e.status === 'failed' ? t('tlFailed') : e.status === 'aborted' ? t('tlAborted') : isChecked ? t('tlChecked') : t('tlStatusOk');
+    const mark = e.status === 'failed' && !early ? '✕' : isChecked ? '✓' : '';
+    const stateName = early ? t('tlTooEarly') : e.status === 'failed' ? t('tlFailed') : e.status === 'aborted' ? t('tlAborted') : isChecked ? t('tlChecked') : t('tlStatusOk');
     return (
       <button
         key={k}
@@ -383,7 +385,7 @@ export const TimelinePanel = memo(function TimelinePanel(props: Props) {
 });
 
 function problemName(p: TimelineProblem): string {
-  return p.kind === 'failed' ? t('tlFailed') : p.kind === 'aborted' ? t('tlAborted') : p.kind === 'gap' ? t('tlGap') : t('tlStatusStall');
+  return p.kind === 'tooEarly' ? t('tlTooEarly') : p.kind === 'failed' ? t('tlFailed') : p.kind === 'aborted' ? t('tlAborted') : p.kind === 'gap' ? t('tlGap') : t('tlStatusStall');
 }
 
 function Detail(props: {
@@ -450,7 +452,9 @@ function Detail(props: {
     e.status === 'ok' ? null : props.entries.find((x) => x !== e && x.status === 'ok' && x.kind === e.kind && x.t >= e.t && x.start < end(e) && end(x) > e.start);
   const badge = props.gap
     ? { cls: '', text: t('tlStatusGap', formatSeconds(e.gapBefore)) }
-    : e.status === 'failed'
+    : entryAnswer(e) === 'tooEarly'
+      ? { cls: 'warn', text: t('tlStatusHttp', String(e.httpStatus)) }
+      : e.status === 'failed'
       ? { cls: 'danger', text: e.httpStatus ? t('tlStatusHttp', String(e.httpStatus)) : t('tlStatusFailed') }
       : e.status === 'aborted'
         ? { cls: 'warn', text: t('tlStatusAborted') }
