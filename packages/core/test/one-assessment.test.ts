@@ -147,3 +147,23 @@ describe("can't tell, rather than healthy", () => {
     expect(evaluateNetwork(s, 'general', requests).verdict.state).toBe('waiting');
   });
 });
+
+describe('a stalled live manifest explains what follows from it', () => {
+  it('covers the live delay that grows while no segment comes, instead of listing it as another problem', () => {
+    const s = summary({
+      live: true,
+      startupState: 'started',
+      segmentCount: 20,
+      playlistStallCount: 1,
+      maxNoNewSegmentMs: 12_000,
+      stallCount: 2,
+      totalStallMs: 5800,
+      bufferAhead: 0,
+      latencyTrend: 2.2,
+    });
+    const e = evaluatePlayback(s, 'live');
+    expect(e.verdict.findings[0]?.id).toBe('liveStalled');
+    expect(e.assessment.notes.some((n) => n.key === 'latencyTrend')).toBe(true);
+    expect(e.verdict.findings.map((f) => f.id)).not.toContain('note');
+  });
+});

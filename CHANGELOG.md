@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2.0 (2026-12-29)
+
+The way SegVue reads a session was rebuilt so that each judgment is made once, in one place. What changes for you:
+
+- **Healthy means no warnings:** the verdict is never "healthy" beside a note that warns. A note no finding explains becomes a finding of its own.
+- **"Can't tell" instead of "healthy"** when there is nothing to judge by: the player started but reported no segment, or the DevTools panel saw segment answers but none brought media. A panel that has only seen manifests so far says it is measuring.
+- **One table for HTTP answers** in the player and the DevTools panel. 204, 302 and 304 no longer count as segments or in throughput. A request the page cancelled is no longer a failure. A status outside 0–599 is unknown rather than failed. 204 and cancelled requests show in amber.
+- **425 (Too Early) that the player gives up on** is counted as too early, not as an abandoned download. The timeline shows it in amber.
+- **A segment that fails and then arrives on a retry** is no longer also counted as an error. A segment that never arrives still is, from the first.
+- **The timeline ties a retry to the failed attempt** only by the player's own segment number and position.
+- **The timeline's problem count leaves out stalls too short to notice**, as the notes do; they stay listed with their length.
+- **Live DASH costs less:** an MPD that comes back unchanged reuses its parse, about 5 to 24 times less work per reload, while each reload is still recorded.
+- **Explanations in one place:** one table says which finding explains which, such as a stalled live manifest explaining the stalls, which explain the quality drops.
+- Saved sessions and exports keep their format: 1.1.2 opens files from 1.2.0, and 1.2.0 opens files from 1.1.x.
+
 ## 1.1.2 (2026-12-29)
 
 - **Only 425 (Too Early) answers so far no longer read as all well** in the DevTools panel: the verdict waits for the first segment, and turns healthy once one arrives.

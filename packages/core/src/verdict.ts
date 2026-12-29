@@ -390,7 +390,7 @@ export function readPlayback(s: Summary, goal: Goal, assessment: Assessment): Re
  * quality drops). Checked for unknown ids and cycles in the tests.
  */
 export const EXPLAINS: Readonly<Record<string, { findings?: readonly string[]; notes?: readonly StatKey[] }>> = {
-  liveStalled: { findings: ['rebuffering'], notes: ['stalls', 'stallTime', 'bufferTrend'] },
+  liveStalled: { findings: ['rebuffering'], notes: ['stalls', 'stallTime', 'bufferTrend', 'latency', 'latencyTrend'] },
   rebuffering: { findings: ['qualityDrops'], notes: ['downswitches', 'ads'] },
   missesSlow: { findings: ['hitRatioLow'] },
   failedRequests: { notes: ['access'] },
