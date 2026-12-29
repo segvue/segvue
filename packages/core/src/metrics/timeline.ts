@@ -14,6 +14,7 @@ const isVideo = (kind: MediaKind) => kind === 'video' || kind === 'main' || kind
  * the stalls, and the steps from the start of the session to the first frame.
  */
 export class TimelineCollector {
+  private joined = false;
   readonly entries: RingBuffer<TimelineEntry>;
   private readonly stallList: RingBuffer<TimelineStall>;
   /** The last segment that arrived of each kind, to find holes between segments whose numbers follow on. */
@@ -48,7 +49,9 @@ export class TimelineCollector {
         this.step('playRequest', e.t, e.t);
         return;
       case 'startup':
-        this.step('firstFrame', e.t, e.t);
+        // Watching that began mid-play saw no start, and a later resume isn't one.
+        if (e.joined) this.joined = true;
+        else if (!this.joined) this.step('firstFrame', e.t, e.t);
         return;
       case 'segment':
         this.segment(e);

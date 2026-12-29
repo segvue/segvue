@@ -25,6 +25,12 @@ body { width: 380px; background: var(--sv-bg); }
 .recent a:hover { color: var(--sv-accent-text); }
 .page-streams .pill { flex: none; }
 .page-streams p { margin: 0; font-size: var(--sv-fs-2); }
+.page-watch p { margin: 0; font-size: var(--sv-fs-2); }
+.page-watch-state { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--sv-space-1) var(--sv-space-2); }
+.page-watch-findings { margin: var(--sv-space-1) 0 0; padding-left: var(--sv-space-4); font-size: var(--sv-fs-2); }
+.page-watch-findings li.bad::marker { color: var(--sv-bad); }
+.page-watch-findings li.warn::marker { color: var(--sv-warn); }
+.page-watch-figures, .page-watch-note { margin-top: var(--sv-space-1) !important; }
 .popup .toggle { margin-top: var(--sv-space-4); }
 .popup-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sv-space-1) var(--sv-space-4); margin-top: var(--sv-space-3); font-size: var(--sv-fs-2); }
 .popup-footer a { color: var(--sv-text-muted); }

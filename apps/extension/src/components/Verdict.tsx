@@ -30,7 +30,7 @@ const places = (list: readonly Place[]) => list.map((p) => t(PLACE_KEY[p])).join
 const quietKey = (state: VerdictData['state']): MessageKey => (state === 'waiting' ? 'vWaiting' : state === 'unknown' ? 'vUnknown' : 'vAllGood');
 
 /** The chip's words: a live stream about to run dry says so rather than just "problem". */
-function chipKey(state: VerdictData['state'], soon: boolean): MessageKey {
+export function chipKey(state: VerdictData['state'], soon: boolean): MessageKey {
   if (state === 'failed') return 'vStateFailed';
   if (state === 'waiting') return 'vStateWaiting';
   if (state === 'unknown') return 'vStateUnknown';

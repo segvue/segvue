@@ -3,11 +3,9 @@ import { carryQuery, finding, NO_REQUEST_OPTIONS, type RequestOptions, type Capt
 import { CoreClient } from './core-client';
 import { CorsProbe } from './cors-probe';
 import { createEngine, type Engine, type EngineTracks } from './engine';
+import { VideoWatch } from '../lib/video-watch';
 
 const FLUSH_MS = 250;
-const SAMPLE_MS = 500;
-/** The playhead standing still this long while it should play counts as a stall. */
-const STALL_AFTER_MS = 1000;
 
 export interface SessionCallbacks {
   onView(view: PlayerView): void;
@@ -35,15 +33,6 @@ const CORS_CODE: Record<'manifest' | 'playlist' | 'segment' | 'key', CheckCode> 
   key: 'corsKey',
 };
 
-function bufferAhead(video: HTMLVideoElement): number {
-  const pos = video.currentTime;
-  const ranges = video.buffered;
-  for (let i = 0; i < ranges.length; i += 1) {
-    if (ranges.start(i) <= pos + 0.1 && pos <= ranges.end(i)) return ranges.end(i) - pos;
-  }
-  return 0;
-}
-
 /**
  * One playback session. Runs on the UI thread: it only timestamps player and
  * <video> events and forwards them in small batches to the core worker.
@@ -58,15 +47,7 @@ export class Session {
   private queue: RawEvent[] = [];
   private engine: Engine | null = null;
   private timers: number[] = [];
-  private started = false;
-  private stalled = false;
-  private playRequested = false;
-  private seekStartT: number | null = null;
-  /** Last time the playhead moved, for stalls the video element doesn't report. */
-  private lastPosition = -1;
-  private lastMoveT = 0;
   private disposed = false;
-  private readonly listeners: Array<[string, EventListener]> = [];
   private cors: CorsProbe | null = null;
   /** Which kinds of URL have been probed; one of each is enough. */
   private readonly probed = new Set<keyof typeof CORS_CODE>();
@@ -74,6 +55,8 @@ export class Session {
   private cmcdBlocked = false;
   /** Events a new worker needs to make sense of what follows: the session, the ladder and the playing renditions. */
   private readonly replay = new Map<string, RawEvent>();
+  /** The video element's own events and samples; the engine adds its figures to each sample. */
+  private readonly watch: VideoWatch;
 
   constructor(
     private readonly video: HTMLVideoElement,
@@ -95,6 +78,25 @@ export class Session {
         this.core.send([...this.replay.values()]);
       },
     }, { record: RECORD });
+    this.watch = new VideoWatch(video, {
+      now: this.now,
+      emit: (event) => this.emit(event),
+      // No sample before the engine is there to say what plays.
+      extra: () => {
+        const e = this.engine;
+        if (!e) return null;
+        return {
+          levelBitrate: e.currentBitrate(),
+          bwEstimate: e.bandwidthEstimate(),
+          liveLatency: e.liveLatency(),
+          targetLatency: e.targetLatency(),
+          latencyBasis: e.latencyBasis,
+          clockLatency: e.clockLatency(),
+          streamStartBehind: e.streamStartBehind(),
+          live: e.isLive(),
+        };
+      },
+    });
     // Field runs and bug reports: the page's `capture` parameter keeps the session's input for a replay.
     if (RECORD) (globalThis as { __segvueCapture?: () => Capture | null }).__segvueCapture = () => this.core.capture('player', goalSetting.value.value, browser.runtime.getManifest().version);
     // Read before the first export, so a saved choice to keep full addresses applies to it.
@@ -106,56 +108,8 @@ export class Session {
   async start(): Promise<void> {
     this.emit({ type: 'session', t: 0, url: this.url, protocol: this.protocol, engine: '' });
     this.probeCors('manifest', this.url);
-    // Startup counts from the first play request (autoplay or the user), not from loading the page.
-    this.listen('play', () => {
-      // Resuming after a pause: the playhead gets a second from now, not from before the pause.
-      this.lastMoveT = this.now();
-      if (this.playRequested) return;
-      this.playRequested = true;
-      this.emit({ type: 'playRequest', t: this.now() });
-    });
-    this.listen('playing', () => {
-      // Playback (re)starts now; the playhead gets a second to move before it counts as stuck.
-      this.lastMoveT = this.now();
-      if (!this.started) {
-        this.started = true;
-        this.emit({ type: 'startup', t: this.now() });
-      }
-      if (this.stalled) {
-        this.stalled = false;
-        this.emit({ type: 'stallEnd', t: this.now(), position: this.video.currentTime });
-      }
-    });
-    this.listen('waiting', () => {
-      if (!this.started || this.stalled || this.video.seeking) return;
-      this.stalled = true;
-      this.emit({ type: 'stallStart', t: this.now(), position: this.video.currentTime });
-    });
-    // A viewer's pause or the end of the stream closes a stall in progress: waiting after that is not a stall.
-    const closeStall = () => {
-      if (!this.stalled) return;
-      this.stalled = false;
-      this.emit({ type: 'stallEnd', t: this.now(), position: this.video.currentTime });
-    };
-    this.listen('pause', closeStall);
-    this.listen('ended', closeStall);
-    // A seek replaces any stall in progress; seek buffering is not a stall, it's counted as seek wait.
-    this.listen('seeking', () => {
-      this.seekStartT ??= this.now();
-      if (!this.stalled) return;
-      this.stalled = false;
-      this.emit({ type: 'stallEnd', t: this.now(), position: this.video.currentTime });
-    });
-    this.listen('seeked', () => {
-      if (this.seekStartT === null) return;
-      const t = this.now();
-      this.emit({ type: 'seek', t, durationMs: t - this.seekStartT });
-      this.seekStartT = null;
-      this.lastMoveT = t;
-    });
-
+    this.watch.start();
     this.timers.push(window.setInterval(() => this.flush(), FLUSH_MS));
-    this.timers.push(window.setInterval(() => this.sample(), SAMPLE_MS));
 
     const engine = await createEngine(this.protocol, {
       video: this.video,
@@ -220,7 +174,7 @@ export class Session {
     this.cors?.dispose();
     this.cors = null;
     for (const id of this.timers) window.clearInterval(id);
-    for (const [type, fn] of this.listeners) this.video.removeEventListener(type, fn);
+    this.watch.stop();
     this.engine?.destroy();
     this.engine = null;
     this.core.terminate();
@@ -260,70 +214,11 @@ export class Session {
       .catch(() => undefined);
   }
 
-  private listen(type: string, fn: EventListener): void {
-    this.video.addEventListener(type, fn);
-    this.listeners.push([type, fn]);
-  }
-
   private emit(event: RawEvent): void {
     if (event.type === 'session' || event.type === 'ladder' || event.type === 'playRequest' || event.type === 'startup') this.replay.set(event.type, event);
     else if (event.type === 'levelSwitch') this.replay.set(`level:${event.kind}`, event);
     else if (event.type === 'track' && (event.phase === 'list' || event.phase === 'switched')) this.replay.set(`track:${event.phase}:${event.kind}`, event);
     this.queue.push(event);
-  }
-
-  private sample(): void {
-    if (!this.engine) return;
-    const t = this.now();
-    const v = this.video;
-    this.checkProgress(t);
-    const quality = typeof v.getVideoPlaybackQuality === 'function' ? v.getVideoPlaybackQuality() : null;
-    this.emit({
-      type: 'sample',
-      t,
-      position: v.currentTime,
-      bufferAhead: bufferAhead(v),
-      bufferedToEnd: Number.isFinite(v.duration) && v.duration > 0 && v.currentTime + bufferAhead(v) >= v.duration - 0.5,
-      playing: !v.paused && !this.stalled,
-      levelBitrate: this.engine.currentBitrate(),
-      bwEstimate: this.engine.bandwidthEstimate(),
-      droppedFrames: quality?.droppedVideoFrames,
-      totalFrames: quality?.totalVideoFrames,
-      liveLatency: this.engine.liveLatency(),
-      targetLatency: this.engine.targetLatency(),
-      latencyBasis: this.engine.latencyBasis,
-      clockLatency: this.engine.clockLatency(),
-      streamStartBehind: this.engine.streamStartBehind(),
-      live: this.engine.isLive(),
-      playbackRate: v.playbackRate,
-      width: v.videoWidth || undefined,
-      height: v.videoHeight || undefined,
-    });
-  }
-
-  /**
-   * The video element doesn't always fire 'waiting' when playback stops (a gap
-   * in the buffer, a stuck decoder). If the playhead hasn't moved for a second
-   * while it should be playing, count it as a stall until it moves again.
-   */
-  private checkProgress(t: number): void {
-    const v = this.video;
-    const position = v.currentTime;
-    const moved = position !== this.lastPosition;
-    if (moved) {
-      this.lastPosition = position;
-      this.lastMoveT = t;
-      if (this.stalled) {
-        this.stalled = false;
-        this.emit({ type: 'stallEnd', t, position });
-      }
-      return;
-    }
-    const shouldPlay = this.started && !v.paused && !v.ended && !v.seeking;
-    if (shouldPlay && !this.stalled && t - this.lastMoveT >= STALL_AFTER_MS) {
-      this.stalled = true;
-      this.emit({ type: 'stallStart', t: this.lastMoveT, position });
-    }
   }
 
   private flush(): void {

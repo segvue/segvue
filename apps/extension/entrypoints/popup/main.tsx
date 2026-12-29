@@ -5,7 +5,10 @@ import { initLanguage, t, type MessageKey } from '@/src/lib/i18n';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { playerUrl, removeRecent } from '@/src/lib/recent';
-import { scanTab, type TabScan } from '@/src/lib/page-scan';
+import { scanTab, watchTab, type TabScan } from '@/src/lib/page-scan';
+import { pageReportKey, type PageReport } from '@/src/lib/page-report';
+import { chipKey, lineText } from '@/src/components/Verdict';
+import { formatDuration, formatPercent, formatResolution } from '@/src/lib/format';
 import { recentStreams } from '@/src/lib/settings';
 import { compareUrl } from '@/src/lib/saved-sessions';
 import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
@@ -21,12 +24,88 @@ async function openPlayer(url: string, protocol?: 'hls' | 'dash'): Promise<void>
   window.close();
 }
 
+type Tab = { id?: number; url?: string };
+
+/** The tab the popup was opened on; null while it is looked up. */
+function useActiveTab(): Tab | null {
+  const [tab, setTab] = useState<Tab | null>(null);
+  useEffect(() => {
+    void browser.tabs.query({ active: true, currentWindow: true }).then(([t]) => setTab(t ?? {}), () => setTab({}));
+  }, []);
+  return tab;
+}
+
+const STATE_TONE: Record<PageReport['state'], string> = { failed: 'danger', bad: 'danger', warn: 'warn', ok: 'ok', waiting: '', unknown: '' };
+
+/**
+ * How the site's own player plays, read from the page's video by the same
+ * rules as the SegVue player. Opening the popup starts the watch, which goes
+ * on until the page goes away; the toolbar badge shows when something is wrong.
+ */
+function PageWatchCard({ tab }: { tab: Tab }) {
+  const [report, setReport] = useState<PageReport | null>(null);
+  const [started, setStarted] = useState<boolean | null>(null);
+  useEffect(() => {
+    const id = tab.id;
+    if (id === undefined) return;
+    const key = pageReportKey(id);
+    const read = (raw: unknown) => setReport(raw && typeof raw === 'object' ? (raw as PageReport) : null);
+    void browser.storage.session.get(key).then((items) => read(items[key]), () => undefined);
+    const onChanged = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+      if (area === 'session' && key in changes) read(changes[key]?.newValue);
+    };
+    browser.storage.onChanged.addListener(onChanged);
+    void watchTab(tab).then(setStarted);
+    return () => browser.storage.onChanged.removeListener(onChanged);
+  }, [tab.id]);
+  if (started === false) return null;
+  const f = report?.figures ?? null;
+  return (
+    <section class="page-watch" aria-label={t('popupPageWatch')}>
+      <h2>{t('popupPageWatch')}</h2>
+      {!report ? (
+        <p class="muted">{t('popupScanning')}</p>
+      ) : !report.video ? (
+        <p class="muted">{t('popupWatchNoVideo')}</p>
+      ) : (
+        <>
+          <p class="page-watch-state">
+            <span class={`pill ${STATE_TONE[report.state]}`}>{t(chipKey(report.state, false))}</span>
+            {report.findings.length === 0 && report.state === 'unknown' && <span class="muted">{t('popupWatchNoNetwork')}</span>}
+          </p>
+          {report.findings.length > 0 && (
+            <ul class="page-watch-findings">
+              {report.findings.map((x) => (
+                <li key={x.id} class={x.level}>
+                  {lineText(x.headline)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {f && (
+            <p class="page-watch-figures muted">
+              {[
+                t('popupWatchStalls', [String(f.stallCount), formatDuration(f.stallMs)]),
+                f.dropShare !== null ? t('popupWatchDrops', [formatPercent(f.dropShare)]) : null,
+                f.width && f.height ? formatResolution(f.width, f.height) : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
+          <p class="page-watch-note muted">{t('popupWatchSince')}</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 /** The HLS and DASH streams of the tab the popup was opened on, each one click from the player. */
-function PageStreamList() {
+function PageStreamList({ tab }: { tab: Tab }) {
   const [scan, setScan] = useState<TabScan | null>(null);
   useEffect(() => {
-    void browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => scanTab(tab ?? {})).then(setScan, () => setScan({ state: 'blocked' }));
-  }, []);
+    void scanTab(tab).then(setScan, () => setScan({ state: 'blocked' }));
+  }, [tab.id]);
   return (
     <section class="page-streams" aria-label={t('popupPageStreams')}>
       <h2>{t('popupPageStreams')}</h2>
@@ -60,6 +139,7 @@ function PageStreamList() {
 }
 
 function Popup() {
+  const tab = useActiveTab();
   const [input, setInput] = useState('');
   // A message key, so the text follows a language change.
   const [error, setError] = useState<MessageKey | null>(null);
@@ -97,7 +177,8 @@ function Popup() {
         {error && <p class="error">{t(error)}</p>}
       </form>
 
-      <PageStreamList />
+      {tab && <PageWatchCard tab={tab} />}
+      {tab && <PageStreamList tab={tab} />}
 
       <AutoOpenToggle />
 

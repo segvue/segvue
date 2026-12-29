@@ -1,0 +1,133 @@
+import { Aggregator, evaluatePlayback, parseGoal, resolveGoal, type GoalChoice, type RawEvent } from '@segvue/core';
+import { pageReport, type PageReport } from './page-report';
+import { VideoWatch } from './video-watch';
+
+export { GOAL_KEY } from './goal-key';
+export { PAGE_REPORT } from './page-report';
+
+/**
+ * Watching a site's own player from its page: the page's main <video> goes
+ * through the same VideoWatch and the same core reading as the SegVue player,
+ * and the result goes to the background, which keeps it for the popup and
+ * sets the toolbar badge. Runs as an isolated content script, so it sees the
+ * page's DOM but none of its scripts, and changes nothing on the page.
+ */
+
+/** Every video in the document, including those in open shadow roots (closed ones can't be seen). */
+export function pageVideos(doc: Document): HTMLVideoElement[] {
+  const found: HTMLVideoElement[] = [];
+  const walk = (root: Document | ShadowRoot) => {
+    for (const v of root.querySelectorAll('video')) found.push(v);
+    for (const el of root.querySelectorAll('*')) if (el.shadowRoot) walk(el.shadowRoot);
+  };
+  walk(doc);
+  return found;
+}
+
+/** The video most likely to be the main player: playing first, then started, then the largest. */
+export function mainVideo(videos: readonly HTMLVideoElement[]): HTMLVideoElement | null {
+  const score = (v: HTMLVideoElement) => (v.paused ? 0 : 1e9) + (v.readyState > 0 ? 1e8 : 0) + v.clientWidth * v.clientHeight;
+  let best: HTMLVideoElement | null = null;
+  for (const v of videos) if (!best || score(v) > score(best)) best = v;
+  return best;
+}
+
+const CHECK_MS = 1000;
+const REPORT_MS = 2000;
+
+const withoutFragment = (url: string): string => url.replace(/#.*$/, '');
+
+export interface PageWatcherHost {
+  doc: Document;
+  /** The page address now; a change (a site moving between its own pages) starts a new watch. */
+  location(): string;
+  send(report: PageReport): void;
+  now(): number;
+}
+
+/**
+ * Follows the page's main video and reports what the core reads from it.
+ * A new video, or the page moving to another address, starts a new reading.
+ */
+export class PageWatcher {
+  private readonly agg = new Aggregator();
+  private video: HTMLVideoElement | null = null;
+  private watch: VideoWatch | null = null;
+  private page = '';
+  private origin = 0;
+  private goal: GoalChoice = 'auto';
+  private last = '';
+  private timers: Array<ReturnType<typeof setInterval>> = [];
+  private pending: RawEvent[] = [];
+
+  constructor(private readonly host: PageWatcherHost) {}
+
+  setGoal(raw: unknown): void {
+    this.goal = parseGoal(raw);
+    this.report(true);
+  }
+
+  start(): void {
+    this.check();
+    this.report(true);
+    this.timers.push(setInterval(() => this.check(), CHECK_MS));
+    this.timers.push(setInterval(() => this.report(false), REPORT_MS));
+  }
+
+  stop(): void {
+    for (const id of this.timers) clearInterval(id);
+    this.timers = [];
+    this.watch?.stop();
+    this.watch = null;
+  }
+
+  /** Picks the video to watch again; a different one, or a new page address, starts over. */
+  check(): void {
+    const page = withoutFragment(this.host.location());
+    let video = mainVideo(pageVideos(this.host.doc));
+    // Stay with the video being watched while it is on the page, unless it stopped and another plays.
+    const kept = this.video;
+    if (kept && kept.isConnected && video !== kept && (!kept.paused || !video || video.paused)) video = kept;
+    if (page === this.page && video === this.video) return;
+    this.page = page;
+    this.watch?.stop();
+    this.watch = null;
+    this.video = video;
+    if (!video) return;
+    this.origin = this.host.now();
+    const now = () => this.host.now() - this.origin;
+    const src = video.currentSrc || video.src || page;
+    this.agg.push([{ type: 'session', t: 0, url: page, protocol: /\.mpd(\?|$)/i.test(src) ? 'dash' : 'hls', engine: 'page' }]);
+    this.watch = new VideoWatch(video, {
+      now,
+      emit: (e) => this.pending.push(e),
+      join: true,
+      extra: () => ({ live: video.duration === Infinity ? true : Number.isFinite(video.duration) ? false : null }),
+    });
+    this.watch.start();
+    this.watch.sample();
+    this.flush();
+  }
+
+  private flush(): void {
+    if (!this.pending.length) return;
+    this.agg.push(this.pending);
+    this.pending = [];
+  }
+
+  /** Sends the reading when it changed since the last one sent, or always when `force`. */
+  report(force: boolean): void {
+    this.flush();
+    let report: PageReport;
+    if (!this.video) report = pageReport(this.page, null, 'waiting', []);
+    else {
+      const s = this.agg.summary();
+      const e = evaluatePlayback(s, resolveGoal(this.goal, s.live));
+      report = pageReport(this.page, s, e.verdict.state, e.verdict.findings);
+    }
+    const text = JSON.stringify(report);
+    if (!force && text === this.last) return;
+    this.last = text;
+    this.host.send(report);
+  }
+}

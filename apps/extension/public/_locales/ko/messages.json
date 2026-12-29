@@ -3084,6 +3084,37 @@
   "popupPageMseOnly": {
     "message": "영상은 재생 중이지만 재생 목록 주소가 페이지에 보이지 않아요. DevTools 패널에서 확인할 수 있어요."
   },
+  "popupPageWatch": {
+    "message": "이 페이지의 재생"
+  },
+  "popupWatchNoVideo": {
+    "message": "이 페이지에는 비디오가 없어요."
+  },
+  "popupWatchNoNetwork": {
+    "message": "아직 멈춤이 없어요. 페이지의 네트워크는 아직 보지 않아요."
+  },
+  "popupWatchStalls": {
+    "message": "멈춤 $COUNT$회($DURATION$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupWatchDrops": {
+    "message": "끊긴 프레임 $SHARE$",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupWatchSince": {
+    "message": "이 페이지에서 팝업을 처음 열었을 때부터 페이지를 닫을 때까지 지켜봐요."
+  },
   "logRecovered": {
     "message": "재시도로 받음"
   },

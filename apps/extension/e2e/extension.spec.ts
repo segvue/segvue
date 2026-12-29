@@ -546,4 +546,47 @@ test.describe('SegVue in Chromium', () => {
     const popup = await openPage('popup.html');
     await expect(popup.locator('.page-streams')).toContainText("This page can't be read");
   });
+
+  test.describe('with the test site granted', () => {
+    test.use({ hostAccess: true });
+
+    test("watches a site's own player and marks a stall on the toolbar badge", async ({ context, fixtureOrigin }) => {
+      const site = await context.newPage();
+      await site.goto(`${fixtureOrigin}/page/watch.html`);
+      await expect(site).toHaveTitle('ready', { timeout: 15_000 });
+      const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+      type Chrome = {
+        tabs: { query(q: object): Promise<Array<{ id?: number; url?: string }>> };
+        scripting: { executeScript(o: { target: { tabId: number }; files: string[] }): Promise<unknown> };
+        storage: { session: { get(key: string): Promise<Record<string, unknown>> } };
+        action: { getBadgeText(o: { tabId: number }): Promise<string> };
+      };
+      // What the popup does on opening, which a test can't click: inject the watch into the tab.
+      const tabId = await worker.evaluate(async (url) => {
+        const { chrome } = globalThis as unknown as { chrome: Chrome };
+        const tab = (await chrome.tabs.query({})).find((t) => t.url === url);
+        await chrome.scripting.executeScript({ target: { tabId: tab!.id! }, files: ['page-watch.js'] });
+        return tab!.id!;
+      }, site.url());
+      const read = () =>
+        worker.evaluate(async (id) => {
+          const { chrome } = globalThis as unknown as { chrome: Chrome };
+          const items = await chrome.storage.session.get(`page:${id}`);
+          return { report: items[`page:${id}`] as { video: boolean; state: string; findings: Array<{ id: string }>; figures: { stallCount: number } | null } | undefined, badge: await chrome.action.getBadgeText({ tabId: id }) };
+        }, tabId);
+      await expect.poll(async () => (await read()).report?.video, { timeout: 10_000 }).toBe(true);
+
+      await site.evaluate(() => (window as unknown as { start(): Promise<void> }).start());
+      // The first half of the recording plays out and the buffer runs dry.
+      await expect(site).toHaveTitle('stalled', { timeout: 15_000 });
+      await site.waitForTimeout(2000);
+      await site.evaluate(() => (window as unknown as { resume(): Promise<void> }).resume());
+      await expect(site).toHaveTitle('playing', { timeout: 10_000 });
+
+      await expect.poll(async () => (await read()).report?.findings.map((f) => f.id), { timeout: 10_000 }).toContain('rebuffering');
+      const { report, badge } = await read();
+      expect(report?.figures?.stallCount).toBeGreaterThanOrEqual(1);
+      expect(badge).toBe('!');
+    });
+  });
 });
