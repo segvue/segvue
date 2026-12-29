@@ -10,6 +10,10 @@
 - **Timeline headroom for low-latency DASH** matches the summary: a segment read while being made shows no headroom, so the visible-range average and a segment's record no longer read about 1.05× from the encoder's wait.
 - **After the analysis worker stops**, Save, Export and the panel's CSV button are greyed out instead of failing when pressed; the timeline and Compare still open.
 - **dash.js audio switches are timed:** dash.js reports a change twice, and the second report no longer logs an untimed switch.
+- **A 425 (Too Early) stays out of the segment count and speed** in the DevTools panel too, as it brought no segment.
+- **When most failures got no answer**, the panel says how many of them did ("3 requests failed, 2 of them without an answer") and lists what the others got back.
+- **A stall too short to notice at an ad break or DASH period edge** no longer raises the ad-edge note while the verdict says all is well.
+- **Three quality drops still raise a verdict** when the only stall was too short to notice.
 - **hls.js cancelling its own load** (a quality switch or a seek) is no longer logged as an error.
 
 ## 1.1.0 (2026-12-28)

@@ -2887,6 +2887,17 @@
       }
     }
   },
+  "vReqFailedMostNoAnswer": {
+    "message": "$COUNT$件の要求が失敗しました。うち$NOANSWER$件は応答がありませんでした。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "noanswer": {
+        "content": "$2"
+      }
+    }
+  },
   "vReqFailedOne": {
     "message": "1件の要求が$STATUS$で失敗しました。",
     "placeholders": {
@@ -2916,6 +2927,25 @@
   },
   "vEvFailedExample": {
     "message": "最新"
+  },
+  "vEvFailedWith": {
+    "message": "$STATUS$: $COUNT$件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvFailedNoAnswerCount": {
+    "message": "応答なし: $COUNT$件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "vEvFailedMixed": {
     "message": "ステータスは全部で$COUNT$種類です。",

@@ -2887,6 +2887,17 @@
       }
     }
   },
+  "vReqFailedMostNoAnswer": {
+    "message": "요청 $COUNT$개가 실패했어요. 그중 $NOANSWER$개는 응답이 없었어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "noanswer": {
+        "content": "$2"
+      }
+    }
+  },
   "vReqFailedOne": {
     "message": "요청 1개가 $STATUS$로 실패했어요.",
     "placeholders": {
@@ -2916,6 +2927,25 @@
   },
   "vEvFailedExample": {
     "message": "가장 최근"
+  },
+  "vEvFailedWith": {
+    "message": "$STATUS$: $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvFailedNoAnswerCount": {
+    "message": "응답 없음: $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "vEvFailedMixed": {
     "message": "상태 코드는 모두 $COUNT$가지예요.",
