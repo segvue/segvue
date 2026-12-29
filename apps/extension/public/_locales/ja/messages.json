@@ -3069,6 +3069,21 @@
   "vShowFailed": {
     "message": "失敗だけ表示"
   },
+  "popupPageStreams": {
+    "message": "このページのストリーム"
+  },
+  "popupScanning": {
+    "message": "ページを確認しています…"
+  },
+  "popupPageBlocked": {
+    "message": "このページは読み取れないため、ストリームを探せません。"
+  },
+  "popupPageNone": {
+    "message": "このページに HLS・DASH ストリームは見つかりませんでした。"
+  },
+  "popupPageMseOnly": {
+    "message": "動画は再生中ですが、プレイリストのアドレスがページから見えません。DevTools パネルで確認できます。"
+  },
   "logRecovered": {
     "message": "再試行で受信"
   },

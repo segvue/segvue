@@ -3069,6 +3069,21 @@
   "vShowFailed": {
     "message": "실패한 요청만 보기"
   },
+  "popupPageStreams": {
+    "message": "이 페이지의 스트림"
+  },
+  "popupScanning": {
+    "message": "페이지를 살펴보는 중…"
+  },
+  "popupPageBlocked": {
+    "message": "이 페이지는 읽을 수 없어서 스트림을 찾지 못해요."
+  },
+  "popupPageNone": {
+    "message": "이 페이지에서 HLS·DASH 스트림을 찾지 못했어요."
+  },
+  "popupPageMseOnly": {
+    "message": "영상은 재생 중이지만 재생 목록 주소가 페이지에 보이지 않아요. DevTools 패널에서 확인할 수 있어요."
+  },
   "logRecovered": {
     "message": "재시도로 받음"
   },

@@ -25,6 +25,7 @@ const TYPES: Record<string, string> = {
   '.mpd': 'application/dash+xml',
   '.m4s': 'video/iso.segment',
   '.vtt': 'text/vtt; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
 };
 
 /**
