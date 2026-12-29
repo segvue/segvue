@@ -1,7 +1,7 @@
 import { useComputed, useSignal } from '@preact/signals';
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { assessPlayback, detectProtocol, hasRequestOptions, onlyTinyStalls, problemCount, resolveGoal, timelineProblems, isStreamUrl, KEY_SYSTEM_NAME, parseHeaderLines, verdictOf, type HeaderProblem, type LicenseOptions, type LicenseSystem, type RequestOptions, type StreamProtocol } from '@segvue/core';
+import { detectProtocol, evaluatePlayback, hasRequestOptions, onlyTinyStalls, problemCount, resolveGoal, timelineProblems, isStreamUrl, KEY_SYSTEM_NAME, parseHeaderLines, type HeaderProblem, type LicenseOptions, type LicenseSystem, type RequestOptions, type StreamProtocol } from '@segvue/core';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { EventLog } from '@/src/components/EventLog';
 import { ExportMenu } from '@/src/components/ExportMenu';
@@ -146,9 +146,7 @@ function App() {
   const judged = useComputed(() => {
     const s = playback.summary.value;
     if (!s) return null;
-    const goal = resolveGoal(goalSetting.value.value, s.live);
-    const assessment = assessPlayback(s, goal);
-    return { s, assessment, verdict: verdictOf(s, goal, assessment) };
+    return { s, ...evaluatePlayback(s, resolveGoal(goalSetting.value.value, s.live)) };
   }).value;
   const [stepsOpen, setStepsOpen] = useState(false);
   const steps = playback.waterfall.value;

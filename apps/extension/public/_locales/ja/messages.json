@@ -2157,6 +2157,12 @@
   "vStateWaiting": {
     "message": "測定中"
   },
+  "vStateUnknown": {
+    "message": "判断できません"
+  },
+  "vUnknown": {
+    "message": "まだ判断できません。メディアを受け取ったセグメントがありません。"
+  },
   "vStateOk": {
     "message": "問題なく再生中"
   },

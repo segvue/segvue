@@ -1026,6 +1026,8 @@ MESSAGES = {
 
     # Verdict: what is wrong, where it comes from, what to try
     "vStateWaiting": ("Measuring", "측정 중", "測定中", None),
+    "vStateUnknown": ("Can't tell", "확인할 수 없음", "判断できません", None),
+    "vUnknown": ("Can't judge yet: no segment has brought media.", "아직 판단할 수 없어요. 미디어를 받은 세그먼트가 없어요.", "まだ判断できません。メディアを受け取ったセグメントがありません。", None),
     "vStateOk": ("Playing well", "잘 재생돼요", "問題なく再生中", None),
     "vStateWarn": ("Worth a look", "살펴볼 것", "要確認", None),
     "vStateBad": ("Problem", "문제", "問題", None),

@@ -44,7 +44,8 @@ export interface VerdictFinding {
   stats: StatKey[];
 }
 
-export type VerdictState = 'waiting' | 'ok' | 'warn' | 'bad' | 'failed';
+/** `unknown`: figures came in, but not the ones a healthy verdict needs, so it says it can't tell. */
+export type VerdictState = 'waiting' | 'unknown' | 'ok' | 'warn' | 'bad' | 'failed';
 
 export interface Verdict {
   state: VerdictState;
@@ -224,8 +225,8 @@ function liveStalled(s: Summary): VerdictFinding | null {
   };
 }
 
-function rebuffering(s: Summary, explained: boolean): VerdictFinding | null {
-  if (s.stallCount === 0 || onlyTinyStalls(s) || explained) return null;
+function rebuffering(s: Summary): VerdictFinding | null {
+  if (s.stallCount === 0 || onlyTinyStalls(s)) return null;
   const slow = (s.slowShare !== null && s.slowShare >= 0.1) || (s.p10Headroom !== null && s.p10Headroom < 1);
   const evidence: VerdictLine[] = [];
   let suspects: Place[];
@@ -310,8 +311,8 @@ function authLater(s: Summary): VerdictFinding | null {
 }
 
 function quality(s: Summary): VerdictFinding | null {
-  // Stalls a viewer noticed explain the drops (the rebuffering finding says so); tiny ones don't.
-  if (s.downswitchCount < 3 || (s.stallCount > 0 && !onlyTinyStalls(s))) return null;
+  // Stalls a viewer noticed explain the drops: the rebuffering finding does, by the EXPLAINS table.
+  if (s.downswitchCount < 3) return null;
   return {
     id: 'qualityDrops',
     level: 'warn',
@@ -362,22 +363,102 @@ function latency(s: Summary, goal: Goal, levels: Assessment['levels']): VerdictF
  * the same summary, reused for the limits it already knows (startup, latency).
  */
 export function verdictOf(s: Summary, goal: Goal, assessment: Assessment): Verdict {
+  return readPlayback(s, goal, assessment).verdict;
+}
+
+/** The verdict, with the notes each finding covers (its own figures and those of the findings it explains). */
+export interface Reading {
+  verdict: Verdict;
+  /** One list per finding, in the verdict's order. */
+  covers: StatKey[][];
+}
+
+export function readPlayback(s: Summary, goal: Goal, assessment: Assessment): Reading {
   const fail = failed(s);
-  if (fail) return { state: 'failed', findings: [fail] };
-  if (s.startupState !== 'started' && s.segmentCount === 0) return { state: 'waiting', findings: [] };
-  const live = liveStalled(s);
-  const findings = [
-    live,
-    authLater(s),
-    rebuffering(s, live !== null),
-    slowStart(s, assessment.levels),
-    latency(s, goal, assessment.levels),
-    quality(s),
-    declaredBitrate(s),
-  ].filter((f): f is VerdictFinding => f !== null);
+  if (fail) return explainAll([fail], assessment, 'failed');
+  if (s.startupState !== 'started' && s.segmentCount === 0) return { verdict: { state: 'waiting', findings: [] }, covers: [] };
+  const candidates = [liveStalled(s), authLater(s), rebuffering(s), slowStart(s, assessment.levels), latency(s, goal, assessment.levels), quality(s), declaredBitrate(s)];
+  // Started, but no segment ever reported: nothing to judge the playback by, so it isn't called healthy.
+  return explainAll(candidates, assessment, s.segmentCount === 0 ? 'unknown' : 'ok');
+}
+
+/**
+ * What each finding explains: other findings, which then aren't shown on
+ * their own, and notes beyond the figures in its `stats`. A finding explains
+ * only when it is there itself, and through what it explains it explains
+ * further (a stalled live manifest explains the stalls, which explain the
+ * quality drops). Checked for unknown ids and cycles in the tests.
+ */
+export const EXPLAINS: Readonly<Record<string, { findings?: readonly string[]; notes?: readonly StatKey[] }>> = {
+  liveStalled: { findings: ['rebuffering'], notes: ['stalls', 'stallTime', 'bufferTrend'] },
+  rebuffering: { findings: ['qualityDrops'], notes: ['downswitches', 'ads'] },
+  missesSlow: { findings: ['hitRatioLow'] },
+  failedRequests: { notes: ['access'] },
+  refused: { notes: ['startup', 'access'] },
+  notFound: { notes: ['startup'] },
+  serverError: { notes: ['startup'] },
+  otherStatus: { notes: ['startup'] },
+  noResponse: { notes: ['startup'] },
+  mediaError: { notes: ['startup'] },
+  drmError: { notes: ['startup', 'license'] },
+  licenseFailed: { notes: ['startup'] },
+  failed: { notes: ['startup'] },
+  authLater: { notes: ['errors'] },
+};
+
+/** Every finding id the verdicts can give, for checking the EXPLAINS table. */
+export const FINDING_IDS: readonly string[] = [
+  'licenseFailed', 'failed', 'notFound', 'refused', 'serverError', 'otherStatus', 'mediaError', 'drmError', 'noResponse',
+  'liveStalled', 'rebuffering', 'slowStart', 'authLater', 'qualityDrops', 'declaredBitrate', 'latency',
+  'failedRequests', 'missesSlow', 'firstByteSlow', 'tooEarly', 'hitRatioLow', 'segmentsSlow', 'playlistCached',
+  'note',
+];
+
+/** The findings `id` explains, directly or through them. */
+function explainedFindings(id: string, present: ReadonlySet<string>, seen = new Set<string>()): Set<string> {
+  for (const f of EXPLAINS[id]?.findings ?? []) {
+    if (!present.has(f) || seen.has(f)) continue;
+    seen.add(f);
+    explainedFindings(f, present, seen);
+  }
+  return seen;
+}
+
+/**
+ * One reading of the findings and the notes together: a finding another one
+ * explains isn't shown, and a warning or problem note that no finding
+ * explains becomes a finding of its own, so the verdict is never "healthy"
+ * beside a note that says otherwise. With nothing found, `quiet` is the state.
+ */
+function explainAll(candidates: ReadonlyArray<VerdictFinding | null>, assessment: Assessment, quiet: VerdictState): Reading {
+  const all = candidates.filter((f): f is VerdictFinding => f !== null);
+  const present = new Set(all.map((f) => f.id));
+  const byId = new Map(all.map((f) => [f.id, f]));
+  const own = (f: VerdictFinding): StatKey[] => [...f.stats, ...(EXPLAINS[f.id]?.notes ?? [])];
+  const hidden = new Set<string>();
+  const covering = new Map<VerdictFinding, Set<StatKey>>();
+  for (const f of all) {
+    const covers = new Set(own(f));
+    for (const x of explainedFindings(f.id, present)) {
+      hidden.add(x);
+      for (const k of own(byId.get(x)!)) covers.add(k);
+    }
+    covering.set(f, covers);
+  }
+  const explainedNotes = new Set<StatKey>();
+  for (const c of covering.values()) for (const k of c) explainedNotes.add(k);
+  const findings = all.filter((f) => !hidden.has(f.id));
+  for (const n of assessment.notes) {
+    if (n.level === 'info' || explainedNotes.has(n.key)) continue;
+    explainedNotes.add(n.key);
+    const f: VerdictFinding = { id: 'note', level: n.level, headline: { message: n.message, values: n.values }, suspects: [], cleared: [], evidence: [], actions: [], stats: [n.key] };
+    covering.set(f, new Set([n.key]));
+    findings.push(f);
+  }
   findings.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
-  const state: VerdictState = findings.some((f) => f.level === 'bad') ? 'bad' : findings.length > 0 ? 'warn' : 'ok';
-  return { state, findings };
+  const covers = findings.map((f) => [...covering.get(f)!]);
+  const state: VerdictState = quiet === 'failed' ? 'failed' : findings.some((f) => f.level === 'bad') ? 'bad' : findings.length > 0 ? 'warn' : quiet;
+  return { verdict: { state, findings }, covers };
 }
 
 /** Played time in milliseconds, from the time spent on each video rendition. */
@@ -554,9 +635,9 @@ function tooEarly(s: NetworkSummary): VerdictFinding | null {
   };
 }
 
-function hitRatioLow(s: NetworkSummary, levels: Assessment['levels'], covered: boolean): VerdictFinding | null {
+function hitRatioLow(s: NetworkSummary, levels: Assessment['levels']): VerdictFinding | null {
   const d = s.delivery;
-  if (!levels.cacheHit || !d || d.hitRatio === null || covered) return null;
+  if (!levels.cacheHit || !d || d.hitRatio === null) return null;
   return {
     id: 'hitRatioLow',
     level: levels.cacheHit,
@@ -627,19 +708,18 @@ const deliveryOk = (s: NetworkSummary) => s.segmentCount > 0 && (s.p10Headroom =
  * manifests that stop or are cached too long.
  */
 export function networkVerdictOf(s: NetworkSummary, assessment: Assessment, requests: readonly VerdictRequest[]): Verdict {
-  if (s.requestCount === 0 && requests.length === 0) return { state: 'waiting', findings: [] };
+  return readNetwork(s, assessment, requests).verdict;
+}
+
+export function readNetwork(s: NetworkSummary, assessment: Assessment, requests: readonly VerdictRequest[]): Reading {
+  if (s.requestCount === 0 && requests.length === 0) return { verdict: { state: 'waiting', findings: [] }, covers: [] };
   const byte = firstByte(s, assessment.levels, requests);
-  const findings = [
-    failedRequests(s, requests),
-    networkLive(s),
-    tooEarly(s),
-    byte,
-    hitRatioLow(s, assessment.levels, byte?.id === 'missesSlow'),
-    networkSlow(s, assessment.levels),
-  ].filter((f): f is VerdictFinding => f !== null);
-  findings.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
-  // Only 425s so far: the player is waiting for the edge, which is no reason yet to call it healthy.
-  const noMediaYet = s.segmentCount === 0 && (s.tooEarlyCount ?? 0) > 0;
-  const state: VerdictState = findings.some((f) => f.level === 'bad') ? 'bad' : findings.length > 0 ? 'warn' : noMediaYet ? 'waiting' : 'ok';
-  return { state, findings };
+  const candidates = [failedRequests(s, requests), networkLive(s), tooEarly(s), byte, hitRatioLow(s, assessment.levels), networkSlow(s, assessment.levels)];
+  // No segment has brought media yet: only 425s means the player waits for the edge; answers with no media (304, 204, a cancel) mean the panel can't tell.
+  let quiet: VerdictState = 'ok';
+  if (s.segmentCount === 0) {
+    const answered = Object.values(s.segmentAnswers ?? {}).reduce((a, b) => a + b, 0);
+    quiet = (s.tooEarlyCount ?? 0) > 0 || answered === 0 ? 'waiting' : 'unknown';
+  }
+  return explainAll(candidates, assessment, quiet);
 }

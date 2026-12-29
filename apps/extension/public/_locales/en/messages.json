@@ -2157,6 +2157,12 @@
   "vStateWaiting": {
     "message": "Measuring"
   },
+  "vStateUnknown": {
+    "message": "Can't tell"
+  },
+  "vUnknown": {
+    "message": "Can't judge yet: no segment has brought media."
+  },
   "vStateOk": {
     "message": "Playing well"
   },

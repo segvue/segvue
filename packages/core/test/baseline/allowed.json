@@ -68,5 +68,15 @@
     "case": "player-hls-failed-then-retried",
     "path": "assessment.notes.length",
     "reason": "Follows the error count."
+  },
+  {
+    "case": "real-dashif-multi-lang-player",
+    "path": "verdict.state",
+    "reason": "1.2.0 PR 4: the notes and the verdict come from one reading. The note warns that the peak bitrate is 1.10× the declared one (limit 1.1×), and no finding said so, so 1.1.2 called the session healthy beside that warning; now the warning is a finding of its own."
+  },
+  {
+    "case": "real-dashif-multi-lang-player",
+    "path": "verdict.findings.length",
+    "reason": "The note's own finding, as above."
   }
 ]
