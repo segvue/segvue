@@ -293,6 +293,7 @@ export class Session {
       targetLatency: this.engine.targetLatency(),
       latencyBasis: this.engine.latencyBasis,
       clockLatency: this.engine.clockLatency(),
+      streamStartBehind: this.engine.streamStartBehind(),
       live: this.engine.isLive(),
       playbackRate: v.playbackRate,
       width: v.videoWidth || undefined,

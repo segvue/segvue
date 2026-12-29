@@ -225,6 +225,12 @@ export interface SampleEvent {
   latencyBasis?: LatencyBasis;
   /** HLS with EXT-X-PROGRAM-DATE-TIME: this computer's clock minus the date of the frame on screen, in seconds. */
   clockLatency?: number | null;
+  /**
+   * Live HLS with EXT-X-START: how far behind the live edge, in seconds, the
+   * playlist's own start position puts a player (a positive TIME-OFFSET counts
+   * from the start of the window). Null when the playlist sets none.
+   */
+  streamStartBehind?: number | null;
   /** True for live streams, false for VOD, null while unknown. */
   live?: boolean | null;
   playbackRate?: number;
@@ -420,6 +426,8 @@ export interface Summary {
   targetLatency: number | null;
   latencyBasis: LatencyBasis | null;
   clockLatency: number | null;
+  /** Live HLS: seconds behind live that the playlist's EXT-X-START puts a player; absent or null when it sets none (and in files before 1.2.1). */
+  streamStartBehind?: number | null;
   /** How the live latency moved over the last minute, seconds per minute. */
   latencyTrend: number | null;
   playbackRate: number | null;

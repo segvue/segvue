@@ -408,6 +408,15 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       // A date in the future or hours old means the clocks disagree, not a real latency.
       return Number.isFinite(value) && value > 0 && value < 3600 ? value : null;
     },
+    streamStartBehind() {
+      const details = hls.levels[hls.currentLevel]?.details;
+      if (!details?.live) return null;
+      // EXT-X-START: a positive TIME-OFFSET counts from the start of the window, a negative one back from its end.
+      const offset = finite(details.startTimeOffset);
+      const window = finite(details.totalduration);
+      if (offset === null || window === null || window <= 0) return null;
+      return offset >= 0 ? Math.max(0, window - offset) : Math.min(window, -offset);
+    },
     targetLatency() {
       if (!hls.levels[hls.currentLevel]?.details?.live) return null;
       return finite(hls.targetLatency);

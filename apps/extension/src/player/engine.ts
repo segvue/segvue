@@ -45,6 +45,8 @@ export interface Engine {
   readonly latencyBasis: LatencyBasis;
   /** Wall-clock latency from the stream's own dates (HLS PROGRAM-DATE-TIME), when it has them. */
   clockLatency(): number | null;
+  /** Live HLS with EXT-X-START: seconds behind live that the playlist's own start position puts a player; null when it sets none. */
+  streamStartBehind(): number | null;
   targetLatency(): number | null;
   /** True for live streams, false for VOD, null while unknown. */
   isLive(): boolean | null;

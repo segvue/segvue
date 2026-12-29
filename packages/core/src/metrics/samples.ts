@@ -21,6 +21,7 @@ type SampleFigures = Pick<
   | 'targetLatency'
   | 'latencyBasis'
   | 'clockLatency'
+  | 'streamStartBehind'
   | 'latencyTrend'
   | 'playbackRate'
   | 'bufferAhead'
@@ -38,6 +39,7 @@ export class SampleCollector {
   private targetLatency: number | null = null;
   private latencyBasis: LatencyBasis | null = null;
   private clockLatency: number | null = null;
+  private streamStartBehind: number | null = null;
   private playbackRate: number | null = null;
   private size: { width: number; height: number } | null = null;
   private bufferFalling = false;
@@ -69,6 +71,7 @@ export class SampleCollector {
     if (e.targetLatency !== undefined) this.targetLatency = e.targetLatency;
     if (e.latencyBasis !== undefined) this.latencyBasis = e.latencyBasis;
     if (e.clockLatency !== undefined) this.clockLatency = e.clockLatency;
+    if (e.streamStartBehind !== undefined) this.streamStartBehind = e.streamStartBehind;
     if (e.playbackRate !== undefined) this.playbackRate = e.playbackRate;
     if (e.width && e.height) this.size = { width: e.width, height: e.height };
     this.bufferedToEnd = e.bufferedToEnd === true;
@@ -127,6 +130,7 @@ export class SampleCollector {
       targetLatency: this.targetLatency,
       latencyBasis: this.latencyBasis,
       clockLatency: this.clockLatency,
+      streamStartBehind: this.streamStartBehind,
       latencyTrend: this.latencyTrend(),
       playbackRate: this.playbackRate,
       bufferAhead: last?.bufferAhead ?? null,

@@ -10,9 +10,10 @@ import { compareSessions, isSavedSession, savedFromExport, sessionIssues, type S
  *
  * The 1.2.0 files were written by 1.2.0 and opened by the 1.1.2 code itself
  * (savedFromExport, isSavedSession, compareSessions, sessionIssues) before the
- * release, so going back to 1.1.2 as 1.2.1 keeps every file readable; 1.2.0
- * only added optional figures (tooEarlyCount, segmentAnswers), which 1.1.2
- * ignores.
+ * release, so going back to 1.1.2 (now as 1.2.2) keeps every file readable; 1.2.0
+ * only added optional figures (tooEarlyCount, segmentAnswers), and 1.2.1 one
+ * more (streamStartBehind), which 1.1.2 ignores (a 1.2.1 export was opened
+ * with the 1.1.2 code the same way before 1.2.1 was released).
  */
 const DIR = fileURLToPath(new URL('./fixtures/compat/', import.meta.url));
 const read = (name: string) => readFileSync(DIR + name, 'utf8');

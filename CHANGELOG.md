@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1 (2026-12-29)
+
+- **Notes sit under the finding they belong to** in the reading guide of the player and the DevTools panel, so a warning beside the verdict reads as part of it; notes no finding takes up are listed as other notes.
+- **The event log marks lines of a segment that arrived on retry** ("Arrived on retry"), as the error count leaves them out. The log and the export format are unchanged.
+- **A live HLS stream that starts far back by its own setting** (EXT-X-START) is named as such: the verdict says the playlist asks players to start there, points to the packager and clears the network, instead of blaming the player's live sync.
+- **The DevTools guide's auto option names the goal it picks**, live for a live stream.
+- Saved sessions and exports keep their format; files from 1.2.1 add one optional figure. Going back means 1.1.2's code as 1.2.2.
+
 ## 1.2.0 (2026-12-29)
 
 The way SegVue reads a session was rebuilt so that each judgment is made once, in one place. What changes for you:

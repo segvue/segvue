@@ -1087,6 +1087,8 @@ MESSAGES = {
     "vQualityDrops": ("Quality went down $COUNT$ times.", "화질이 $COUNT$번 내려갔어요.", "画質が$COUNT$回下がりました。", {"count": 1}),
     "vBitrateOver": ("Segments run at $TIMES$ the bitrate the manifest declares.", "세그먼트 실제 비트레이트가 매니페스트에 적힌 값의 $TIMES$예요.", "セグメントの実ビットレートはマニフェスト記載値の$TIMES$です。", {"times": 1}),
     "vPeakOver": ("The highest segment bitrate is $TIMES$ the declared peak.", "가장 높은 세그먼트 비트레이트가 적힌 최대값의 $TIMES$예요.", "最大のセグメントビットレートが記載ピークの$TIMES$です。", {"times": 1}),
+    "vLatencyStreamStart": ("Viewers are $SECONDS$ behind live: the playlist itself asks players to start $BEHIND$ back (EXT-X-START).", "시청자가 라이브보다 $SECONDS$ 늦게 보고 있어요. 재생 목록이 직접 $BEHIND$ 뒤에서 시작하라고 지정했어요(EXT-X-START).", "視聴者はライブより$SECONDS$遅れて見ています。プレイリスト自体が$BEHIND$前から再生するよう指定しています(EXT-X-START)。", {"seconds": 1, "behind": 2}),
+    "vActStreamStart": ("If viewers should watch near live, set EXT-X-START to a negative TIME-OFFSET of a few segments, or remove it.", "라이브에 가깝게 보여 주려면 EXT-X-START를 세그먼트 몇 개만큼의 음수 TIME-OFFSET으로 바꾸거나 빼세요.", "ライブに近く見せるには、EXT-X-START をセグメント数個分の負の TIME-OFFSET にするか、削除してください。", None),
     "vLatency": ("Viewers are $SECONDS$ behind live.", "시청자가 라이브보다 $SECONDS$ 늦게 보고 있어요.", "視聴者はライブより$SECONDS$遅れて見ています。", {"seconds": 1}),
 
     "vWhatManifest": ("Failed request: the manifest", "실패한 요청: 매니페스트", "失敗した要求: マニフェスト", None),
