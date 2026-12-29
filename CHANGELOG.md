@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 (2026-12-29)
 
 - **Failed requests in the DevTools panel are counted by status over the whole session**, not only from the newest 2,000 rows, so an early 403 or 404 no longer turns into "no answer" with the network as the suspect. When no status holds most failures, the verdict says the statuses are mixed and names the places each points to; a tie no longer depends on the order requests came in.
 - **425 (Too Early) from a live DASH edge isn't a failure:** the player asked ahead of the edge and asks again.
