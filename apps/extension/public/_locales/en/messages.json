@@ -3016,7 +3016,7 @@
     }
   },
   "notePlaylistStalled": {
-    "message": "Live manifest stopped $COUNT$ times (longest wait $DURATION$)",
+    "message": "Live manifest stops: $COUNT$ (longest wait $DURATION$)",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -3143,7 +3143,7 @@
     }
   },
   "noteFailed": {
-    "message": "$COUNT$ failed requests",
+    "message": "Failed requests: $COUNT$",
     "placeholders": {
       "count": {
         "content": "$1"
