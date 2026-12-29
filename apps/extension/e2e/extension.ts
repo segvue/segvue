@@ -35,9 +35,12 @@ const TYPES: Record<string, string> = {
  * POST /license is a ClearKey license server for the drm/ stream.
  * /stalled.m3u8 is a live playlist that keeps answering with the same segments, as when an encoder stops;
  * /stalled.mpd is the same for a live DASH MPD.
+ * /endless.m3u8 is a live playlist that never ends: the four test segments over and over, a new one every
+ * 2 s, with a discontinuity each time they start again.
  */
 async function serveFixtures(): Promise<{ server: Server; origin: string }> {
   let stalledStart: string | undefined;
+  const started = Date.now();
   const server = createServer(async (req, res) => {
     let path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)).replace(/^([/\\])+/, '');
     const cors = !path.startsWith('nocors/');
@@ -92,6 +95,18 @@ async function serveFixtures(): Promise<{ server: Server; origin: string }> {
     </AdaptationSet>
   </Period>
 </MPD>`);
+      return;
+    }
+    if (path === 'endless.m3u8') {
+      const newest = Math.floor((Date.now() - started) / 2000) + 3;
+      const first = Math.max(0, newest - 5);
+      const lines = ['#EXTM3U', '#EXT-X-VERSION:3', '#EXT-X-TARGETDURATION:2', `#EXT-X-MEDIA-SEQUENCE:${first}`, `#EXT-X-DISCONTINUITY-SEQUENCE:${Math.floor(first / 4)}`];
+      for (let k = first; k <= newest; k += 1) {
+        if (k > first && k % 4 === 0) lines.push('#EXT-X-DISCONTINUITY');
+        lines.push('#EXTINF:2.000000,', `hls/seg_${k % 4}.ts`);
+      }
+      res.writeHead(200, { 'content-type': TYPES['.m3u8'] ?? 'application/vnd.apple.mpegurl', 'cache-control': 'no-store', ...allow });
+      res.end(lines.join('\n') + '\n');
       return;
     }
     if (path.includes('..')) {
