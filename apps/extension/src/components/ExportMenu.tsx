@@ -9,7 +9,8 @@ export interface ExportItem {
 }
 
 /** One Export button that opens a short list, instead of a row of buttons. */
-export function ExportMenu({ items }: { items: ExportItem[] }) {
+/** `disabled` while nothing can be exported, e.g. after the worker that holds the session stopped. */
+export function ExportMenu({ items, disabled = false }: { items: ExportItem[]; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -28,12 +29,12 @@ export function ExportMenu({ items }: { items: ExportItem[] }) {
 
   return (
     <div class="menu" ref={root}>
-      <button type="button" class="small" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" class="small" aria-haspopup="menu" aria-expanded={open && !disabled} disabled={disabled} onClick={() => setOpen(!open)}>
         <Icon name="download" size={14} />
         {t('exportTitle')}
         <span class="menu-caret" aria-hidden="true" />
       </button>
-      {open && (
+      {open && !disabled && (
         <div class="menu-list" role="menu">
           {items.map((item) => (
             <button

@@ -90,6 +90,7 @@ export class TimelineCollector {
     const prev = this.lastOk.get(e.kind);
     const hole = prev && sn !== null && sn === prev.sn + 1 ? start - prev.end : 0;
     if (sn !== null) this.lastOk.set(e.kind, { sn, end: start + e.duration });
+    const downloadMs = Math.max(0, e.tEnd - e.tRequest);
     this.push({
       t: e.tEnd,
       kind: e.kind,
@@ -100,11 +101,13 @@ export class TimelineCollector {
       url: e.url ?? null,
       bytes: e.bytes,
       ttfbMs: Math.max(0, e.tFirstByte - e.tRequest),
-      downloadMs: Math.max(0, e.tEnd - e.tRequest),
+      downloadMs,
       status: 'ok',
       httpStatus: null,
       gapBefore: hole > GAP_TOLERANCE ? hole : null,
       part: e.part === true,
+      // Same rule as the download figures: a part or a chunked segment's time includes waiting for the encoder.
+      headroom: !e.part && !e.chunked && e.kind !== 'subtitle' && downloadMs > 0 ? (e.duration * 1000) / downloadMs : null,
     });
   }
 
@@ -127,6 +130,7 @@ export class TimelineCollector {
       httpStatus: e.status ?? null,
       gapBefore: null,
       part: false,
+      headroom: null,
     });
   }
 

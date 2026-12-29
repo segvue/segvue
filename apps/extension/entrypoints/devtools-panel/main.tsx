@@ -82,7 +82,7 @@ function Panel() {
         <Brand compact />
         <span class="hint">{t('dtNavigateHint')}</span>
         <span class="spacer" />
-        <button type="button" class="small" disabled={!hasData} onClick={net.exportCsv} title={t('exportRequests')}>
+        <button type="button" class="small" disabled={!hasData || net.state.coreStopped.value} onClick={net.exportCsv} title={t('exportRequests')}>
           <Icon name="download" size={14} />
           <span class="label">{t('exportRequests')}</span>
         </button>
