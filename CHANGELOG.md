@@ -6,6 +6,7 @@
 - **425 (Too Early) from a live DASH edge isn't a failure:** the player asked ahead of the edge and asks again.
 - **One or two stalls too short to notice** (under 250 ms in all) no longer raise a verdict or a note.
 - **Singular wording in English:** "Playback stalled once", "1 request failed" and the like, instead of "1 times" and "1 requests".
+- **Live DASH with `$Time$` segments of mixed lengths** no longer logs a restart when the typical length changes: a segment keeps its number from one MPD load to the next, found by its start time.
 - **hls.js cancelling its own load** (a quality switch or a seek) is no longer logged as an error.
 
 ## 1.1.0 (2026-12-28)

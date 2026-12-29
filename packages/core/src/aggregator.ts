@@ -1,6 +1,6 @@
 import { tokenExpiry } from './token';
 import { parseMpd } from './dash-mpd';
-import { dashLiveWindows } from './dash-live';
+import { dashLiveWindows, DashTimeNumbering } from './dash-live';
 import { sampleColumns, segmentColumns } from './columns';
 import { DEFAULT_OPTIONS, type AggregatorOptions, type MetricContext } from './metrics/context';
 import { DownloadCollector } from './metrics/downloads';
@@ -37,6 +37,8 @@ export class Aggregator {
   private quality!: QualityCollector;
   private playback!: PlaybackCollector;
   private playlists!: PlaylistCollector;
+  /** Numbers of $Time$ segments, kept from one MPD load to the next. */
+  private dashNumbering = new DashTimeNumbering();
   private samples!: SampleCollector;
   private downloads!: DownloadCollector;
   private drm!: DrmCollector;
@@ -74,6 +76,7 @@ export class Aggregator {
     this.lastT = 0;
     this.log = new RingBuffer(this.opts.maxLog);
     this.epoch += 1;
+    this.dashNumbering = new DashTimeNumbering();
     for (const part of Object.keys(this.versions) as (keyof SnapshotVersions)[]) this.versions[part] += 1;
     this.build();
   }
@@ -144,7 +147,7 @@ export class Aggregator {
     if (mpd.type !== 'dynamic') return;
     const every = mpd.minimumUpdatePeriod !== null && mpd.minimumUpdatePeriod > 0 ? mpd.minimumUpdatePeriod : null;
     this.playlists.loaded(t, 'mpd', true, null, null, null, every);
-    for (const w of dashLiveWindows(mpd)) this.playlists.loaded(t, w.key, true, w.segmentDuration, w.first, w.last, null);
+    for (const w of dashLiveWindows(mpd, this.dashNumbering)) this.playlists.loaded(t, w.key, true, w.segmentDuration, w.first, w.last, null);
   }
 
   private addLog(body: LogBody): void {
