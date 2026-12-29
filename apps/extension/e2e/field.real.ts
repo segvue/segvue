@@ -1,0 +1,291 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Page, Request } from '@playwright/test';
+import { expect, test } from './extension';
+import { FIELD_STREAMS, type FieldStream } from './field/streams';
+
+/**
+ * Field run: plays public test streams in the built extension and records what
+ * SegVue made of them. It reports; it does not fail on what it finds, because
+ * the streams belong to others and change. Run with playwright.field.config.ts.
+ */
+
+const OUT = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'field-report');
+const PLAY_MS = 20_000;
+const MEDIA = /\.(m3u8|mpd|m4s|mp4|ts|aac|vtt|webvtt|cmfv|cmfa|m4v|m4a|key)(\?|$)|\/(Fragments|QualityLevels)\(/i;
+const MANIFEST = /\.(m3u8|mpd)(\?|$)/i;
+
+interface Captured {
+  url: string;
+  status: number;
+  headers: Array<{ name: string; value: string }>;
+  mimeType: string;
+  bytes: number;
+  startedMs: number;
+  timing: ReturnType<Request['timing']>;
+  content?: string;
+}
+
+interface FieldResult {
+  id: string;
+  url: string;
+  covers: string;
+  live: boolean;
+  reached: boolean;
+  reachNote?: string;
+  played?: boolean;
+  verdict?: { chip: string; headline: string; others: string[] };
+  kpis?: string[];
+  summary?: Record<string, unknown>;
+  audio?: { options: number; switched: boolean | null; switchMs: number | null };
+  subtitles?: { options: number; captions: number; picked: string | null; cues: number | null; switchMs: number | null };
+  timelineProblems?: string | null;
+  errors?: string[];
+  panel?: { requests: number; headline: string; kpis: string[]; cdn: string | null; cacheMarks: { hit: number; miss: number } };
+  pageErrors?: string[];
+}
+
+const results: FieldResult[] = [];
+let codecs: Record<string, boolean> = {};
+
+async function verdictOf(page: Page): Promise<FieldResult['verdict']> {
+  return {
+    chip: (await page.locator('.verdict .verdict-chip').first().textContent())?.trim() ?? '',
+    headline: (await page.locator('.verdict .verdict-headline').first().textContent())?.trim() ?? '',
+    others: (await page.locator('.verdict .verdict-other li, .verdict .verdict-other p').allTextContents()).map((s) => s.trim()).filter(Boolean),
+  };
+}
+
+async function sessionJson(page: Page): Promise<Record<string, unknown> | null> {
+  try {
+    await page.locator('.summary-panel .menu > button').click();
+    const download = page.waitForEvent('download', { timeout: 10_000 });
+    await page.locator('.menu-list [role=menuitem]').filter({ hasText: /JSON/ }).first().click();
+    const file = await (await download).path();
+    return file ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Turns what Playwright saw into the HAR shape the DevTools panel reads. */
+function toHar(c: Captured) {
+  const t = c.timing;
+  const at = (v: number) => (v >= 0 ? v : -1);
+  const dns = t.domainLookupStart >= 0 && t.domainLookupEnd >= 0 ? t.domainLookupEnd - t.domainLookupStart : -1;
+  const connect = t.connectStart >= 0 && t.connectEnd >= 0 ? t.connectEnd - t.connectStart : -1;
+  const ssl = t.secureConnectionStart > 0 && t.connectEnd >= 0 ? t.connectEnd - t.secureConnectionStart : -1;
+  const wait = t.responseStart >= 0 && t.requestStart >= 0 ? t.responseStart - t.requestStart : 0;
+  const receive = t.responseEnd >= 0 && t.responseStart >= 0 ? t.responseEnd - t.responseStart : 0;
+  const blocked = at(t.domainLookupStart) >= 0 ? t.domainLookupStart : at(t.requestStart) >= 0 ? t.requestStart : -1;
+  return {
+    request: { url: c.url, method: 'GET', headers: [] },
+    response: { status: c.status, headers: c.headers, httpVersion: '', bodySize: c.bytes, content: { mimeType: c.mimeType, size: c.bytes } },
+    startedDateTime: new Date(c.startedMs).toISOString(),
+    time: t.responseEnd >= 0 ? t.responseEnd : wait + receive,
+    timings: { blocked, dns, connect, ssl, send: 0, wait, receive },
+    content: c.content,
+  };
+}
+
+async function panelOf(context: import('@playwright/test').BrowserContext, extensionId: string, captured: Captured[]): Promise<FieldResult['panel']> {
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const finished: Array<(e: unknown) => void> = [];
+    const noop = { addListener() {}, removeListener() {} };
+    const api = {
+      inspectedWindow: { tabId: 999_996, eval: (_c: string, cb?: (r: unknown, e: unknown) => void) => cb?.(undefined, { isException: true }) },
+      network: {
+        getHAR: (cb: (log: { entries: unknown[] }) => void) => cb({ entries: [] }),
+        onRequestFinished: { addListener: (fn: (e: unknown) => void) => finished.push(fn), removeListener() {} },
+        onNavigated: noop,
+      },
+      panels: { themeName: 'default' },
+    };
+    for (const host of [(globalThis as { chrome?: object }).chrome, (globalThis as { browser?: object }).browser]) {
+      if (host) Object.defineProperty(host, 'devtools', { value: api, configurable: true });
+    }
+    (window as unknown as { __feedHar: (e: { content?: string }) => void }).__feedHar = (e) => {
+      const entry = { ...e, getContent: (cb: (c: string, enc: string) => void) => cb(e.content ?? '', '') };
+      for (const fn of finished) fn(entry);
+    };
+  });
+  await page.goto(`chrome-extension://${extensionId}/devtools-panel.html`);
+  for (const c of captured) {
+    await page.evaluate((e) => (window as unknown as { __feedHar: (e: unknown) => void }).__feedHar(e), toHar(c));
+    // The panel reads a manifest's text after it arrives; segment lengths come from it.
+    if (MANIFEST.test(c.url)) await page.waitForTimeout(150);
+  }
+  await page.waitForTimeout(1500);
+  const headline = (await page.locator('.verdict .verdict-headline').first().textContent().catch(() => null))?.trim() ?? '';
+  const kpis = (await page.locator('.kpis .kpi').allTextContents()).map((s) => s.replace(/\s+/g, ' ').trim());
+  const cdn = (await page.locator('#dt-figures').textContent().catch(() => null))?.match(/CDN[^\n]{0,40}/)?.[0] ?? null;
+  const rows = await page.locator('table.requests tbody tr.row').allTextContents();
+  const cacheMarks = { hit: rows.filter((r) => /\bHIT\b/.test(r)).length, miss: rows.filter((r) => /\bMISS\b/.test(r)).length };
+  await page.close();
+  return { requests: captured.length, headline, kpis, cdn, cacheMarks };
+}
+
+test.describe.configure({ mode: 'serial' });
+
+test.afterAll(() => {
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, 'field-report.json'), JSON.stringify({ ranAt: new Date().toISOString(), codecs, results }, null, 2) + '\n');
+  const cell = (s: unknown) => String(s ?? '–').replace(/\|/g, '\\|').replace(/\s+/g, ' ').slice(0, 140);
+  const lines = [
+    '# SegVue field run',
+    '',
+    `Codecs in this browser: ${Object.entries(codecs).map(([k, v]) => `${k} ${v ? 'yes' : 'no'}`).join(', ')}`,
+    '',
+    '| Stream | Reached | Played | Verdict | Audio switch | Subtitles | Panel | Errors |',
+    '|---|---|---|---|---|---|---|---|',
+    ...results.map((r) => {
+      const audio = r.audio ? (r.audio.options < 2 ? 'one track' : r.audio.switched ? `switched in ${r.audio.switchMs ?? '?'} ms` : 'not switched') : '–';
+      const subs = r.subtitles ? (r.subtitles.options === 0 ? 'none' : `${r.subtitles.options} (${r.subtitles.captions} captions), cues ${r.subtitles.cues ?? '?'}`) : '–';
+      const panel = r.panel ? `${r.panel.headline}; HIT ${r.panel.cacheMarks.hit} / MISS ${r.panel.cacheMarks.miss}` : '–';
+      const verdict = r.verdict ? `${r.verdict.chip}: ${r.verdict.headline}` : '–';
+      return `| ${r.id} | ${r.reached ? 'yes' : `no (${cell(r.reachNote)})`} | ${r.played === undefined ? '–' : r.played ? 'yes' : 'no'} | ${cell(verdict)} | ${audio} | ${subs} | ${cell(panel)} | ${cell([...(r.errors ?? []), ...(r.pageErrors ?? [])].join('; ') || 'none')} |`;
+    }),
+    '',
+  ];
+  writeFileSync(join(OUT, 'field-report.md'), lines.join('\n'));
+});
+
+for (const stream of FIELD_STREAMS) {
+  test(stream.id, async ({ context, extensionId, openPage, pageErrors }) => {
+    test.setTimeout(180_000);
+    const r: FieldResult = { id: stream.id, url: stream.url, covers: stream.covers, live: !!stream.live, reached: false };
+    results.push(r);
+
+    const head = await context.request.get(stream.url, { timeout: 15_000, failOnStatusCode: false }).catch((e: Error) => e);
+    if (head instanceof Error || !head.ok()) {
+      r.reachNote = head instanceof Error ? head.message.split('\n')[0] : `HTTP ${head.status()}`;
+      return;
+    }
+    r.reached = true;
+
+    const setup = await openPage('options.html');
+    if (Object.keys(codecs).length === 0) {
+      codecs = await setup.evaluate(() => {
+        const types: Record<string, string> = {
+          'H.264': 'video/mp4; codecs="avc1.42E01E"',
+          HEVC: 'video/mp4; codecs="hvc1.1.6.L93.B0"',
+          AAC: 'audio/mp4; codecs="mp4a.40.2"',
+          'AC-3': 'audio/mp4; codecs="ac-3"',
+          VP9: 'video/webm; codecs="vp9"',
+        };
+        return Object.fromEntries(Object.entries(types).map(([k, v]) => [k, MediaSource.isTypeSupported(v)]));
+      });
+    }
+    await setup.close();
+
+    const captured: Captured[] = [];
+    const page = await openPage(`player.html?url=${encodeURIComponent(stream.url)}`);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    page.on('requestfinished', async (req) => {
+      if (!MEDIA.test(req.url()) || captured.length >= 250) return;
+      const res = await req.response().catch(() => null);
+      if (!res) return;
+      const headers = await res.headersArray().catch(() => []);
+      const sizes = await req.sizes().catch(() => ({ responseBodySize: 0 }));
+      const entry: Captured = {
+        url: req.url(),
+        status: res.status(),
+        headers,
+        mimeType: headers.find((h) => h.name.toLowerCase() === 'content-type')?.value ?? '',
+        bytes: sizes.responseBodySize,
+        startedMs: req.timing().startTime,
+        timing: req.timing(),
+      };
+      if (MANIFEST.test(req.url())) entry.content = await res.text().catch(() => undefined);
+      captured.push(entry);
+    });
+
+    r.played = await page
+      .locator('.status .pill.live')
+      .waitFor({ timeout: 45_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (r.played) {
+      await page.locator('video').evaluate((v: HTMLVideoElement) => {
+        v.muted = true;
+        return v.play().catch(() => undefined);
+      });
+      await page.waitForTimeout(PLAY_MS);
+
+      // Audio: switch to the second track and see it timed in the log.
+      const selects = page.locator('.tracks select');
+      const nSelects = await selects.count();
+      const labels = await page.locator('.tracks label > span').allTextContents();
+      const audioAt = labels.findIndex((l) => /audio|오디오|音声/i.test(l));
+      const subsAt = labels.findIndex((l) => /subtitle|자막|字幕/i.test(l));
+      if (audioAt >= 0 && audioAt < nSelects) {
+        const select = selects.nth(audioAt);
+        const options = await select.locator('option').count();
+        r.audio = { options, switched: null, switchMs: null };
+        if (options >= 2) {
+          const values = await select.locator('option').evaluateAll((els) => els.map((e) => (e as HTMLOptionElement).value).filter(Boolean));
+          const current = await select.inputValue();
+          const next = values.find((v) => v !== current);
+          if (next) {
+            await select.selectOption(next);
+            await page.waitForTimeout(8000);
+          }
+        }
+      } else {
+        r.audio = { options: 0, switched: null, switchMs: null };
+      }
+
+      // Subtitles: prefer embedded captions, else the first text track; see that cues arrive.
+      if (subsAt >= 0 && subsAt < nSelects) {
+        const select = selects.nth(subsAt);
+        const opts = await select.locator('option').evaluateAll((els) => els.map((e) => ({ value: (e as HTMLOptionElement).value, text: e.textContent ?? '' })));
+        const tracks = opts.filter((o) => o.value !== '-1');
+        const captions = tracks.filter((o) => /caption|캡션|キャプション/i.test(o.text));
+        const pick = captions[0] ?? tracks[0];
+        r.subtitles = { options: tracks.length, captions: captions.length, picked: pick?.text.trim() ?? null, cues: null, switchMs: null };
+        if (pick) {
+          await select.selectOption(pick.value);
+          await page.waitForTimeout(8000);
+          r.subtitles.cues = await page.locator('video').evaluate((v: HTMLVideoElement) => {
+            let n = 0;
+            for (const track of Array.from(v.textTracks)) if (track.mode !== 'disabled') n += track.cues?.length ?? 0;
+            return n;
+          });
+        }
+      } else {
+        r.subtitles = { options: 0, captions: 0, picked: null, cues: null, switchMs: null };
+      }
+    }
+
+    r.verdict = await verdictOf(page).catch(() => undefined);
+    r.kpis = (await page.locator('.kpis .kpi').allTextContents()).map((s) => s.replace(/\s+/g, ' ').trim());
+    r.timelineProblems = (await page.locator('.tab-badge').first().textContent().catch(() => null))?.trim() ?? null;
+
+    const doc = await sessionJson(page);
+    if (doc) {
+      const summary = (doc.summary ?? {}) as Record<string, unknown>;
+      r.summary = summary;
+      const log = (doc.log ?? []) as Array<{ kind: string; trackKind?: string; durationMs?: number | null; message?: string; code?: string; category?: string }>;
+      const audioSwitch = log.find((e) => e.kind === 'trackSwitch' && e.trackKind === 'audio');
+      const subSwitch = log.find((e) => e.kind === 'trackSwitch' && e.trackKind !== 'audio');
+      if (r.audio && r.audio.options >= 2) {
+        r.audio.switched = !!audioSwitch;
+        r.audio.switchMs = audioSwitch?.durationMs ?? null;
+      }
+      if (r.subtitles && subSwitch) r.subtitles.switchMs = subSwitch.durationMs ?? null;
+      r.errors = log
+        .filter((e) => e.kind === 'error' || e.kind === 'trackFailed')
+        .slice(0, 5)
+        .map((e) => [e.category, e.code, e.message].filter(Boolean).join(' '));
+    }
+
+    await page.close();
+    if (captured.length) r.panel = await panelOf(context, extensionId, captured).catch(() => undefined);
+    r.pageErrors = [...pageErrors];
+    pageErrors.length = 0;
+    // The run itself must work: a page that throws is a SegVue bug, whatever the stream does.
+    expect.soft(r.pageErrors, `${stream.id}: page errors`).toEqual([]);
+  });
+}

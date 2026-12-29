@@ -1,0 +1,39 @@
+name: Field run
+
+# Plays public HLS and DASH test streams in the built extension and reports
+# what SegVue made of them: verdicts, track switches, captions and the
+# DevTools panel fed with the real responses. The streams belong to others,
+# so an unreachable one is reported, not failed.
+on:
+  schedule:
+    - cron: '0 0 * * 1' # Mondays 00:00 UTC (09:00 KST)
+  workflow_dispatch:
+  push:
+    branches: ['field-*']
+
+permissions:
+  contents: read
+
+jobs:
+  field:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @segvue/extension build
+      - run: pnpm --filter @segvue/extension exec playwright install --with-deps chromium
+      - name: Play the streams
+        run: pnpm --filter @segvue/extension exec playwright test -c playwright.field.config.ts
+      - name: Report
+        if: always()
+        run: cat apps/extension/field-report/field-report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: field-report
+          path: apps/extension/field-report
