@@ -266,7 +266,8 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     key: 'ads',
     message: 'noteAdBoundaryStall',
     level: 'bad',
-    when: (s) => s.adBoundaryStallCount > 0,
+    // Same as the stalls rule: one or two too short to notice say nothing about the splice.
+    when: (s) => s.adBoundaryStallCount > 0 && !onlyTinyStalls(s),
     values: (s) => [{ count: s.adBoundaryStallCount }],
     marks: () => ['stalls'],
   }),

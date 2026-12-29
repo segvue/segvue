@@ -98,6 +98,15 @@ describe('tiny stalls', () => {
     expect(judge(summary({ stallCount: 3, totalStallMs: 150 })).findings.map((f) => f.id)).toContain('rebuffering');
   });
 
+  it('agree with the guide when a tiny stall falls on an ad or period edge', () => {
+    const edge = summary({ stallCount: 1, totalStallMs: 36, adBoundaryStallCount: 1 });
+    expect(judge(edge).state).toBe('ok');
+    expect(assessPlayback(edge, 'vod').notes.map((n) => n.key)).not.toContain('ads');
+    const longer = summary({ stallCount: 1, totalStallMs: 900, adBoundaryStallCount: 1 });
+    expect(judge(longer).findings[0]).toMatchObject({ id: 'rebuffering', suspects: ['ads'] });
+    expect(assessPlayback(longer, 'vod').notes.map((n) => n.key)).toContain('ads');
+  });
+
   it("don't hide three quality drops", () => {
     const drops = { downswitchCount: 3 };
     expect(judge(summary(drops)).findings.map((f) => f.id)).toEqual(['qualityDrops']);
