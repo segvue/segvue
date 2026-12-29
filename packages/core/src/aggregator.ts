@@ -104,6 +104,7 @@ export class Aggregator {
         return;
       case 'segment':
         this.downloads.add(e);
+        this.playback.segmentArrived(e);
         if (e.chunked) this.playlists.lowLatency(undefined, true);
         return;
       case 'sample':

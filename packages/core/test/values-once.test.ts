@@ -125,3 +125,36 @@ describe('a retry is tied to its attempt only by the player’s own evidence', (
     expect(recoveredBy(failed, [failed, entry({ t: 500 })])).toBeNull();
   });
 });
+
+describe('a failed hls.js segment is one failure', () => {
+  const run = (retried: boolean) => {
+    const agg = new Aggregator();
+    agg.push([
+      { type: 'session', t: 0, url: 'https://cdn.example/v/index.m3u8', protocol: 'hls', engine: 'hls.js' },
+      { type: 'segmentAbandoned', t: 1000, kind: 'main', level: 2, bytes: 0, tRequest: 800, tEnd: 1000, reason: 'failed', start: 24, duration: 4, sn: 6, url: 'https://cdn.example/v/seg6.ts', status: 503 },
+      { type: 'error', t: 1000, fatal: false, category: 'networkError', code: 'fragLoadError', url: 'https://cdn.example/v/seg6.ts', status: 503 },
+      ...(retried ? [{ type: 'segment', t: 1900, kind: 'main', level: 2, duration: 4, bytes: 1000, tRequest: 1300, tFirstByte: 1380, tEnd: 1900, bwEstimate: 1e7, start: 24, sn: 6 } as RawEvent] : []),
+    ]);
+    return agg.summary();
+  };
+
+  it('is no error once a retry brings the segment', () => {
+    expect(run(true).errorCount).toBe(0);
+  });
+
+  it('stays an error from the first while no retry brings it', () => {
+    const s = run(false);
+    expect(s.errorCount).toBe(1);
+    expect(assessPlayback(s, resolveGoal('auto', s.live)).notes.some((n) => n.key === 'errors')).toBe(true);
+  });
+
+  it('counts an error report on its own when nothing ties it to a segment', () => {
+    const agg = new Aggregator();
+    agg.push([
+      { type: 'session', t: 0, url: 'https://cdn.example/v/index.m3u8', protocol: 'hls', engine: 'hls.js' },
+      { type: 'segmentAbandoned', t: 1000, kind: 'main', level: 2, bytes: 0, tRequest: 800, tEnd: 1000, reason: 'failed', url: 'https://cdn.example/v/seg6.ts' },
+      { type: 'error', t: 1000, fatal: false, category: 'networkError', code: 'fragLoadError', url: 'https://cdn.example/v/seg6.ts' },
+    ]);
+    expect(agg.summary().errorCount).toBe(1);
+  });
+});
