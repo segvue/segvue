@@ -408,6 +408,7 @@ test.describe('SegVue in Chromium', () => {
       for (const host of [(globalThis as { chrome?: object }).chrome, (globalThis as { browser?: object }).browser]) {
         if (host) Object.defineProperty(host, 'devtools', { value: api, configurable: true });
       }
+      (window as unknown as { __listening: () => boolean }).__listening = () => finished.length > 0;
       (window as unknown as { __feed: (url: string, mime: string, status: number, wait: number, content: string) => void }).__feed = (url, mime, status, wait, content) => {
         const entry = {
           request: { url, method: 'GET', headers: [] },
@@ -421,6 +422,8 @@ test.describe('SegVue in Chromium', () => {
       };
     });
     await page.goto(`chrome-extension://${extensionId}/devtools-panel.html`);
+    // The panel starts listening once its language has loaded: feed requests only after that, or the first is lost.
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __listening: () => boolean }).__listening())).toBe(true);
     type Feed = (u: string, mime: string, status: number, wait: number, content: string) => void;
     const feed = (u: string, mime: string, status: number, wait: number, content = '') =>
       page.evaluate(([a, b, c, d, e]) => (window as unknown as { __feed: Feed }).__feed(a, b, c, d, e), [u, mime, status, wait, content] as [string, string, number, number, string]);
@@ -466,6 +469,7 @@ test.describe('SegVue in Chromium', () => {
       for (const host of [(globalThis as { chrome?: object }).chrome, (globalThis as { browser?: object }).browser]) {
         if (host) Object.defineProperty(host, 'devtools', { value: api, configurable: true });
       }
+      (window as unknown as { __listening: () => boolean }).__listening = () => finished.length > 0;
       (window as unknown as { __feed: (url: string) => void }).__feed = (url) => {
         const entry = {
           request: { url, method: 'GET', headers: [] },
@@ -479,6 +483,8 @@ test.describe('SegVue in Chromium', () => {
       };
     });
     await page.goto(`chrome-extension://${extensionId}/devtools-panel.html`);
+    // The panel starts listening once its language has loaded: feed requests only after that, or the first is lost.
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __listening: () => boolean }).__listening())).toBe(true);
     for (let i = 0; i < 3; i++) await page.evaluate((u) => (window as unknown as { __feed: (url: string) => void }).__feed(u), `${fixtureOrigin}/hls/v0/seg${i}.ts`);
     await expect(page.locator('table.requests tbody tr.row')).toHaveCount(3, { timeout: 10_000 });
     for (const width of [1280, 600, 360]) {
