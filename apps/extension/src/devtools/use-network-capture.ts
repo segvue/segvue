@@ -1,13 +1,16 @@
-import { fullUrlsSetting } from '../lib/settings';
+import { fullUrlsSetting, goalSetting } from '../lib/settings';
 import { batch, signal } from '@preact/signals';
 import { useCallback, useEffect, useMemo, useRef } from 'preact/hooks';
-import type { Inspection, ManifestRow, NetRequest } from '@segvue/core';
+import type { Capture, Inspection, ManifestRow, NetRequest } from '@segvue/core';
 import { exportFileName, saveFile } from '../lib/download';
 import { mapLimit } from '../lib/map-limit';
 import { CoreClient } from '../player/core-client';
 import { CaptureQueue } from './capture-queue';
 import { newestPerUrl, toNetRequest, type HarEntry } from './har';
 import { NetworkStore } from './network-store';
+
+/** The panel was opened with ?capture, to keep what the core is fed. */
+const recordRequested = new URLSearchParams(location.search).has('capture');
 
 /** Requests are sent to the worker in batches, not one message each. */
 const BATCH_MS = 300;
@@ -88,8 +91,10 @@ export function useNetworkCapture() {
         clearInspection(state);
         loadHistory();
       },
-    });
+    }, { record: recordRequested });
     core.current = client;
+    // Field runs and bug reports: the panel's `capture` parameter keeps what it fed the core, for a replay.
+    if (recordRequested) (globalThis as { __segvueCapture?: () => Capture | null }).__segvueCapture = () => client.capture('panel', goalSetting.value.value, browser.runtime.getManifest().version);
 
     const send = async (entries: HarEntry[]) => {
       // A Clear or a page change while a body is still being read makes these rows stale.

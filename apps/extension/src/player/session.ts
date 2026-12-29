@@ -1,5 +1,5 @@
-import { fullUrlsSetting } from '../lib/settings';
-import { carryQuery, finding, NO_REQUEST_OPTIONS, type RequestOptions, type CheckCode, type ExportFile, type ExportKind, type ExportPurpose, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker, type TrackKind } from '@segvue/core';
+import { fullUrlsSetting, goalSetting } from '../lib/settings';
+import { carryQuery, finding, NO_REQUEST_OPTIONS, type RequestOptions, type Capture, type CheckCode, type ExportFile, type ExportKind, type ExportPurpose, type Finding, type Inspection, type PlayerView, type RawEvent, type StreamProtocol, type ToWorker, type TrackKind } from '@segvue/core';
 import { CoreClient } from './core-client';
 import { CorsProbe } from './cors-probe';
 import { createEngine, type Engine, type EngineTracks } from './engine';
@@ -48,6 +48,11 @@ function bufferAhead(video: HTMLVideoElement): number {
  * One playback session. Runs on the UI thread: it only timestamps player and
  * <video> events and forwards them in small batches to the core worker.
  */
+/** The page was opened with ?capture, to keep what the core is fed. */
+function captureRequested(): boolean {
+  return new URLSearchParams(location.search).has('capture');
+}
+
 export class Session {
   private readonly core: CoreClient;
   private readonly perfOrigin = performance.now();
@@ -91,7 +96,9 @@ export class Session {
         callbacks.onCoreRestart();
         this.core.send([...this.replay.values()]);
       },
-    });
+    }, { record: captureRequested() });
+    // Field runs and bug reports: the page's `capture` parameter keeps the session's input for a replay.
+    if (captureRequested()) (globalThis as { __segvueCapture?: () => Capture | null }).__segvueCapture = () => this.core.capture('player', goalSetting.value.value, browser.runtime.getManifest().version);
     // Read before the first export, so a saved choice to keep full addresses applies to it.
     void fullUrlsSetting.load();
   }

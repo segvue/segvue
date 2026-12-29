@@ -91,7 +91,15 @@ function toHar(c: Captured) {
   };
 }
 
-async function panelOf(context: import('@playwright/test').BrowserContext, extensionId: string, captured: Captured[]): Promise<FieldResult['panel']> {
+/** The core's input for one stream, without tokens, for the replay tests in packages/core/test/captures/real. */
+async function saveCapture(page: Page, id: string, source: 'player' | 'panel', note: string): Promise<void> {
+  const capture = await page.evaluate(() => (globalThis as { __segvueCapture?: () => unknown }).__segvueCapture?.() ?? null).catch(() => null);
+  if (!capture) return;
+  mkdirSync(join(OUT, 'captures'), { recursive: true });
+  writeFileSync(join(OUT, 'captures', `${id}-${source}.json`), JSON.stringify({ ...(capture as object), note }) + '\n');
+}
+
+async function panelOf(context: import('@playwright/test').BrowserContext, extensionId: string, captured: Captured[], stream: FieldStream): Promise<FieldResult['panel']> {
   const page = await context.newPage();
   await page.addInitScript(() => {
     const finished: Array<(e: unknown) => void> = [];
@@ -113,7 +121,7 @@ async function panelOf(context: import('@playwright/test').BrowserContext, exten
       for (const fn of finished) fn(entry);
     };
   });
-  await page.goto(`chrome-extension://${extensionId}/devtools-panel.html`);
+  await page.goto(`chrome-extension://${extensionId}/devtools-panel.html?capture`);
   for (const c of captured) {
     await page.evaluate((e) => (window as unknown as { __feedHar: (e: unknown) => void }).__feedHar(e), toHar(c));
     // The panel reads a manifest's text after it arrives; segment lengths come from it.
@@ -125,6 +133,7 @@ async function panelOf(context: import('@playwright/test').BrowserContext, exten
   const cdn = (await page.locator('#dt-figures').allTextContents())[0]?.match(/CDN[^\n]{0,40}/)?.[0] ?? null;
   const rows = await page.locator('table.requests tbody tr.row').allTextContents();
   const cacheMarks = { hit: rows.filter((r) => /\bhit\b/i.test(r)).length, miss: rows.filter((r) => /\bmiss\b/i.test(r)).length };
+  await saveCapture(page, stream.id, 'panel', stream.covers);
   await page.close();
   return { requests: captured.length, headline, kpis, cdn, cacheMarks };
 }
@@ -196,7 +205,7 @@ for (const stream of FIELD_STREAMS) {
     await setup.close();
 
     const captured: Captured[] = [];
-    const page = await openPage(`player.html?url=${encodeURIComponent(stream.url)}`);
+    const page = await openPage(`player.html?capture&url=${encodeURIComponent(stream.url)}`);
     await page.setViewportSize({ width: 1400, height: 900 });
     page.on('requestfinished', async (req) => {
       if (!/^https?:/.test(req.url()) || captured.length >= CAPTURE_MAX) return;
@@ -300,10 +309,11 @@ for (const stream of FIELD_STREAMS) {
         .map((e) => [e.category, e.code, e.message].filter(Boolean).join(' '));
     }
 
+    await saveCapture(page, stream.id, 'player', stream.covers);
     await page.close();
     r.phase = 'panel';
     save(r);
-    if (captured.length) r.panel = await panelOf(context, extensionId, captured).catch(() => undefined);
+    if (captured.length) r.panel = await panelOf(context, extensionId, captured, stream).catch(() => undefined);
     r.pageErrors = [...pageErrors];
     pageErrors.length = 0;
     r.phase = 'done';

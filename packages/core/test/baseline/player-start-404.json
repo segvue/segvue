@@ -1,0 +1,161 @@
+{
+  "figures": {
+    "tokenExpiresAt": null,
+    "tokenSource": null,
+    "tokenExpired": false,
+    "segmentCount": 0,
+    "partCount": 0,
+    "chunkedCount": 0,
+    "subtitleSegmentCount": 0,
+    "totalBytes": 0,
+    "avgThroughputBps": null,
+    "medianTtfbMs": null,
+    "p95TtfbMs": null,
+    "p95DownloadMs": null,
+    "minHeadroom": null,
+    "p10Headroom": null,
+    "slowShare": null,
+    "slowCount": 0,
+    "startupMs": null,
+    "firstFrameMs": null,
+    "startupState": "failed",
+    "stallCount": 0,
+    "totalStallMs": 0,
+    "currentStallMs": 0,
+    "seekCount": 0,
+    "totalSeekMs": 0,
+    "errorCount": 1,
+    "authFailCount": 0,
+    "authFailStatus": null,
+    "fatalErrorCount": 1,
+    "abandonedCount": 0,
+    "abandonedBytes": 0,
+    "abandonedMs": 0,
+    "switchCount": 0,
+    "downswitchCount": 0,
+    "manualSwitchCount": 0,
+    "avgPlayedBitrate": null,
+    "bitrateRatio": null,
+    "peakBitrateRatio": null,
+    "droppedFrames": null,
+    "totalFrames": null,
+    "recentDropRate": null,
+    "live": null,
+    "liveLatency": null,
+    "targetLatency": null,
+    "latencyBasis": null,
+    "clockLatency": null,
+    "latencyTrend": null,
+    "playbackRate": null,
+    "bufferAhead": null,
+    "bufferTrend": null,
+    "bufferedToEnd": false,
+    "videoWidth": null,
+    "videoHeight": null,
+    "playlistLateCount": 0,
+    "maxPlaylistGapMs": null,
+    "partTarget": null,
+    "lowLatencyMode": null,
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": null,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "keySystem": null,
+    "licenseCount": 0,
+    "licenseMs": null,
+    "maxLicenseMs": null,
+    "licenseFailCount": 0,
+    "keyIssue": null,
+    "keyFileCount": 0,
+    "keyFileMs": null,
+    "maxKeyFileMs": null,
+    "keyFileFailCount": 0,
+    "audioTrackCount": 0,
+    "subtitleTrackCount": 0,
+    "audioTrack": null,
+    "subtitleTrack": null,
+    "trackSwitchCount": 0,
+    "maxTrackSwitchMs": null,
+    "trackFailCount": 0,
+    "adBreakCount": 0,
+    "adBoundaryStallCount": 0
+  },
+  "assessment": {
+    "levels": {
+      "startup": "bad",
+      "errors": "bad"
+    },
+    "notes": [
+      {
+        "level": "bad",
+        "key": "startup",
+        "message": "noteStartupFailed",
+        "values": []
+      },
+      {
+        "level": "bad",
+        "key": "errors",
+        "message": "noteErrors",
+        "values": [
+          {
+            "count": 1
+          },
+          {
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  "verdict": {
+    "state": "failed",
+    "findings": [
+      {
+        "id": "notFound",
+        "level": "bad",
+        "headline": {
+          "message": "vNotFound",
+          "values": [
+            {
+              "count": 404
+            }
+          ]
+        },
+        "impact": {
+          "message": "vNotFoundWhy",
+          "values": []
+        },
+        "suspects": [
+          "address",
+          "origin"
+        ],
+        "cleared": [
+          "access"
+        ],
+        "evidence": [
+          {
+            "message": "vWhatManifest",
+            "values": []
+          },
+          {
+            "message": "vEvRequest",
+            "values": [
+              {
+                "count": 404
+              }
+            ],
+            "text": "https://cdn.example/vod/master.m3u8"
+          }
+        ],
+        "actions": [
+          "vActCheckPath",
+          "vActCopyFromSite",
+          "vActSignedUrl"
+        ],
+        "stats": [
+          "errors"
+        ]
+      }
+    ]
+  }
+}

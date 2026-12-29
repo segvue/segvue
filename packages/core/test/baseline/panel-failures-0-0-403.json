@@ -1,0 +1,115 @@
+{
+  "figures": {
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": null,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "requestCount": 5,
+    "segmentCount": 2,
+    "failedCount": 3,
+    "totalBytes": 2000000,
+    "avgThroughputBps": 80000000,
+    "medianTtfbMs": 41,
+    "p95TtfbMs": 41,
+    "p95DownloadMs": 100,
+    "minHeadroom": null,
+    "p10Headroom": null,
+    "slowShare": null,
+    "slowCount": 0,
+    "medianQueuedMs": 0,
+    "cachedCount": 0,
+    "cmcd": null,
+    "keyCount": 0,
+    "keyFailCount": 0,
+    "authFailCount": 1,
+    "tooEarlyCount": 0,
+    "tooEarlyRun": 0,
+    "streamLive": null
+  },
+  "assessment": {
+    "levels": {
+      "access": "bad",
+      "failed": "bad"
+    },
+    "notes": [
+      {
+        "level": "bad",
+        "key": "access",
+        "message": "noteAuthRefused",
+        "values": [
+          {
+            "count": 1
+          }
+        ]
+      },
+      {
+        "level": "bad",
+        "key": "failed",
+        "message": "noteFailed",
+        "values": [
+          {
+            "count": 3
+          }
+        ]
+      }
+    ]
+  },
+  "verdict": {
+    "state": "bad",
+    "findings": [
+      {
+        "id": "failedRequests",
+        "level": "bad",
+        "headline": {
+          "message": "vReqFailedMostNoAnswer",
+          "values": [
+            {
+              "count": 3
+            },
+            {
+              "count": 2
+            }
+          ]
+        },
+        "suspects": [
+          "network",
+          "cdn"
+        ],
+        "cleared": [],
+        "evidence": [
+          {
+            "message": "vEvFailedExample",
+            "values": [],
+            "text": "https://cdn.example/v/seg2.ts"
+          },
+          {
+            "message": "vEvFailedMixed",
+            "values": [
+              {
+                "count": 2
+              }
+            ]
+          },
+          {
+            "message": "vEvFailedWith",
+            "values": [
+              {
+                "count": 1
+              },
+              {
+                "count": 403
+              }
+            ]
+          }
+        ],
+        "actions": [
+          "vActOpenDirect",
+          "vActOtherNetwork"
+        ],
+        "stats": [
+          "failed"
+        ]
+      }
+    ]
+  }
+}
