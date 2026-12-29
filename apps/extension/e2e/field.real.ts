@@ -13,7 +13,8 @@ import { FIELD_STREAMS, type FieldStream } from './field/streams';
 
 const OUT = join(fileURLToPath(new URL('.', import.meta.url)), '..', 'field-report');
 const PLAY_MS = 20_000;
-const MEDIA = /\.(m3u8|mpd|m4s|mp4|ts|aac|vtt|webvtt|cmfv|cmfa|m4v|m4a|key)(\?|$)|\/(Fragments|QualityLevels)\(/i;
+/** What the panel sees in DevTools: every request of the player page but its own. */
+const CAPTURE_MAX = 400;
 const MANIFEST = /\.(m3u8|mpd)(\?|$)/i;
 
 interface Captured {
@@ -123,7 +124,7 @@ async function panelOf(context: import('@playwright/test').BrowserContext, exten
   const kpis = (await page.locator('.kpis .kpi').allTextContents()).map((s) => s.replace(/\s+/g, ' ').trim());
   const cdn = (await page.locator('#dt-figures').allTextContents())[0]?.match(/CDN[^\n]{0,40}/)?.[0] ?? null;
   const rows = await page.locator('table.requests tbody tr.row').allTextContents();
-  const cacheMarks = { hit: rows.filter((r) => /\bHIT\b/.test(r)).length, miss: rows.filter((r) => /\bMISS\b/.test(r)).length };
+  const cacheMarks = { hit: rows.filter((r) => /\bhit\b/i.test(r)).length, miss: rows.filter((r) => /\bmiss\b/i.test(r)).length };
   await page.close();
   return { requests: captured.length, headline, kpis, cdn, cacheMarks };
 }
@@ -150,9 +151,10 @@ test.afterAll(() => {
     '| Stream | Reached | Played | Verdict | Audio switch | Subtitles | Panel | Errors |',
     '|---|---|---|---|---|---|---|---|',
     ...results.map((r) => {
-      const audio = r.audio ? (r.audio.options < 2 ? 'one track' : r.audio.switched ? `switched in ${r.audio.switchMs ?? '?'} ms` : 'not switched') : '–';
+      const audio = r.audio ? (r.audio.options < 2 ? 'one track' : r.audio.switched ? (r.audio.switchMs === null ? 'switched, not timed' : `switched in ${Math.round(r.audio.switchMs)} ms`) : 'not switched') : '–';
       const subs = r.subtitles ? (r.subtitles.options === 0 ? 'none' : `${r.subtitles.options} (${r.subtitles.captions} captions), cues ${r.subtitles.cues ?? '?'}`) : '–';
-      const panel = r.panel ? `${r.panel.headline}; HIT ${r.panel.cacheMarks.hit} / MISS ${r.panel.cacheMarks.miss}` : '–';
+      const edge = r.panel?.kpis.find((k) => /cache|캐시|キャッシュ/i.test(k));
+      const panel = r.panel ? `${r.panel.headline}${edge ? `; ${edge}` : ''}` : '–';
       const verdict = r.verdict ? `${r.verdict.chip}: ${r.verdict.headline}` : '–';
       const stuck = r.phase && r.phase !== 'done' && r.reached ? ` (stopped at ${r.phase})` : '';
       return `| ${r.id}${stuck} | ${r.reached ? 'yes' : `no (${cell(r.reachNote)})`} | ${r.played === undefined ? '–' : r.played ? 'yes' : 'no'} | ${cell(verdict)} | ${audio} | ${subs} | ${cell(panel)} | ${cell([...(r.errors ?? []), ...(r.pageErrors ?? [])].join('; ') || 'none')} |`;
@@ -197,7 +199,7 @@ for (const stream of FIELD_STREAMS) {
     const page = await openPage(`player.html?url=${encodeURIComponent(stream.url)}`);
     await page.setViewportSize({ width: 1400, height: 900 });
     page.on('requestfinished', async (req) => {
-      if (!MEDIA.test(req.url()) || captured.length >= 250) return;
+      if (!/^https?:/.test(req.url()) || captured.length >= CAPTURE_MAX) return;
       const res = await req.response().catch(() => null);
       if (!res) return;
       const headers = await res.headersArray().catch(() => []);
