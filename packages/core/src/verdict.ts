@@ -403,14 +403,22 @@ export interface VerdictRequest {
   ttfbMs: number;
   headroom: number | null;
   cached: boolean;
+  /** Counted in the timing figures; rows from older exports don't say. */
+  timed?: boolean;
   cache?: 'hit' | 'miss' | 'stale';
 }
 
 /** A request that got no answer or an error. 425 (Too Early) isn't one: a live DASH player asked ahead of the edge and will ask again. */
 export const requestFailed = (r: Pick<VerdictRequest, 'status'>): boolean => r.status === 0 || (r.status >= 400 && r.status !== 425);
+/** 425 (Too Early): not a failure, but it brought no media either. */
+export const requestTooEarly = (r: Pick<VerdictRequest, 'status'>): boolean => r.status === 425;
 /** A segment that came slower than it plays, or waited a second for its first byte. */
 export const requestSlow = (r: Pick<VerdictRequest, 'headroom' | 'ttfbMs' | 'status'>): boolean =>
-  !requestFailed(r) && ((r.headroom !== null && r.headroom < 1) || r.ttfbMs >= 1000);
+  !requestFailed(r) && !requestTooEarly(r) && ((r.headroom !== null && r.headroom < 1) || r.ttfbMs >= 1000);
+/** The same rows the timing figures count, so evidence never names a request the figures left out. */
+const requestTimed = (r: VerdictRequest): boolean => r.kind === 'segment' && (r.timed ?? (!requestFailed(r) && !requestTooEarly(r) && !r.cached));
+/** 425s in a row, with no segment between, before the panel says so. */
+const TOO_EARLY_RUN = 3;
 
 function failureSuspects(status: number): { suspects: Place[]; actions: string[] } {
   if (status === 401 || status === 403) return { suspects: ['auth'], actions: ['vActFreshUrl', 'vActCarryToken'] };
@@ -480,7 +488,7 @@ function firstByte(s: NetworkSummary, levels: Assessment['levels'], requests: re
   const miss = d?.medianMissTtfbMs ?? null;
   const missesSlow = d !== null && d.miss >= 2 && hit !== null && miss !== null && miss >= 300 && miss >= 3 * hit;
   if (!slowTail && !missesSlow) return null;
-  const timed = requests.filter((r) => !requestFailed(r) && !r.cached && r.kind === 'segment');
+  const timed = requests.filter(requestTimed);
   const slowest = timed.reduce<VerdictRequest | null>((a, r) => (a === null || r.ttfbMs > a.ttfbMs ? r : a), null);
   if (missesSlow && d) {
     const evidence: VerdictLine[] = [];
@@ -511,6 +519,36 @@ function firstByte(s: NetworkSummary, levels: Assessment['levels'], requests: re
     evidence,
     actions: ['vActCheckCdnCache', 'vActOtherNetwork'],
     stats: ['ttfbP95', 'ttfb'],
+  };
+}
+
+function tooEarly(s: NetworkSummary): VerdictFinding | null {
+  const count = s.tooEarlyCount ?? 0;
+  if (count === 0) return null;
+  // 425 means "not yet": a live DASH player asked ahead of the edge. Anywhere else it is the CDN refusing TLS early data.
+  if (s.streamLive === false) {
+    return {
+      id: 'tooEarly',
+      level: 'warn',
+      headline: { message: 'vTooEarlyNotLive', values: [{ count }] },
+      suspects: ['cdn', 'origin'],
+      cleared: [],
+      evidence: [],
+      actions: ['vActEarlyData'],
+      stats: [],
+    };
+  }
+  const run = s.tooEarlyRun ?? 0;
+  if (run < TOO_EARLY_RUN) return null;
+  return {
+    id: 'tooEarly',
+    level: 'warn',
+    headline: { message: s.segmentCount === 0 ? 'vTooEarlyNoMedia' : 'vTooEarlyRepeat', values: [{ count: run }] },
+    suspects: ['player', 'packager'],
+    cleared: [],
+    evidence: [],
+    actions: ['vActLiveSync', 'vActClockSync'],
+    stats: [],
   };
 }
 
@@ -592,11 +630,14 @@ export function networkVerdictOf(s: NetworkSummary, assessment: Assessment, requ
   const findings = [
     failedRequests(s, requests),
     networkLive(s),
+    tooEarly(s),
     byte,
     hitRatioLow(s, assessment.levels, byte?.id === 'missesSlow'),
     networkSlow(s, assessment.levels),
   ].filter((f): f is VerdictFinding => f !== null);
   findings.sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]);
-  const state: VerdictState = findings.some((f) => f.level === 'bad') ? 'bad' : findings.length > 0 ? 'warn' : 'ok';
+  // Only 425s so far: the player is waiting for the edge, which is no reason yet to call it healthy.
+  const noMediaYet = s.segmentCount === 0 && (s.tooEarlyCount ?? 0) > 0;
+  const state: VerdictState = findings.some((f) => f.level === 'bad') ? 'bad' : findings.length > 0 ? 'warn' : noMediaYet ? 'waiting' : 'ok';
   return { state, findings };
 }

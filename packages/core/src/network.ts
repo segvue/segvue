@@ -65,6 +65,8 @@ export interface RequestRow {
   headroom: number | null;
   /** Served from the browser cache; left out of the timing figures. */
   cached: boolean;
+  /** Counted in the timing figures: it brought media, from the network, whole. */
+  timed?: boolean;
   /** CMCD the request carried, as text, and how many problems it has. */
   cmcd?: { text: string; problems: number; mode: 'query' | 'header' };
   /** Whether the CDN's cache had it, from the response headers. */
@@ -116,6 +118,11 @@ export interface NetworkSummary extends LiveFigures {
   keyFailCount: number;
   /** Stream requests the server refused with 401 or 403. */
   authFailCount: number;
+  /** Segment requests answered 425 (Too Early), and how many came in a row since the last segment that brought media. */
+  tooEarlyCount?: number;
+  tooEarlyRun?: number;
+  /** Whether a manifest the page loaded was live; null before one was read. */
+  streamLive?: boolean | null;
 }
 
 export interface NetworkSnapshot {
@@ -246,6 +253,9 @@ export class NetworkModel {
   private delivery = new DeliveryStats();
   /** How the page's live playlists move from load to load. */
   private live = new LiveTracker();
+  private tooEarlyCount = 0;
+  private tooEarlyRun = 0;
+  private streamLive: boolean | null = null;
   /** Numbers of $Time$ segments, kept from one MPD load to the next. */
   private dashNumbering = new DashTimeNumbering();
   /** Ids for manifest and request rows, stable for list keys. */
@@ -374,6 +384,10 @@ export class NetworkModel {
     const duration = this.durationOf(e);
 
     if (!noMedia) this.segmentCount += 1;
+    if (e.status === 425) {
+      this.tooEarlyCount += 1;
+      this.tooEarlyRun += 1;
+    } else if (!noMedia) this.tooEarlyRun = 0;
     if (cached) this.cachedCount += 1;
     if (!noMedia) this.delivery.add({ segment: true, cache, cdn: cdnOf(headers), http, phases, ttfbMs, fromCache });
     const headroom = timed ? this.stats.add({ startMs: e.startedAt + queuedMs, ttfbMs, downloadMs, bytes, duration, queuedMs }) : null;
@@ -392,6 +406,7 @@ export class NetworkModel {
       duration,
       headroom,
       cached,
+      timed,
       ...(cmcd ? { cmcd: { text: formatCmcd(cmcd.data), problems: cmcd.problems.length, mode: cmcd.mode } } : {}),
       ...(cache ? { cache } : {}),
       ...(http ? { http } : {}),
@@ -416,6 +431,11 @@ export class NetworkModel {
     return null;
   }
 
+  /** Once any manifest reads as live, the session is live; until then the newest one decides. */
+  private noteLive(live: boolean): void {
+    if (this.streamLive !== true) this.streamLive = live;
+  }
+
   /** The segment belongs to a low-latency MPD that offers segments before they're whole. */
   private chunkedSegment(url: string): boolean {
     for (const matchers of this.mpds.values()) {
@@ -429,6 +449,7 @@ export class NetworkModel {
     try {
       const mpd = parseMpd(text, url);
       if (!mpd) return;
+      this.noteLive(mpd.type === 'dynamic');
       setCapped(this.mpds, url, segmentMatchers(mpd), MAX_MPDS);
       if (t !== null) for (const w of dashLiveWindows(mpd, this.dashNumbering, `${playlistKey(url)} `)) this.live.observe(t, `${playlistKey(url)} ${w.key}`, w.first, w.last, w.segmentDuration);
     } catch {
@@ -455,6 +476,7 @@ export class NetworkModel {
       }
     }
     const live = !parsed.endList && parsed.playlistType?.toUpperCase() !== 'VOD' ? { targetDuration: parsed.targetDuration } : null;
+    this.noteLive(live !== null);
     // Requests arrive in start order; a cached copy says nothing about the server, so it's left out by the caller's t.
     if (live && t !== null && parsed.segments.length) {
       this.live.observe(t, playlistKey(url), parsed.mediaSequence, parsed.mediaSequence + parsed.segments.length - 1, parsed.targetDuration);
@@ -508,6 +530,9 @@ export class NetworkModel {
       keyCount: this.keyCount,
       keyFailCount: this.keyFailCount,
       authFailCount: this.authFailCount,
+      tooEarlyCount: this.tooEarlyCount,
+      tooEarlyRun: this.tooEarlyRun,
+      streamLive: this.streamLive,
     };
   }
 

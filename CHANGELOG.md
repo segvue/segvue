@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.2 (2026-12-29)
+
+- **Only 425 (Too Early) answers so far no longer read as all well** in the DevTools panel: the verdict waits for the first segment, and turns healthy once one arrives.
+- **425 that keeps coming** (three in a row with no segment between) gets its own note: the player asks for segments before they're ready, with its live sync and clock to check. On a stream that isn't live, 425 is read as the CDN refusing TLS early data.
+- **The slowest-request evidence** is picked from the same requests the first-byte figures count, so it no longer names a 425 left out of them; nor is a 425 listed as slow.
+- **425 shows in amber** in the request and status columns, not green.
+
 ## 1.1.1 (2026-12-29)
 
 - **Failed requests in the DevTools panel are counted by status over the whole session**, not only from the newest 2,000 rows, so an early 403 or 404 no longer turns into "no answer" with the network as the suspect. When no status holds most failures, the verdict says the statuses are mixed and names the places each points to; a tie no longer depends on the order requests came in.

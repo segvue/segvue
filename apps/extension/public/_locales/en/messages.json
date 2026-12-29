@@ -2925,6 +2925,38 @@
       }
     }
   },
+  "vTooEarlyNoMedia": {
+    "message": "The CDN answered 425 (Too Early) $COUNT$ times in a row, and no segment has arrived yet.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTooEarlyRepeat": {
+    "message": "The CDN answered 425 (Too Early) $COUNT$ times in a row: the player asks for segments before they're ready.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTooEarlyNotLive": {
+    "message": "$COUNT$ requests got 425 (Too Early) on a stream that isn't live.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTooEarlyNotLive_one": {
+    "message": "$COUNT$ request got 425 (Too Early) on a stream that isn't live.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "vEvFailedExample": {
     "message": "Latest"
   },
@@ -3001,6 +3033,12 @@
   },
   "vActCacheTtl": {
     "message": "Check the segments' cache lifetime at the CDN."
+  },
+  "vActClockSync": {
+    "message": "Check the manifest's clock source (UTCTiming); a player whose clock runs ahead asks too early."
+  },
+  "vActEarlyData": {
+    "message": "Check whether the CDN refuses TLS early data (0-RTT); outside live streams, that is what 425 means."
   },
   "vActPlaylistTtl": {
     "message": "Cache the live manifest for at most half the target duration."

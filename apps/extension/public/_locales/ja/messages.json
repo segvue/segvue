@@ -2925,6 +2925,38 @@
       }
     }
   },
+  "vTooEarlyNoMedia": {
+    "message": "CDNが425(Too Early)を$COUNT$回続けて返し、まだセグメントが届いていません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTooEarlyRepeat": {
+    "message": "CDNが425(Too Early)を$COUNT$回続けて返しました。プレーヤーが準備前のセグメントを要求しています。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTooEarlyNotLive": {
+    "message": "ライブではないストリームで$COUNT$件の要求が425(Too Early)を受けました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTooEarlyNotLive_one": {
+    "message": "ライブではないストリームで$COUNT$件の要求が425(Too Early)を受けました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "vEvFailedExample": {
     "message": "最新"
   },
@@ -3001,6 +3033,12 @@
   },
   "vActCacheTtl": {
     "message": "CDNでのセグメントのキャッシュ保持時間を確認します。"
+  },
+  "vActClockSync": {
+    "message": "マニフェストの時刻基準(UTCTiming)を確認します。時計が進んだプレーヤーは早すぎる要求をします。"
+  },
+  "vActEarlyData": {
+    "message": "CDNがTLSの早期データ(0-RTT)を拒否していないか確認します。ライブ以外では425はこの意味です。"
   },
   "vActPlaylistTtl": {
     "message": "ライブマニフェストは目標長の半分以下だけキャッシュします。"

@@ -2925,6 +2925,38 @@
       }
     }
   },
+  "vTooEarlyNoMedia": {
+    "message": "CDN이 425(Too Early)로 $COUNT$번 이어 답했고, 아직 받은 세그먼트가 없어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTooEarlyRepeat": {
+    "message": "CDN이 425(Too Early)로 $COUNT$번 이어 답했어요. 플레이어가 준비되기 전의 세그먼트를 요청해요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTooEarlyNotLive": {
+    "message": "라이브가 아닌 스트림에서 요청 $COUNT$개가 425(Too Early)를 받았어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vTooEarlyNotLive_one": {
+    "message": "라이브가 아닌 스트림에서 요청 $COUNT$개가 425(Too Early)를 받았어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "vEvFailedExample": {
     "message": "가장 최근"
   },
@@ -3001,6 +3033,12 @@
   },
   "vActCacheTtl": {
     "message": "CDN에서 세그먼트의 캐시 유지 시간을 확인해요."
+  },
+  "vActClockSync": {
+    "message": "매니페스트의 시계 기준(UTCTiming)을 확인해요. 시계가 앞선 플레이어는 너무 일찍 요청해요."
+  },
+  "vActEarlyData": {
+    "message": "CDN이 TLS 조기 데이터(0-RTT)를 거부하는지 확인해요. 라이브가 아니면 425는 이 뜻이에요."
   },
   "vActPlaylistTtl": {
     "message": "라이브 매니페스트는 목표 길이의 절반 이하로만 캐시해요."
