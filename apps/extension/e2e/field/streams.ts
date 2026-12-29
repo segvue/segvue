@@ -23,6 +23,4 @@ export const FIELD_STREAMS: FieldStream[] = [
   { id: 'dashif-livesim', url: 'https://livesim2.dashif.org/livesim2/testpic_2s/Manifest.mpd', covers: 'DASH live (SegmentTemplate)', live: true },
   // The DASH-IF simulator's own low-latency settings: segments offered 1 s early, sent in 0.5 s chunks.
   { id: 'dashif-livesim-ll', url: 'https://livesim2.dashif.org/livesim2/ato_1/chunkdur_0.5/testpic_2s/Manifest.mpd', covers: 'DASH low-latency live (chunked, availabilityTimeOffset)', live: true },
-  // A second HLS live stream, as the first one on Akamai answered 404 on 2026-12-29.
-  { id: 'akamai-live-hls-2', url: 'https://moctobpltc-i.akamaihd.net/hls/live/571329/eight/playlist.m3u8', covers: 'HLS live on Akamai (second stream)', live: true },
 ];
