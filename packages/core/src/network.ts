@@ -1,9 +1,10 @@
+import { MpdParseCache } from './mpd-cache';
 import { LiveTracker, type LiveFigures } from './live-tracker';
 import { dashLiveWindows, DashTimeNumbering } from './dash-live';
 import { playlistKey } from './token';
 import { CmcdStats, formatCmcd, parseCmcd, type CmcdFigures } from './cmcd';
 import { parseHlsPlaylist } from './hls-playlist';
-import { parseMpd, segmentMatchers, type DashSegmentMatcher } from './dash-mpd';
+import { segmentMatchers, type DashManifest, type DashSegmentMatcher } from './dash-mpd';
 import { RingBuffer, setCapped } from './ring';
 import { classifyResponse, emptyResponseCounts, type ResponseCounts } from './response';
 import { SegmentStats } from './metrics/segment-stats';
@@ -223,6 +224,8 @@ function stripQuery(url: string): string {
 
 export interface NetworkModelOptions {
   maxRequests?: number;
+  /** Reuse the parse of an MPD that comes back unchanged; every receipt is still observed. */
+  reuseMpdParse?: boolean;
 }
 
 export class NetworkModel {
@@ -243,6 +246,8 @@ export class NetworkModel {
   /** AES-128 key URLs (without query) named by captured playlists, so a refused key is still known as one. */
   private readonly keyUrls = new Map<string, true>();
   private readonly maxRequests: number;
+  private readonly reuseMpdParse: boolean;
+  private mpdCache: MpdParseCache;
 
   // Running totals that survive trimming.
   private requestCount = 0;
@@ -271,6 +276,8 @@ export class NetworkModel {
 
   constructor(options: NetworkModelOptions = {}) {
     this.maxRequests = options.maxRequests ?? 2000;
+    this.reuseMpdParse = options.reuseMpdParse ?? true;
+    this.mpdCache = new MpdParseCache(this.reuseMpdParse);
     this.requests = new RingBuffer(this.maxRequests);
   }
 
@@ -278,7 +285,7 @@ export class NetworkModel {
     // Ids keep counting up so rows from before and after a reset never share a key.
     const seq = this.seq;
     const manifestVersion = this.manifestVersion;
-    Object.assign(this, new NetworkModel({ maxRequests: this.maxRequests }));
+    Object.assign(this, new NetworkModel({ maxRequests: this.maxRequests, reuseMpdParse: this.reuseMpdParse }));
     this.seq = seq;
     this.manifestVersion = manifestVersion + 1;
   }
@@ -455,13 +462,24 @@ export class NetworkModel {
     return false;
   }
 
+  /** Matchers built once per parse, so an MPD that comes back unchanged reuses them with its parse. */
+  private readonly matchers = new WeakMap<DashManifest, DashSegmentMatcher[]>();
+  private matchersOf(mpd: DashManifest): DashSegmentMatcher[] {
+    let m = this.matchers.get(mpd);
+    if (!m) {
+      m = segmentMatchers(mpd);
+      this.matchers.set(mpd, m);
+    }
+    return m;
+  }
+
   /** Keeps segment matchers from a DASH manifest the page loaded, and follows a live one from load to load. */
   private indexMpd(url: string, text: string, t: number | null = null): void {
     try {
-      const mpd = parseMpd(text, url);
+      const mpd = this.mpdCache.parse(text, url);
       if (!mpd) return;
       this.noteLive(mpd.type === 'dynamic');
-      setCapped(this.mpds, url, segmentMatchers(mpd), MAX_MPDS);
+      setCapped(this.mpds, url, this.matchersOf(mpd), MAX_MPDS);
       if (t !== null) for (const w of dashLiveWindows(mpd, this.dashNumbering, `${playlistKey(url)} `)) this.live.observe(t, `${playlistKey(url)} ${w.key}`, w.first, w.last, w.segmentDuration);
     } catch {
       // A manifest we can't read: segments stay without durations.

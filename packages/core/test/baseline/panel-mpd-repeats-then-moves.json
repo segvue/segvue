@@ -1,0 +1,91 @@
+{
+  "figures": {
+    "playlistStallCount": 1,
+    "maxNoNewSegmentMs": 10000,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "requestCount": 8,
+    "segmentCount": 0,
+    "failedCount": 0,
+    "totalBytes": 8000000,
+    "avgThroughputBps": null,
+    "medianTtfbMs": null,
+    "p95TtfbMs": null,
+    "p95DownloadMs": null,
+    "minHeadroom": null,
+    "p10Headroom": null,
+    "slowShare": null,
+    "slowCount": 0,
+    "medianQueuedMs": null,
+    "cachedCount": 0,
+    "cmcd": null,
+    "keyCount": 0,
+    "keyFailCount": 0,
+    "authFailCount": 0,
+    "tooEarlyCount": 0,
+    "tooEarlyRun": 0,
+    "streamLive": true
+  },
+  "assessment": {
+    "levels": {
+      "liveChanges": "warn"
+    },
+    "notes": [
+      {
+        "level": "warn",
+        "key": "liveChanges",
+        "message": "notePlaylistStalled",
+        "values": [
+          {
+            "count": 1
+          },
+          {
+            "duration": 10000
+          }
+        ]
+      }
+    ]
+  },
+  "verdict": {
+    "state": "warn",
+    "findings": [
+      {
+        "id": "liveStalled",
+        "level": "warn",
+        "headline": {
+          "message": "vLiveStalled",
+          "values": [
+            {
+              "duration": 10000
+            }
+          ]
+        },
+        "suspects": [
+          "packager",
+          "origin"
+        ],
+        "cleared": [],
+        "evidence": [
+          {
+            "message": "vEvNoNewSegment",
+            "values": [
+              {
+                "count": 1
+              },
+              {
+                "duration": 10000
+              }
+            ]
+          }
+        ],
+        "actions": [
+          "vActCheckPackager",
+          "vActCheckOriginManifest"
+        ],
+        "stats": [
+          "liveChanges"
+        ]
+      }
+    ]
+  }
+}

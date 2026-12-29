@@ -7,22 +7,45 @@ import type { TimelineEntry, TimelineStall } from './types';
 export type TimelineProblem =
   | { kind: 'failed' | 'aborted' | 'tooEarly'; at: number; entry: TimelineEntry }
   | { kind: 'gap'; at: number; length: number; entry: TimelineEntry }
-  | { kind: 'stall'; at: number; stall: TimelineStall };
+  | { kind: 'stall'; at: number; stall: TimelineStall; minor?: true };
 
 /** What a timeline entry's answer means, from the same status table as the panel's requests. */
 export function entryAnswer(e: Pick<TimelineEntry, 'status' | 'httpStatus'>): ResponseClass {
   return e.status === 'ok' ? 'media' : classifyAbandoned(e.status, e.httpStatus);
 }
 
-/** Failed and abandoned requests, holes between segments and stalls, in media order. */
-export function timelineProblems(entries: readonly TimelineEntry[], stalls: readonly TimelineStall[]): TimelineProblem[] {
+/**
+ * Failed and abandoned requests, holes between segments and stalls, in media
+ * order. With `tinyStalls` (the session-wide rule in diagnosis.ts: at most two
+ * stalls, under 250 ms in all) the stalls stay listed, with their own length,
+ * but as minor, so the count on the timeline says what the notes say.
+ */
+export function timelineProblems(entries: readonly TimelineEntry[], stalls: readonly TimelineStall[], opts: { tinyStalls?: boolean } = {}): TimelineProblem[] {
   const out: TimelineProblem[] = [];
   for (const e of entries) {
     if (e.status !== 'ok') out.push({ kind: entryAnswer(e) === 'tooEarly' ? 'tooEarly' : e.status, at: e.start, entry: e });
     if (e.gapBefore !== null) out.push({ kind: 'gap', at: e.start - e.gapBefore, length: e.gapBefore, entry: e });
   }
-  for (const s of stalls) out.push({ kind: 'stall', at: s.position, stall: s });
+  for (const s of stalls) out.push({ kind: 'stall', at: s.position, stall: s, ...(opts.tinyStalls ? { minor: true as const } : {}) });
   return out.sort((a, b) => a.at - b.at);
+}
+
+/** Problems that count: a minor one is still listed, but not counted. */
+export const problemCount = (problems: readonly TimelineProblem[]): number => problems.filter((p) => !(p.kind === 'stall' && p.minor)).length;
+
+/** Same kind and the same segment number, or with no number the same media position: what ties a retry to the attempt before it. */
+const sameSegment = (a: TimelineEntry, b: TimelineEntry): boolean =>
+  a.kind === b.kind && (a.sn !== null && b.sn !== null ? a.sn === b.sn && Math.abs(a.start - b.start) < 1 : a.sn === null && b.sn === null && Math.abs(a.start - b.start) < 0.05);
+
+/**
+ * The later attempt that brought a failed or abandoned segment after all, if
+ * the player's own segment number and position tie them; null when nothing
+ * does. Attempts stay as they are: this only says how the segment ended.
+ */
+export function recoveredBy(entry: TimelineEntry, entries: readonly TimelineEntry[]): TimelineEntry | null {
+  if (entry.status === 'ok') return null;
+  for (const x of entries) if (x !== entry && x.status === 'ok' && x.t >= entry.t && sameSegment(x, entry)) return x;
+  return null;
 }
 
 const round = (x: number | null, digits = 3) => (x === null ? null : Math.round(x * 10 ** digits) / 10 ** digits);

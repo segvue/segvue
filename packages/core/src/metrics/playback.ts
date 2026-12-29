@@ -26,6 +26,9 @@ type PlaybackFigures = Pick<
   | 'tooEarlyCount'
 >;
 
+/** An error report this close to a failed download of the same address is that failure, not another. */
+const SAME_FAILURE_MS = 1000;
+
 /** Startup, stalls, seeks, errors and abandoned downloads. */
 export class PlaybackCollector {
   private playRequestT: number | null = null;
@@ -46,6 +49,8 @@ export class PlaybackCollector {
   private abandonedBytes = 0;
   private abandonedMs = 0;
   private tooEarlyCount = 0;
+  /** The last segment download the player reported as failed: its error report is the same failure, counted once. */
+  private lastFailedSegment: { url: string; t: number } | null = null;
 
   constructor(private readonly ctx: MetricContext) {}
 
@@ -87,7 +92,9 @@ export class PlaybackCollector {
       }
       case 'error': {
         const stallRelated = STALL_CODES.has(e.code);
-        if (!stallRelated) this.errorCount += 1;
+        // hls.js reports a failed segment twice, as a failed download and as an error; the download already counts it.
+        const sameFailure = !e.fatal && e.url !== undefined && this.lastFailedSegment?.url === e.url && Math.abs(e.t - this.lastFailedSegment.t) <= SAME_FAILURE_MS;
+        if (!stallRelated && !sameFailure) this.errorCount += 1;
         if (e.fatal) {
           this.fatalErrorCount += 1;
           this.fatalError ??= { t: e.t, category: e.category, code: e.code, url: e.url ?? null, status: e.status && e.status > 0 ? e.status : null };
@@ -104,6 +111,7 @@ export class PlaybackCollector {
       case 'segmentAbandoned': {
         const durationMs = Math.max(0, e.tEnd - e.tRequest);
         const bytes = Math.max(0, e.bytes);
+        if (e.reason === 'failed' && e.url) this.lastFailedSegment = { url: e.url, t: e.t };
         if (classifyAbandoned(e.reason, e.status) === 'tooEarly') {
           this.tooEarlyCount += 1;
           return;

@@ -13,6 +13,8 @@ export interface AggregatorOptions {
   maxStats?: number;
   /** Segment requests kept for the timeline, and stalls. */
   maxTimeline?: number;
+  /** Reuse the parse of an MPD that comes back unchanged; every receipt is still observed. */
+  reuseMpdParse?: boolean;
 }
 
 export const DEFAULT_OPTIONS: Required<AggregatorOptions> = {
@@ -22,6 +24,7 @@ export const DEFAULT_OPTIONS: Required<AggregatorOptions> = {
   lowBufferSeconds: 10,
   maxStats: 5000,
   maxTimeline: 3000,
+  reuseMpdParse: true,
 };
 
 /** What every collector may use: options, the clock, the log and the change counters. */

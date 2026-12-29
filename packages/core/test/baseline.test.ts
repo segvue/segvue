@@ -46,8 +46,9 @@ describe('baseline', () => {
   for (const [name, capture] of Object.entries(cases)) {
     it(name, () => {
       const now = replayCapture(capture);
-      // The same capture always gives the same result.
+      // The same capture always gives the same result, with the MPD parse reused or not.
       expect(replayCapture(capture)).toEqual(now);
+      expect(replayCapture(capture, { reuseMpdParse: false })).toEqual(now);
       const file = `${BASELINE}${name}.json`;
       if (UPDATE || !existsSync(file)) {
         if (!UPDATE) throw new Error(`No baseline for ${name}: record it with UPDATE_BASELINE=1`);

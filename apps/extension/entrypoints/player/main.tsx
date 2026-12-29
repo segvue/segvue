@@ -1,7 +1,7 @@
 import { useComputed, useSignal } from '@preact/signals';
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { assessPlayback, detectProtocol, hasRequestOptions, resolveGoal, timelineProblems, isStreamUrl, KEY_SYSTEM_NAME, parseHeaderLines, verdictOf, type HeaderProblem, type LicenseOptions, type LicenseSystem, type RequestOptions, type StreamProtocol } from '@segvue/core';
+import { assessPlayback, detectProtocol, hasRequestOptions, onlyTinyStalls, problemCount, resolveGoal, timelineProblems, isStreamUrl, KEY_SYSTEM_NAME, parseHeaderLines, verdictOf, type HeaderProblem, type LicenseOptions, type LicenseSystem, type RequestOptions, type StreamProtocol } from '@segvue/core';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { EventLog } from '@/src/components/EventLog';
 import { ExportMenu } from '@/src/components/ExportMenu';
@@ -103,7 +103,11 @@ function App() {
     document.getElementById('event-log')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, []);
   // Shown on the timeline tab while the charts are open, so a new problem isn't missed.
-  const problemCount = useComputed(() => timelineProblems(playback.timeline.value, playback.stalls.value).length).value;
+  const tinyStalls = useComputed(() => {
+    const s = playback.summary.value;
+    return s !== null && onlyTinyStalls(s);
+  }).value;
+  const problemTotal = useComputed(() => problemCount(timelineProblems(playback.timeline.value, playback.stalls.value, { tinyStalls }))).value;
 
   const play = useCallback(
     (url: string, type: ProtocolChoice) => {
@@ -436,7 +440,7 @@ function App() {
                   onClick={() => (chartTab.value = tab)}
                 >
                   {tab === 'charts' ? t('tabCharts') : t('tabTimeline')}
-                  {tab === 'timeline' && chartTab.value !== 'timeline' && problemCount > 0 && <span class="pill danger tab-badge">{t('tabProblems', String(problemCount))}</span>}
+                  {tab === 'timeline' && chartTab.value !== 'timeline' && problemTotal > 0 && <span class="pill danger tab-badge">{t('tabProblems', String(problemTotal))}</span>}
                 </button>
               ))}
             </div>
@@ -452,6 +456,7 @@ function App() {
                     samples={playback.samples}
                     inspection={state.inspection.value}
                     live={playback.summary.value?.live === true}
+                    tinyStalls={tinyStalls}
                     video={player.video}
                     onShowLog={showLog}
                     onExport={player.exportTimeline}

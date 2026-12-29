@@ -1,5 +1,5 @@
+import { MpdParseCache } from './mpd-cache';
 import { tokenExpiry } from './token';
-import { parseMpd } from './dash-mpd';
 import { dashLiveWindows, DashTimeNumbering } from './dash-live';
 import { sampleColumns, segmentColumns } from './columns';
 import { DEFAULT_OPTIONS, type AggregatorOptions, type MetricContext } from './metrics/context';
@@ -27,6 +27,7 @@ const MAX_MPD_CHARS = 16_000_000;
 
 export class Aggregator {
   private readonly opts: Required<AggregatorOptions>;
+  private mpdCache: MpdParseCache;
   private session: SessionEvent | null = null;
   private lastT = 0;
   private log: RingBuffer<LogEntry>;
@@ -47,6 +48,7 @@ export class Aggregator {
 
   constructor(options: AggregatorOptions = {}) {
     this.opts = { ...DEFAULT_OPTIONS, ...options };
+    this.mpdCache = new MpdParseCache(this.opts.reuseMpdParse);
     this.log = new RingBuffer(this.opts.maxLog);
     this.build();
   }
@@ -77,6 +79,7 @@ export class Aggregator {
     this.log = new RingBuffer(this.opts.maxLog);
     this.epoch += 1;
     this.dashNumbering = new DashTimeNumbering();
+    this.mpdCache = new MpdParseCache(this.opts.reuseMpdParse);
     for (const part of Object.keys(this.versions) as (keyof SnapshotVersions)[]) this.versions[part] += 1;
     this.build();
   }
@@ -138,7 +141,7 @@ export class Aggregator {
     if (text.length > MAX_MPD_CHARS) return;
     let mpd;
     try {
-      mpd = parseMpd(text, url);
+      mpd = this.mpdCache.parse(text, url);
     } catch {
       return;
     }

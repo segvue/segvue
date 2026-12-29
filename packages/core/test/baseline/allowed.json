@@ -1,13 +1,72 @@
 [
-  { "case": "panel-204-302-304", "path": "figures.segmentCount", "reason": "1.2.0 status table: 204, 302 and 304 bring no media, so only the two 200s are segments." },
-  { "case": "panel-204-302-304", "path": "figures.avgThroughputBps", "reason": "1.2.0 status table: the 204, 302 and 304 bodies no longer count as downloaded media." },
-  { "case": "panel-cancelled-and-no-answer", "path": "figures.failedCount", "reason": "1.2.0 status table: a request the page called off is a cancel, not a failure; the one with no answer still fails." },
-  { "case": "panel-cancelled-and-no-answer", "path": "assessment.notes[0].values[0].count", "reason": "Follows the failure count: the cancel is no longer one." },
-  { "case": "panel-cancelled-and-no-answer", "path": "verdict.findings[0].headline.values[0].count", "reason": "Follows the failure count: the cancel is no longer one." },
-  { "case": "panel-status-edges", "path": "figures.*", "reason": "1.2.0 status table: 301, 307, 205 and 103 bring no media and 600 is past the table, so only 599 fails and only the two 200s are segments." },
-  { "case": "panel-status-edges", "path": "assessment.notes[0].*", "reason": "Follows the failure count: one failure (599) instead of two." },
-  { "case": "panel-status-edges", "path": "verdict.*", "reason": "One 599 in eight requests is a warning, not a bad session; 600 was a failure only because 1.1.2 read every status from 400 up as one." },
-  { "case": "player-dash-425-given-up", "path": "figures.abandoned*", "reason": "1.2.0 status table: a segment the player gave up on after a 425 asked ahead of the edge; it is counted in tooEarlyCount, not as abandoned. The 404 still is." },
-  { "case": "player-dash-425-given-up", "path": "assessment.levels.abandoned", "reason": "Follows the abandoned count: a single 404 is below the warning, which starts at 3." },
-  { "case": "player-dash-425-given-up", "path": "assessment.notes.length", "reason": "Follows the abandoned count." }
+  {
+    "case": "panel-204-302-304",
+    "path": "figures.segmentCount",
+    "reason": "1.2.0 status table: 204, 302 and 304 bring no media, so only the two 200s are segments."
+  },
+  {
+    "case": "panel-204-302-304",
+    "path": "figures.avgThroughputBps",
+    "reason": "1.2.0 status table: the 204, 302 and 304 bodies no longer count as downloaded media."
+  },
+  {
+    "case": "panel-cancelled-and-no-answer",
+    "path": "figures.failedCount",
+    "reason": "1.2.0 status table: a request the page called off is a cancel, not a failure; the one with no answer still fails."
+  },
+  {
+    "case": "panel-cancelled-and-no-answer",
+    "path": "assessment.notes[0].values[0].count",
+    "reason": "Follows the failure count: the cancel is no longer one."
+  },
+  {
+    "case": "panel-cancelled-and-no-answer",
+    "path": "verdict.findings[0].headline.values[0].count",
+    "reason": "Follows the failure count: the cancel is no longer one."
+  },
+  {
+    "case": "panel-status-edges",
+    "path": "figures.*",
+    "reason": "1.2.0 status table: 301, 307, 205 and 103 bring no media and 600 is past the table, so only 599 fails and only the two 200s are segments."
+  },
+  {
+    "case": "panel-status-edges",
+    "path": "assessment.notes[0].*",
+    "reason": "Follows the failure count: one failure (599) instead of two."
+  },
+  {
+    "case": "panel-status-edges",
+    "path": "verdict.*",
+    "reason": "One 599 in eight requests is a warning, not a bad session; 600 was a failure only because 1.1.2 read every status from 400 up as one."
+  },
+  {
+    "case": "player-dash-425-given-up",
+    "path": "figures.abandoned*",
+    "reason": "1.2.0 status table: a segment the player gave up on after a 425 asked ahead of the edge; it is counted in tooEarlyCount, not as abandoned. The 404 still is."
+  },
+  {
+    "case": "player-dash-425-given-up",
+    "path": "assessment.levels.abandoned",
+    "reason": "Follows the abandoned count: a single 404 is below the warning, which starts at 3."
+  },
+  {
+    "case": "player-dash-425-given-up",
+    "path": "assessment.notes.length",
+    "reason": "Follows the abandoned count."
+  },
+  {
+    "case": "player-hls-failed-then-retried",
+    "path": "figures.errorCount",
+    "reason": "1.2.0 PR 3: hls.js reports one failed segment as a failed download and as an error; the download counts it, the error report no longer counts a second time."
+  },
+  {
+    "case": "player-hls-failed-then-retried",
+    "path": "assessment.levels.errors",
+    "reason": "Follows the error count: the only error was the failed download, which came through on the retry."
+  },
+  {
+    "case": "player-hls-failed-then-retried",
+    "path": "assessment.notes.length",
+    "reason": "Follows the error count."
+  }
 ]
