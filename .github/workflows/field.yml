@@ -31,7 +31,11 @@ jobs:
         run: pnpm --filter @segvue/extension exec playwright test -c playwright.field.config.ts
       - name: Report
         if: always()
-        run: cat apps/extension/field-report/field-report.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          cat apps/extension/field-report/field-report.md >> "$GITHUB_STEP_SUMMARY" || true
+          # Also in the log, where it can be read without downloading the artifact.
+          cat apps/extension/field-report/field-report.md || true
+          cat apps/extension/field-report/field-report.json || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
