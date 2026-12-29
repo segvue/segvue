@@ -209,7 +209,7 @@ export const TimelinePanel = memo(function TimelinePanel(props: Props) {
 
   // The visible span in numbers, and the whole session with its problems.
   const visVideo = video.filter((e) => e.status === 'ok' && !e.part);
-  const heads = visVideo.filter((e) => e.downloadMs > 0).map((e) => (e.duration * 1000) / e.downloadMs);
+  const heads = visVideo.map(headroomOf).filter((h): h is number => h !== null);
   const avgHead = heads.length ? heads.reduce((a, b) => a + b, 0) / heads.length : null;
   const visProblems = problems.filter((p) => p.at >= from && p.at <= to).length;
   const whole = Math.max(1, last - first);
@@ -470,7 +470,7 @@ function Detail(props: {
     { k: t('tlSize'), v: formatBytes(e.bytes) },
     { k: t('tlTtfb'), v: formatMs(e.ttfbMs) },
     { k: t('tlDownload'), v: formatMs(e.downloadMs) },
-    { k: t('tlHeadroom'), v: e.status === 'ok' && e.downloadMs > 0 ? formatRatio((e.duration * 1000) / e.downloadMs) : DASH },
+    { k: t('tlHeadroom'), v: headroomOf(e) !== null ? formatRatio(headroomOf(e) as number) : DASH },
     ...context,
   ];
   return (
@@ -506,4 +506,10 @@ function Detail(props: {
       </div>
     </>
   );
+}
+
+/** The segment's headroom as the summary counts it; sessions exported earlier carry none, so it is worked out the old way. */
+function headroomOf(e: TimelineEntry): number | null {
+  if (e.headroom !== undefined) return e.headroom;
+  return e.status === 'ok' && !e.part && e.downloadMs > 0 ? (e.duration * 1000) / e.downloadMs : null;
 }

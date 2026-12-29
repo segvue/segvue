@@ -547,6 +547,8 @@ export interface TimelineEntry {
   /** Seconds missing between the previous segment of the same kind and this one, when their numbers follow on. */
   gapBefore: number | null;
   part: boolean;
+  /** Seconds of media per second of download, as the summary counts it: null for parts, segments read while being made, subtitles and failures. */
+  headroom?: number | null;
 }
 
 /** A stall on the media timeline: where playback stood, when it began, and how long it lasted (null while it goes on). */

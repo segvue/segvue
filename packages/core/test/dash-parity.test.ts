@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { Aggregator, NetworkModel, dashLiveWindows, parseMpd, type NetRequest, type RawEvent } from '../src';
+import { Aggregator, DashTimeNumbering, LiveTracker, NetworkModel, dashLiveWindows, parseMpd, type NetRequest, type RawEvent } from '../src';
 
 const session = { type: 'session', t: 0, url: 'https://cdn.example/live.mpd', protocol: 'dash', engine: 'dash.js' } as RawEvent;
 
@@ -228,5 +228,42 @@ describe('DASH manifest check', () => {
     const codes = (m: ReturnType<typeof mpd>) => checkMpd(m).map((f) => f.code);
     expect(codes(mpd(audio('1', 'en', rep('a')) + audio('2', 'ko', rep('b'))))).not.toContain('dashDuplicateBandwidth');
     expect(codes(mpd(audio('1', 'en', rep('a') + rep('b'))))).toContain('dashDuplicateBandwidth');
+  });
+});
+
+describe('live DASH $Time$ numbering', () => {
+  /** A live MPD with one video timeline, from [start, duration] pairs in seconds. */
+  const timed = (segments: Array<[number, number]>) =>
+    parseMpd(
+      `<?xml version="1.0"?>
+<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" type="dynamic" availabilityStartTime="2026-01-01T00:00:00Z" minimumUpdatePeriod="PT2S">
+  <Period id="p" start="PT0S">
+    <AdaptationSet id="1" contentType="video" mimeType="video/mp4">
+      <SegmentTemplate timescale="1" media="v-$Time$.m4s">
+        <SegmentTimeline>${segments.map(([t, d]) => `<S t="${t}" d="${d}"/>`).join('')}</SegmentTimeline>
+      </SegmentTemplate>
+      <Representation id="v1" bandwidth="1000000" codecs="avc1.4d401f"/>
+    </AdaptationSet>
+  </Period>
+</MPD>`,
+      'https://cdn.example/live.mpd',
+    )!;
+  const follow = (...loads: Array<Array<[number, number]>>) => {
+    const numbering = new DashTimeNumbering();
+    const live = new LiveTracker();
+    const changes = loads.flatMap((load, i) => dashLiveWindows(timed(load), numbering).flatMap((w) => live.observe(i * 2000, w.key, w.first, w.last, w.segmentDuration)));
+    return { changes, figures: live.figures() };
+  };
+
+  it('keeps numbers moving forward when the typical segment length changes', () => {
+    const { changes, figures } = follow([[1000, 2], [1002, 2], [1004, 3]], [[1002, 2], [1004, 3], [1007, 3]], [[1004, 3], [1007, 3], [1010, 3]]);
+    expect(changes).toEqual([]);
+    expect(figures.playlistResetCount).toBe(0);
+  });
+
+  it('still tells a restart and segments that left unseen', () => {
+    expect(follow([[1000, 2], [1002, 2]], [[0, 2], [2, 2]]).figures.playlistResetCount).toBe(1);
+    const skipped = follow([[1000, 2], [1002, 2]], [[1008, 2], [1010, 2]]);
+    expect(skipped.changes).toMatchObject([{ kind: 'playlistSkipped', count: 2 }]);
   });
 });

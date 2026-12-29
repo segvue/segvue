@@ -1,10 +1,11 @@
 import { LiveTracker, type LiveFigures } from './live-tracker';
-import { dashLiveWindows } from './dash-live';
+import { dashLiveWindows, DashTimeNumbering } from './dash-live';
 import { playlistKey } from './token';
 import { CmcdStats, formatCmcd, parseCmcd, type CmcdFigures } from './cmcd';
 import { parseHlsPlaylist } from './hls-playlist';
 import { parseMpd, segmentMatchers, type DashSegmentMatcher } from './dash-mpd';
 import { RingBuffer, setCapped } from './ring';
+import { requestFailed } from './verdict';
 import { SegmentStats } from './metrics/segment-stats';
 import { cacheStatus, cdnOf, DeliveryStats, httpVersionOf, maxAgeOf, phasesOf, type CacheStatus, type DeliveryFigures, type RequestPhases } from './delivery';
 
@@ -90,6 +91,8 @@ export interface NetworkSummary extends LiveFigures {
   requestCount: number;
   segmentCount: number;
   failedCount: number;
+  /** Failed requests by status over the whole session (0 is no answer), most first; the request list keeps only the newest. */
+  failedStatuses?: Array<{ status: number; count: number }>;
   totalBytes: number;
   /** Bytes over the time any download was in progress (overlaps count once), queue excluded. */
   avgThroughputBps: number | null;
@@ -231,6 +234,7 @@ export class NetworkModel {
   private requestCount = 0;
   private segmentCount = 0;
   private failedCount = 0;
+  private readonly failedByStatus = new Map<number, number>();
   private keyCount = 0;
   private keyFailCount = 0;
   private authFailCount = 0;
@@ -242,6 +246,8 @@ export class NetworkModel {
   private delivery = new DeliveryStats();
   /** How the page's live playlists move from load to load. */
   private live = new LiveTracker();
+  /** Numbers of $Time$ segments, kept from one MPD load to the next. */
+  private dashNumbering = new DashTimeNumbering();
   /** Ids for manifest and request rows, stable for list keys. */
   private seq = 0;
 
@@ -311,8 +317,13 @@ export class NetworkModel {
     if (this.origin === null) this.origin = e.startedAt;
     const t = e.startedAt - this.origin;
     this.requestCount += 1;
-    const failed = e.status === 0 || e.status >= 400;
-    if (failed) this.failedCount += 1;
+    const failed = requestFailed(e);
+    // Only an answered request carries media; a 425 (Too Early) isn't a failure, but it brought no segment either.
+    const noMedia = failed || e.status === 425;
+    if (failed) {
+      this.failedCount += 1;
+      this.failedByStatus.set(e.status, (this.failedByStatus.get(e.status) ?? 0) + 1);
+    }
     if (e.status === 401 || e.status === 403) this.authFailCount += 1;
     if (kind === 'key') {
       this.keyCount += 1;
@@ -334,8 +345,8 @@ export class NetworkModel {
       let live: { targetDuration: number | null } | null = null;
       if (e.content !== undefined) {
         this.keepBody(e.url, e.content);
-        if (kind === 'hlsManifest') ({ playlistType, live } = this.indexPlaylist(e.url, e.content, failed || fromCache ? null : t));
-        else this.indexMpd(e.url, e.content, failed || fromCache ? null : t);
+        if (kind === 'hlsManifest') ({ playlistType, live } = this.indexPlaylist(e.url, e.content, noMedia || fromCache ? null : t));
+        else this.indexMpd(e.url, e.content, noMedia || fromCache ? null : t);
       }
       this.delivery.add({
         segment: false,
@@ -345,7 +356,7 @@ export class NetworkModel {
         phases,
         ttfbMs: ttfbFromTimings(e.timings),
         fromCache,
-        ...(live && !failed ? { livePlaylist: { maxAge: maxAgeOf(headers), targetDuration: live.targetDuration } } : {}),
+        ...(live && !noMedia ? { livePlaylist: { maxAge: maxAgeOf(headers), targetDuration: live.targetDuration } } : {}),
       });
       this.manifests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, bytes, playlistType });
       this.manifestVersion += 1;
@@ -358,13 +369,13 @@ export class NetworkModel {
     const ttfbMs = Math.min(downloadMs, ttfbFromTimings(e.timings));
     // A cached response says nothing about the network: keep the row, leave it out of the figures.
     // Nor does a low-latency DASH segment read while it was being made: its time includes the encoder's.
-    const timed = !failed && !cached && !this.chunkedSegment(e.url);
+    const timed = !noMedia && !cached && !this.chunkedSegment(e.url);
     const throughputBps = downloadMs > 0 && timed ? (bytes * 8 * 1000) / downloadMs : null;
     const duration = this.durationOf(e);
 
-    if (!failed) this.segmentCount += 1;
+    if (!noMedia) this.segmentCount += 1;
     if (cached) this.cachedCount += 1;
-    if (!failed) this.delivery.add({ segment: true, cache, cdn: cdnOf(headers), http, phases, ttfbMs, fromCache });
+    if (!noMedia) this.delivery.add({ segment: true, cache, cdn: cdnOf(headers), http, phases, ttfbMs, fromCache });
     const headroom = timed ? this.stats.add({ startMs: e.startedAt + queuedMs, ttfbMs, downloadMs, bytes, duration, queuedMs }) : null;
 
     this.requests.push({
@@ -419,7 +430,7 @@ export class NetworkModel {
       const mpd = parseMpd(text, url);
       if (!mpd) return;
       setCapped(this.mpds, url, segmentMatchers(mpd), MAX_MPDS);
-      if (t !== null) for (const w of dashLiveWindows(mpd)) this.live.observe(t, `${playlistKey(url)} ${w.key}`, w.first, w.last, w.segmentDuration);
+      if (t !== null) for (const w of dashLiveWindows(mpd, this.dashNumbering, `${playlistKey(url)} `)) this.live.observe(t, `${playlistKey(url)} ${w.key}`, w.first, w.last, w.segmentDuration);
     } catch {
       // A manifest we can't read: segments stay without durations.
     }
@@ -488,6 +499,7 @@ export class NetworkModel {
       requestCount: this.requestCount,
       segmentCount: this.segmentCount,
       failedCount: this.failedCount,
+      failedStatuses: [...this.failedByStatus.entries()].map(([status, count]) => ({ status, count })).sort((a, b) => b.count - a.count),
       totalBytes: this.totalBytes,
       ...this.stats.figures(),
       cachedCount: this.cachedCount,

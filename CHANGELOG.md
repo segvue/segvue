@@ -4,6 +4,22 @@
 
 - **GitHub Sponsors:** the About page, the note after an export, the README and the repository's Sponsor button now link to the segvue organization's GitHub Sponsors page, beside PayPal.
 
+## 1.1.1 (2026-12-29)
+
+- **Failed requests in the DevTools panel are counted by status over the whole session**, not only from the newest 2,000 rows, so an early 403 or 404 no longer turns into "no answer" with the network as the suspect. When no status holds most failures, the verdict says the statuses are mixed and names the places each points to; a tie no longer depends on the order requests came in.
+- **425 (Too Early) from a live DASH edge isn't a failure:** the player asked ahead of the edge and asks again.
+- **One or two stalls too short to notice** (under 250 ms in all) no longer raise a verdict or a note.
+- **Singular wording in English:** "Playback stalled once", "1 request failed" and the like, instead of "1 times" and "1 requests".
+- **Live DASH with `$Time$` segments of mixed lengths** no longer logs a restart when the typical length changes: a segment keeps its number from one MPD load to the next, found by its start time.
+- **Timeline headroom for low-latency DASH** matches the summary: a segment read while being made shows no headroom, so the visible-range average and a segment's record no longer read about 1.05× from the encoder's wait.
+- **After the analysis worker stops**, Save, Export and the panel's CSV button are greyed out instead of failing when pressed; the timeline and Compare still open.
+- **dash.js audio switches are timed:** dash.js reports a change twice, and the second report no longer logs an untimed switch.
+- **A 425 (Too Early) stays out of the segment count and speed** in the DevTools panel too, as it brought no segment.
+- **When most failures got no answer**, the panel says how many of them did ("3 requests failed, 2 of them without an answer") and lists what the others got back.
+- **A stall too short to notice at an ad break or DASH period edge** no longer raises the ad-edge note while the verdict says all is well.
+- **Three quality drops still raise a verdict** when the only stall was too short to notice.
+- **hls.js cancelling its own load** (a quality switch or a seek) is no longer logged as an error.
+
 ## 1.1.0 (2026-12-28)
 
 - **Verdict first:** the player page now opens on a verdict that reads the figures together: what is wrong and what it means for viewers, where it most likely comes from and what is ruled out, the figures behind it and what to try, with **Copy evidence** for a ticket. Four viewer figures follow (first frame, stalls with their share of watching, quality seen, live delay or buffer); every other figure is folded. A failed start is told apart by HTTP status, so a 404 no longer offers site access as the fix; a session that failed before any segment hides its empty figures and charts. The start-up time shows the time from opening when the stream was loaded before Play, the "low-latency live" goal is now just "live", and the page no longer runs wider than a phone screen.

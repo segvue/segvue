@@ -398,7 +398,7 @@ function App() {
               <div class="panel-head">
                 <h2>{t('sectionSummary')}</h2>
                 <div class="head-actions">
-                  <button type="button" class="small save-session" disabled={state.saved.value === 'saving'} onClick={player.save}>
+                  <button type="button" class="small save-session" disabled={state.saved.value === 'saving' || state.coreStopped.value} onClick={player.save}>
                     <Icon name="database" size={14} />
                     {state.saved.value === 'saved' ? t('sessionSaved') : state.saved.value === 'failed' ? t('sessionSaveFailed') : t('sessionSave')}
                   </button>
@@ -406,6 +406,7 @@ function App() {
                     {t('compareOpen')}
                   </a>
                 <ExportMenu
+                  disabled={state.coreStopped.value}
                   items={[
                     { id: 'json', label: 'exportJson', onSelect: () => player.exportAs('json') },
                     { id: 'segments', label: 'exportSegments', onSelect: () => player.exportAs('segmentsCsv') },

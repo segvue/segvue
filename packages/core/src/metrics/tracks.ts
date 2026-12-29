@@ -42,6 +42,8 @@ export class TrackCollector {
       case 'switched': {
         const start = this.pending[e.kind];
         const requested = this.requested[e.kind];
+        // dash.js tells of one change twice; the second, with nothing asked and the same track, is no change.
+        if (start === null && !requested && this.picked[e.kind] && e.label === this.current[e.kind]) return;
         this.pending[e.kind] = null;
         this.requested[e.kind] = false;
         this.current[e.kind] = e.label;

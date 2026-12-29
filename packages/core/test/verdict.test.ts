@@ -90,6 +90,31 @@ describe('verdict while playing', () => {
   });
 });
 
+describe('tiny stalls', () => {
+  it("leave the verdict alone when one or two stalls are too short to notice", () => {
+    expect(judge(summary({ stallCount: 1, totalStallMs: 36 })).state).toBe('ok');
+    expect(judge(summary({ stallCount: 2, totalStallMs: 184 })).state).toBe('ok');
+    expect(judge(summary({ stallCount: 1, totalStallMs: 400 })).findings.map((f) => f.id)).toContain('rebuffering');
+    expect(judge(summary({ stallCount: 3, totalStallMs: 150 })).findings.map((f) => f.id)).toContain('rebuffering');
+  });
+
+  it('agree with the guide when a tiny stall falls on an ad or period edge', () => {
+    const edge = summary({ stallCount: 1, totalStallMs: 36, adBoundaryStallCount: 1 });
+    expect(judge(edge).state).toBe('ok');
+    expect(assessPlayback(edge, 'vod').notes.map((n) => n.key)).not.toContain('ads');
+    const longer = summary({ stallCount: 1, totalStallMs: 900, adBoundaryStallCount: 1 });
+    expect(judge(longer).findings[0]).toMatchObject({ id: 'rebuffering', suspects: ['ads'] });
+    expect(assessPlayback(longer, 'vod').notes.map((n) => n.key)).toContain('ads');
+  });
+
+  it("don't hide three quality drops", () => {
+    const drops = { downswitchCount: 3 };
+    expect(judge(summary(drops)).findings.map((f) => f.id)).toEqual(['qualityDrops']);
+    expect(judge(summary({ ...drops, stallCount: 1, totalStallMs: 100 })).findings.map((f) => f.id)).toEqual(['qualityDrops']);
+    expect(judge(summary({ ...drops, stallCount: 1, totalStallMs: 250 })).findings.map((f) => f.id)).toEqual(['rebuffering']);
+  });
+});
+
 describe('rebuffering ratio', () => {
   it('is stall time over stall plus played time', () => {
     const s = summary({ totalStallMs: 1000, renditionTime: [{ kind: 'video', index: 0, ms: 9000 }] });
@@ -149,5 +174,46 @@ describe('network verdict', () => {
     expect(blocked.findings[0]!.headline.message).toBe('vReqFailedNoAnswer');
     const empty = base({ requestCount: 0, segmentCount: 0 }) as never;
     expect(networkVerdictOf(empty, assessNetwork(empty), []).state).toBe('waiting');
+  });
+  it('reads failure statuses from the whole session, not only the rows still listed', async () => {
+    const { assessNetwork, networkVerdictOf, NetworkModel } = await net();
+    const model = new NetworkModel({ maxRequests: 50 });
+    const at = (i: number, status: number) => ({ url: `https://cdn.example/seg${i}.ts`, status, mimeType: 'video/mp2t', startedAt: 1_000_000 + i * 10, time: 50, timings: { blocked: -1, dns: -1, connect: -1, ssl: -1, send: 1, wait: 20, receive: 29 }, bytes: 1000 });
+    model.push([at(0, 403), ...Array.from({ length: 60 }, (_, i) => at(i + 1, 200))]);
+    const { summary: s, requests } = model.snapshot();
+    expect(requests.some((r) => r.status === 403)).toBe(false);
+    const f = networkVerdictOf(s, assessNetwork(s), requests).findings.find((x) => x.id === 'failedRequests')!;
+    expect(f).toMatchObject({ headline: { message: 'vReqFailedOne', values: [{ count: 403 }] }, suspects: ['auth'] });
+  });
+
+  it('says the statuses are mixed when none holds most failures, whatever order they came in', async () => {
+    const { assessNetwork, networkVerdictOf } = await net();
+    const judgeRows = (statuses: number[]) => {
+      const s = base({ failedCount: statuses.length, p95TtfbMs: 80, delivery: null }) as never;
+      return networkVerdictOf(s, assessNetwork(s), statuses.map((status, i) => row(i, { status }))).findings[0]!;
+    };
+    const noAnswerTie = judgeRows([0, 404]);
+    expect(noAnswerTie.headline).toEqual({ message: 'vReqFailedMixed', values: [{ count: 2 }, { count: 2 }] });
+    expect(noAnswerTie.suspects).toEqual(['origin', 'packager', 'network', 'cdn']);
+    const pick = (f: ReturnType<typeof judgeRows>) => ({ headline: f.headline, suspects: f.suspects, actions: f.actions });
+    expect(pick(judgeRows([404, 500]))).toEqual(pick(judgeRows([500, 404])));
+    expect(judgeRows([404, 404, 500]).headline).toEqual({ message: 'vReqFailed', values: [{ count: 3 }, { count: 404 }] });
+    const mostlyNoAnswer = judgeRows([0, 0, 403]);
+    expect(mostlyNoAnswer.headline).toEqual({ message: 'vReqFailedMostNoAnswer', values: [{ count: 3 }, { count: 2 }] });
+    expect(mostlyNoAnswer.evidence).toContainEqual({ message: 'vEvFailedWith', values: [{ count: 1 }, { count: 403 }] });
+    expect(pick(judgeRows([403, 0, 0]))).toEqual(pick(mostlyNoAnswer));
+  });
+
+  it("doesn't count 425 (Too Early) from a live DASH edge as a failure", async () => {
+    const { assessNetwork, networkVerdictOf, NetworkModel } = await net();
+    const model = new NetworkModel();
+    const at = (i: number, status: number) => ({ url: `https://live.example/chunk-${i}.m4s`, status, mimeType: 'video/mp4', startedAt: 1_000_000 + i * 10, time: 50, timings: { blocked: -1, dns: -1, connect: -1, ssl: -1, send: 1, wait: 20, receive: 29 }, bytes: status === 425 ? 0 : 1000 });
+    model.push([at(0, 200), at(1, 425), at(2, 200)]);
+    const { summary: s, requests } = model.snapshot();
+    expect(s.failedCount).toBe(0);
+    // Nor as a segment: it brought none, so it stays out of the count and the speed.
+    expect(s.segmentCount).toBe(2);
+    expect(requests.find((r) => r.status === 425)?.throughputBps).toBeNull();
+    expect(networkVerdictOf(s, assessNetwork(s), requests).findings.map((f) => f.id)).not.toContain('failedRequests');
   });
 });
