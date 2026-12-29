@@ -26,10 +26,14 @@ export function lineText(line: Line): string {
 
 const places = (list: readonly Place[]) => list.map((p) => t(PLACE_KEY[p])).join(', ');
 
+/** The headline when nothing was found: waiting, can't tell, or all good. */
+const quietKey = (state: VerdictData['state']): MessageKey => (state === 'waiting' ? 'vWaiting' : state === 'unknown' ? 'vUnknown' : 'vAllGood');
+
 /** The chip's words: a live stream about to run dry says so rather than just "problem". */
 function chipKey(state: VerdictData['state'], soon: boolean): MessageKey {
   if (state === 'failed') return 'vStateFailed';
   if (state === 'waiting') return 'vStateWaiting';
+  if (state === 'unknown') return 'vStateUnknown';
   if (state === 'ok') return 'vStateOk';
   if (soon) return 'vStateSoon';
   return state === 'bad' ? 'vStateBad' : 'vStateWarn';
@@ -41,7 +45,7 @@ export const aboutToStall = (verdict: VerdictData, s: Summary): boolean => verdi
 /** The findings part of the evidence text, shared by the player page and the DevTools panel. */
 export function findingsText(verdict: VerdictData, fullUrls: boolean): string[] {
   const lines: string[] = [];
-  if (verdict.findings.length === 0) lines.push(t(verdict.state === 'waiting' ? 'vWaiting' : 'vAllGood'), '');
+  if (verdict.findings.length === 0) lines.push(t(quietKey(verdict.state)), '');
   for (const f of verdict.findings) {
     lines.push(`[${t(f.level === 'bad' ? 'vStateBad' : 'vStateWarn')}] ${lineText(f.headline)}`);
     if (f.impact) lines.push(lineText(f.impact));
@@ -54,7 +58,7 @@ export function findingsText(verdict: VerdictData, fullUrls: boolean): string[] 
   return lines;
 }
 
-const CHIP_TONE: Record<VerdictData['state'], string> = { failed: 'danger', bad: 'danger', warn: 'warn', ok: '', waiting: '' };
+const CHIP_TONE: Record<VerdictData['state'], string> = { failed: 'danger', bad: 'danger', warn: 'warn', ok: '', waiting: '', unknown: 'warn' };
 
 /** The evidence as plain text for a ticket: what, where, why, what to try, and the key figures. */
 export function evidenceText(verdict: VerdictData, s: Summary, url: string, engine: string, fullUrls: boolean): string {
@@ -136,7 +140,7 @@ export function VerdictBanner({ verdict, copyText, basis, soon = false, access, 
         {verdict.state === 'ok' ? <Icon name="check" size={12} /> : verdict.state !== 'waiting' && <Icon name="alert" size={12} />}
         {t(chipKey(verdict.state, soon))}
       </span>
-      <h2 class="verdict-headline">{top ? lineText(top.headline) : t(verdict.state === 'waiting' ? 'vWaiting' : 'vAllGood')}</h2>
+      <h2 class="verdict-headline">{top ? lineText(top.headline) : t(quietKey(verdict.state))}</h2>
       {top && <FindingBody f={top} />}
       {access}
       {rest.length > 0 && (

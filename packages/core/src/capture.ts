@@ -1,9 +1,10 @@
 import { Aggregator } from './aggregator';
-import { assessNetwork, assessPlayback, resolveGoal, type Assessment, type GoalChoice } from './diagnosis';
+import { resolveGoal, type Assessment, type GoalChoice } from './diagnosis';
+import { evaluateNetwork, evaluatePlayback } from './evaluate';
 import { NetworkModel, type NetRequest } from './network';
 import { cutAddress, sanitizeText } from './sanitize';
 import type { RawEvent } from './types';
-import { networkVerdictOf, verdictOf, type Verdict } from './verdict';
+import type { Verdict } from './verdict';
 
 /**
  * A capture is the raw input of one session, in the order it came: the
@@ -174,15 +175,14 @@ export function replayCapture(capture: Capture, options: { reuseMpdParse?: boole
     const agg = new Aggregator(options);
     agg.push(capture.events);
     const s = agg.summary();
-    const goal = resolveGoal(capture.goal, s.live);
-    const assessment = assessPlayback(s, goal);
-    return { figures: scalars(s), assessment, verdict: verdictOf(s, goal, assessment) };
+    const { assessment, verdict } = evaluatePlayback(s, resolveGoal(capture.goal, s.live));
+    return { figures: scalars(s), assessment, verdict };
   }
   const model = new NetworkModel(options);
   model.push(capture.requests);
   const { summary, requests } = model.snapshot();
-  const assessment = assessNetwork(summary, resolveGoal(capture.goal, null));
-  return { figures: scalars(summary), assessment, verdict: networkVerdictOf(summary, assessment, requests) };
+  const { assessment, verdict } = evaluateNetwork(summary, resolveGoal(capture.goal, null), requests);
+  return { figures: scalars(summary), assessment, verdict };
 }
 
 /** One difference between two replays, by path, such as "verdict.findings[0].level". */

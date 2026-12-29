@@ -2157,6 +2157,12 @@
   "vStateWaiting": {
     "message": "측정 중"
   },
+  "vStateUnknown": {
+    "message": "확인할 수 없음"
+  },
+  "vUnknown": {
+    "message": "아직 판단할 수 없어요. 미디어를 받은 세그먼트가 없어요."
+  },
   "vStateOk": {
     "message": "잘 재생돼요"
   },

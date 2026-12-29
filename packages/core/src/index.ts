@@ -8,6 +8,7 @@ export { applyColumnsDelta, sampleColumns, segmentColumns } from './columns';
 export { TimelineCollector } from './metrics/timeline';
 export { entryAnswer, problemCount, recoveredBy, timelineCsv, timelineProblems, type TimelineProblem } from './timeline-view';
 export { MpdParseCache } from './mpd-cache';
+export { evaluateNetwork, evaluatePlayback, type Evaluation } from './evaluate';
 export { classifyAbandoned, classifyResponse, emptyResponseCounts, RESPONSE_CLASSES, RESPONSE_TONE, type ResponseClass, type ResponseCounts, type ResponseInput } from './response';
 export { slope, BusyTime } from './trend';
 export { dashLiveWindows, DashTimeNumbering, type DashLiveWindow } from './dash-live';
