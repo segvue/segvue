@@ -131,6 +131,13 @@ export const PLAYER_CASES: Record<string, PlayerCapture> = {
     ...[0, 1, 2, 3, 4, 5, 6, 7].map((i): RawEvent => ({ type: 'playlist', t: 200 + i * 4000, live: true, targetDuration: 4, key: 'main:2', firstSequence: 10, lastSequence: i < 3 ? 15 + i : 17 })),
     ...play(200, 30),
   ]),
+  'player-dash-425-given-up': player('dash.js gives up on two segments the edge answered 425, then plays on', [
+    ...start('https://cdn.example/live.mpd', 'dash'),
+    { type: 'startup', t: 900 },
+    ...play(200, 20),
+    ...[24, 28].map((at, i): RawEvent => ({ type: 'segmentAbandoned', t: 21_000 + i * 600, kind: 'main', level: 2, bytes: 0, tRequest: 20_500 + i * 600, tEnd: 21_000 + i * 600, reason: 'failed', start: at, duration: 4, sn: 6 + i, url: `https://cdn.example/seg${6 + i}.m4s`, status: 425 })),
+    { type: 'segmentAbandoned', t: 22_500, kind: 'main', level: 2, bytes: 1000, tRequest: 22_000, tEnd: 22_500, reason: 'failed', start: 32, duration: 4, sn: 8, url: 'https://cdn.example/seg8.m4s', status: 404 },
+  ]),
   'player-dash-same-mpd': player('A live MPD that comes back the same, every 2 s for 10 s', [
     { type: 'session', t: 0, url: 'https://cdn.example/live.mpd', protocol: 'dash', engine: 'dash.js' },
     ...[0, 2000, 4000, 6000, 8000, 10_000].map((t): RawEvent => ({ type: 'mpd', t, url: 'https://cdn.example/live.mpd', text: liveMpd(50, 5) })),
@@ -171,6 +178,8 @@ function panelCases(): Record<string, PanelCapture> {
     ),
     'panel-failures-0-0-403': panel('Most failures got no answer', [seg(0), seg(1, 0), seg(2, 0), seg(3, 403), seg(4)]),
     'panel-slow-first-byte-with-425': panel('Slow first bytes, and a slower 425 left out of the figures', [...[0, 1, 2, 3, 4].map((i) => seg(i, 200, { waitMs: 1500 })), seg(5, 425, { waitMs: 5000 })]),
+    'panel-cancelled-and-no-answer': panel('One request the page called off, one that got no answer', [seg(0), seg(1, 0, { cancelled: true }), seg(2, 0), seg(3)]),
+    'panel-status-edges': panel('Redirects, 205, an interim 103, 599 and a status past the table', [seg(0), seg(1, 301), seg(2, 307), seg(3, 205), seg(4, 103), seg(5, 599), seg(6, 600), seg(7)]),
     'panel-vod-425': panel('A 425 on a stream that is not live', [req('https://cdn.example/v/index.m3u8', 200, { content: VOD_PLAYLIST, bytes: 200 }), seg(0), seg(1, 425), seg(1)]),
   };
 }

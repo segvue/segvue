@@ -1439,6 +1439,7 @@ MESSAGES = {
     "tlChecked": ("Downloaded and checked", "받음·검사함", "取得・検査済み", None),
     "tlFailed": ("Request failed", "요청 실패", "リクエスト失敗", None),
     "tlAborted": ("Abandoned", "중간에 버림", "途中で中止", None),
+    "tlTooEarly": ("Asked too early (425)", "너무 이른 요청(425)", "早すぎる要求 (425)", None),
     "tlGap": ("Gap in time", "시간 공백", "時間の空白", None),
     "tlBlank": ("Blank: not downloaded", "빈 곳: 안 받음", "空白: 未取得", None),
     "tlFlagSwitch": ("To $Q$", "$Q$로", "$Q$へ", {"q": 1}),

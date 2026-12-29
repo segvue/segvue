@@ -1,6 +1,6 @@
 import type { ReadonlySignal } from '@preact/signals';
 import { memo } from '../lib/memo';
-import type { ManifestRow } from '@segvue/core';
+import { classifyResponse, RESPONSE_TONE, type ManifestRow } from '@segvue/core';
 import { formatClock } from '../lib/format';
 import { t } from '../lib/i18n';
 import { Icon } from './Icon';
@@ -44,7 +44,7 @@ export const ManifestTable = memo(function ManifestTable({ manifests, selected, 
         </thead>
         <tbody>
           {rows.map((m) => (
-            <tr key={m.id} class={m.url === selected ? 'selected' : m.status >= 400 || m.status === 0 ? 'warn' : ''}>
+            <tr key={m.id} class={m.url === selected ? 'selected' : RESPONSE_TONE[classifyResponse(m)] !== 'ok' ? 'warn' : ''}>
               <td class="time">{formatClock(m.t)}</td>
               <td class="type">
                 {m.kind === 'dashManifest' ? 'DASH' : 'HLS'}
@@ -52,7 +52,7 @@ export const ManifestTable = memo(function ManifestTable({ manifests, selected, 
               </td>
               <UrlCell url={m.url} />
               <td>
-                <StatusPill status={m.status} />
+                <StatusPill status={m.status} cancelled={m.cancelled} />
               </td>
               <td class="action">
                 <button type="button" class="small" onClick={() => onCheck(m)} disabled={busy} title={t('dtCheck')}>
