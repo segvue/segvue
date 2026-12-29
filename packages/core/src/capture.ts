@@ -89,7 +89,9 @@ export function sanitizeAddress(url: string): string {
   const hash = url.indexOf('#', q);
   const query = new URLSearchParams(url.slice(q + 1, hash < 0 ? undefined : hash));
   const kept = new URLSearchParams();
-  for (const [key, value] of query) if (KEPT_QUERY.has(key)) kept.append(key, value);
+  query.forEach((value, key) => {
+    if (KEPT_QUERY.has(key)) kept.append(key, value);
+  });
   const rest = kept.toString();
   return rest ? `${base}?${rest}` : base;
 }
