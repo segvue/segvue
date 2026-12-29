@@ -97,6 +97,22 @@ describe('tiny stalls', () => {
     expect(judge(summary({ stallCount: 1, totalStallMs: 400 })).findings.map((f) => f.id)).toContain('rebuffering');
     expect(judge(summary({ stallCount: 3, totalStallMs: 150 })).findings.map((f) => f.id)).toContain('rebuffering');
   });
+
+  it('agree with the guide when a tiny stall falls on an ad or period edge', () => {
+    const edge = summary({ stallCount: 1, totalStallMs: 36, adBoundaryStallCount: 1 });
+    expect(judge(edge).state).toBe('ok');
+    expect(assessPlayback(edge, 'vod').notes.map((n) => n.key)).not.toContain('ads');
+    const longer = summary({ stallCount: 1, totalStallMs: 900, adBoundaryStallCount: 1 });
+    expect(judge(longer).findings[0]).toMatchObject({ id: 'rebuffering', suspects: ['ads'] });
+    expect(assessPlayback(longer, 'vod').notes.map((n) => n.key)).toContain('ads');
+  });
+
+  it("don't hide three quality drops", () => {
+    const drops = { downswitchCount: 3 };
+    expect(judge(summary(drops)).findings.map((f) => f.id)).toEqual(['qualityDrops']);
+    expect(judge(summary({ ...drops, stallCount: 1, totalStallMs: 100 })).findings.map((f) => f.id)).toEqual(['qualityDrops']);
+    expect(judge(summary({ ...drops, stallCount: 1, totalStallMs: 250 })).findings.map((f) => f.id)).toEqual(['rebuffering']);
+  });
 });
 
 describe('rebuffering ratio', () => {
@@ -182,6 +198,10 @@ describe('network verdict', () => {
     const pick = (f: ReturnType<typeof judgeRows>) => ({ headline: f.headline, suspects: f.suspects, actions: f.actions });
     expect(pick(judgeRows([404, 500]))).toEqual(pick(judgeRows([500, 404])));
     expect(judgeRows([404, 404, 500]).headline).toEqual({ message: 'vReqFailed', values: [{ count: 3 }, { count: 404 }] });
+    const mostlyNoAnswer = judgeRows([0, 0, 403]);
+    expect(mostlyNoAnswer.headline).toEqual({ message: 'vReqFailedMostNoAnswer', values: [{ count: 3 }, { count: 2 }] });
+    expect(mostlyNoAnswer.evidence).toContainEqual({ message: 'vEvFailedWith', values: [{ count: 1 }, { count: 403 }] });
+    expect(pick(judgeRows([403, 0, 0]))).toEqual(pick(mostlyNoAnswer));
   });
 
   it("doesn't count 425 (Too Early) from a live DASH edge as a failure", async () => {
@@ -191,6 +211,9 @@ describe('network verdict', () => {
     model.push([at(0, 200), at(1, 425), at(2, 200)]);
     const { summary: s, requests } = model.snapshot();
     expect(s.failedCount).toBe(0);
+    // Nor as a segment: it brought none, so it stays out of the count and the speed.
+    expect(s.segmentCount).toBe(2);
+    expect(requests.find((r) => r.status === 425)?.throughputBps).toBeNull();
     expect(networkVerdictOf(s, assessNetwork(s), requests).findings.map((f) => f.id)).not.toContain('failedRequests');
   });
 });

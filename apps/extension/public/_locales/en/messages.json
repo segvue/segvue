@@ -2887,6 +2887,17 @@
       }
     }
   },
+  "vReqFailedMostNoAnswer": {
+    "message": "$COUNT$ requests failed, $NOANSWER$ of them without an answer.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "noanswer": {
+        "content": "$2"
+      }
+    }
+  },
   "vReqFailedOne": {
     "message": "1 request failed, with $STATUS$.",
     "placeholders": {
@@ -2916,6 +2927,25 @@
   },
   "vEvFailedExample": {
     "message": "Latest"
+  },
+  "vEvFailedWith": {
+    "message": "$COUNT$ with $STATUS$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvFailedNoAnswerCount": {
+    "message": "$COUNT$ without an answer",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "vEvFailedMixed": {
     "message": "$COUNT$ different statuses in all.",

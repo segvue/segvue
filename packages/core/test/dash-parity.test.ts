@@ -267,4 +267,3 @@ describe('live DASH $Time$ numbering', () => {
     expect(skipped.changes).toMatchObject([{ kind: 'playlistSkipped', count: 2 }]);
   });
 });
-

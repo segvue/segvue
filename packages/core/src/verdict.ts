@@ -309,7 +309,8 @@ function authLater(s: Summary): VerdictFinding | null {
 }
 
 function quality(s: Summary): VerdictFinding | null {
-  if (s.downswitchCount < 3 || s.stallCount > 0) return null;
+  // Stalls a viewer noticed explain the drops (the rebuffering finding says so); tiny ones don't.
+  if (s.downswitchCount < 3 || (s.stallCount > 0 && !onlyTinyStalls(s))) return null;
   return {
     id: 'qualityDrops',
     level: 'warn',
@@ -438,7 +439,13 @@ function failedRequests(s: NetworkSummary, requests: readonly VerdictRequest[]):
   const last = [...failed].reverse().find((r) => r.status === lead.status);
   const evidence: VerdictLine[] = [];
   if (last) evidence.push({ message: 'vEvFailedExample', values: lead.status ? [{ count: lead.status }] : [], text: last.url });
-  if (ranked.length > 1) evidence.push({ message: 'vEvFailedMixed', values: [{ count: ranked.length }] });
+  if (ranked.length > 1) {
+    evidence.push({ message: 'vEvFailedMixed', values: [{ count: ranked.length }] });
+    // The rest by status, so a majority never hides what the others got back.
+    for (const b of ranked.filter((x) => x !== lead).slice(0, 3)) {
+      evidence.push(b.status ? { message: 'vEvFailedWith', values: [{ count: b.count }, { count: b.status }] } : { message: 'vEvFailedNoAnswerCount', values: [{ count: b.count }] });
+    }
+  }
   const { suspects, actions } = failureSuspects(lead.status);
   if (mixed) {
     for (const b of ranked.slice(0, 3)) for (const p of failureSuspects(b.status).suspects) if (!suspects.includes(p)) suspects.push(p);
@@ -451,7 +458,9 @@ function failedRequests(s: NetworkSummary, requests: readonly VerdictRequest[]):
       ? count === 1
         ? { message: 'vReqFailedOne', values: [{ count: lead.status }] }
         : { message: 'vReqFailed', values: [{ count }, { count: lead.status }] }
-      : { message: 'vReqFailedNoAnswer', values: [{ count }] };
+      : lead.count < count
+        ? { message: 'vReqFailedMostNoAnswer', values: [{ count }, { count: lead.count }] }
+        : { message: 'vReqFailedNoAnswer', values: [{ count }] };
   return {
     id: 'failedRequests',
     level: count >= 3 || share >= 0.2 || failed.some((r) => r.kind !== 'segment') ? 'bad' : 'warn',

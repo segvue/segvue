@@ -318,6 +318,8 @@ export class NetworkModel {
     const t = e.startedAt - this.origin;
     this.requestCount += 1;
     const failed = requestFailed(e);
+    // Only an answered request carries media; a 425 (Too Early) isn't a failure, but it brought no segment either.
+    const noMedia = failed || e.status === 425;
     if (failed) {
       this.failedCount += 1;
       this.failedByStatus.set(e.status, (this.failedByStatus.get(e.status) ?? 0) + 1);
@@ -343,8 +345,8 @@ export class NetworkModel {
       let live: { targetDuration: number | null } | null = null;
       if (e.content !== undefined) {
         this.keepBody(e.url, e.content);
-        if (kind === 'hlsManifest') ({ playlistType, live } = this.indexPlaylist(e.url, e.content, failed || fromCache ? null : t));
-        else this.indexMpd(e.url, e.content, failed || fromCache ? null : t);
+        if (kind === 'hlsManifest') ({ playlistType, live } = this.indexPlaylist(e.url, e.content, noMedia || fromCache ? null : t));
+        else this.indexMpd(e.url, e.content, noMedia || fromCache ? null : t);
       }
       this.delivery.add({
         segment: false,
@@ -354,7 +356,7 @@ export class NetworkModel {
         phases,
         ttfbMs: ttfbFromTimings(e.timings),
         fromCache,
-        ...(live && !failed ? { livePlaylist: { maxAge: maxAgeOf(headers), targetDuration: live.targetDuration } } : {}),
+        ...(live && !noMedia ? { livePlaylist: { maxAge: maxAgeOf(headers), targetDuration: live.targetDuration } } : {}),
       });
       this.manifests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, bytes, playlistType });
       this.manifestVersion += 1;
@@ -367,13 +369,13 @@ export class NetworkModel {
     const ttfbMs = Math.min(downloadMs, ttfbFromTimings(e.timings));
     // A cached response says nothing about the network: keep the row, leave it out of the figures.
     // Nor does a low-latency DASH segment read while it was being made: its time includes the encoder's.
-    const timed = !failed && !cached && !this.chunkedSegment(e.url);
+    const timed = !noMedia && !cached && !this.chunkedSegment(e.url);
     const throughputBps = downloadMs > 0 && timed ? (bytes * 8 * 1000) / downloadMs : null;
     const duration = this.durationOf(e);
 
-    if (!failed) this.segmentCount += 1;
+    if (!noMedia) this.segmentCount += 1;
     if (cached) this.cachedCount += 1;
-    if (!failed) this.delivery.add({ segment: true, cache, cdn: cdnOf(headers), http, phases, ttfbMs, fromCache });
+    if (!noMedia) this.delivery.add({ segment: true, cache, cdn: cdnOf(headers), http, phases, ttfbMs, fromCache });
     const headroom = timed ? this.stats.add({ startMs: e.startedAt + queuedMs, ttfbMs, downloadMs, bytes, duration, queuedMs }) : null;
 
     this.requests.push({
