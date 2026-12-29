@@ -3,6 +3,7 @@ import { ALL_SITES, AUTO_OPEN_KEY } from './auto-open';
 import { KEEP_RECENT_KEY, parseKeepRecent, parseRecent, RECENT_KEY } from './recent';
 import { parseGoal } from '@segvue/core';
 import { storedSetting } from './stored';
+import { GOAL_KEY } from './goal-key';
 
 /** Settings shared by every SegVue page, kept in step across pages. */
 export const autoOpenSetting = storedSetting(AUTO_OPEN_KEY, (raw) => raw === true);
@@ -13,7 +14,7 @@ export const keepRecentSetting = storedSetting(KEEP_RECENT_KEY, parseKeepRecent)
 export const fullUrlsSetting = storedSetting('exportFullUrls', (raw) => raw === true);
 /** The support line after an export, once closed, stays closed on every page. */
 /** Which stream diagnosis goal the summary uses, on every page. The storage key keeps its first name. */
-export const goalSetting = storedSetting('perspective', parseGoal);
+export const goalSetting = storedSetting(GOAL_KEY, parseGoal);
 export const supportNoteDismissed = storedSetting('supportNoteDismissed', (raw) => raw === true);
 
 let access: Signal<boolean> | null = null;

@@ -3084,6 +3084,37 @@
   "popupPageMseOnly": {
     "message": "動画は再生中ですが、プレイリストのアドレスがページから見えません。DevTools パネルで確認できます。"
   },
+  "popupPageWatch": {
+    "message": "このページの再生"
+  },
+  "popupWatchNoVideo": {
+    "message": "このページに動画はありません。"
+  },
+  "popupWatchNoNetwork": {
+    "message": "今のところ停止はありません。ページのネットワークはまだ見ていません。"
+  },
+  "popupWatchStalls": {
+    "message": "停止 $COUNT$回($DURATION$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupWatchDrops": {
+    "message": "コマ落ち $SHARE$",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupWatchSince": {
+    "message": "このページでポップアップを最初に開いたときから、ページを閉じるまで見ています。"
+  },
   "logRecovered": {
     "message": "再試行で受信"
   },

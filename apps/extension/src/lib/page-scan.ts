@@ -48,3 +48,18 @@ export async function scanTab(tab: { id?: number; url?: string }): Promise<TabSc
     return { state: 'blocked' };
   }
 }
+
+/**
+ * Starts the watch on the active tab's own player (or asks a running one for
+ * a fresh reading). Allowed by the same activeTab grant as the scan; the
+ * watch stays until the page goes away.
+ */
+export async function watchTab(tab: { id?: number; url?: string }): Promise<boolean> {
+  if (tab.id === undefined || !readable(tab.url)) return false;
+  try {
+    await browser.scripting.executeScript({ target: { tabId: tab.id }, files: ['/page-watch.js'] });
+    return true;
+  } catch {
+    return false;
+  }
+}

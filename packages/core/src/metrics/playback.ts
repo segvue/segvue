@@ -41,6 +41,8 @@ interface HeldError {
 /** Startup, stalls, seeks, errors and abandoned downloads. */
 export class PlaybackCollector {
   private playRequestT: number | null = null;
+  /** Watching began mid-play: started, with no start-up time. */
+  private joined = false;
   private startupMs: number | null = null;
   private firstFrameMs: number | null = null;
   private fatalError: FatalError | null = null;
@@ -79,7 +81,11 @@ export class PlaybackCollector {
         if (this.playRequestT === null) this.playRequestT = e.t;
         return;
       case 'startup':
-        if (this.startupMs === null) {
+        if (e.joined) {
+          this.joined = true;
+          return;
+        }
+        if (this.startupMs === null && !this.joined) {
           this.startupMs = Math.max(0, e.t - (this.playRequestT ?? 0));
           this.firstFrameMs = Math.max(0, e.t);
         }
@@ -168,7 +174,7 @@ export class PlaybackCollector {
   }
 
   private startupState(): StartupState {
-    if (this.startupMs !== null) return 'started';
+    if (this.startupMs !== null || this.joined) return 'started';
     if (this.fatalErrorCount > 0) return 'failed';
     return this.playRequestT === null ? 'waiting' : 'loading';
   }

@@ -3,6 +3,7 @@
 ## 1.3.0 (unreleased)
 
 - **The popup lists the streams of the page you are on:** HLS and DASH playlists that the page's video plays or that the page loaded, newest first, the multivariant playlist rather than the ones it lists. One click opens a stream in the SegVue player. New permissions: `activeTab` and `scripting`, used only when the popup opens.
+- **The popup shows how the page's own player plays:** opening it starts watching the page's main video (stalls, dropped frames, picture size) by the same rules as the SegVue player, until the page closes. The toolbar button shows a mark on that tab when the verdict warns. The network isn't watched on the page yet, so a page without stalls reads "can't tell" rather than healthy. No new permission.
 
 ## 1.2.1 (2026-12-29)
 

@@ -3084,6 +3084,37 @@
   "popupPageMseOnly": {
     "message": "A video plays here, but its playlist address isn't visible to the page. The DevTools panel shows it."
   },
+  "popupPageWatch": {
+    "message": "This page's playback"
+  },
+  "popupWatchNoVideo": {
+    "message": "No video on this page."
+  },
+  "popupWatchNoNetwork": {
+    "message": "No stalls so far. The network isn't watched on the page yet."
+  },
+  "popupWatchStalls": {
+    "message": "Stalls $COUNT$ ($DURATION$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupWatchDrops": {
+    "message": "Dropped frames $SHARE$",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupWatchSince": {
+    "message": "Watched from when you first opened this popup on the page, until the page closes."
+  },
   "logRecovered": {
     "message": "Arrived on retry"
   },

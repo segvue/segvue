@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>recording</title>
+<!--
+  A page with its own MSE player whose buffer runs dry: it records a few
+  seconds of a canvas (VP8, which every Chromium decodes), feeds the first part
+  to a SourceBuffer and the rest only when told, so playback really stalls.
+  start() plays; resume() appends the rest.
+-->
+<canvas id="c" width="160" height="90"></canvas>
+<video id="v" muted></video>
+<script>
+  const v = document.getElementById('v');
+  const c = document.getElementById('c');
+  const g = c.getContext('2d');
+  let n = 0;
+  const draw = setInterval(() => {
+    g.fillStyle = `hsl(${(n * 7) % 360} 60% 50%)`;
+    g.fillRect(0, 0, 160, 90);
+    g.fillStyle = 'white';
+    g.fillText(String(n++), 70, 50);
+  }, 40);
+  const type = 'video/webm;codecs=vp8';
+  const chunks = [];
+  const rec = new MediaRecorder(c.captureStream(25), { mimeType: type });
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    clearInterval(draw);
+    const ms = new MediaSource();
+    v.src = URL.createObjectURL(ms);
+    ms.addEventListener('sourceopen', async () => {
+      const sb = ms.addSourceBuffer(type);
+      const append = (blob) =>
+        blob.arrayBuffer().then(
+          (buf) =>
+            new Promise((done) => {
+              sb.addEventListener('updateend', done, { once: true });
+              sb.appendBuffer(buf);
+            }),
+        );
+      const half = Math.ceil(chunks.length / 2);
+      await append(new Blob(chunks.slice(0, half), { type }));
+      window.start = () => v.play();
+      window.resume = async () => {
+        await append(new Blob(chunks.slice(half), { type }));
+        ms.endOfStream();
+      };
+      document.title = 'ready';
+    });
+  };
+  v.addEventListener('playing', () => (document.title = 'playing'));
+  v.addEventListener('waiting', () => {
+    if (v.currentTime > 0) document.title = 'stalled';
+  });
+  // A chunk every 250 ms, for 4 s.
+  rec.start(250);
+  setTimeout(() => rec.stop(), 4000);
+</script>

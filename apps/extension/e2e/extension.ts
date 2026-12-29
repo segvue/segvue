@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as base, chromium, type BrowserContext, type Page } from '@playwright/test';
@@ -128,10 +129,25 @@ async function serveFixtures(): Promise<{ server: Server; origin: string }> {
   return { server, origin: `http://127.0.0.1:${port}` };
 }
 
+/**
+ * A copy of the built extension that may also read the local test server, as
+ * after a person grants a site in Chrome (which a test can't click through).
+ * Only tests that ask for it get this copy.
+ */
+async function extensionWithHostAccess(): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'segvue-host-'));
+  await cp(EXTENSION, dir, { recursive: true });
+  const manifest = JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8')) as { host_permissions?: string[] };
+  manifest.host_permissions = [...(manifest.host_permissions ?? []), 'http://127.0.0.1/*'];
+  await writeFile(join(dir, 'manifest.json'), JSON.stringify(manifest));
+  return dir;
+}
+
 export const test = base.extend<
-  { context: BrowserContext; extensionId: string; pageErrors: string[]; openPage: (path: string) => Promise<Page> },
+  { hostAccess: boolean; context: BrowserContext; extensionId: string; pageErrors: string[]; openPage: (path: string) => Promise<Page> },
   { fixtureOrigin: string }
 >({
+  hostAccess: [false, { option: true }],
   fixtureOrigin: [
     async ({}, use) => {
       const { server, origin } = await serveFixtures();
@@ -140,12 +156,13 @@ export const test = base.extend<
     },
     { scope: 'worker' },
   ],
-  context: async ({}, use) => {
+  context: async ({ hostAccess }, use) => {
+    const extension = hostAccess ? await extensionWithHostAccess() : EXTENSION;
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
       args: [
-        `--disable-extensions-except=${EXTENSION}`,
-        `--load-extension=${EXTENSION}`,
+        `--disable-extensions-except=${extension}`,
+        `--load-extension=${extension}`,
         '--autoplay-policy=no-user-gesture-required',
         // Store screenshots show a readable host name for the local test server.
         ...(process.env.SEGVUE_SHOT_HOST ? [`--host-resolver-rules=MAP ${process.env.SEGVUE_SHOT_HOST} 127.0.0.1`] : []),
@@ -153,6 +170,7 @@ export const test = base.extend<
     });
     await use(context);
     await context.close();
+    if (extension !== EXTENSION) await rm(extension, { recursive: true, force: true });
   },
   extensionId: async ({ context }, use) => {
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));

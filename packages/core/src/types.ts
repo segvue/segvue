@@ -87,6 +87,11 @@ export interface LevelSwitchEvent {
 export interface StartupEvent {
   type: 'startup';
   t: number;
+  /**
+   * Watching began after the video had started (a site's player watched from
+   * its page): it plays, but how long the start took isn't known.
+   */
+  joined?: boolean;
 }
 
 /** Playback was asked for: autoplay or the user pressing play. Startup time counts from the first one. */
