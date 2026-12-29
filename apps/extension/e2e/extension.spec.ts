@@ -1,3 +1,5 @@
+import { pageStreams } from '@segvue/core';
+import { scanPage } from '../src/lib/page-scan';
 import { expect, test } from './extension';
 
 test.describe('SegVue in Chromium', () => {
@@ -529,5 +531,19 @@ test.describe('SegVue in Chromium', () => {
     // The about page follows a change made in the popup without reloading.
     await expect(about.locator('html')).toHaveAttribute('lang', 'ja');
     expect(pageErrors).toEqual([]);
+  });
+
+  test('finds the playlist of a page that plays through MSE', async ({ context, fixtureOrigin, openPage }) => {
+    // The same scan the popup injects, run in a page whose video plays from a blob: address.
+    const site = await context.newPage();
+    await site.goto(`${fixtureOrigin}/page/mse.html`);
+    await expect(site).toHaveTitle('loaded');
+    const found = pageStreams([await site.evaluate(scanPage)]);
+    expect(found.mseVideos).toBe(1);
+    expect(found.streams.map((s) => s.url)).toEqual([`${fixtureOrigin}/hls/master.m3u8`]);
+
+    // Opened as a tab of its own, the popup's active tab is an extension page, which it can't read.
+    const popup = await openPage('popup.html');
+    await expect(popup.locator('.page-streams')).toContainText("This page can't be read");
   });
 });

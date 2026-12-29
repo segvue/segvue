@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 (unreleased)
+
+- **The popup lists the streams of the page you are on:** HLS and DASH playlists that the page's video plays or that the page loaded, newest first, the multivariant playlist rather than the ones it lists. One click opens a stream in the SegVue player. New permissions: `activeTab` and `scripting`, used only when the popup opens.
+
 ## 1.2.1 (2026-12-29)
 
 - **Notes sit under the finding they belong to** in the reading guide of the player and the DevTools panel, so a warning beside the verdict reads as part of it; notes no finding takes up are listed as other notes.

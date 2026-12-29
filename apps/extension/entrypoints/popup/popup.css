@@ -23,6 +23,8 @@ body { width: 380px; background: var(--sv-bg); }
   font-size: var(--sv-fs-1);
 }
 .recent a:hover { color: var(--sv-accent-text); }
+.page-streams .pill { flex: none; }
+.page-streams p { margin: 0; font-size: var(--sv-fs-2); }
 .popup .toggle { margin-top: var(--sv-space-4); }
 .popup-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sv-space-1) var(--sv-space-4); margin-top: var(--sv-space-3); font-size: var(--sv-fs-2); }
 .popup-footer a { color: var(--sv-text-muted); }

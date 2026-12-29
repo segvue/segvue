@@ -1,10 +1,11 @@
 import { render } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { isStreamUrl } from '@segvue/core';
 import { initLanguage, t, type MessageKey } from '@/src/lib/i18n';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { playerUrl, removeRecent } from '@/src/lib/recent';
+import { scanTab, type TabScan } from '@/src/lib/page-scan';
 import { recentStreams } from '@/src/lib/settings';
 import { compareUrl } from '@/src/lib/saved-sessions';
 import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
@@ -15,9 +16,47 @@ import './popup.css';
 
 initTheme();
 
-async function openPlayer(url: string): Promise<void> {
-  await browser.tabs.create({ url: playerUrl(url) });
+async function openPlayer(url: string, protocol?: 'hls' | 'dash'): Promise<void> {
+  await browser.tabs.create({ url: playerUrl(url, protocol) });
   window.close();
+}
+
+/** The HLS and DASH streams of the tab the popup was opened on, each one click from the player. */
+function PageStreamList() {
+  const [scan, setScan] = useState<TabScan | null>(null);
+  useEffect(() => {
+    void browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => scanTab(tab ?? {})).then(setScan, () => setScan({ state: 'blocked' }));
+  }, []);
+  return (
+    <section class="page-streams" aria-label={t('popupPageStreams')}>
+      <h2>{t('popupPageStreams')}</h2>
+      {scan === null ? (
+        <p class="muted">{t('popupScanning')}</p>
+      ) : scan.state === 'blocked' ? (
+        <p class="muted">{t('popupPageBlocked')}</p>
+      ) : scan.result.streams.length === 0 ? (
+        <p class="muted">{t(scan.result.mseVideos > 0 ? 'popupPageMseOnly' : 'popupPageNone')}</p>
+      ) : (
+        <ul class="recent">
+          {scan.result.streams.map((s) => (
+            <li key={s.url}>
+              <span class="pill">{s.protocol === 'hls' ? 'HLS' : 'DASH'}</span>
+              <a
+                href={playerUrl(s.url, s.protocol)}
+                title={s.url}
+                onClick={(e) => {
+                  e.preventDefault();
+                  void openPlayer(s.url, s.protocol);
+                }}
+              >
+                {s.url}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 function Popup() {
@@ -57,6 +96,8 @@ function Popup() {
         </button>
         {error && <p class="error">{t(error)}</p>}
       </form>
+
+      <PageStreamList />
 
       <AutoOpenToggle />
 

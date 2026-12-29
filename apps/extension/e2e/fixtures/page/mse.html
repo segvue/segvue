@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>A page with an MSE player</title>
+<!-- Like a site player: the video plays from a blob: address, and the playlists come over the network. -->
+<video id="v" muted></video>
+<script>
+  const v = document.getElementById('v');
+  v.src = URL.createObjectURL(new MediaSource());
+  fetch('../hls/master.m3u8')
+    .then((r) => r.text())
+    .then(() => fetch('../hls/media.m3u8'))
+    .then(() => fetch('../hls/media.m3u8'))
+    .then(() => (document.title = 'loaded'));
+</script>

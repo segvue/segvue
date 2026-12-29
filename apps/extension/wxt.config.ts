@@ -37,7 +37,8 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'en',
     homepage_url: 'https://github.com/segvue/segvue',
-    permissions: ['storage', 'contextMenus', 'declarativeNetRequest'],
+    // activeTab and scripting: the popup lists the streams of the tab it was opened on (read once, on that click).
+    permissions: ['storage', 'contextMenus', 'declarativeNetRequest', 'activeTab', 'scripting'],
     // Asked for only when needed: all sites when auto-open is turned on,
     // one site at a time when a stream needs it.
     optional_host_permissions: ['http://*/*', 'https://*/*'],

@@ -3069,6 +3069,21 @@
   "vShowFailed": {
     "message": "Show failed only"
   },
+  "popupPageStreams": {
+    "message": "On this page"
+  },
+  "popupScanning": {
+    "message": "Looking at this page…"
+  },
+  "popupPageBlocked": {
+    "message": "This page can't be read, so its streams can't be listed."
+  },
+  "popupPageNone": {
+    "message": "No HLS or DASH stream found on this page."
+  },
+  "popupPageMseOnly": {
+    "message": "A video plays here, but its playlist address isn't visible to the page. The DevTools panel shows it."
+  },
   "logRecovered": {
     "message": "Arrived on retry"
   },
