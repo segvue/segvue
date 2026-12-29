@@ -1,5 +1,5 @@
 import { LiveTracker, type LiveFigures } from './live-tracker';
-import { dashLiveWindows } from './dash-live';
+import { dashLiveWindows, DashTimeNumbering } from './dash-live';
 import { playlistKey } from './token';
 import { CmcdStats, formatCmcd, parseCmcd, type CmcdFigures } from './cmcd';
 import { parseHlsPlaylist } from './hls-playlist';
@@ -246,6 +246,8 @@ export class NetworkModel {
   private delivery = new DeliveryStats();
   /** How the page's live playlists move from load to load. */
   private live = new LiveTracker();
+  /** Numbers of $Time$ segments, kept from one MPD load to the next. */
+  private dashNumbering = new DashTimeNumbering();
   /** Ids for manifest and request rows, stable for list keys. */
   private seq = 0;
 
@@ -426,7 +428,7 @@ export class NetworkModel {
       const mpd = parseMpd(text, url);
       if (!mpd) return;
       setCapped(this.mpds, url, segmentMatchers(mpd), MAX_MPDS);
-      if (t !== null) for (const w of dashLiveWindows(mpd)) this.live.observe(t, `${playlistKey(url)} ${w.key}`, w.first, w.last, w.segmentDuration);
+      if (t !== null) for (const w of dashLiveWindows(mpd, this.dashNumbering, `${playlistKey(url)} `)) this.live.observe(t, `${playlistKey(url)} ${w.key}`, w.first, w.last, w.segmentDuration);
     } catch {
       // A manifest we can't read: segments stay without durations.
     }
