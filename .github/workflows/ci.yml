@@ -46,3 +46,30 @@ jobs:
         with:
           name: playwright-report
           path: apps/extension/playwright-report
+
+  # The lint scripts and their tests on Windows: paths there are C:\…, and a
+  # check that finds no files must fail, not pass (EVALUATION 23.1).
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm test
+      - name: A forbidden import fails the dependency check
+        shell: bash
+        run: |
+          echo "import 'preact';" > packages/core/src/zz-forbidden.ts
+          if node scripts/check-deps.mjs; then echo "check-deps passed a forbidden import"; exit 1; fi
+          rm packages/core/src/zz-forbidden.ts
+      - name: A colour value fails the theme check
+        shell: bash
+        run: |
+          echo ".x { color: #123456; }" > apps/extension/src/zz-forbidden.css
+          if pnpm --filter @segvue/extension lint:tokens; then echo "check-tokens passed a colour value"; exit 1; fi
+          rm apps/extension/src/zz-forbidden.css

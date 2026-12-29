@@ -1,3 +1,4 @@
+import { canTie, sameSegment, type SegmentAttempt } from '../attempt';
 import { classifyAbandoned } from '../response';
 import type { FatalError, RawEvent, StartupState, Summary } from '../types';
 import type { MetricContext } from './context';
@@ -31,10 +32,10 @@ const SAME_FAILURE_MS = 1000;
 /** Failed segments waiting for a retry, at most; the oldest stay counted as errors when dropped. */
 const MAX_HELD_ERRORS = 200;
 
-/** The player's own evidence that two attempts are one segment: its kind, number and position (as recoveredBy in timeline-view.ts). */
-function segmentKey(kind: string, sn: number | null | undefined, start: number | null | undefined): string | null {
-  if (sn !== null && sn !== undefined && Number.isFinite(sn) && start !== null && start !== undefined && Number.isFinite(start)) return `${kind}:${sn}:${Math.round(start)}`;
-  return null;
+/** An error held for a failed attempt, until a retry of the same segment (attempt.ts) arrives. */
+interface HeldError {
+  attempt: SegmentAttempt;
+  count: number;
 }
 
 /** Startup, stalls, seeks, errors and abandoned downloads. */
@@ -58,13 +59,13 @@ export class PlaybackCollector {
   private abandonedMs = 0;
   private tooEarlyCount = 0;
   /** The last segment download the player reported as failed: its error report is the same failure, counted once. */
-  private lastFailedSegment: { url: string; t: number; key: string | null } | null = null;
+  private lastFailedSegment: { url: string; t: number; attempt: SegmentAttempt | null } | null = null;
   /**
    * Error reports set aside because they were a failed segment's, by segment.
    * A retry that brings the segment drops them; one that never comes leaves
    * them counted, so a segment lost for good is still an error from the first.
    */
-  private readonly heldErrors = new Map<string, number>();
+  private readonly heldErrors: HeldError[] = [];
 
   constructor(private readonly ctx: MetricContext) {}
 
@@ -109,11 +110,11 @@ export class PlaybackCollector {
         // hls.js reports a failed segment twice, as a failed download and as an error; the download already counts it.
         const sameFailure = !e.fatal && e.url !== undefined && this.lastFailedSegment?.url === e.url && Math.abs(e.t - this.lastFailedSegment.t) <= SAME_FAILURE_MS;
         if (!stallRelated) {
-          const key = sameFailure ? this.lastFailedSegment!.key : null;
+          const attempt = sameFailure ? this.lastFailedSegment!.attempt : null;
           if (!sameFailure) this.errorCount += 1;
           // With nothing to tie a retry to, the error report stands.
-          else if (key === null) this.errorCount += 1;
-          else this.holdError(key);
+          else if (attempt === null) this.errorCount += 1;
+          else this.holdError(attempt);
         }
         if (e.fatal) {
           this.fatalErrorCount += 1;
@@ -131,7 +132,10 @@ export class PlaybackCollector {
       case 'segmentAbandoned': {
         const durationMs = Math.max(0, e.tEnd - e.tRequest);
         const bytes = Math.max(0, e.bytes);
-        if (e.reason === 'failed' && e.url) this.lastFailedSegment = { url: e.url, t: e.t, key: segmentKey(e.kind, e.sn, e.start) };
+        if (e.reason === 'failed' && e.url) {
+          const attempt: SegmentAttempt = { kind: e.kind, sn: e.sn, start: e.start, ...(e.part ? { part: true } : {}) };
+          this.lastFailedSegment = { url: e.url, t: e.t, attempt: canTie(attempt) ? attempt : null };
+        }
         if (classifyAbandoned(e.reason, e.status) === 'tooEarly') {
           this.tooEarlyCount += 1;
           return;
@@ -147,22 +151,20 @@ export class PlaybackCollector {
     }
   }
 
-  private holdError(key: string): void {
-    const held = this.heldErrors.get(key) ?? 0;
-    this.heldErrors.delete(key);
-    this.heldErrors.set(key, held + 1);
-    // Past the limit the oldest stop waiting and count as errors, so none is lost.
-    while (this.heldErrors.size > MAX_HELD_ERRORS) {
-      const [oldest, n] = this.heldErrors.entries().next().value as [string, number];
-      this.heldErrors.delete(oldest);
-      this.errorCount += n;
+  private holdError(attempt: SegmentAttempt): void {
+    const held = this.heldErrors.find((h) => sameSegment(h.attempt, attempt));
+    if (held) {
+      held.count += 1;
+      return;
     }
+    this.heldErrors.push({ attempt, count: 1 });
+    // Past the limit the oldest stop waiting and count as errors, so none is lost.
+    while (this.heldErrors.length > MAX_HELD_ERRORS) this.errorCount += this.heldErrors.shift()!.count;
   }
 
   /** A segment arrived: an error held for an earlier failed attempt at it was a retry that worked. */
-  segmentArrived(e: { kind: string; sn?: number | null; start?: number | null }): void {
-    const key = segmentKey(e.kind, e.sn, e.start);
-    if (key !== null) this.heldErrors.delete(key);
+  segmentArrived(e: SegmentAttempt): void {
+    for (let i = this.heldErrors.length - 1; i >= 0; i--) if (sameSegment(this.heldErrors[i]!.attempt, e)) this.heldErrors.splice(i, 1);
   }
 
   private startupState(): StartupState {
@@ -183,7 +185,7 @@ export class PlaybackCollector {
       currentStallMs,
       seekCount: this.seekCount,
       totalSeekMs: this.totalSeekMs,
-      errorCount: this.errorCount + [...this.heldErrors.values()].reduce((a, b) => a + b, 0),
+      errorCount: this.errorCount + this.heldErrors.reduce((n, h) => n + h.count, 0),
       authFailCount: this.authFailCount,
       authFailStatus: this.authFailStatus,
       fatalErrorCount: this.fatalErrorCount,

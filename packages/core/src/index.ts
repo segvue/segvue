@@ -6,7 +6,7 @@ export { median, percentile, RollingValues } from './stats';
 export { RingBuffer, setCapped } from './ring';
 export { applyColumnsDelta, sampleColumns, segmentColumns } from './columns';
 export { TimelineCollector } from './metrics/timeline';
-export { entryAnswer, problemCount, recoveredBy, timelineCsv, timelineProblems, type TimelineProblem } from './timeline-view';
+export { entryAnswer, problemCount, problemCountBetween, recoveredBy, timelineCsv, timelineProblems, type TimelineProblem } from './timeline-view';
 export { MpdParseCache } from './mpd-cache';
 export { evaluateNetwork, evaluatePlayback, type Evaluation } from './evaluate';
 export { classifyAbandoned, classifyResponse, emptyResponseCounts, RESPONSE_CLASSES, RESPONSE_TONE, type ResponseClass, type ResponseCounts, type ResponseInput } from './response';

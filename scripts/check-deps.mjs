@@ -12,9 +12,11 @@
  * Usage: node scripts/check-deps.mjs   (exits 1 and lists each import that breaks a rule)
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = resolve(new URL('..', import.meta.url).pathname);
+// fileURLToPath, not URL.pathname: on Windows a pathname is /C:/… and matches no native path.
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const CORE = join(ROOT, 'packages', 'core', 'src');
 const SKIP = new Set(['node_modules', '.output', '.wxt', 'dist', 'test-results', 'playwright-report', 'field-report', '.git']);
 const SOURCE = /\.(ts|tsx|mts|js|mjs)$/;
@@ -35,7 +37,7 @@ function files(dir) {
 const inside = (path, dir) => path === dir || path.startsWith(dir + sep);
 const appOf = (path) => {
   const rel = relative(join(ROOT, 'apps'), path);
-  return rel.startsWith('..') ? null : rel.split(sep)[0];
+  return rel.startsWith('..') || isAbsolute(rel) ? null : rel.split(sep)[0];
 };
 
 /** Problems with one import in one file, as short messages. */
@@ -58,7 +60,8 @@ export function problems(file, spec) {
   return out;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run as a script (on Windows too, where argv[1] is a native path), not when a test imports it.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const roots = ['packages', 'apps', 'scripts'].map((d) => join(ROOT, d));
   let count = 0;
   let checked = 0;
@@ -71,6 +74,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         console.error(`${relative(ROOT, file)}: ${p}`);
       }
     }
+  }
+  // A check that found no files checked nothing: that is a failure, not a pass.
+  if (checked === 0) {
+    console.error('Dependencies: no files found to check.');
+    process.exit(1);
   }
   if (count > 0) {
     console.error(`\n${count} import${count === 1 ? '' : 's'} break the dependency rules (see scripts/check-deps.mjs).`);

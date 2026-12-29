@@ -3055,6 +3055,12 @@
   "vShowFailed": {
     "message": "실패한 요청만 보기"
   },
+  "vShowFailedManifests": {
+    "message": "실패한 매니페스트 보기"
+  },
+  "vEvidenceNotKept": {
+    "message": "이 판정의 근거가 된 요청은 목록에 남은 최근 요청보다 앞서 있어요."
+  },
   "vShowSlow": {
     "message": "느린 요청만 보기"
   },

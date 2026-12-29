@@ -155,6 +155,13 @@ export const test = base.extend<
   },
   extensionId: async ({ context }, use) => {
     const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+    // The tests read English labels: choose English before any page opens, so
+    // they pass whatever language the machine's Chrome runs in (EVALUATION 23.3).
+    // Store screenshots choose their own language afterwards.
+    await worker.evaluate(async () => {
+      const { chrome } = globalThis as unknown as { chrome: { storage: { local: { set(items: Record<string, unknown>): Promise<void> } } } };
+      await chrome.storage.local.set({ uiLanguage: 'en' });
+    });
     await use(new URL(worker.url()).host);
   },
   pageErrors: async ({}, use) => {

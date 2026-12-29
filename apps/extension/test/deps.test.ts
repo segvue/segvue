@@ -1,10 +1,13 @@
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain JS script
 import { problems } from '../../../scripts/check-deps.mjs';
 
-const root = new URL('../../../', import.meta.url).pathname;
-const core = `${root}packages/core/src/network.ts`;
-const app = `${root}apps/extension/src/components/StatusPill.tsx`;
+// Native paths, as the script walks them: URL.pathname would be /C:/… on Windows.
+const root = fileURLToPath(new URL('../../../', import.meta.url));
+const core = join(root, 'packages', 'core', 'src', 'network.ts');
+const app = join(root, 'apps', 'extension', 'src', 'components', 'StatusPill.tsx');
 
 describe('dependency rules', () => {
   it('lets the core import only its own files', () => {

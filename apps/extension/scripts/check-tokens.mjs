@@ -8,9 +8,11 @@
  * Usage: node scripts/check-tokens.mjs [files...]  (default: all CSS and TSX)
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = new URL('..', import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: on Windows a pathname is /C:/… and matches no native path.
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TOKENS = 'src/tokens.css';
 const WEIGHTS = new Set(['400', '500', '600', '700', 'normal', 'bold', 'inherit']);
 
@@ -49,7 +51,8 @@ function walk(dir, acc = []) {
 export function checkFiles(files) {
   const found = [];
   for (const file of files) {
-    const rel = relative(ROOT, file);
+    // Forward slashes on every system, so the tokens file is skipped on Windows too.
+    const rel = relative(ROOT, resolve(file)).split(sep).join('/');
     if (rel === TOKENS) continue;
     const kind = file.endsWith('.css') ? 'css' : 'tsx';
     readFileSync(file, 'utf8')
@@ -61,9 +64,15 @@ export function checkFiles(files) {
   return found;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// Run as a script (on Windows too, where argv[1] is a native path), not when a test imports it.
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const files = args.length ? args : [...walk(join(ROOT, 'src')), ...walk(join(ROOT, 'entrypoints'))];
+  // A check that found no files checked nothing: that is a failure, not a pass.
+  if (files.length === 0) {
+    console.error('Theme tokens: no files found to check.');
+    process.exit(1);
+  }
   const found = checkFiles(files);
   if (found.length) {
     console.error(`${found.length} style value(s) outside the theme tokens (${TOKENS}):\n${found.join('\n')}`);

@@ -3055,6 +3055,12 @@
   "vShowFailed": {
     "message": "Show failed only"
   },
+  "vShowFailedManifests": {
+    "message": "Show failed manifests"
+  },
+  "vEvidenceNotKept": {
+    "message": "The requests behind this are older than the ones the list still keeps."
+  },
   "vShowSlow": {
     "message": "Show slow only"
   },

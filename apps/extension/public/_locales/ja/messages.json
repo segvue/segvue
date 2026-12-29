@@ -3055,6 +3055,12 @@
   "vShowFailed": {
     "message": "失敗だけ表示"
   },
+  "vShowFailedManifests": {
+    "message": "失敗したマニフェストを表示"
+  },
+  "vEvidenceNotKept": {
+    "message": "この判定の根拠となった要求は、一覧に残っている最近の要求より前のものです。"
+  },
   "vShowSlow": {
     "message": "遅い要求だけ表示"
   },

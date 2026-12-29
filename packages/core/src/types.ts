@@ -113,6 +113,8 @@ export interface SegmentAbandonedEvent {
   url?: string;
   /** HTTP status of a failed request, when there was a response. */
   status?: number;
+  /** A Low-Latency HLS part, which shares its segment's number. */
+  part?: boolean;
 }
 
 /** A seek finished; `durationMs` is from seeking to the new position being ready. */
