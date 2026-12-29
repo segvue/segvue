@@ -2665,11 +2665,225 @@
       }
     }
   },
+  "dtRequestCount_one": {
+    "message": "$COUNT$ request, newest first",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryPlaylistSkipped_one": {
+    "message": "$COUNT$ segment skipped",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryPlaylistResets_one": {
+    "message": "$COUNT$ restart",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdStarvation_one": {
+    "message": "The page's player reported buffer starvation in $COUNT$ request (CMCD bs).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdInvalid_one": {
+    "message": "$COUNT$ request carries CMCD that breaks CTA-5004; the CDN may drop it.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryLicenseCount_one": {
+    "message": "$COUNT$ request",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryKeyFileCount_one": {
+    "message": "$COUNT$ key",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "logPlaylistSkippedDetail_one": {
+    "message": "$COUNT$ segment ($FROM$–$TO$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "from": {
+        "content": "$2"
+      },
+      "to": {
+        "content": "$3"
+      }
+    }
+  },
+  "requestActive_one": {
+    "message": "$COUNT$ header",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vImpactStalled_one": {
+    "message": "Viewers saw $COUNT$ stall, $DURATION$ long.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vAuthLater_one": {
+    "message": "$COUNT$ request was refused with $STATUS$ during playback.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvAdBoundary_one": {
+    "message": "$COUNT$ stall began at an ad edge.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vReqFailedNoAnswer_one": {
+    "message": "$COUNT$ request failed without an answer.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteStalls_one": {
+    "message": "$COUNT$ stall, $DURATION$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "notePlaylistSkipped_one": {
+    "message": "$COUNT$ segment left the live manifest before a reload saw it",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteErrors_one": {
+    "message": "$COUNT$ error ($FATAL$ fatal)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "fatal": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryAdBoundaryStalls_one": {
+    "message": "$COUNT$ stall at a break edge",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tabProblems_one": {
+    "message": "$COUNT$ problem",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareImportFailed_one": {
+    "message": "$COUNT$ file isn't a SegVue session export (JSON).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vRebuffering_one": {
+    "message": "Playback stalled once, for $DURATION$.",
+    "placeholders": {
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vQualityDrops_one": {
+    "message": "Quality went down once."
+  },
+  "notePlaylistReset_one": {
+    "message": "Live manifest numbering restarted once (encoder restart)"
+  },
+  "noteKeyFileFailed_one": {
+    "message": "The AES-128 key file failed to load once, so segments can't be decrypted. Check the key address, its headers or cookies, and CORS."
+  },
+  "noteAuthRefused_one": {
+    "message": "The server refused $COUNT$ request (401/403). A token, signature, header or cookie it expects is missing or no longer valid.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteTokenExpired_one": {
+    "message": "The server refused $COUNT$ request (401/403) and the address's token has expired, which is the likely cause. Get a new address, or have the player renew the token.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "vSegmentsTight": {
     "message": "Segments arrive with little room: the slowest tenth at $TIMES$ real time.",
     "placeholders": {
       "times": {
         "content": "$1"
+      }
+    }
+  },
+  "vReqFailedMixed": {
+    "message": "$COUNT$ requests failed, with $STATUSES$ different statuses.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "statuses": {
+        "content": "$2"
       }
     }
   },

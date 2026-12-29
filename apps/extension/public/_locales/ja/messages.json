@@ -2665,11 +2665,225 @@
       }
     }
   },
+  "dtRequestCount_one": {
+    "message": "リクエスト$COUNT$件、新しい順",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryPlaylistSkipped_one": {
+    "message": "飛ばしたセグメント$COUNT$個",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryPlaylistResets_one": {
+    "message": "番号の再開$COUNT$回",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdStarvation_one": {
+    "message": "ページのプレーヤーが$COUNT$件のリクエストでバッファ枯渇を知らせました(CMCD bs)。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdInvalid_one": {
+    "message": "$COUNT$件のリクエストのCMCDがCTA-5004に合いません。CDNが無視することがあります。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryLicenseCount_one": {
+    "message": "$COUNT$回",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryKeyFileCount_one": {
+    "message": "キー$COUNT$個",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "logPlaylistSkippedDetail_one": {
+    "message": "セグメント$COUNT$個($FROM$–$TO$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "from": {
+        "content": "$2"
+      },
+      "to": {
+        "content": "$3"
+      }
+    }
+  },
+  "requestActive_one": {
+    "message": "ヘッダー$COUNT$件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vImpactStalled_one": {
+    "message": "視聴者は$COUNT$回、合計$DURATION$の停止を経験しました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vAuthLater_one": {
+    "message": "再生中に$COUNT$件の要求が$STATUS$で拒否されました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvAdBoundary_one": {
+    "message": "$COUNT$回の停止が広告の境目で始まりました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vReqFailedNoAnswer_one": {
+    "message": "$COUNT$件の要求が応答なしで失敗しました。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteStalls_one": {
+    "message": "停止$COUNT$回、計$DURATION$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "notePlaylistSkipped_one": {
+    "message": "更新で見る前にライブマニフェストから消えたセグメント$COUNT$個",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteErrors_one": {
+    "message": "エラー$COUNT$件 (致命的$FATAL$件)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "fatal": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryAdBoundaryStalls_one": {
+    "message": "境界で停止$COUNT$回",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tabProblems_one": {
+    "message": "問題 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareImportFailed_one": {
+    "message": "$COUNT$個のファイルはSegVueのセッション書き出し(JSON)ではありません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vRebuffering_one": {
+    "message": "再生が1回、$DURATION$止まりました。",
+    "placeholders": {
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vQualityDrops_one": {
+    "message": "画質が1回下がりました。"
+  },
+  "notePlaylistReset_one": {
+    "message": "ライブマニフェストの番号が1回リセットされました(エンコーダー再起動)"
+  },
+  "noteKeyFileFailed_one": {
+    "message": "AES-128キーファイルを1回取得できず、セグメントを復号できません。キーのアドレス、ヘッダーやCookie、CORSを確認してください。"
+  },
+  "noteAuthRefused_one": {
+    "message": "サーバーがリクエスト$COUNT$件を拒否しました(401・403)。サーバーが求めるトークン、署名、ヘッダー、Cookieがないか、もう有効ではありません。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteTokenExpired_one": {
+    "message": "サーバーがリクエスト$COUNT$件を拒否し(401・403)、アドレスのトークンが期限切れです。期限切れが原因とみられます。新しいアドレスを取得するか、プレーヤーがトークンを更新する必要があります。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "vSegmentsTight": {
     "message": "セグメントの余裕が少なく、遅い10%は実時間の$TIMES$です。",
     "placeholders": {
       "times": {
         "content": "$1"
+      }
+    }
+  },
+  "vReqFailedMixed": {
+    "message": "$COUNT$件の要求が失敗しました。ステータスは$STATUSES$種類に分かれています。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "statuses": {
+        "content": "$2"
       }
     }
   },

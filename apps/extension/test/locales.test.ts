@@ -41,4 +41,15 @@ describe('locale files', () => {
       }
     }
   });
+  it('give each singular "_one" form a plural base whose values sit in the same places', () => {
+    const singles = Object.keys(messages.en).filter((k) => k.endsWith('_one'));
+    expect(singles.length).toBeGreaterThan(0);
+    for (const key of singles) {
+      const base = messages.en[key.slice(0, -'_one'.length)];
+      expect(base, key).toBeDefined();
+      for (const [name, { content }] of Object.entries(messages.en[key]!.placeholders ?? {})) {
+        expect(base!.placeholders?.[name]?.content, `${key}.${name}`).toBe(content);
+      }
+    }
+  });
 });
