@@ -48,10 +48,8 @@ function bufferAhead(video: HTMLVideoElement): number {
  * One playback session. Runs on the UI thread: it only timestamps player and
  * <video> events and forwards them in small batches to the core worker.
  */
-/** The page was opened with ?capture, to keep what the core is fed. */
-function captureRequested(): boolean {
-  return new URLSearchParams(location.search).has('capture');
-}
+/** The page was opened with ?capture, to keep what the core is fed. Read on load, before the page rewrites its address. */
+const RECORD = new URLSearchParams(location.search).has('capture');
 
 export class Session {
   private readonly core: CoreClient;
@@ -96,9 +94,9 @@ export class Session {
         callbacks.onCoreRestart();
         this.core.send([...this.replay.values()]);
       },
-    }, { record: captureRequested() });
+    }, { record: RECORD });
     // Field runs and bug reports: the page's `capture` parameter keeps the session's input for a replay.
-    if (captureRequested()) (globalThis as { __segvueCapture?: () => Capture | null }).__segvueCapture = () => this.core.capture('player', goalSetting.value.value, browser.runtime.getManifest().version);
+    if (RECORD) (globalThis as { __segvueCapture?: () => Capture | null }).__segvueCapture = () => this.core.capture('player', goalSetting.value.value, browser.runtime.getManifest().version);
     // Read before the first export, so a saved choice to keep full addresses applies to it.
     void fullUrlsSetting.load();
   }
