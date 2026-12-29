@@ -216,4 +216,48 @@ describe('network verdict', () => {
     expect(requests.find((r) => r.status === 425)?.throughputBps).toBeNull();
     expect(networkVerdictOf(s, assessNetwork(s), requests).findings.map((f) => f.id)).not.toContain('failedRequests');
   });
+
+  describe('425 (Too Early)', () => {
+    const at = (i: number, status: number, wait = 20) => ({ url: `https://cdn.example/seg${i}.ts`, status, mimeType: 'video/mp2t', startedAt: 1_000_000 + i * 10, time: wait + 30, timings: { blocked: -1, dns: -1, connect: -1, ssl: -1, send: 1, wait, receive: 29 }, bytes: status === 425 ? 0 : 1_000_000 });
+    const judgeModel = async (entries: object[]) => {
+      const { assessNetwork, networkVerdictOf, NetworkModel } = await net();
+      const model = new NetworkModel();
+      model.push(entries as never);
+      const { summary: s, requests } = model.snapshot();
+      return networkVerdictOf(s, assessNetwork(s), requests);
+    };
+
+    it("waits instead of calling it healthy while only 425s have come, and turns ok once a segment arrives", async () => {
+      expect(await judgeModel([at(0, 425), at(1, 425)])).toEqual({ state: 'waiting', findings: [] });
+      expect((await judgeModel([at(0, 425), at(1, 425), at(2, 200)])).state).toBe('ok');
+    });
+
+    it('says so when 425 keeps coming with no segment between', async () => {
+      const none = await judgeModel([at(0, 425), at(1, 425), at(2, 425)]);
+      expect(none.state).toBe('warn');
+      expect(none.findings[0]).toMatchObject({ id: 'tooEarly', headline: { message: 'vTooEarlyNoMedia', values: [{ count: 3 }] }, suspects: ['player', 'packager'] });
+      const later = await judgeModel([at(0, 200), at(1, 425), at(2, 425), at(3, 425)]);
+      expect(later.findings[0]?.headline).toEqual({ message: 'vTooEarlyRepeat', values: [{ count: 3 }] });
+      // One 425 before each segment is a live player at the edge, not a problem.
+      expect((await judgeModel([at(0, 425), at(1, 200), at(2, 425), at(3, 200), at(4, 425), at(5, 200)])).state).toBe('ok');
+    });
+
+    it('reads 425 on a stream that is not live as the CDN refusing early data', async () => {
+      const vod = { url: 'https://cdn.example/index.m3u8', status: 200, mimeType: 'application/vnd.apple.mpegurl', startedAt: 999_000, time: 30, timings: { blocked: -1, dns: -1, connect: -1, ssl: -1, send: 1, wait: 20, receive: 9 }, bytes: 200, content: '#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\nseg0.ts\n#EXTINF:4,\nseg1.ts\n#EXT-X-ENDLIST\n' };
+      const v = await judgeModel([vod, at(0, 200), at(1, 425), at(2, 200)]);
+      expect(v.findings[0]).toMatchObject({ id: 'tooEarly', headline: { message: 'vTooEarlyNotLive', values: [{ count: 1 }] }, actions: ['vActEarlyData'] });
+    });
+
+    it('names the slowest request among those the first-byte figures counted', async () => {
+      const v = await judgeModel([...[0, 1, 2, 3, 4].map((i) => at(i, 200, 1500)), at(5, 425, 5000)]);
+      const slowest = v.findings.find((f) => f.id === 'firstByteSlow')!.evidence.find((e) => e.message === 'vEvSlowest')!;
+      expect(slowest.text).not.toBe('https://cdn.example/seg5.ts');
+      expect(slowest.values).toEqual([{ duration: 1501 }]);
+    });
+
+    it("doesn't list a 425 as slow", async () => {
+      const { requestSlow } = await net();
+      expect(requestSlow({ status: 425, ttfbMs: 5000, headroom: null })).toBe(false);
+    });
+  });
 });
