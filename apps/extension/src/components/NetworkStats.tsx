@@ -1,6 +1,6 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { CmcdProblem, NetworkSummary, StatKey } from '@segvue/core';
-import { assessNetwork, resolveGoal, WATCH, WATCH_DEVTOOLS } from '@segvue/core';
+import { assessNetwork, resolveNetworkGoal, WATCH, WATCH_DEVTOOLS } from '@segvue/core';
 import { memo } from '../lib/memo';
 import { goalSetting } from '../lib/settings';
 import { deliveryGroups, networkGroups } from '../lib/stat-items';
@@ -24,13 +24,14 @@ function cmcdProblemText(p: CmcdProblem): string {
 
 /**
  * DevTools panel summary with the reading guide. The panel sees only
- * requests, so auto means general; a picked goal sets the limits.
+ * requests, so auto means general, or live once a live manifest was read; a
+ * picked goal sets the limits.
  */
 export const NetworkStats = memo(function NetworkStats({ summary }: { summary: ReadonlySignal<NetworkSummary | null> }) {
   const s = summary.value;
   const choice = goalSetting.value.value;
   if (!s) return null;
-  const goal = resolveGoal(choice, null);
+  const goal = resolveNetworkGoal(choice, s.streamLive);
   const assessment = assessNetwork(s, goal);
   const watch = goal === 'general' ? WATCH_DEVTOOLS : WATCH[goal];
   return (
@@ -79,7 +80,7 @@ export const DeliveryStats = memo(function DeliveryStats({ summary }: { summary:
   const s = summary.value;
   const choice = goalSetting.value.value;
   if (!s?.delivery) return null;
-  const assessment = assessNetwork(s, resolveGoal(choice, null));
+  const assessment = assessNetwork(s, resolveNetworkGoal(choice, s.streamLive));
   const notes = assessment.notes.filter((n) => DELIVERY_KEYS.has(n.key));
   return (
     <>

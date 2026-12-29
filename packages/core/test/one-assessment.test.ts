@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Aggregator,
   resolveGoal,
+  resolveNetworkGoal,
   type Capture,
   EXPLAINS,
   FINDING_IDS,
@@ -31,7 +32,7 @@ function coversOf(c: Capture): StatKey[][] {
   const model = new NetworkModel();
   model.push(c.requests);
   const { summary: s, requests } = model.snapshot();
-  return evaluateNetwork(s, resolveGoal(c.goal, null), requests).covers;
+  return evaluateNetwork(s, resolveNetworkGoal(c.goal, s.streamLive), requests).covers;
 }
 
 /** What a reading must hold: never healthy beside a warning, and every warning in the verdict somewhere. */

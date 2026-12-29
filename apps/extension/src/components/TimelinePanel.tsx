@@ -1,7 +1,7 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { RefObject } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { entryAnswer, problemCount, recoveredBy, timelineProblems, type Inspection, type MediaKind, type Rendition, type SampleColumns, type SegmentReport, type TimelineEntry, type TimelineProblem, type TimelineStall } from '@segvue/core';
+import { entryAnswer, problemCount, problemCountBetween, recoveredBy, timelineProblems, type Inspection, type MediaKind, type Rendition, type SampleColumns, type SegmentReport, type TimelineEntry, type TimelineProblem, type TimelineStall } from '@segvue/core';
 import { memo } from '../lib/memo';
 import { formatBitrate, formatBytes, formatClock, formatMs, formatRatio, formatSeconds, DASH } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -215,7 +215,7 @@ export const TimelinePanel = memo(function TimelinePanel(props: Props) {
   const visVideo = video.filter((e) => e.status === 'ok' && !e.part);
   const heads = visVideo.map(headroomOf).filter((h): h is number => h !== null);
   const avgHead = heads.length ? heads.reduce((a, b) => a + b, 0) / heads.length : null;
-  const visProblems = problems.filter((p) => p.at >= from && p.at <= to).length;
+  const visProblems = problemCountBetween(problems, from, to);
   const whole = Math.max(1, last - first);
 
   // The record of the one picked.
@@ -291,7 +291,7 @@ export const TimelinePanel = memo(function TimelinePanel(props: Props) {
             <button
               key={`${p.kind}:${p.at}:${n}`}
               type="button"
-              class={`tl-mark tl-mark-${p.kind}`}
+              class={`tl-mark tl-mark-${p.kind}${'minor' in p && p.minor ? ' minor' : ''}`}
               style={{ left: `calc(${((p.at - first) / whole) * 100}% - 6px)` }}
               aria-label={`${problemName(p)} ${pos(p.at)}`}
               onClick={() => go(n)}

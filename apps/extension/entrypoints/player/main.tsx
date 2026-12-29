@@ -107,7 +107,11 @@ function App() {
     const s = playback.summary.value;
     return s !== null && onlyTinyStalls(s);
   }).value;
-  const problemTotal = useComputed(() => problemCount(timelineProblems(playback.timeline.value, playback.stalls.value, { tinyStalls }))).value;
+  // Reads the summary itself, so the count follows a change of the tiny-stall rule even when no segment or stall arrives.
+  const problemTotal = useComputed(() => {
+    const s = playback.summary.value;
+    return problemCount(timelineProblems(playback.timeline.value, playback.stalls.value, { tinyStalls: s !== null && onlyTinyStalls(s) }));
+  }).value;
 
   const play = useCallback(
     (url: string, type: ProtocolChoice) => {

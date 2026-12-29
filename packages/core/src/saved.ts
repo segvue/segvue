@@ -5,7 +5,8 @@
  * Pure and DOM-free.
  */
 import { sampleColumns } from './columns';
-import { assessPlayback, resolveGoal } from './diagnosis';
+import { resolveGoal, type GoalChoice } from './diagnosis';
+import { evaluatePlayback } from './evaluate';
 import type { Finding } from './checks';
 import type { Rendition, SampleColumns, SamplePoint, StreamProtocol, Summary } from './types';
 
@@ -163,12 +164,18 @@ export function compareSessions(sessions: readonly SavedSession[]): CompareRow[]
   return rows;
 }
 
-/** Figures outside their limits for the session's own goal (live or VOD), as the player's diagnosis counts them. */
-export function sessionIssues(s: SavedSession): { warn: number; bad: number } {
+/**
+ * What the player's verdict found in a saved session, by level: the same
+ * findings the player showed, for the goal the user picked (not the figure
+ * levels, which a finding may explain away or a note may raise without one).
+ * A session that failed to start counts as one bad finding.
+ */
+export function sessionIssues(s: SavedSession, goal: GoalChoice = 'auto'): { warn: number; bad: number } {
   try {
-    const { levels } = assessPlayback(s.summary, resolveGoal('auto', s.summary.live));
-    const all = Object.values(levels);
-    return { warn: all.filter((l) => l === 'warn').length, bad: all.filter((l) => l === 'bad').length };
+    const { verdict } = evaluatePlayback(s.summary, resolveGoal(goal, s.summary.live));
+    const levels = verdict.findings.map((f) => f.level);
+    const bad = levels.filter((l) => l === 'bad').length;
+    return { warn: levels.filter((l) => l === 'warn').length, bad: verdict.state === 'failed' && bad === 0 ? 1 : bad };
   } catch {
     // A file from another version may lack figures the rules read.
     return { warn: 0, bad: 0 };

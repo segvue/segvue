@@ -1,6 +1,6 @@
 import type { ReadonlySignal, Signal } from '@preact/signals';
-import type { NetworkSummary, RequestRow } from '@segvue/core';
-import { evaluateNetwork, requestFailed, requestSlow, resolveGoal } from '@segvue/core';
+import type { ManifestRow, NetworkSummary, RequestRow } from '@segvue/core';
+import { evaluateNetwork, requestFailed, requestSlow, resolveNetworkGoal } from '@segvue/core';
 import { formatBitrate, formatDuration, formatInt, formatPercent, formatTimes } from '../lib/format';
 import { t } from '../lib/i18n';
 import { memo } from '../lib/memo';
@@ -26,28 +26,43 @@ const FINDING_FILTER: Record<string, RequestFilter> = {
 };
 const FILTER_BUTTON = { miss: 'vShowMisses', failed: 'vShowFailed', slow: 'vShowSlow' } as const;
 
+/**
+ * Where a finding's button leads: the request list with its filter, the
+ * manifest table when the only failed rows kept are manifests, or nowhere
+ * when no row kept shows the evidence (the button would open an empty list).
+ */
+export function findingTarget(id: string | undefined, requests: readonly RequestRow[], manifests: readonly ManifestRow[]): { filter: Exclude<RequestFilter, 'all'> } | 'manifests' | null {
+  const filter = id ? FINDING_FILTER[id] : undefined;
+  if (!filter || filter === 'all') return null;
+  if (requests.some(FILTERS[filter])) return { filter };
+  if (filter === 'failed' && manifests.some(requestFailed)) return 'manifests';
+  return null;
+}
+
 /** Headroom past 100× says only "plenty"; the exact figure is noise. */
 const headroomText = (h: number | null) => (h !== null && h > 100 ? '100×+' : formatTimes(h));
 
 interface Props {
   summary: ReadonlySignal<NetworkSummary | null>;
   requests: ReadonlySignal<RequestRow[]>;
+  manifests: ReadonlySignal<ManifestRow[]>;
   filter: Signal<RequestFilter>;
   onFigures: () => void;
   onRequests: () => void;
+  onManifests: () => void;
 }
 
 /**
  * The panel's verdict over the tab's requests, with four delivery figures
  * under it: the first byte's tail, edge cache hits, headroom and throughput.
  */
-export const NetworkVerdict = memo(function NetworkVerdict({ summary, requests, filter, onFigures, onRequests }: Props) {
+export const NetworkVerdict = memo(function NetworkVerdict({ summary, requests, manifests, filter, onFigures, onRequests, onManifests }: Props) {
   const s = summary.value;
   if (!s) return null;
-  const { assessment, verdict } = evaluateNetwork(s, resolveGoal(goalSetting.value.value, null), requests.value);
+  const { assessment, verdict } = evaluateNetwork(s, resolveNetworkGoal(goalSetting.value.value, s.streamLive), requests.value);
   const { levels } = assessment;
   const d = s.delivery;
-  const target = verdict.findings[0] ? FINDING_FILTER[verdict.findings[0].id] : undefined;
+  const target = findingTarget(verdict.findings[0]?.id, requests.value, manifests.value);
   const copy = () =>
     [
       `${t('vCopyTitle')} · DevTools · ${new Date().toISOString()}`,
@@ -64,17 +79,24 @@ export const NetworkVerdict = memo(function NetworkVerdict({ summary, requests, 
         basis={t('vBasisNetwork')}
         onFigures={onFigures}
         actions={
-          target && (
+          target === 'manifests' ? (
+            <button type="button" class="small" onClick={onManifests}>
+              {t('vShowFailedManifests')}
+            </button>
+          ) : target ? (
             <button
               type="button"
               class="small"
               onClick={() => {
-                filter.value = target;
+                filter.value = target.filter;
                 onRequests();
               }}
             >
-              {t(FILTER_BUTTON[target as Exclude<RequestFilter, 'all'>])}
+              {t(FILTER_BUTTON[target.filter])}
             </button>
+          ) : (
+            // The finding has a list to show, but none of its rows is still kept: say so, not an empty list.
+            verdict.findings[0] && FINDING_FILTER[verdict.findings[0].id] && <span class="hint">{t('vEvidenceNotKept')}</span>
           )
         }
       />

@@ -123,7 +123,15 @@ function Panel() {
       {hasData && (
         <div class="stack">
           <ErrorBoundary>
-            <NetworkVerdict summary={network.summary} requests={network.requests} filter={filter} onFigures={() => scrollTo('dt-figures')} onRequests={() => scrollTo('dt-requests')} />
+            <NetworkVerdict
+              summary={network.summary}
+              requests={network.requests}
+              manifests={network.manifests}
+              filter={filter}
+              onFigures={() => scrollTo('dt-figures')}
+              onRequests={() => scrollTo('dt-requests')}
+              onManifests={() => scrollTo('dt-manifests')}
+            />
           </ErrorBoundary>
           {/* On SegVue's own player tab the page already shows the summary and diagnosis: show only what the network log adds. */}
           <div class="panel" id="dt-figures">
@@ -132,7 +140,7 @@ function Panel() {
 
           <div class="grid">
             <div>
-              <div class="panel">
+              <div class="panel" id="dt-manifests">
                 <h2>{t('dtManifests')}</h2>
                 <ErrorBoundary>
                   <ManifestTable manifests={network.manifests} selected={selectedUrl} busy={inspecting.value} onCheck={check} />

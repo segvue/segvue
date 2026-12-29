@@ -74,7 +74,8 @@ describe('chart deltas', () => {
         }
       }
     }
-  });
+    // 300 seeded runs: a slower CI machine (Windows) needs more than the default 5 s.
+  }, 30_000);
 
   it('sends only the new points once the page holds the earlier ones', () => {
     const agg = new Aggregator();

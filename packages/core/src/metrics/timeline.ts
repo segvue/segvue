@@ -129,7 +129,7 @@ export class TimelineCollector {
       status: e.reason,
       httpStatus: e.status ?? null,
       gapBefore: null,
-      part: false,
+      part: e.part === true,
       headroom: null,
     });
   }

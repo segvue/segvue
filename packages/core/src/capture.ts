@@ -1,5 +1,5 @@
 import { Aggregator } from './aggregator';
-import { resolveGoal, type Assessment, type GoalChoice } from './diagnosis';
+import { resolveGoal, resolveNetworkGoal, type Assessment, type GoalChoice } from './diagnosis';
 import { evaluateNetwork, evaluatePlayback } from './evaluate';
 import { NetworkModel, type NetRequest } from './network';
 import { cutAddress, sanitizeText } from './sanitize';
@@ -181,7 +181,7 @@ export function replayCapture(capture: Capture, options: { reuseMpdParse?: boole
   const model = new NetworkModel(options);
   model.push(capture.requests);
   const { summary, requests } = model.snapshot();
-  const { assessment, verdict } = evaluateNetwork(summary, resolveGoal(capture.goal, null), requests);
+  const { assessment, verdict } = evaluateNetwork(summary, resolveNetworkGoal(capture.goal, summary.streamLive), requests);
   return { figures: scalars(summary), assessment, verdict };
 }
 

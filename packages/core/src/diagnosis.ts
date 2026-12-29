@@ -151,6 +151,16 @@ export function resolveGoal(choice: GoalChoice, live: boolean | null | undefined
   return live === false ? 'vod' : 'general';
 }
 
+/**
+ * The goal for the DevTools panel, which sees only requests: auto takes the
+ * live limits once a manifest it read was live, and stays general otherwise
+ * (a stream that isn't live may still be a VOD clip or an event in its last
+ * minutes, so the panel doesn't pick the stricter VOD limits on its own).
+ */
+export function resolveNetworkGoal(choice: GoalChoice, streamLive: boolean | null | undefined): Goal {
+  return resolveGoal(choice, streamLive === true ? true : null);
+}
+
 /** Message keys of the "what to watch" lines for each goal. */
 export const WATCH: Record<Goal, string[]> = {
   live: ['guideLive1', 'guideLive2', 'guideLive3', 'guideLive4', 'guideLive5'],

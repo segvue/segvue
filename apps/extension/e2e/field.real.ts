@@ -116,12 +116,15 @@ async function panelOf(context: import('@playwright/test').BrowserContext, exten
     for (const host of [(globalThis as { chrome?: object }).chrome, (globalThis as { browser?: object }).browser]) {
       if (host) Object.defineProperty(host, 'devtools', { value: api, configurable: true });
     }
+    (window as unknown as { __listening: () => boolean }).__listening = () => finished.length > 0;
     (window as unknown as { __feedHar: (e: { content?: string }) => void }).__feedHar = (e) => {
       const entry = { ...e, getContent: (cb: (c: string, enc: string) => void) => cb(e.content ?? '', '') };
       for (const fn of finished) fn(entry);
     };
   });
   await page.goto(`chrome-extension://${extensionId}/devtools-panel.html?capture`);
+  // The panel starts listening once its language has loaded: feed requests only after that, or the first is lost.
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __listening: () => boolean }).__listening())).toBe(true);
   for (const c of captured) {
     await page.evaluate((e) => (window as unknown as { __feedHar: (e: unknown) => void }).__feedHar(e), toHar(c));
     // The panel reads a manifest's text after it arrives; segment lengths come from it.

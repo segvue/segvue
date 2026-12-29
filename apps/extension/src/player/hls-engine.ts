@@ -1,4 +1,4 @@
-import Hls, { type ErrorData, type HlsConfig, type FragLoadedData, type Fragment, type Level, type LoaderStats } from 'hls.js';
+import Hls, { type ErrorData, type HlsConfig, type FragLoadedData, type Fragment, type Level, type LoaderStats, type Part } from 'hls.js';
 import { EME_KEY_SYSTEM, carryQuery, hasRequestOptions, setCapped, type MediaKind, type PlayerTrack, type Rendition, type TrackKind } from '@segvue/core';
 import type { Engine, EngineContext } from './engine';
 import { RetryBudget } from './recovery';
@@ -128,8 +128,8 @@ export function createHlsEngine(ctx: EngineContext): Engine {
   });
 
   // Downloads that never finished: given up for a faster rendition, or failed before a retry.
-  const abandoned = (frag: Fragment, stats: LoaderStats | undefined, reason: 'aborted' | 'failed', status?: number) => {
-    const s = stats ?? frag.stats;
+  const abandoned = (frag: Fragment, stats: LoaderStats | undefined, reason: 'aborted' | 'failed', status?: number, part?: Part | null) => {
+    const s = stats ?? (part ?? frag).stats;
     const start = s.loading.start;
     if (!start) return;
     const end = rel(s.loading.end || performance.now());
@@ -143,7 +143,15 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       tEnd: end,
       reason,
       ...(typeof frag.sn === 'number'
-        ? { start: finite(frag.start), duration: finite(frag.duration), sn: frag.sn, url: frag.url, ...(status ? { status } : {}) }
+        ? {
+            start: finite((part ?? frag).start),
+            duration: finite((part ?? frag).duration),
+            sn: frag.sn,
+            url: (part ?? frag).url,
+            ...(status ? { status } : {}),
+            // A part shares its segment's number, so the timeline and the error count must know it is one (attempt.ts).
+            ...(part ? { part: true } : {}),
+          }
         : {}),
     });
   };
@@ -239,7 +247,7 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     const code = data.response?.code ?? (data.networkDetails instanceof XMLHttpRequest ? data.networkDetails.status : undefined);
     const status = typeof code === 'number' && code > 0 ? code : undefined;
     if (data.frag && (data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR || data.details === Hls.ErrorDetails.FRAG_LOAD_TIMEOUT)) {
-      abandoned(data.frag, data.stats, 'failed', status);
+      abandoned(data.frag, data.stats, 'failed', status, data.part);
     }
     if (data.details === Hls.ErrorDetails.KEY_LOAD_ERROR || data.details === Hls.ErrorDetails.KEY_LOAD_TIMEOUT) {
       const uri = aesKeyUri(data.frag);
@@ -258,7 +266,8 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       fatal: data.fatal && !recovering,
       category: String(data.type),
       code: String(data.details),
-      url: data.url ?? data.frag?.url ?? data.context?.url,
+      // The same address as the failed download above (a part's own, for a part), so the error report is tied to it.
+      url: data.url ?? (data.part ?? data.frag)?.url ?? data.context?.url,
       ...(status ? { status } : {}),
     });
     if (data.fatal && !recovering) ctx.onFatal(String(data.details));
