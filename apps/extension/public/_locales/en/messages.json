@@ -2401,6 +2401,20 @@
       }
     }
   },
+  "vLatencyStreamStart": {
+    "message": "Viewers are $SECONDS$ behind live: the playlist itself asks players to start $BEHIND$ back (EXT-X-START).",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      },
+      "behind": {
+        "content": "$2"
+      }
+    }
+  },
+  "vActStreamStart": {
+    "message": "If viewers should watch near live, set EXT-X-START to a negative TIME-OFFSET of a few segments, or remove it."
+  },
   "vLatency": {
     "message": "Viewers are $SECONDS$ behind live.",
     "placeholders": {
@@ -3054,6 +3068,12 @@
   },
   "vShowFailed": {
     "message": "Show failed only"
+  },
+  "logRecovered": {
+    "message": "Arrived on retry"
+  },
+  "guideOtherNotes": {
+    "message": "Other notes"
   },
   "vShowFailedManifests": {
     "message": "Show failed manifests"

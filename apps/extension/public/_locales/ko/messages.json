@@ -2401,6 +2401,20 @@
       }
     }
   },
+  "vLatencyStreamStart": {
+    "message": "시청자가 라이브보다 $SECONDS$ 늦게 보고 있어요. 재생 목록이 직접 $BEHIND$ 뒤에서 시작하라고 지정했어요(EXT-X-START).",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      },
+      "behind": {
+        "content": "$2"
+      }
+    }
+  },
+  "vActStreamStart": {
+    "message": "라이브에 가깝게 보여 주려면 EXT-X-START를 세그먼트 몇 개만큼의 음수 TIME-OFFSET으로 바꾸거나 빼세요."
+  },
   "vLatency": {
     "message": "시청자가 라이브보다 $SECONDS$ 늦게 보고 있어요.",
     "placeholders": {
@@ -3054,6 +3068,12 @@
   },
   "vShowFailed": {
     "message": "실패한 요청만 보기"
+  },
+  "logRecovered": {
+    "message": "재시도로 받음"
+  },
+  "guideOtherNotes": {
+    "message": "그 밖의 안내"
   },
   "vShowFailedManifests": {
     "message": "실패한 매니페스트 보기"

@@ -168,3 +168,24 @@ describe('a stalled live manifest explains what follows from it', () => {
     expect(e.verdict.findings.map((f) => f.id)).not.toContain('note');
   });
 });
+
+describe('a live latency the playlist itself asks for (EXT-X-START)', () => {
+  const live = (over: Partial<Summary>) => summary({ live: true, startupState: 'started', segmentCount: 40, liveLatency: 1501, targetLatency: 21, latencyBasis: 'edge', ...over } as Partial<Summary>);
+
+  it('names the stream start setting, not slow delivery, when it explains the latency', () => {
+    const e = evaluatePlayback(live({ streamStartBehind: 1506 }), resolveGoal('live', true));
+    const f = e.verdict.findings.find((x) => x.id === 'latency');
+    expect(f?.headline.message).toBe('vLatencyStreamStart');
+    expect(f?.level).toBe('warn');
+    expect(f?.suspects).toEqual(['packager']);
+    expect(f?.cleared).toContain('network');
+    holds(e, 'stream start');
+  });
+
+  it('keeps the usual reading when the start setting explains little or nothing', () => {
+    for (const over of [{ streamStartBehind: null }, { streamStartBehind: undefined }, { streamStartBehind: 30 }]) {
+      const e = evaluatePlayback(live(over as Partial<Summary>), resolveGoal('live', true));
+      expect(e.verdict.findings.find((x) => x.id === 'latency')?.headline.message).toBe('vLatency');
+    }
+  });
+});

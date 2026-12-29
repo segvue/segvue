@@ -89,3 +89,27 @@ describe('the panel picks live limits for a live stream (re-review of 1.2.0)', (
     expect(level(true)).toBe('bad');
   });
 });
+
+describe('the event log marks the lines of a retry that worked (1.2.0 polish)', () => {
+  it('marks the error report and the abandoned line of a recovered attempt, and only those', async () => {
+    const { recoveredLogIds } = await import('../src');
+    for (const [later, expected] of [[{ sn: 6, start: 24 }, true], [{ sn: 6, start: 25 }, false]] as const) {
+      const agg = new Aggregator();
+      agg.push([
+        { type: 'session', t: 0, url: 'https://cdn.example/v/index.m3u8', protocol: 'hls', engine: 'hls.js' },
+        { type: 'segmentAbandoned', t: 1000, kind: 'main', level: 2, bytes: 0, tRequest: 800, tEnd: 1000, reason: 'failed', start: 24, duration: 4, sn: 6, url: URL_, status: 503 },
+        { type: 'error', t: 1000, fatal: false, category: 'networkError', code: 'fragLoadError', url: URL_, status: 503 },
+        { type: 'segment', t: 1900, kind: 'main', level: 2, duration: 4, bytes: 1000, tRequest: 1300, tFirstByte: 1380, tEnd: 1900, bwEstimate: 1e7, start: later.start, sn: later.sn },
+        { type: 'error', t: 9000, fatal: false, category: 'networkError', code: 'levelLoadError', url: 'https://cdn.example/v/other.m3u8' },
+      ] as RawEvent[]);
+      const snap = agg.snapshot() as unknown as { log: import('../src').LogEntry[]; timeline: import('../src').TimelineEntry[] };
+      const log = snap.log;
+      const entries = (agg as unknown as { timeline: { entries: { toArray(): import('../src').TimelineEntry[] } } }).timeline.entries.toArray();
+      const ids = recoveredLogIds(log, entries);
+      const marked = log.filter((l) => ids.has(l.id)).map((l) => l.kind).sort();
+      expect(marked).toEqual(expected ? ['abandoned', 'error'] : []);
+      // The log itself, as exported, is unchanged.
+      expect(log.filter((l) => l.kind === 'error')).toHaveLength(2);
+    }
+  });
+});

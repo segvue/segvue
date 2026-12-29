@@ -2,7 +2,7 @@ import { toCsv, type ExportFile } from './export';
 import { sameSegment } from './attempt';
 import { classifyAbandoned, type ResponseClass } from './response';
 import { cutAddress } from './sanitize';
-import type { TimelineEntry, TimelineStall } from './types';
+import type { LogEntry, TimelineEntry, TimelineStall } from './types';
 
 /** Something on the timeline worth a look, at a media position in seconds. */
 export type TimelineProblem =
@@ -48,6 +48,30 @@ export function recoveredBy(entry: TimelineEntry, entries: readonly TimelineEntr
   if (entry.status === 'ok') return null;
   for (const x of entries) if (x !== entry && x.status === 'ok' && x.t >= entry.t && sameSegment(x, entry)) return x;
   return null;
+}
+
+/** How far apart, in ms, a log line and the failed attempt it reports may sit (as metrics/playback.ts ties an error report to its download). */
+const SAME_REPORT_MS = 1000;
+
+/**
+ * The ids of log lines that report a failed or abandoned attempt a retry
+ * brought after all, by the same rule as the error count and the timeline:
+ * an error report with the attempt's address close in time, or the
+ * abandoned-download line of that attempt. The log itself stays as it was
+ * recorded (and exported); this only says how to show those lines.
+ */
+export function recoveredLogIds(log: readonly LogEntry[], entries: readonly TimelineEntry[]): Set<number> {
+  const out = new Set<number>();
+  const recovered = entries.filter((e) => e.status !== 'ok' && recoveredBy(e, entries) !== null);
+  if (recovered.length === 0) return out;
+  for (const l of log) {
+    if (l.kind === 'error' && !l.fatal && l.url) {
+      if (recovered.some((e) => e.url === l.url && Math.abs(e.t - l.t) <= SAME_REPORT_MS)) out.add(l.id);
+    } else if (l.kind === 'abandoned') {
+      if (recovered.some((e) => e.kind === l.mediaKind && e.status === l.reason && Math.abs(e.t - l.t) < 1)) out.add(l.id);
+    }
+  }
+  return out;
 }
 
 const round = (x: number | null, digits = 3) => (x === null ? null : Math.round(x * 10 ** digits) / 10 ** digits);

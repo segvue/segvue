@@ -52,6 +52,12 @@ interface Props {
   ready: boolean;
   /** What the figures come from, so the verdicts aren't read as the site's own player. */
   basis: string;
+  /**
+   * The notes under the verdict finding they belong to (core groupNotes), with
+   * the finding's headline as text; a group with no headline holds the rest.
+   * Without it, the notes show as one list.
+   */
+  groups?: readonly { headline: string | null; level: 'warn' | 'bad' | null; notes: readonly Note[] }[];
 }
 
 /** The guide's notes, worst first; each brings its figure into view. */
@@ -80,7 +86,7 @@ export function NoteList({ notes }: { notes: readonly Note[] }) {
  * The reading guide: pick what the viewer is after, see what to watch for
  * it, and jump to any figure outside its limits.
  */
-export function GuidePanel({ choice, goal, autoPick, onChoose, assessment, watch, ready, basis }: Props) {
+export function GuidePanel({ choice, goal, autoPick, onChoose, assessment, watch, ready, basis, groups }: Props) {
   const { notes } = assessment;
   const warn = notes.filter((n) => n.level === 'warn').length;
   const bad = notes.filter((n) => n.level === 'bad').length;
@@ -111,6 +117,17 @@ export function GuidePanel({ choice, goal, autoPick, onChoose, assessment, watch
           <Icon name="check" size={14} />
           {t('guideAllClear')}
         </p>
+      ) : groups && groups.some((g) => g.headline !== null) ? (
+        // Each finding with the notes it explains, so a warning beside the verdict reads as part of it.
+        groups.map((g, i) => (
+          <div class="guide-group" key={g.headline ?? `rest-${i}`}>
+            <h4 class="guide-group-head">
+              {g.headline !== null && g.level && <span class={`pill ${g.level === 'bad' ? 'danger' : 'warn'}`}>{t(g.level === 'bad' ? 'vStateBad' : 'vStateWarn')}</span>}
+              {g.headline ?? t('guideOtherNotes')}
+            </h4>
+            <NoteList notes={g.notes} />
+          </div>
+        ))
       ) : (
         <NoteList notes={notes} />
       )}

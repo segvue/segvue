@@ -471,7 +471,7 @@ function App() {
             <h2>{t('sectionLog')}</h2>
             <div class="log-wrap">
               <ErrorBoundary>
-                <EventLog log={playback.log} ladder={playback.ladder} stalled={playback.stalled} focus={logFocus} />
+                <EventLog log={playback.log} ladder={playback.ladder} stalled={playback.stalled} timeline={playback.timeline} focus={logFocus} />
               </ErrorBoundary>
             </div>
           </div>

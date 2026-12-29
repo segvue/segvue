@@ -197,6 +197,10 @@ select option { color: var(--sv-text); background: var(--sv-surface); }
 .guide-select { display: inline-flex; align-items: center; gap: 8px; font-size: var(--sv-fs-2); color: var(--sv-text-muted); font-weight: 600; }
 .guide-select select { height: 30px; font-size: var(--sv-fs-2); border-radius: 8px; background-color: var(--sv-surface); }
 .guide-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+/* Notes grouped under the verdict finding that explains them. */
+.guide-group { display: grid; gap: 6px; }
+.guide-group + .guide-group { margin-top: var(--sv-space-3); }
+.guide-group-head { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--sv-fs-2); font-weight: 600; color: var(--sv-text-2); }
 /* Override the shared button look: notes are full-width rows of wrapping text. */
 .guide-note { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; justify-content: stretch; gap: 8px; width: 100%; height: auto; min-height: 0; text-align: left; white-space: normal; background: var(--sv-surface-2); border: 0; border-radius: var(--sv-radius-sm); padding: 7px 10px; font: inherit; font-size: var(--sv-fs-2); font-weight: 400; color: var(--sv-text); cursor: pointer; line-height: 1.5; }
 .guide-note:hover:not(:disabled) { background: var(--sv-accent-soft); }
@@ -350,3 +354,5 @@ td:has(> .cache-mark), td:has(> .cmcd-mark) { white-space: nowrap; overflow: hid
 .all-figures > summary { cursor: pointer; font-weight: 600; color: var(--sv-text-2); padding: var(--sv-space-1) 0; }
 .all-figures[open] > summary { margin-bottom: var(--sv-space-2); }
 .kpi-value .metric-value.kpi-word { font-size: var(--sv-fs-4); }
+/* A log line about an attempt a retry brought: its own pill beside the event's. */
+.log-recovered { margin-left: 6px; }

@@ -2401,6 +2401,20 @@
       }
     }
   },
+  "vLatencyStreamStart": {
+    "message": "視聴者はライブより$SECONDS$遅れて見ています。プレイリスト自体が$BEHIND$前から再生するよう指定しています(EXT-X-START)。",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      },
+      "behind": {
+        "content": "$2"
+      }
+    }
+  },
+  "vActStreamStart": {
+    "message": "ライブに近く見せるには、EXT-X-START をセグメント数個分の負の TIME-OFFSET にするか、削除してください。"
+  },
   "vLatency": {
     "message": "視聴者はライブより$SECONDS$遅れて見ています。",
     "placeholders": {
@@ -3054,6 +3068,12 @@
   },
   "vShowFailed": {
     "message": "失敗だけ表示"
+  },
+  "logRecovered": {
+    "message": "再試行で受信"
+  },
+  "guideOtherNotes": {
+    "message": "その他の注意"
   },
   "vShowFailedManifests": {
     "message": "失敗したマニフェストを表示"

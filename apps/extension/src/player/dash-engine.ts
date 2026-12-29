@@ -385,6 +385,8 @@ export function createDashEngine(ctx: EngineContext): Engine {
     // dash.js measures against the wall clock, from the MPD's availability times (synced by UTCTiming when present).
     latencyBasis: 'clock',
     clockLatency: () => null,
+    // An MPD has no start setting like EXT-X-START: its suggestedPresentationDelay is the target.
+    streamStartBehind: () => null,
     targetLatency() {
       try {
         if (!player.isDynamic()) return null;

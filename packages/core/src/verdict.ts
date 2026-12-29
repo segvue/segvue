@@ -341,11 +341,35 @@ function declaredBitrate(s: Summary): VerdictFinding | null {
   };
 }
 
+/**
+ * Whether the live latency is mostly where the playlist's EXT-X-START put the
+ * player: that start alone accounts for at least half of it, and it is well
+ * past the player's own target.
+ */
+export function fromStreamStart(s: Pick<Summary, 'liveLatency' | 'targetLatency' | 'streamStartBehind'>): boolean {
+  const behind = s.streamStartBehind ?? null;
+  if (behind === null || s.liveLatency === null || s.liveLatency <= 0) return false;
+  return behind >= s.liveLatency * 0.5 && behind > (s.targetLatency ?? 0) * 1.5;
+}
+
 function latency(s: Summary, goal: Goal, levels: Assessment['levels']): VerdictFinding | null {
   if (!s.live || goal !== 'live' || !levels.latency || s.liveLatency === null) return null;
   const evidence: VerdictLine[] = [];
   if (s.targetLatency !== null) evidence.push({ message: 'vEvTarget', values: [{ seconds: s.targetLatency }] });
   if (s.latencyTrend !== null && s.latencyTrend > 0.5) evidence.push({ message: 'vEvLatencyRising', values: [{ perMinute: s.latencyTrend }] });
+  // The playlist's own start setting (EXT-X-START) asks players to start this far back: the stream's choice, not slow delivery.
+  if (fromStreamStart(s)) {
+    return {
+      id: 'latency',
+      level: 'warn',
+      headline: { message: 'vLatencyStreamStart', values: [{ seconds: s.liveLatency }, { seconds: s.streamStartBehind! }] },
+      suspects: ['packager'],
+      cleared: ['network', 'cdn', 'player'],
+      evidence,
+      actions: ['vActStreamStart'],
+      stats: ['latency', 'latencyTrend'],
+    };
+  }
   return {
     id: 'latency',
     level: levels.latency,
