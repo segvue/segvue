@@ -169,16 +169,16 @@ function scalars(summary: object): Replay['figures'] {
 }
 
 /** Feeds a capture through the core as the app does and returns what the app would show. */
-export function replayCapture(capture: Capture): Replay {
+export function replayCapture(capture: Capture, options: { reuseMpdParse?: boolean } = {}): Replay {
   if (capture.source === 'player') {
-    const agg = new Aggregator();
+    const agg = new Aggregator(options);
     agg.push(capture.events);
     const s = agg.summary();
     const goal = resolveGoal(capture.goal, s.live);
     const assessment = assessPlayback(s, goal);
     return { figures: scalars(s), assessment, verdict: verdictOf(s, goal, assessment) };
   }
-  const model = new NetworkModel();
+  const model = new NetworkModel(options);
   model.push(capture.requests);
   const { summary, requests } = model.snapshot();
   const assessment = assessNetwork(summary, resolveGoal(capture.goal, null));

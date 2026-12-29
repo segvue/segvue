@@ -1,7 +1,7 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { RefObject } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { entryAnswer, timelineProblems, type Inspection, type MediaKind, type Rendition, type SampleColumns, type SegmentReport, type TimelineEntry, type TimelineProblem, type TimelineStall } from '@segvue/core';
+import { entryAnswer, problemCount, recoveredBy, timelineProblems, type Inspection, type MediaKind, type Rendition, type SampleColumns, type SegmentReport, type TimelineEntry, type TimelineProblem, type TimelineStall } from '@segvue/core';
 import { memo } from '../lib/memo';
 import { formatBitrate, formatBytes, formatClock, formatMs, formatRatio, formatSeconds, DASH } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -13,6 +13,8 @@ interface Props {
   samples: ReadonlySignal<SampleColumns>;
   inspection: Inspection | null;
   live: boolean;
+  /** The session's stalls were only tiny ones (diagnosis.ts): listed, but not counted as problems. */
+  tinyStalls: boolean;
   video: RefObject<HTMLVideoElement>;
   onShowLog(t: number): void;
   onExport(from: number, to: number): void;
@@ -76,7 +78,7 @@ export const TimelinePanel = memo(function TimelinePanel(props: Props) {
   const [sheet, setSheet] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const problems = useMemo(() => timelineProblems(entries, stalls), [entries, stalls]);
+  const problems = useMemo(() => timelineProblems(entries, stalls, { tinyStalls: props.tinyStalls }), [entries, stalls, props.tinyStalls]);
   const checked = useMemo(() => {
     const m = new Map<string, SegmentReport>();
     for (const s of props.inspection?.segments ?? []) if (s.status === 'ok') m.set(s.url, s);
@@ -273,7 +275,7 @@ export const TimelinePanel = memo(function TimelinePanel(props: Props) {
 
       <div class="tl-overview">
         <div class="tl-overview-head">
-          <strong>{t('tlSession', [pos(whole).replace(/\.\d$/, ''), String(problems.length)])}</strong>
+          <strong>{t('tlSession', [pos(whole).replace(/\.\d$/, ''), String(problemCount(problems))])}</strong>
           <span class="tl-nav">
             <button type="button" class="small" disabled={problems.length === 0} onClick={() => go(current < 0 ? problems.length - 1 : current - 1)}>
               ◀ {t('tlPrev')}
@@ -448,8 +450,7 @@ function Detail(props: {
   const e = picked.entry;
   const kind = isVideo(e.kind) ? levelName(e.level) : e.kind === 'audio' ? t('tlAudio') : t('tlSubtitles');
   const report = e.url ? props.checked.get(e.url) : undefined;
-  const retried =
-    e.status === 'ok' ? null : props.entries.find((x) => x !== e && x.status === 'ok' && x.kind === e.kind && x.t >= e.t && x.start < end(e) && end(x) > e.start);
+  const retried = recoveredBy(e, props.entries);
   const badge = props.gap
     ? { cls: '', text: t('tlStatusGap', formatSeconds(e.gapBefore)) }
     : entryAnswer(e) === 'tooEarly'

@@ -138,6 +138,26 @@ export const PLAYER_CASES: Record<string, PlayerCapture> = {
     ...[24, 28].map((at, i): RawEvent => ({ type: 'segmentAbandoned', t: 21_000 + i * 600, kind: 'main', level: 2, bytes: 0, tRequest: 20_500 + i * 600, tEnd: 21_000 + i * 600, reason: 'failed', start: at, duration: 4, sn: 6 + i, url: `https://cdn.example/seg${6 + i}.m4s`, status: 425 })),
     { type: 'segmentAbandoned', t: 22_500, kind: 'main', level: 2, bytes: 1000, tRequest: 22_000, tEnd: 22_500, reason: 'failed', start: 32, duration: 4, sn: 8, url: 'https://cdn.example/seg8.m4s', status: 404 },
   ]),
+  'player-dash-mpd-repeats-then-moves': player('A live MPD that stays the same for 8 s, moves on, then comes 9 s late', [
+    { type: 'session', t: 0, url: 'https://cdn.example/live.mpd', protocol: 'dash', engine: 'dash.js' },
+    ...[0, 2000, 4000, 6000, 8000].map((t): RawEvent => ({ type: 'mpd', t, url: 'https://cdn.example/live.mpd', text: liveMpd(50, 5) })),
+    ...[10_000, 12_000].map((t, i): RawEvent => ({ type: 'mpd', t, url: 'https://cdn.example/live.mpd', text: liveMpd(51 + i, 5) })),
+    { type: 'mpd', t: 21_000, url: 'https://cdn.example/live.mpd', text: liveMpd(53, 5) },
+  ]),
+  'player-dash-mpd-new-address': player('The same MPD text read from a second address', [
+    { type: 'session', t: 0, url: 'https://cdn.example/live.mpd', protocol: 'dash', engine: 'dash.js' },
+    ...[0, 2000, 4000].map((t): RawEvent => ({ type: 'mpd', t, url: 'https://cdn.example/live.mpd', text: liveMpd(50, 5) })),
+    ...[6000, 8000].map((t): RawEvent => ({ type: 'mpd', t, url: 'https://edge2.example/live.mpd', text: liveMpd(50, 5) })),
+  ]),
+  'player-hls-failed-then-retried': player('hls.js reports a failed segment as a failed download and an error, then gets it', [
+    ...start('https://cdn.example/v/index.m3u8'),
+    vodPlaylist(),
+    { type: 'startup', t: 900 },
+    ...play(200, 20),
+    { type: 'segmentAbandoned', t: 21_000, kind: 'main', level: 2, bytes: 0, tRequest: 20_800, tEnd: 21_000, reason: 'failed', start: 24, duration: 4, sn: 6, url: 'https://cdn.example/v/seg6.ts', status: 503 },
+    { type: 'error', t: 21_000, fatal: false, category: 'networkError', code: 'fragLoadError', url: 'https://cdn.example/v/seg6.ts', status: 503 },
+    { type: 'segment', t: 21_900, kind: 'main', level: 2, duration: 4, bytes: 2_500_000, tRequest: 21_300, tFirstByte: 21_380, tEnd: 21_900, bwEstimate: 20_000_000, start: 24, sn: 6 },
+  ]),
   'player-dash-same-mpd': player('A live MPD that comes back the same, every 2 s for 10 s', [
     { type: 'session', t: 0, url: 'https://cdn.example/live.mpd', protocol: 'dash', engine: 'dash.js' },
     ...[0, 2000, 4000, 6000, 8000, 10_000].map((t): RawEvent => ({ type: 'mpd', t, url: 'https://cdn.example/live.mpd', text: liveMpd(50, 5) })),
@@ -180,6 +200,15 @@ function panelCases(): Record<string, PanelCapture> {
     'panel-slow-first-byte-with-425': panel('Slow first bytes, and a slower 425 left out of the figures', [...[0, 1, 2, 3, 4].map((i) => seg(i, 200, { waitMs: 1500 })), seg(5, 425, { waitMs: 5000 })]),
     'panel-cancelled-and-no-answer': panel('One request the page called off, one that got no answer', [seg(0), seg(1, 0, { cancelled: true }), seg(2, 0), seg(3)]),
     'panel-status-edges': panel('Redirects, 205, an interim 103, 599 and a status past the table', [seg(0), seg(1, 301), seg(2, 307), seg(3, 205), seg(4, 103), seg(5, 599), seg(6, 600), seg(7)]),
+    'panel-mpd-repeats-then-moves': panel('A live MPD the same for 8 s, then moving, then 9 s late', [
+      ...[0, 1, 2, 3, 4].map((i) => ({ ...req('https://cdn.example/live.mpd', 200, { content: liveMpd(50, 5) }), startedAt: 3_000_000 + i * 2000 })),
+      ...[0, 1].map((i) => ({ ...req('https://cdn.example/live.mpd', 200, { content: liveMpd(51 + i, 5) }), startedAt: 3_010_000 + i * 2000 })),
+      { ...req('https://cdn.example/live.mpd', 200, { content: liveMpd(53, 5) }), startedAt: 3_021_000 },
+    ]),
+    'panel-mpd-new-address': panel('The same MPD text read from a second address', [
+      ...[0, 1, 2].map((i) => ({ ...req('https://cdn.example/live.mpd', 200, { content: liveMpd(50, 5) }), startedAt: 4_000_000 + i * 2000 })),
+      ...[3, 4].map((i) => ({ ...req('https://edge2.example/live.mpd', 200, { content: liveMpd(50, 5) }), startedAt: 4_000_000 + i * 2000 })),
+    ]),
     'panel-vod-425': panel('A 425 on a stream that is not live', [req('https://cdn.example/v/index.m3u8', 200, { content: VOD_PLAYLIST, bytes: 200 }), seg(0), seg(1, 425), seg(1)]),
   };
 }

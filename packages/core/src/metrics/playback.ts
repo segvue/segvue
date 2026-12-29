@@ -26,6 +26,17 @@ type PlaybackFigures = Pick<
   | 'tooEarlyCount'
 >;
 
+/** An error report this close to a failed download of the same address is that failure, not another. */
+const SAME_FAILURE_MS = 1000;
+/** Failed segments waiting for a retry, at most; the oldest stay counted as errors when dropped. */
+const MAX_HELD_ERRORS = 200;
+
+/** The player's own evidence that two attempts are one segment: its kind, number and position (as recoveredBy in timeline-view.ts). */
+function segmentKey(kind: string, sn: number | null | undefined, start: number | null | undefined): string | null {
+  if (sn !== null && sn !== undefined && Number.isFinite(sn) && start !== null && start !== undefined && Number.isFinite(start)) return `${kind}:${sn}:${Math.round(start)}`;
+  return null;
+}
+
 /** Startup, stalls, seeks, errors and abandoned downloads. */
 export class PlaybackCollector {
   private playRequestT: number | null = null;
@@ -46,6 +57,14 @@ export class PlaybackCollector {
   private abandonedBytes = 0;
   private abandonedMs = 0;
   private tooEarlyCount = 0;
+  /** The last segment download the player reported as failed: its error report is the same failure, counted once. */
+  private lastFailedSegment: { url: string; t: number; key: string | null } | null = null;
+  /**
+   * Error reports set aside because they were a failed segment's, by segment.
+   * A retry that brings the segment drops them; one that never comes leaves
+   * them counted, so a segment lost for good is still an error from the first.
+   */
+  private readonly heldErrors = new Map<string, number>();
 
   constructor(private readonly ctx: MetricContext) {}
 
@@ -87,7 +106,15 @@ export class PlaybackCollector {
       }
       case 'error': {
         const stallRelated = STALL_CODES.has(e.code);
-        if (!stallRelated) this.errorCount += 1;
+        // hls.js reports a failed segment twice, as a failed download and as an error; the download already counts it.
+        const sameFailure = !e.fatal && e.url !== undefined && this.lastFailedSegment?.url === e.url && Math.abs(e.t - this.lastFailedSegment.t) <= SAME_FAILURE_MS;
+        if (!stallRelated) {
+          const key = sameFailure ? this.lastFailedSegment!.key : null;
+          if (!sameFailure) this.errorCount += 1;
+          // With nothing to tie a retry to, the error report stands.
+          else if (key === null) this.errorCount += 1;
+          else this.holdError(key);
+        }
         if (e.fatal) {
           this.fatalErrorCount += 1;
           this.fatalError ??= { t: e.t, category: e.category, code: e.code, url: e.url ?? null, status: e.status && e.status > 0 ? e.status : null };
@@ -104,6 +131,7 @@ export class PlaybackCollector {
       case 'segmentAbandoned': {
         const durationMs = Math.max(0, e.tEnd - e.tRequest);
         const bytes = Math.max(0, e.bytes);
+        if (e.reason === 'failed' && e.url) this.lastFailedSegment = { url: e.url, t: e.t, key: segmentKey(e.kind, e.sn, e.start) };
         if (classifyAbandoned(e.reason, e.status) === 'tooEarly') {
           this.tooEarlyCount += 1;
           return;
@@ -117,6 +145,24 @@ export class PlaybackCollector {
       default:
         return;
     }
+  }
+
+  private holdError(key: string): void {
+    const held = this.heldErrors.get(key) ?? 0;
+    this.heldErrors.delete(key);
+    this.heldErrors.set(key, held + 1);
+    // Past the limit the oldest stop waiting and count as errors, so none is lost.
+    while (this.heldErrors.size > MAX_HELD_ERRORS) {
+      const [oldest, n] = this.heldErrors.entries().next().value as [string, number];
+      this.heldErrors.delete(oldest);
+      this.errorCount += n;
+    }
+  }
+
+  /** A segment arrived: an error held for an earlier failed attempt at it was a retry that worked. */
+  segmentArrived(e: { kind: string; sn?: number | null; start?: number | null }): void {
+    const key = segmentKey(e.kind, e.sn, e.start);
+    if (key !== null) this.heldErrors.delete(key);
   }
 
   private startupState(): StartupState {
@@ -137,7 +183,7 @@ export class PlaybackCollector {
       currentStallMs,
       seekCount: this.seekCount,
       totalSeekMs: this.totalSeekMs,
-      errorCount: this.errorCount,
+      errorCount: this.errorCount + [...this.heldErrors.values()].reduce((a, b) => a + b, 0),
       authFailCount: this.authFailCount,
       authFailStatus: this.authFailStatus,
       fatalErrorCount: this.fatalErrorCount,
