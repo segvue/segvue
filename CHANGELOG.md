@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **GitHub Sponsors:** the About page, the note after an export, the README and the repository's Sponsor button now link to the segvue organization's GitHub Sponsors page, beside PayPal.
+
 ## 1.1.1 (2026-12-29)
 
 - **Failed requests in the DevTools panel are counted by status over the whole session**, not only from the newest 2,000 rows, so an early 403 or 404 no longer turns into "no answer" with the network as the suspect. When no status holds most failures, the verdict says the statuses are mixed and names the places each points to; a tie no longer depends on the order requests came in.

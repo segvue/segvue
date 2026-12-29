@@ -18,12 +18,4 @@
 
 ## Sponsorship links
 
-The PayPal.me link is set. When the GitHub Sponsors profile exists:
-
-1. Put the URLs in `apps/extension/src/lib/links.ts` (`SPONSOR_LINKS`). Empty links stay hidden.
-2. Add `.github/FUNDING.yml` so GitHub shows a Sponsor button on the repository:
-
-   ```yaml
-   github: [<sponsors-account>]
-   custom: ["https://paypal.me/meet2u"]
-   ```
+GitHub Sponsors (the segvue organization) and PayPal.me are set. The links live in `apps/extension/src/lib/links.ts` (`SPONSOR_LINKS`; an empty link stays hidden) and in `.github/FUNDING.yml`, which gives the repository its Sponsor button. Change both together.
