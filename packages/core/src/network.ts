@@ -5,6 +5,7 @@ import { CmcdStats, formatCmcd, parseCmcd, type CmcdFigures } from './cmcd';
 import { parseHlsPlaylist } from './hls-playlist';
 import { parseMpd, segmentMatchers, type DashSegmentMatcher } from './dash-mpd';
 import { RingBuffer, setCapped } from './ring';
+import { requestFailed } from './verdict';
 import { SegmentStats } from './metrics/segment-stats';
 import { cacheStatus, cdnOf, DeliveryStats, httpVersionOf, maxAgeOf, phasesOf, type CacheStatus, type DeliveryFigures, type RequestPhases } from './delivery';
 
@@ -90,6 +91,8 @@ export interface NetworkSummary extends LiveFigures {
   requestCount: number;
   segmentCount: number;
   failedCount: number;
+  /** Failed requests by status over the whole session (0 is no answer), most first; the request list keeps only the newest. */
+  failedStatuses?: Array<{ status: number; count: number }>;
   totalBytes: number;
   /** Bytes over the time any download was in progress (overlaps count once), queue excluded. */
   avgThroughputBps: number | null;
@@ -231,6 +234,7 @@ export class NetworkModel {
   private requestCount = 0;
   private segmentCount = 0;
   private failedCount = 0;
+  private readonly failedByStatus = new Map<number, number>();
   private keyCount = 0;
   private keyFailCount = 0;
   private authFailCount = 0;
@@ -311,8 +315,11 @@ export class NetworkModel {
     if (this.origin === null) this.origin = e.startedAt;
     const t = e.startedAt - this.origin;
     this.requestCount += 1;
-    const failed = e.status === 0 || e.status >= 400;
-    if (failed) this.failedCount += 1;
+    const failed = requestFailed(e);
+    if (failed) {
+      this.failedCount += 1;
+      this.failedByStatus.set(e.status, (this.failedByStatus.get(e.status) ?? 0) + 1);
+    }
     if (e.status === 401 || e.status === 403) this.authFailCount += 1;
     if (kind === 'key') {
       this.keyCount += 1;
@@ -488,6 +495,7 @@ export class NetworkModel {
       requestCount: this.requestCount,
       segmentCount: this.segmentCount,
       failedCount: this.failedCount,
+      failedStatuses: [...this.failedByStatus.entries()].map(([status, count]) => ({ status, count })).sort((a, b) => b.count - a.count),
       totalBytes: this.totalBytes,
       ...this.stats.figures(),
       cachedCount: this.cachedCount,

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Failed requests in the DevTools panel are counted by status over the whole session**, not only from the newest 2,000 rows, so an early 403 or 404 no longer turns into "no answer" with the network as the suspect. When no status holds most failures, the verdict says the statuses are mixed and names the places each points to; a tie no longer depends on the order requests came in.
+- **425 (Too Early) from a live DASH edge isn't a failure:** the player asked ahead of the edge and asks again.
+- **One or two stalls too short to notice** (under 250 ms in all) no longer raise a verdict or a note.
+- **Singular wording in English:** "Playback stalled once", "1 request failed" and the like, instead of "1 times" and "1 requests".
+- **hls.js cancelling its own load** (a quality switch or a seek) is no longer logged as an error.
+
 ## 1.1.0 (2026-12-28)
 
 - **Verdict first:** the player page now opens on a verdict that reads the figures together: what is wrong and what it means for viewers, where it most likely comes from and what is ruled out, the figures behind it and what to try, with **Copy evidence** for a ticket. Four viewer figures follow (first frame, stalls with their share of watching, quality seen, live delay or buffer); every other figure is folded. A failed start is told apart by HTTP status, so a 404 no longer offers site access as the fix; a session that failed before any segment hides its empty figures and charts. The start-up time shows the time from opening when the stream was loaded before Play, the "low-latency live" goal is now just "live", and the page no longer runs wider than a phone screen.

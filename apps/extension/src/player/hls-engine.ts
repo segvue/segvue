@@ -234,6 +234,8 @@ export function createHlsEngine(ctx: EngineContext): Engine {
   });
 
   hls.on(Hls.Events.ERROR, (_e, data: ErrorData) => {
+    // hls.js cancels its own loads (a level switch, a seek): not an error the stream made.
+    if (data.details === Hls.ErrorDetails.INTERNAL_ABORTED && !data.fatal) return;
     const code = data.response?.code ?? (data.networkDetails instanceof XMLHttpRequest ? data.networkDetails.status : undefined);
     const status = typeof code === 'number' && code > 0 ? code : undefined;
     if (data.frag && (data.details === Hls.ErrorDetails.FRAG_LOAD_ERROR || data.details === Hls.ErrorDetails.FRAG_LOAD_TIMEOUT)) {

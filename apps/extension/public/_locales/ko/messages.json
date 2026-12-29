@@ -2665,11 +2665,225 @@
       }
     }
   },
+  "dtRequestCount_one": {
+    "message": "요청 $COUNT$개, 최신순",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryPlaylistSkipped_one": {
+    "message": "건너뛴 세그먼트 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryPlaylistResets_one": {
+    "message": "번호 재시작 $COUNT$번",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdStarvation_one": {
+    "message": "페이지의 플레이어가 요청 $COUNT$개에서 버퍼 고갈을 알렸어요(CMCD bs).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteCmcdInvalid_one": {
+    "message": "요청 $COUNT$개의 CMCD가 CTA-5004에 맞지 않아요. CDN이 무시할 수 있어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryLicenseCount_one": {
+    "message": "$COUNT$회",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "summaryKeyFileCount_one": {
+    "message": "키 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "logPlaylistSkippedDetail_one": {
+    "message": "세그먼트 $COUNT$개($FROM$–$TO$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "from": {
+        "content": "$2"
+      },
+      "to": {
+        "content": "$3"
+      }
+    }
+  },
+  "requestActive_one": {
+    "message": "헤더 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vImpactStalled_one": {
+    "message": "시청자는 $COUNT$번, 모두 $DURATION$ 멈춤을 겪었어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vAuthLater_one": {
+    "message": "재생 중 요청 $COUNT$개가 $STATUS$로 거절됐어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "status": {
+        "content": "$2"
+      }
+    }
+  },
+  "vEvAdBoundary_one": {
+    "message": "멈춤 $COUNT$번이 광고 경계에서 시작됐어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vReqFailedNoAnswer_one": {
+    "message": "요청 $COUNT$개가 응답 없이 실패했어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteStalls_one": {
+    "message": "멈춤 $COUNT$번, 총 $DURATION$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "notePlaylistSkipped_one": {
+    "message": "갱신이 보기 전에 라이브 매니페스트에서 빠진 세그먼트 $COUNT$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteErrors_one": {
+    "message": "오류 $COUNT$개 (치명적 $FATAL$개)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "fatal": {
+        "content": "$2"
+      }
+    }
+  },
+  "summaryAdBoundaryStalls_one": {
+    "message": "경계에서 멈춤 $COUNT$회",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tabProblems_one": {
+    "message": "문제 $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "compareImportFailed_one": {
+    "message": "파일 $COUNT$개는 SegVue 세션 내보내기(JSON)가 아니에요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "vRebuffering_one": {
+    "message": "재생이 한 번, $DURATION$ 멈췄어요.",
+    "placeholders": {
+      "duration": {
+        "content": "$2"
+      }
+    }
+  },
+  "vQualityDrops_one": {
+    "message": "화질이 한 번 내려갔어요."
+  },
+  "notePlaylistReset_one": {
+    "message": "라이브 매니페스트 번호가 한 번 다시 시작됐어요(인코더 재시작)"
+  },
+  "noteKeyFileFailed_one": {
+    "message": "AES-128 키 파일을 1회 받지 못해 세그먼트를 복호화할 수 없어요. 키 주소, 헤더나 쿠키, CORS를 확인하세요."
+  },
+  "noteAuthRefused_one": {
+    "message": "서버가 요청 $COUNT$개를 거부했어요(401·403). 서버가 요구하는 토큰, 서명, 헤더, 쿠키가 빠졌거나 더 이상 유효하지 않아요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noteTokenExpired_one": {
+    "message": "서버가 요청 $COUNT$개를 거부했고(401·403) 주소의 토큰이 만료됐어요. 만료가 원인으로 보여요. 새 주소를 받거나 플레이어가 토큰을 갱신해야 해요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "vSegmentsTight": {
     "message": "세그먼트가 여유 없이 받아져요. 느린 10%는 실시간의 $TIMES$예요.",
     "placeholders": {
       "times": {
         "content": "$1"
+      }
+    }
+  },
+  "vReqFailedMixed": {
+    "message": "요청 $COUNT$개가 실패했어요. 상태 코드가 $STATUSES$가지로 섞여 있어요.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "statuses": {
+        "content": "$2"
       }
     }
   },

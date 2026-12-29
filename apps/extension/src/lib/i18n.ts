@@ -82,11 +82,21 @@ export function uiLocale(): string {
 }
 
 export function t(key: MessageKey, substitutions?: string | string[]): string {
+  // Chrome's messages have no plurals: a key may have a "_one" form, used when its first value is 1.
+  const first = Array.isArray(substitutions) ? substitutions[0] : substitutions;
+  if (first === '1') {
+    const one = lookup(`${key}_one`, substitutions);
+    if (one) return one;
+  }
+  return lookup(key, substitutions) || key;
+}
+
+function lookup(key: string, substitutions?: string | string[]): string {
   const value = choice.value;
   // Until a picked language has loaded, Chrome's own messages stand in.
-  const entry = value === 'auto' ? undefined : bundles.value[value]?.[key];
+  const entry = value === 'auto' ? undefined : bundles.value[value]?.[key as MessageKey];
   if (entry) return formatMessage(entry, substitutions);
-  return browser.i18n.getMessage(key, substitutions) || key;
+  return browser.i18n.getMessage(key as MessageKey, substitutions);
 }
 
 /**

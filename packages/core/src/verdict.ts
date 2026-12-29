@@ -1,4 +1,4 @@
-import type { Assessment, Goal, Level, NoteValue, StatKey } from './diagnosis';
+import { onlyTinyStalls, type Assessment, type Goal, type Level, type NoteValue, type StatKey } from './diagnosis';
 import type { NetworkSummary } from './network';
 import type { FatalError, Summary } from './types';
 
@@ -193,7 +193,7 @@ function deliveryHealthy(s: Summary): boolean {
 function liveStalled(s: Summary): VerdictFinding | null {
   if (!s.live || s.playlistStallCount === 0) return null;
   const wait = s.maxNoNewSegmentMs ?? 0;
-  const stalledAlready = s.stallCount > 0;
+  const stalledAlready = s.stallCount > 0 && !onlyTinyStalls(s);
   const buffer = s.bufferAhead;
   const cleared: Place[] = [];
   const evidence: VerdictLine[] = [{ message: 'vEvNoNewSegment', values: [{ count: s.playlistStallCount }, { duration: wait }] }];
@@ -224,7 +224,7 @@ function liveStalled(s: Summary): VerdictFinding | null {
 }
 
 function rebuffering(s: Summary, explained: boolean): VerdictFinding | null {
-  if (s.stallCount === 0 || explained) return null;
+  if (s.stallCount === 0 || onlyTinyStalls(s) || explained) return null;
   const slow = (s.slowShare !== null && s.slowShare >= 0.1) || (s.p10Headroom !== null && s.p10Headroom < 1);
   const evidence: VerdictLine[] = [];
   let suspects: Place[];
@@ -405,43 +405,57 @@ export interface VerdictRequest {
   cache?: 'hit' | 'miss' | 'stale';
 }
 
-/** A request that failed: an HTTP error, or no answer at all (status 0). */
-export const requestFailed = (r: Pick<VerdictRequest, 'status'>): boolean => r.status === 0 || r.status >= 400;
+/** A request that got no answer or an error. 425 (Too Early) isn't one: a live DASH player asked ahead of the edge and will ask again. */
+export const requestFailed = (r: Pick<VerdictRequest, 'status'>): boolean => r.status === 0 || (r.status >= 400 && r.status !== 425);
 /** A segment that came slower than it plays, or waited a second for its first byte. */
 export const requestSlow = (r: Pick<VerdictRequest, 'headroom' | 'ttfbMs' | 'status'>): boolean =>
   !requestFailed(r) && ((r.headroom !== null && r.headroom < 1) || r.ttfbMs >= 1000);
 
+function failureSuspects(status: number): { suspects: Place[]; actions: string[] } {
+  if (status === 401 || status === 403) return { suspects: ['auth'], actions: ['vActFreshUrl', 'vActCarryToken'] };
+  if (status === 404 || status === 410) return { suspects: ['origin', 'packager'], actions: ['vActCheckOrigin', 'vActCheckPackager'] };
+  if (status >= 500) return { suspects: ['origin', 'cdn'], actions: ['vActRetryLater', 'vActCheckOrigin'] };
+  return { suspects: ['network', 'cdn'], actions: ['vActOpenDirect', 'vActOtherNetwork'] };
+}
+
 function failedRequests(s: NetworkSummary, requests: readonly VerdictRequest[]): VerdictFinding | null {
   const failed = requests.filter(requestFailed);
-  if (s.failedCount === 0 && failed.length === 0) return null;
-  const byStatus = new Map<number, number>();
-  for (const r of failed) byStatus.set(r.status, (byStatus.get(r.status) ?? 0) + 1);
-  const [status] = [...byStatus.entries()].sort((a, b) => b[1] - a[1])[0] ?? [0, 0];
-  const count = Math.max(s.failedCount, failed.length);
-  const last = [...failed].reverse().find((r) => r.status === status);
-  const evidence: VerdictLine[] = [];
-  if (last) evidence.push({ message: 'vEvFailedExample', values: status ? [{ count: status }] : [], text: last.url });
-  if (byStatus.size > 1) evidence.push({ message: 'vEvFailedMixed', values: [{ count: byStatus.size }] });
-  let suspects: Place[];
-  let actions: string[];
-  if (status === 401 || status === 403) {
-    suspects = ['auth'];
-    actions = ['vActFreshUrl', 'vActCarryToken'];
-  } else if (status === 404 || status === 410) {
-    suspects = ['origin', 'packager'];
-    actions = ['vActCheckOrigin', 'vActCheckPackager'];
-  } else if (status >= 500) {
-    suspects = ['origin', 'cdn'];
-    actions = ['vActRetryLater', 'vActCheckOrigin'];
-  } else {
-    suspects = ['network', 'cdn'];
-    actions = ['vActOpenDirect', 'vActOtherNetwork'];
+  // Counts by status come from the whole session; the request list keeps only the newest rows.
+  let byStatus = s.failedStatuses;
+  if (!byStatus) {
+    const counts = new Map<number, number>();
+    for (const r of failed) counts.set(r.status, (counts.get(r.status) ?? 0) + 1);
+    byStatus = [...counts.entries()].map(([status, count]) => ({ status, count }));
   }
-  const share = requests.length > 0 ? count / requests.length : 1;
+  // Most first; on a tie, an answered status before no answer, then the lower status, so the order of arrival never decides.
+  const ranked = [...byStatus].filter((b) => b.count > 0).sort((a, b) => b.count - a.count || (a.status === 0 ? 1 : 0) - (b.status === 0 ? 1 : 0) || a.status - b.status);
+  const count = Math.max(s.failedCount, ranked.reduce((n, b) => n + b.count, 0), failed.length);
+  const top = ranked[0];
+  if (count === 0 || !top) return null;
+  // One status has to hold most failures to speak for them all.
+  const mixed = top.count * 2 <= count;
+  const lead = mixed ? (ranked.find((b) => b.status !== 0) ?? top) : top;
+  const last = [...failed].reverse().find((r) => r.status === lead.status);
+  const evidence: VerdictLine[] = [];
+  if (last) evidence.push({ message: 'vEvFailedExample', values: lead.status ? [{ count: lead.status }] : [], text: last.url });
+  if (ranked.length > 1) evidence.push({ message: 'vEvFailedMixed', values: [{ count: ranked.length }] });
+  const { suspects, actions } = failureSuspects(lead.status);
+  if (mixed) {
+    for (const b of ranked.slice(0, 3)) for (const p of failureSuspects(b.status).suspects) if (!suspects.includes(p)) suspects.push(p);
+  }
+  const total = Math.max(s.requestCount, requests.length);
+  const share = total > 0 ? count / total : 1;
+  const headline: VerdictLine = mixed
+    ? { message: 'vReqFailedMixed', values: [{ count }, { count: ranked.length }] }
+    : lead.status
+      ? count === 1
+        ? { message: 'vReqFailedOne', values: [{ count: lead.status }] }
+        : { message: 'vReqFailed', values: [{ count }, { count: lead.status }] }
+      : { message: 'vReqFailedNoAnswer', values: [{ count }] };
   return {
     id: 'failedRequests',
     level: count >= 3 || share >= 0.2 || failed.some((r) => r.kind !== 'segment') ? 'bad' : 'warn',
-    headline: status ? (count === 1 ? { message: 'vReqFailedOne', values: [{ count: status }] } : { message: 'vReqFailed', values: [{ count }, { count: status }] }) : { message: 'vReqFailedNoAnswer', values: [{ count }] },
+    headline,
     suspects,
     cleared: [],
     evidence,

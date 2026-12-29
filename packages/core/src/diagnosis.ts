@@ -169,6 +169,11 @@ const avgSeek = (s: Summary) => (s.seekCount > 0 ? s.totalSeekMs / s.seekCount :
 const playingNoStall = (s: Summary) => s.startupState === 'started' && s.currentStallMs === 0;
 
 /** Player page rules, checked in order; worst notes are listed first. */
+/** Stalls too short for a viewer to notice (a frame or two while the buffer refills), so no verdict counts them. */
+export const TINY_STALL_MS = 250;
+export const onlyTinyStalls = (s: Pick<Summary, 'stallCount' | 'totalStallMs'>): boolean =>
+  s.stallCount > 0 && s.stallCount <= 2 && s.totalStallMs < TINY_STALL_MS;
+
 export const PLAYBACK_RULES: AnyRule<Summary>[] = [
   playFixed({
     key: 'startup',
@@ -288,7 +293,7 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     message: 'noteStalls',
     direction: 'above',
     limits: { general: { warn: 1, bad: 3 }, live: { warn: 1, bad: 3 }, vod: { warn: 1, bad: 1 } },
-    measure: (s) => s.stallCount,
+    measure: (s) => (onlyTinyStalls(s) ? 0 : s.stallCount),
     values: (s) => [{ count: s.stallCount }, { duration: s.totalStallMs }],
     marks: () => ['stallTime'],
   }),

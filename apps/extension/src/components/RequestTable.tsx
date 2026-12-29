@@ -2,6 +2,7 @@ import { useComputed, type ReadonlySignal } from '@preact/signals';
 import { memo } from '../lib/memo';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { RequestPhases, RequestRow } from '@segvue/core';
+import { requestFailed } from '@segvue/core';
 import { formatBitrate, formatBytes, formatClock, formatMs, formatTimes } from '../lib/format';
 import { t } from '../lib/i18n';
 import { fitColumns, TABLE_MIN_WIDTH } from '../lib/table-columns';
@@ -138,7 +139,7 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
             </tr>
           )}
           {rows.slice(range.start, range.end).map((r) => (
-            <tr key={r.id} class={r.status === 0 || r.status >= 400 || (r.headroom ?? 2) < 1 ? 'row warn' : 'row'}>
+            <tr key={r.id} class={requestFailed(r) || (r.headroom ?? 2) < 1 ? 'row warn' : 'row'}>
               <td class="time">{formatClock(r.t)}</td>
               <UrlCell url={r.url} />
               <td>
