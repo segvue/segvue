@@ -1,6 +1,8 @@
 import { isRecentMessage, playerUrl, RecentList } from '@/src/lib/recent';
 import { AUTO_OPEN_KEY, setAutoOpen, syncAutoOpenRule } from '@/src/lib/auto-open';
 import { PageReports } from '@/src/lib/page-reports';
+import { NET_REQUEST, NET_WATCH_PREFIX } from '@/src/lib/page-report';
+import { RequestTracker } from '@/src/lib/web-requests';
 
 const MENU_ID = 'segvue-open-link';
 const LINK_PATTERNS = ['*://*/*.m3u8*', '*://*/*.m3u*', '*://*/*.mpd*', '*://*/*.MPD*', '*://*/*.M3U8*'];
@@ -36,12 +38,51 @@ export default defineBackground(() => {
     reports.receive(message, sender.tab?.id);
     return false;
   });
-  browser.tabs.onRemoved.addListener((tabId) => void reports.drop(tabId));
+  // Stream requests of the tabs the person asked to watch, passed to that tab's watch. webRequest only
+  // shows requests to sites SegVue was granted, from a page it was granted; the listeners are added
+  // here at once so that a request wakes the worker.
+  const watched = new Set<number>();
+  const loaded = browser.storage.session.get(null).then(
+    (items) => {
+      for (const key of Object.keys(items)) if (key.startsWith(NET_WATCH_PREFIX)) watched.add(Number(key.slice(NET_WATCH_PREFIX.length)));
+    },
+    () => undefined,
+  );
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'session') return;
+    for (const [key, change] of Object.entries(changes)) {
+      if (!key.startsWith(NET_WATCH_PREFIX)) continue;
+      const tabId = Number(key.slice(NET_WATCH_PREFIX.length));
+      if (change.newValue === undefined) watched.delete(tabId);
+      else watched.add(tabId);
+    }
+  });
+  const tracker = new RequestTracker((tabId, request) => {
+    void loaded.then(() => {
+      if (!watched.has(tabId)) return;
+      browser.tabs.sendMessage(tabId, { type: NET_REQUEST, request }, { frameId: 0 }).catch(() => undefined);
+    });
+  });
+  const filter = { urls: ['http://*/*', 'https://*/*'], types: ['xmlhttprequest', 'media', 'other'] as Browser.webRequest.ResourceType[] };
+  browser.webRequest.onBeforeRequest.addListener((d) => void tracker.beforeRequest(d), filter);
+  browser.webRequest.onSendHeaders.addListener((d) => tracker.sendHeaders(d), filter, ['requestHeaders']);
+  browser.webRequest.onHeadersReceived.addListener((d) => void tracker.headersReceived(d), filter, ['responseHeaders']);
+  browser.webRequest.onResponseStarted.addListener((d) => tracker.responseStarted(d), filter);
+  browser.webRequest.onBeforeRedirect.addListener((d) => tracker.beforeRedirect(d), filter);
+  browser.webRequest.onCompleted.addListener((d) => tracker.completed(d), filter);
+  browser.webRequest.onErrorOccurred.addListener((d) => tracker.errorOccurred(d), filter);
+
+  browser.tabs.onRemoved.addListener((tabId) => {
+    tracker.dropTab(tabId);
+    void reports.drop(tabId);
+  });
   // The tab loads another page: the old page's reading no longer applies. (Its address isn't
   // visible without the tabs permission; a site that changes address without loading is
   // followed by the watch itself, which sends a new reading.)
   browser.tabs.onUpdated.addListener((tabId, change) => {
-    if (change.status === 'loading') void reports.drop(tabId);
+    if (change.status !== 'loading') return;
+    tracker.dropTab(tabId);
+    void reports.drop(tabId);
   });
 
   browser.runtime.onInstalled.addListener(() => {

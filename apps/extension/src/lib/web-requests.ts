@@ -1,0 +1,160 @@
+import { classifyRequest, pickDeliveryHeaders, type NetRequest } from '@segvue/core';
+
+/**
+ * Turns the webRequest events of one request into the core's NetRequest, the
+ * same input the DevTools panel builds from HAR. webRequest reports only
+ * requests to sites the extension was granted (and from a page it was
+ * granted), and gives no body, no byte count and no DNS, connection or TLS
+ * split: the size comes from Content-Length when there is one, and the
+ * first-byte wait is the time from sending the headers to the response
+ * starting. Only requests that belong to a stream are passed on.
+ */
+
+interface Base {
+  requestId: string;
+  url: string;
+  tabId: number;
+  timeStamp: number;
+}
+export interface HeaderLike {
+  name: string;
+  value?: string;
+}
+export type BeforeRequest = Base & { method?: string };
+export type SendHeaders = Base & { requestHeaders?: HeaderLike[] };
+export type HeadersReceived = Base & { statusCode: number; statusLine?: string; responseHeaders?: HeaderLike[] };
+export type ResponseStarted = Base & { statusCode: number; fromCache: boolean };
+export type Completed = Base & { statusCode: number; fromCache: boolean };
+export type Redirect = Base & { statusCode: number; redirectUrl: string; fromCache: boolean };
+export type Failed = Base & { error: string; fromCache?: boolean };
+
+interface Pending {
+  url: string;
+  tabId: number;
+  t0: number;
+  tSend: number | null;
+  tFirst: number | null;
+  status: number;
+  headers: HeaderLike[];
+  range?: { start: number; end: number | null };
+  cmcd?: Record<string, string>;
+  fromCache: boolean;
+}
+
+/** Requests waiting for their end; past this the oldest are dropped, so a page that never finishes requests can't grow it. */
+const MAX_PENDING = 2000;
+
+const header = (list: readonly HeaderLike[], name: string): string | undefined => list.find((h) => h.name.toLowerCase() === name)?.value;
+
+function rangeOf(value: string | undefined): Pending['range'] {
+  const m = value ? /^bytes=(\d+)-(\d*)$/i.exec(value.trim()) : null;
+  return m ? { start: Number(m[1]), end: m[2] ? Number(m[2]) : null } : undefined;
+}
+
+function cmcdOf(list: readonly HeaderLike[]): Record<string, string> | undefined {
+  const out: Record<string, string> = {};
+  for (const h of list) if (/^cmcd-/i.test(h.name) && h.value !== undefined) out[h.name] = h.value;
+  return Object.keys(out).length ? out : undefined;
+}
+
+export class RequestTracker {
+  private readonly pending = new Map<string, Pending>();
+
+  /** `done` gets each finished stream request with the tab it came from. */
+  constructor(private readonly done: (tabId: number, request: NetRequest) => void) {}
+
+  get size(): number {
+    return this.pending.size;
+  }
+
+  beforeRequest(d: BeforeRequest): void {
+    // Requests that aren't a tab's (the extension's own, a service worker's) are left out.
+    if (d.tabId < 0) return;
+    this.pending.set(d.requestId, { url: d.url, tabId: d.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false });
+    while (this.pending.size > MAX_PENDING) this.pending.delete(this.pending.keys().next().value as string);
+  }
+
+  sendHeaders(d: SendHeaders): void {
+    const p = this.pending.get(d.requestId);
+    if (!p) return;
+    p.tSend = d.timeStamp;
+    const headers = d.requestHeaders ?? [];
+    p.range = rangeOf(header(headers, 'range'));
+    p.cmcd = cmcdOf(headers);
+  }
+
+  headersReceived(d: HeadersReceived): void {
+    const p = this.pending.get(d.requestId);
+    if (!p) return;
+    p.status = d.statusCode;
+    p.headers = d.responseHeaders ?? [];
+  }
+
+  responseStarted(d: ResponseStarted): void {
+    const p = this.pending.get(d.requestId);
+    if (!p) return;
+    p.tFirst ??= d.timeStamp;
+    p.status = d.statusCode;
+    p.fromCache = d.fromCache;
+  }
+
+  /** A redirect ends this hop as its own 3xx answer; the request goes on under the same id to the new address. */
+  beforeRedirect(d: Redirect): void {
+    const p = this.pending.get(d.requestId);
+    if (!p) return;
+    p.status = d.statusCode;
+    p.fromCache = d.fromCache;
+    this.finish(d.requestId, p, d.timeStamp, false);
+    this.pending.set(d.requestId, { url: d.redirectUrl, tabId: p.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false });
+  }
+
+  completed(d: Completed): void {
+    const p = this.pending.get(d.requestId);
+    if (!p) return;
+    p.status = d.statusCode;
+    p.fromCache = d.fromCache;
+    this.finish(d.requestId, p, d.timeStamp, false);
+  }
+
+  errorOccurred(d: Failed): void {
+    const p = this.pending.get(d.requestId);
+    if (!p) return;
+    // The page calling a request off (a player dropping a segment) is a cancel, not a failure.
+    const cancelled = d.error === 'net::ERR_ABORTED';
+    p.status = 0;
+    this.finish(d.requestId, p, d.timeStamp, cancelled);
+  }
+
+  /** Forgets the requests of a tab that closed or loaded another page. */
+  dropTab(tabId: number): void {
+    for (const [id, p] of this.pending) if (p.tabId === tabId) this.pending.delete(id);
+  }
+
+  private finish(id: string, p: Pending, tEnd: number, cancelled: boolean): void {
+    this.pending.delete(id);
+    const mimeType = (header(p.headers, 'content-type') ?? '').split(';')[0]!.trim();
+    const length = Number(header(p.headers, 'content-length'));
+    const bytesKnown = Number.isFinite(length) && length >= 0 && header(p.headers, 'content-length') !== undefined;
+    const bytes = bytesKnown ? length : 0;
+    if (classifyRequest(p.url, mimeType, bytesKnown ? bytes : undefined) === null) return;
+    const tSend = p.tSend ?? p.t0;
+    const tFirst = p.tFirst ?? tEnd;
+    const responseHeaders = pickDeliveryHeaders(p.headers.map((h) => ({ name: h.name, value: h.value ?? '' })));
+    const request: NetRequest = {
+      url: p.url,
+      status: p.status,
+      mimeType,
+      startedAt: p.t0,
+      time: Math.max(0, tEnd - p.t0),
+      timings: { blocked: Math.max(0, tSend - p.t0), send: 0, wait: Math.max(0, tFirst - tSend), receive: Math.max(0, tEnd - tFirst) },
+      bytes,
+      ...(bytesKnown ? {} : { bytesUnknown: true }),
+      ...(p.fromCache ? { fromCache: true } : {}),
+      ...(p.range ? { range: p.range } : {}),
+      ...(p.cmcd ? { cmcdHeaders: p.cmcd } : {}),
+      ...(Object.keys(responseHeaders).length ? { responseHeaders } : {}),
+      ...(cancelled ? { cancelled: true } : {}),
+    };
+    this.done(p.tabId, request);
+  }
+}

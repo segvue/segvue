@@ -3091,7 +3091,7 @@
     "message": "이 페이지에는 비디오가 없어요."
   },
   "popupWatchNoNetwork": {
-    "message": "아직 멈춤이 없어요. 페이지의 네트워크는 아직 보지 않아요."
+    "message": "아직 멈춤이 없어요. 페이지의 네트워크는 보지 않고 있어요."
   },
   "popupWatchStalls": {
     "message": "멈춤 $COUNT$회($DURATION$)",
@@ -3114,6 +3114,56 @@
   },
   "popupWatchSince": {
     "message": "이 페이지에서 팝업을 처음 열었을 때부터 페이지를 닫을 때까지 지켜봐요."
+  },
+  "popupWatchNoStalls": {
+    "message": "아직 멈춤이 없어요."
+  },
+  "popupWatchNetwork": {
+    "message": "네트워크"
+  },
+  "popupNetAsk": {
+    "message": "네트워크도 보기"
+  },
+  "popupNetAskSites": {
+    "message": "Chrome이 SegVue가 이 사이트들을 볼 수 있게 허용할지 물어요: $SITES$",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupNetDenied": {
+    "message": "허용하지 않아서 네트워크는 보지 않아요."
+  },
+  "popupNetWaiting": {
+    "message": "지금부터 페이지의 스트림 요청을 지켜봐요."
+  },
+  "popupNetFigures": {
+    "message": "요청 $COUNT$개 · 실패 $FAILED$개",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "failed": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupNetTtfb": {
+    "message": "첫 바이트 $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupNetHit": {
+    "message": "캐시 적중 $SHARE$",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
   },
   "logRecovered": {
     "message": "재시도로 받음"

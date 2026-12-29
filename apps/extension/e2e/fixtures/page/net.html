@@ -1,0 +1,16 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>ready</title>
+<!-- A site player's requests, as the network shows them: go() loads the playlists, four segments and four that the server doesn't have. -->
+<video id="v" muted></video>
+<script>
+  document.getElementById('v').src = URL.createObjectURL(new MediaSource());
+  window.go = async () => {
+    const get = (path) => fetch(path).then((r) => r.arrayBuffer());
+    await get('../hls/master.m3u8');
+    await get('../hls/media.m3u8');
+    for (const i of [0, 1, 2, 3]) await get(`../hls/seg_${i}.ts`);
+    for (const i of [6, 7, 8, 9]) await get(`../hls/seg_${i}.ts`);
+    document.title = 'loaded';
+  };
+</script>

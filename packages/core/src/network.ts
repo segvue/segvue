@@ -45,6 +45,12 @@ export interface NetRequest {
   httpVersion?: string;
   /** The page called the request off before it was answered (DevTools reports status 0). */
   cancelled?: boolean;
+  /**
+   * The size wasn't reported (webRequest gives no byte count, only a
+   * Content-Length header when there is one): `bytes` is 0 and the request
+   * is left out of throughput, but still counts for timing and headroom.
+   */
+  bytesUnknown?: boolean;
 }
 
 export interface RequestRow {
@@ -396,7 +402,8 @@ export class NetworkModel {
     // A cached response says nothing about the network: keep the row, leave it out of the figures.
     // Nor does a low-latency DASH segment read while it was being made: its time includes the encoder's.
     const timed = !noMedia && !cached && !this.chunkedSegment(e.url);
-    const throughputBps = downloadMs > 0 && timed ? (bytes * 8 * 1000) / downloadMs : null;
+    const bytesKnown = e.bytesUnknown !== true;
+    const throughputBps = downloadMs > 0 && timed && bytesKnown ? (bytes * 8 * 1000) / downloadMs : null;
     const duration = this.durationOf(e);
 
     this.segmentAnswers[answer] += 1;
@@ -407,7 +414,7 @@ export class NetworkModel {
     } else if (!noMedia) this.tooEarlyRun = 0;
     if (cached) this.cachedCount += 1;
     if (!noMedia) this.delivery.add({ segment: true, cache, cdn: cdnOf(headers), http, phases, ttfbMs, fromCache });
-    const headroom = timed ? this.stats.add({ startMs: e.startedAt + queuedMs, ttfbMs, downloadMs, bytes, duration, queuedMs }) : null;
+    const headroom = timed ? this.stats.add({ startMs: e.startedAt + queuedMs, ttfbMs, downloadMs, bytes, duration, queuedMs, ...(bytesKnown ? {} : { bytesKnown: false }) }) : null;
 
     this.requests.push({
       id: ++this.seq,

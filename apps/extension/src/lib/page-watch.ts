@@ -1,9 +1,9 @@
-import { Aggregator, evaluatePlayback, parseGoal, resolveGoal, type GoalChoice, type RawEvent } from '@segvue/core';
-import { pageReport, type PageReport } from './page-report';
+import { Aggregator, evaluateNetwork, evaluatePlayback, NetworkModel, parseGoal, resolveGoal, resolveNetworkGoal, type GoalChoice, type NetRequest, type RawEvent } from '@segvue/core';
+import { netReport, pageReport, type NetReport, type PageReport } from './page-report';
 import { VideoWatch } from './video-watch';
 
 export { GOAL_KEY } from './goal-key';
-export { PAGE_REPORT } from './page-report';
+export { NET_REQUEST, isNetRequestMessage, PAGE_REPORT } from './page-report';
 
 /**
  * Watching a site's own player from its page: the page's main <video> goes
@@ -51,6 +51,8 @@ export interface PageWatcherHost {
  */
 export class PageWatcher {
   private readonly agg = new Aggregator();
+  /** The page's stream requests, as the background passes them on from webRequest; read like the DevTools panel's. */
+  private readonly net = new NetworkModel();
   private video: HTMLVideoElement | null = null;
   private watch: VideoWatch | null = null;
   private page = '';
@@ -89,6 +91,8 @@ export class PageWatcher {
     const kept = this.video;
     if (kept && kept.isConnected && video !== kept && (!kept.paused || !video || video.paused)) video = kept;
     if (page === this.page && video === this.video) return;
+    // Another page address: its requests are another page's too.
+    if (page !== this.page) this.net.reset();
     this.page = page;
     this.watch?.stop();
     this.watch = null;
@@ -109,6 +113,19 @@ export class PageWatcher {
     this.flush();
   }
 
+  /** A stream request the page made, from the background. */
+  addRequest(request: NetRequest): void {
+    this.net.push([request]);
+  }
+
+  private network(): NetReport | null {
+    const snap = this.net.snapshot();
+    const s = snap.summary;
+    if (s.requestCount === 0) return null;
+    const e = evaluateNetwork(s, resolveNetworkGoal(this.goal, s.streamLive), snap.requests);
+    return netReport(s, e.verdict.state, e.verdict.findings);
+  }
+
   private flush(): void {
     if (!this.pending.length) return;
     this.agg.push(this.pending);
@@ -125,6 +142,7 @@ export class PageWatcher {
       const e = evaluatePlayback(s, resolveGoal(this.goal, s.live));
       report = pageReport(this.page, s, e.verdict.state, e.verdict.findings);
     }
+    report.network = this.network();
     const text = JSON.stringify(report);
     if (!force && text === this.last) return;
     this.last = text;

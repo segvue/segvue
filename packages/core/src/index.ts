@@ -2,7 +2,7 @@ export * from './types';
 export * from './protocol';
 export { Aggregator, type AggregatorOptions } from './aggregator';
 export { detectProtocol, isStreamUrl, originPatterns } from './detect';
-export { MAX_PAGE_STREAMS, pageStreams, type PageResource, type PageScan, type PageStream, type PageStreams, type PageVideo } from './page-streams';
+export { MAX_PAGE_ORIGINS, MAX_PAGE_STREAMS, pageStreams, type PageResource, type PageScan, type PageStream, type PageStreams, type PageVideo } from './page-streams';
 export { median, percentile, RollingValues } from './stats';
 export { RingBuffer, setCapped } from './ring';
 export { applyColumnsDelta, sampleColumns, segmentColumns } from './columns';

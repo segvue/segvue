@@ -1,4 +1,4 @@
-import { GOAL_KEY, PAGE_REPORT, PageWatcher } from '@/src/lib/page-watch';
+import { GOAL_KEY, isNetRequestMessage, PAGE_REPORT, PageWatcher } from '@/src/lib/page-watch';
 
 /**
  * Injected into the tab the popup was opened on (scripting.executeScript, in
@@ -24,6 +24,11 @@ export default defineUnlistedScript(() => {
   g.__segvuePageWatch = watcher;
   watcher.start();
   void browser.storage.local.get(GOAL_KEY).then((items) => watcher.setGoal(items[GOAL_KEY]), () => undefined);
+  // The page's stream requests, passed on by the background once the person let SegVue see the page's sites.
+  browser.runtime.onMessage.addListener((message, sender) => {
+    if (sender.id === browser.runtime.id && !sender.tab && isNetRequestMessage(message)) watcher.addRequest(message.request);
+    return false;
+  });
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && GOAL_KEY in changes) watcher.setGoal(changes[GOAL_KEY]?.newValue);
   });

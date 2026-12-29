@@ -3091,7 +3091,7 @@
     "message": "No video on this page."
   },
   "popupWatchNoNetwork": {
-    "message": "No stalls so far. The network isn't watched on the page yet."
+    "message": "No stalls so far. The page's network isn't watched."
   },
   "popupWatchStalls": {
     "message": "Stalls $COUNT$ ($DURATION$)",
@@ -3114,6 +3114,56 @@
   },
   "popupWatchSince": {
     "message": "Watched from when you first opened this popup on the page, until the page closes."
+  },
+  "popupWatchNoStalls": {
+    "message": "No stalls so far."
+  },
+  "popupWatchNetwork": {
+    "message": "Network"
+  },
+  "popupNetAsk": {
+    "message": "Watch the network too"
+  },
+  "popupNetAskSites": {
+    "message": "Chrome asks to let SegVue see these sites: $SITES$",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupNetDenied": {
+    "message": "Not allowed, so the network isn't watched."
+  },
+  "popupNetWaiting": {
+    "message": "Watching the page's stream requests from now on."
+  },
+  "popupNetFigures": {
+    "message": "Requests $COUNT$ · failed $FAILED$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "failed": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupNetTtfb": {
+    "message": "first byte $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupNetHit": {
+    "message": "cache hits $SHARE$",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
   },
   "logRecovered": {
     "message": "Arrived on retry"

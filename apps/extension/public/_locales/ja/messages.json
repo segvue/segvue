@@ -3091,7 +3091,7 @@
     "message": "このページに動画はありません。"
   },
   "popupWatchNoNetwork": {
-    "message": "今のところ停止はありません。ページのネットワークはまだ見ていません。"
+    "message": "今のところ停止はありません。ページのネットワークは見ていません。"
   },
   "popupWatchStalls": {
     "message": "停止 $COUNT$回($DURATION$)",
@@ -3114,6 +3114,56 @@
   },
   "popupWatchSince": {
     "message": "このページでポップアップを最初に開いたときから、ページを閉じるまで見ています。"
+  },
+  "popupWatchNoStalls": {
+    "message": "今のところ停止はありません。"
+  },
+  "popupWatchNetwork": {
+    "message": "ネットワーク"
+  },
+  "popupNetAsk": {
+    "message": "ネットワークも見る"
+  },
+  "popupNetAskSites": {
+    "message": "SegVue がこれらのサイトを見られるよう Chrome が許可を求めます: $SITES$",
+    "placeholders": {
+      "sites": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupNetDenied": {
+    "message": "許可されなかったため、ネットワークは見ません。"
+  },
+  "popupNetWaiting": {
+    "message": "今からページのストリーム要求を見ます。"
+  },
+  "popupNetFigures": {
+    "message": "要求 $COUNT$件 · 失敗 $FAILED$件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "failed": {
+        "content": "$2"
+      }
+    }
+  },
+  "popupNetTtfb": {
+    "message": "最初のバイト $DURATION$",
+    "placeholders": {
+      "duration": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupNetHit": {
+    "message": "キャッシュヒット $SHARE$",
+    "placeholders": {
+      "share": {
+        "content": "$1"
+      }
+    }
   },
   "logRecovered": {
     "message": "再試行で受信"

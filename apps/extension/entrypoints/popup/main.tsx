@@ -6,9 +6,9 @@ import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { playerUrl, removeRecent } from '@/src/lib/recent';
 import { scanTab, watchTab, type TabScan } from '@/src/lib/page-scan';
-import { pageReportKey, type PageReport } from '@/src/lib/page-report';
+import { netWatchKey, pageReportKey, sitePattern, type NetReport, type PageReport } from '@/src/lib/page-report';
 import { chipKey, lineText } from '@/src/components/Verdict';
-import { formatDuration, formatPercent, formatResolution } from '@/src/lib/format';
+import { formatDuration, formatMs, formatPercent, formatResolution } from '@/src/lib/format';
 import { recentStreams } from '@/src/lib/settings';
 import { compareUrl } from '@/src/lib/saved-sessions';
 import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
@@ -37,14 +37,118 @@ function useActiveTab(): Tab | null {
 
 const STATE_TONE: Record<PageReport['state'], string> = { failed: 'danger', bad: 'danger', warn: 'warn', ok: 'ok', waiting: '', unknown: '' };
 
+function Findings({ list }: { list: PageReport['findings'] }) {
+  if (!list.length) return null;
+  return (
+    <ul class="page-watch-findings">
+      {list.map((x) => (
+        <li key={x.id} class={x.level}>
+          {lineText(x.headline)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type NetWatch = 'off' | 'on' | 'denied';
+
+/**
+ * Whether the page's stream requests are watched: they are once the person
+ * lets SegVue see the page's sites (Chrome asks), or at once when it already
+ * may. Only requests made after that are seen.
+ */
+function useNetWatch(tab: Tab, origins: readonly string[] | null): [NetWatch | null, () => void] {
+  const [state, setState] = useState<NetWatch | null>(null);
+  const patterns = (origins ?? []).map(sitePattern).filter((p): p is string => p !== null);
+  const key = tab.id === undefined ? null : netWatchKey(tab.id);
+  useEffect(() => {
+    if (!key || origins === null) return;
+    void browser.storage.session.get(key).then(async (items) => {
+      if (items[key]) return setState('on');
+      // Sites already granted (all sites, or these ones): no question to ask.
+      if (patterns.length && (await browser.permissions.contains({ origins: patterns }))) {
+        await browser.storage.session.set({ [key]: true });
+        return setState('on');
+      }
+      setState('off');
+    }, () => setState('off'));
+  }, [key, origins === null]);
+  const ask = () => {
+    if (!key || !patterns.length) return;
+    // Marked before asking: the popup can close while Chrome shows the prompt, and the background follows the mark.
+    void browser.storage.session.set({ [key]: true });
+    browser.permissions.request({ origins: patterns }).then(
+      (granted) => {
+        if (!granted) void browser.storage.session.remove(key);
+        setState(granted ? 'on' : 'denied');
+      },
+      () => {
+        void browser.storage.session.remove(key);
+        setState('denied');
+      },
+    );
+  };
+  return [state, ask];
+}
+
+const hostOf = (origin: string): string => {
+  try {
+    return new URL(origin).host;
+  } catch {
+    return origin;
+  }
+};
+
+function NetworkPart({ net, watch, origins, onAsk }: { net: NetReport | null | undefined; watch: NetWatch | null; origins: readonly string[]; onAsk: () => void }) {
+  if (watch === null) return null;
+  return (
+    <div class="page-watch-net">
+      <h3>{t('popupWatchNetwork')}</h3>
+      {net ? (
+        <>
+          <p class="page-watch-state">
+            <span class={`pill ${STATE_TONE[net.state]}`}>{t(chipKey(net.state, false))}</span>
+          </p>
+          <Findings list={net.findings} />
+          <p class="page-watch-figures muted">
+            {[
+              t('popupNetFigures', [String(net.figures.requests), String(net.figures.failed)]),
+              net.figures.medianTtfbMs !== null ? t('popupNetTtfb', [formatMs(net.figures.medianTtfbMs)]) : null,
+              net.figures.hitRatio !== null ? t('popupNetHit', [formatPercent(net.figures.hitRatio)]) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        </>
+      ) : watch === 'on' ? (
+        <p class="muted">{t('popupNetWaiting')}</p>
+      ) : (
+        <>
+          {watch === 'denied' && <p class="muted">{t('popupNetDenied')}</p>}
+          {origins.length > 0 && (
+            <>
+              <button type="button" class="page-watch-ask" onClick={onAsk}>
+                {t('popupNetAsk')}
+              </button>
+              <p class="page-watch-note muted">{t('popupNetAskSites', origins.map(hostOf).join(', '))}</p>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * How the site's own player plays, read from the page's video by the same
- * rules as the SegVue player. Opening the popup starts the watch, which goes
- * on until the page goes away; the toolbar badge shows when something is wrong.
+ * rules as the SegVue player, and, once allowed, how its stream requests go,
+ * by the DevTools panel's rules. Opening the popup starts the watch, which
+ * goes on until the page goes away; the toolbar badge shows when something is wrong.
  */
-function PageWatchCard({ tab }: { tab: Tab }) {
+function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] | null }) {
   const [report, setReport] = useState<PageReport | null>(null);
   const [started, setStarted] = useState<boolean | null>(null);
+  const [net, askNet] = useNetWatch(tab, origins);
   useEffect(() => {
     const id = tab.id;
     if (id === undefined) return;
@@ -71,17 +175,9 @@ function PageWatchCard({ tab }: { tab: Tab }) {
         <>
           <p class="page-watch-state">
             <span class={`pill ${STATE_TONE[report.state]}`}>{t(chipKey(report.state, false))}</span>
-            {report.findings.length === 0 && report.state === 'unknown' && <span class="muted">{t('popupWatchNoNetwork')}</span>}
+            {report.findings.length === 0 && report.state === 'unknown' && <span class="muted">{t(net === 'on' ? 'popupWatchNoStalls' : 'popupWatchNoNetwork')}</span>}
           </p>
-          {report.findings.length > 0 && (
-            <ul class="page-watch-findings">
-              {report.findings.map((x) => (
-                <li key={x.id} class={x.level}>
-                  {lineText(x.headline)}
-                </li>
-              ))}
-            </ul>
-          )}
+          <Findings list={report.findings} />
           {f && (
             <p class="page-watch-figures muted">
               {[
@@ -93,19 +189,25 @@ function PageWatchCard({ tab }: { tab: Tab }) {
                 .join(' · ')}
             </p>
           )}
-          <p class="page-watch-note muted">{t('popupWatchSince')}</p>
         </>
       )}
+      {report && <NetworkPart net={report.network} watch={net} origins={origins ?? []} onAsk={askNet} />}
+      {report && <p class="page-watch-note muted">{t('popupWatchSince')}</p>}
     </section>
   );
 }
 
-/** The HLS and DASH streams of the tab the popup was opened on, each one click from the player. */
-function PageStreamList({ tab }: { tab: Tab }) {
+/** The scan of the tab the popup was opened on; null while it runs. */
+function useScan(tab: Tab): TabScan | null {
   const [scan, setScan] = useState<TabScan | null>(null);
   useEffect(() => {
     void scanTab(tab).then(setScan, () => setScan({ state: 'blocked' }));
   }, [tab.id]);
+  return scan;
+}
+
+/** The HLS and DASH streams of the tab the popup was opened on, each one click from the player. */
+function PageStreamList({ scan }: { scan: TabScan | null }) {
   return (
     <section class="page-streams" aria-label={t('popupPageStreams')}>
       <h2>{t('popupPageStreams')}</h2>
@@ -135,6 +237,16 @@ function PageStreamList({ tab }: { tab: Tab }) {
         </ul>
       )}
     </section>
+  );
+}
+
+function PageParts({ tab }: { tab: Tab }) {
+  const scan = useScan(tab);
+  return (
+    <>
+      <PageWatchCard tab={tab} origins={scan === null ? null : scan.state === 'found' ? scan.result.origins : []} />
+      <PageStreamList scan={scan} />
+    </>
   );
 }
 
@@ -177,8 +289,7 @@ function Popup() {
         {error && <p class="error">{t(error)}</p>}
       </form>
 
-      {tab && <PageWatchCard tab={tab} />}
-      {tab && <PageStreamList tab={tab} />}
+      {tab && <PageParts tab={tab} />}
 
       <AutoOpenToggle />
 
