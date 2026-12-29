@@ -1,0 +1,154 @@
+{
+  "figures": {
+    "tokenExpiresAt": null,
+    "tokenSource": null,
+    "tokenExpired": false,
+    "segmentCount": 15,
+    "partCount": 0,
+    "chunkedCount": 0,
+    "subtitleSegmentCount": 0,
+    "totalBytes": 37500000,
+    "avgThroughputBps": 33333333.33,
+    "medianTtfbMs": 80,
+    "p95TtfbMs": 80,
+    "p95DownloadMs": 600,
+    "minHeadroom": 6.666666667,
+    "p10Headroom": 6.666666667,
+    "slowShare": 0,
+    "slowCount": 0,
+    "startupMs": 750,
+    "firstFrameMs": 900,
+    "fatalError": null,
+    "startupState": "started",
+    "stallCount": 2,
+    "totalStallMs": 260,
+    "currentStallMs": 0,
+    "seekCount": 0,
+    "totalSeekMs": 0,
+    "errorCount": 0,
+    "authFailCount": 0,
+    "authFailStatus": null,
+    "fatalErrorCount": 0,
+    "abandonedCount": 0,
+    "abandonedBytes": 0,
+    "abandonedMs": 0,
+    "switchCount": 5,
+    "downswitchCount": 3,
+    "manualSwitchCount": 0,
+    "avgPlayedBitrate": 5000000,
+    "bitrateRatio": 1,
+    "peakBitrateRatio": 1,
+    "droppedFrames": null,
+    "totalFrames": null,
+    "recentDropRate": null,
+    "live": null,
+    "liveLatency": null,
+    "targetLatency": null,
+    "latencyBasis": null,
+    "clockLatency": null,
+    "latencyTrend": null,
+    "playbackRate": null,
+    "bufferAhead": 12,
+    "bufferTrend": 0,
+    "bufferedToEnd": false,
+    "videoWidth": null,
+    "videoHeight": null,
+    "playlistLateCount": 0,
+    "maxPlaylistGapMs": null,
+    "partTarget": null,
+    "lowLatencyMode": null,
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": null,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "keySystem": null,
+    "licenseCount": 0,
+    "licenseMs": null,
+    "maxLicenseMs": null,
+    "licenseFailCount": 0,
+    "keyIssue": null,
+    "keyFileCount": 0,
+    "keyFileMs": null,
+    "maxKeyFileMs": null,
+    "keyFileFailCount": 0,
+    "audioTrackCount": 0,
+    "subtitleTrackCount": 0,
+    "audioTrack": null,
+    "subtitleTrack": null,
+    "trackSwitchCount": 0,
+    "maxTrackSwitchMs": null,
+    "trackFailCount": 0,
+    "adBreakCount": 0,
+    "adBoundaryStallCount": 0
+  },
+  "assessment": {
+    "levels": {
+      "stalls": "warn",
+      "stallTime": "warn"
+    },
+    "notes": [
+      {
+        "level": "warn",
+        "key": "stalls",
+        "message": "noteStalls",
+        "values": [
+          {
+            "count": 2
+          },
+          {
+            "duration": 260
+          }
+        ],
+        "limit": {
+          "count": 1
+        }
+      }
+    ]
+  },
+  "verdict": {
+    "state": "bad",
+    "findings": [
+      {
+        "id": "rebuffering",
+        "level": "bad",
+        "headline": {
+          "message": "vRebuffering",
+          "values": [
+            {
+              "count": 2
+            },
+            {
+              "duration": 260
+            }
+          ]
+        },
+        "suspects": [
+          "player"
+        ],
+        "cleared": [
+          "network",
+          "cdn"
+        ],
+        "evidence": [
+          {
+            "message": "vEvHeadroomFine",
+            "values": [
+              {
+                "times": 6.666666666666667
+              }
+            ]
+          }
+        ],
+        "actions": [
+          "vActPlayerBuffer"
+        ],
+        "stats": [
+          "stalls",
+          "stallTime",
+          "headroom",
+          "slowShare"
+        ]
+      }
+    ]
+  }
+}

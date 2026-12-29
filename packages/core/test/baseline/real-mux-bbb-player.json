@@ -1,0 +1,132 @@
+{
+  "figures": {
+    "tokenExpiresAt": null,
+    "tokenSource": null,
+    "tokenExpired": false,
+    "segmentCount": 10,
+    "partCount": 0,
+    "chunkedCount": 0,
+    "subtitleSegmentCount": 0,
+    "totalBytes": 73432800,
+    "avgThroughputBps": 608517091.4,
+    "medianTtfbMs": 47.7,
+    "p95TtfbMs": 107.8,
+    "p95DownloadMs": 158.4,
+    "minHeadroom": 63.13131313,
+    "p10Headroom": 63.13131313,
+    "slowShare": 0,
+    "slowCount": 0,
+    "startupMs": 47.4,
+    "firstFrameMs": 443.4,
+    "fatalError": null,
+    "startupState": "started",
+    "stallCount": 0,
+    "totalStallMs": 0,
+    "currentStallMs": 0,
+    "seekCount": 1,
+    "totalSeekMs": 38.7,
+    "errorCount": 0,
+    "authFailCount": 0,
+    "authFailStatus": null,
+    "fatalErrorCount": 0,
+    "abandonedCount": 0,
+    "abandonedBytes": 0,
+    "abandonedMs": 0,
+    "switchCount": 1,
+    "downswitchCount": 0,
+    "manualSwitchCount": 0,
+    "avgPlayedBitrate": 4193523.934,
+    "bitrateRatio": 0.8367535039,
+    "peakBitrateRatio": 1.740371866,
+    "droppedFrames": 16,
+    "totalFrames": 1215,
+    "recentDropRate": 0,
+    "live": false,
+    "liveLatency": null,
+    "targetLatency": null,
+    "latencyBasis": "edge",
+    "clockLatency": null,
+    "latencyTrend": null,
+    "playbackRate": 1,
+    "bufferAhead": 79.867324,
+    "bufferTrend": 1.051705614,
+    "bufferedToEnd": false,
+    "videoWidth": 1920,
+    "videoHeight": 1080,
+    "playlistLateCount": 0,
+    "maxPlaylistGapMs": null,
+    "partTarget": null,
+    "lowLatencyMode": true,
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": null,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "keySystem": null,
+    "licenseCount": 0,
+    "licenseMs": null,
+    "maxLicenseMs": null,
+    "licenseFailCount": 0,
+    "keyIssue": null,
+    "keyFileCount": 0,
+    "keyFileMs": null,
+    "maxKeyFileMs": null,
+    "keyFileFailCount": 0,
+    "audioTrackCount": 0,
+    "subtitleTrackCount": 0,
+    "audioTrack": null,
+    "subtitleTrack": null,
+    "trackSwitchCount": 0,
+    "maxTrackSwitchMs": null,
+    "trackFailCount": 0,
+    "adBreakCount": 0,
+    "adBoundaryStallCount": 0
+  },
+  "assessment": {
+    "levels": {
+      "bitrateRatio": "warn"
+    },
+    "notes": [
+      {
+        "level": "warn",
+        "key": "bitrateRatio",
+        "message": "noteBitratePeak",
+        "values": [
+          {
+            "times": 1.7403718657580043
+          }
+        ],
+        "limit": {
+          "times": 1.1
+        }
+      }
+    ]
+  },
+  "verdict": {
+    "state": "warn",
+    "findings": [
+      {
+        "id": "declaredBitrate",
+        "level": "warn",
+        "headline": {
+          "message": "vPeakOver",
+          "values": [
+            {
+              "times": 1.7403718657580043
+            }
+          ]
+        },
+        "suspects": [
+          "packager"
+        ],
+        "cleared": [],
+        "evidence": [],
+        "actions": [
+          "vActFixDeclared"
+        ],
+        "stats": [
+          "bitrateRatio"
+        ]
+      }
+    ]
+  }
+}

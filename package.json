@@ -11,6 +11,6 @@
     "zip": "pnpm --filter @segvue/extension zip",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm --filter @segvue/extension lint:tokens"
+    "lint": "node scripts/check-deps.mjs && pnpm --filter @segvue/extension lint:tokens"
   }
 }

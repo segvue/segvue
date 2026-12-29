@@ -1,0 +1,61 @@
+{
+  "figures": {
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": null,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "requestCount": 4,
+    "segmentCount": 1,
+    "failedCount": 0,
+    "totalBytes": 1000000,
+    "avgThroughputBps": 80000000,
+    "medianTtfbMs": 41,
+    "p95TtfbMs": 41,
+    "p95DownloadMs": 100,
+    "minHeadroom": null,
+    "p10Headroom": null,
+    "slowShare": null,
+    "slowCount": 0,
+    "medianQueuedMs": 0,
+    "cachedCount": 0,
+    "cmcd": null,
+    "keyCount": 0,
+    "keyFailCount": 0,
+    "authFailCount": 0,
+    "tooEarlyCount": 3,
+    "tooEarlyRun": 3,
+    "streamLive": null
+  },
+  "assessment": {
+    "levels": {},
+    "notes": []
+  },
+  "verdict": {
+    "state": "warn",
+    "findings": [
+      {
+        "id": "tooEarly",
+        "level": "warn",
+        "headline": {
+          "message": "vTooEarlyRepeat",
+          "values": [
+            {
+              "count": 3
+            }
+          ]
+        },
+        "suspects": [
+          "player",
+          "packager"
+        ],
+        "cleared": [],
+        "evidence": [],
+        "actions": [
+          "vActLiveSync",
+          "vActClockSync"
+        ],
+        "stats": []
+      }
+    ]
+  }
+}

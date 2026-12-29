@@ -1,0 +1,23 @@
+{
+  "note": "SegVue 1.1.2 (b61aff5) measured on a GitHub Actions ubuntu-latest runner, 2026-12-29, perf workflow run 52466167188. Node: pnpm --filter @segvue/core bench. Browser: apps/extension/e2e/perf.bench.ts, 30 minutes of live HLS in the player page.",
+  "node": {
+    "player": {
+      "0.5h": { "events": 6308, "usPerEvent": 3.58, "msPerView": 0.104, "msPerVerdict": 0.007, "viewBytes": 1985, "heapMB": 2.0 },
+      "2h": { "events": 25226, "usPerEvent": 1.59, "msPerView": 0.195, "msPerVerdict": 0.003, "viewBytes": 2149, "heapMB": 1.8 },
+      "8h": { "events": 100898, "usPerEvent": 0.96, "msPerView": 0.248, "msPerVerdict": 0.002, "viewBytes": 2513, "heapMB": 1.8 }
+    },
+    "panel": {
+      "0.5h": { "entries": 1800, "usPerEntry": 14.24, "msPerSnapshotAndVerdict": 0.049, "heapMB": 1.1 },
+      "2h": { "entries": 7200, "usPerEntry": 9.21, "msPerSnapshotAndVerdict": 0.114, "heapMB": 1.7 },
+      "8h": { "entries": 28800, "usPerEntry": 8.25, "msPerSnapshotAndVerdict": 0.191, "heapMB": 3.0 }
+    },
+    "mpdParse": { "15KB": 1.36, "146KB": 4.31, "1513KB": 42.67 }
+  },
+  "browser": {
+    "minutes": [1, 5, 10, 20, 26, 30],
+    "busyPercent": [2.2, 3.0, 3.2, 1.8, 1.8, 1.9],
+    "heapMB": [8.1, 8.1, 8.6, 8.9, 9.0, 9.0],
+    "longTasks": [0, 0, 0, 0, 0, 0],
+    "p95FrameMs": [16.8, 16.8, 16.8, 16.8, 16.7, 16.7]
+  }
+}

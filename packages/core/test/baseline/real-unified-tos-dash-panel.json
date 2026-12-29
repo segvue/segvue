@@ -1,0 +1,37 @@
+{
+  "figures": {
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": null,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "requestCount": 46,
+    "segmentCount": 45,
+    "failedCount": 0,
+    "totalBytes": 17815818,
+    "avgThroughputBps": 17463893.8,
+    "medianTtfbMs": 184.506,
+    "p95TtfbMs": 253.103,
+    "p95DownloadMs": 718.359,
+    "minHeadroom": 3.991565821,
+    "p10Headroom": 12.02186778,
+    "slowShare": 0,
+    "slowCount": 0,
+    "medianQueuedMs": 0.252,
+    "cachedCount": 0,
+    "cmcd": null,
+    "keyCount": 0,
+    "keyFailCount": 0,
+    "authFailCount": 0,
+    "tooEarlyCount": 0,
+    "tooEarlyRun": 0,
+    "streamLive": false
+  },
+  "assessment": {
+    "levels": {},
+    "notes": []
+  },
+  "verdict": {
+    "state": "ok",
+    "findings": []
+  }
+}

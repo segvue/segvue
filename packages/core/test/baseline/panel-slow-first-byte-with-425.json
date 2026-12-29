@@ -1,0 +1,98 @@
+{
+  "figures": {
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": null,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "requestCount": 6,
+    "segmentCount": 5,
+    "failedCount": 0,
+    "totalBytes": 5000000,
+    "avgThroughputBps": 20408163.27,
+    "medianTtfbMs": 1501,
+    "p95TtfbMs": 1501,
+    "p95DownloadMs": 1560,
+    "minHeadroom": null,
+    "p10Headroom": null,
+    "slowShare": null,
+    "slowCount": 0,
+    "medianQueuedMs": 0,
+    "cachedCount": 0,
+    "cmcd": null,
+    "keyCount": 0,
+    "keyFailCount": 0,
+    "authFailCount": 0,
+    "tooEarlyCount": 1,
+    "tooEarlyRun": 1,
+    "streamLive": null
+  },
+  "assessment": {
+    "levels": {
+      "ttfbP95": "warn"
+    },
+    "notes": [
+      {
+        "level": "warn",
+        "key": "ttfbP95",
+        "message": "noteTtfbTail",
+        "values": [
+          {
+            "duration": 1501
+          }
+        ],
+        "limit": {
+          "duration": 1000
+        }
+      }
+    ]
+  },
+  "verdict": {
+    "state": "warn",
+    "findings": [
+      {
+        "id": "firstByteSlow",
+        "level": "warn",
+        "headline": {
+          "message": "vTtfbSlow",
+          "values": [
+            {
+              "duration": 1501
+            }
+          ]
+        },
+        "suspects": [
+          "network",
+          "cdn"
+        ],
+        "cleared": [],
+        "evidence": [
+          {
+            "message": "vEvTtfbHigh",
+            "values": [
+              {
+                "duration": 1501
+              }
+            ]
+          },
+          {
+            "message": "vEvSlowest",
+            "values": [
+              {
+                "duration": 1501
+              }
+            ],
+            "text": "https://cdn.example/v/seg0.ts"
+          }
+        ],
+        "actions": [
+          "vActCheckCdnCache",
+          "vActOtherNetwork"
+        ],
+        "stats": [
+          "ttfbP95",
+          "ttfb"
+        ]
+      }
+    ]
+  }
+}

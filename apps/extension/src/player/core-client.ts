@@ -1,4 +1,5 @@
-import type { ExportFile, ExportKind, ExportMeta, ExportPurpose, FromWorker, Inspection, NetRequest, NetworkView, PlayerView, RawEvent, RequestOptions, StreamProtocol, ToWorker } from '@segvue/core';
+import { CAPTURE_FORMAT, CAPTURE_FORMAT_VERSION, CaptureRecorder, sanitizeCapture } from '@segvue/core';
+import type { Capture, ExportFile, ExportKind, ExportMeta, ExportPurpose, FromWorker, GoalChoice, Inspection, NetRequest, NetworkView, PlayerView, RawEvent, RequestOptions, StreamProtocol, ToWorker } from '@segvue/core';
 
 export interface CoreHandlers {
   onView?(view: PlayerView): void;
@@ -25,9 +26,25 @@ export class CoreClient {
   private restarts = 0;
   private terminated = false;
   private stopped = false;
+  /** What this client fed the core, kept only when asked for, so it can be saved as a capture. */
+  private readonly events: CaptureRecorder<RawEvent> | null;
+  private readonly requests: CaptureRecorder<NetRequest> | null;
 
-  constructor(private readonly handlers: CoreHandlers) {
+  constructor(
+    private readonly handlers: CoreHandlers,
+    options: { record?: boolean } = {},
+  ) {
+    this.events = options.record ? new CaptureRecorder<RawEvent>() : null;
+    this.requests = options.record ? new CaptureRecorder<NetRequest>() : null;
     this.worker = this.spawn();
+  }
+
+  /** The input recorded since the last reset, without tokens; null when this client doesn't record. */
+  capture(source: Capture['source'], goal: GoalChoice, appVersion: string): Capture | null {
+    const base = { format: CAPTURE_FORMAT, formatVersion: CAPTURE_FORMAT_VERSION, appVersion, goal } as const;
+    if (source === 'player' && this.events) return sanitizeCapture({ ...base, source, events: this.events.take(), ...(this.events.truncated ? { truncated: true } : {}) });
+    if (source === 'panel' && this.requests) return sanitizeCapture({ ...base, source, requests: this.requests.take(), ...(this.requests.truncated ? { truncated: true } : {}) });
+    return null;
   }
 
   private spawn(): Worker {
@@ -79,10 +96,13 @@ export class CoreClient {
   }
 
   send(events: RawEvent[]): void {
+    if (events.some((e) => e.type === 'session')) this.events?.clear();
+    this.events?.add(events);
     this.post({ type: 'events', events });
   }
 
   reset(): void {
+    this.events?.clear();
     this.post({ type: 'reset' });
   }
 
@@ -95,10 +115,12 @@ export class CoreClient {
   }
 
   sendNetwork(requests: NetRequest[]): void {
+    this.requests?.add(requests);
     this.post({ type: 'net', requests });
   }
 
   resetNetwork(): void {
+    this.requests?.clear();
     this.post({ type: 'netReset' });
   }
 

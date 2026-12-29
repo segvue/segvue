@@ -1,0 +1,60 @@
+{
+  "figures": {
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": null,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "requestCount": 4,
+    "segmentCount": 2,
+    "failedCount": 0,
+    "totalBytes": 2000200,
+    "avgThroughputBps": 80000000,
+    "medianTtfbMs": 41,
+    "p95TtfbMs": 41,
+    "p95DownloadMs": 100,
+    "minHeadroom": 40,
+    "p10Headroom": 40,
+    "slowShare": 0,
+    "slowCount": 0,
+    "medianQueuedMs": 0,
+    "cachedCount": 0,
+    "cmcd": null,
+    "keyCount": 0,
+    "keyFailCount": 0,
+    "authFailCount": 0,
+    "tooEarlyCount": 1,
+    "tooEarlyRun": 0,
+    "streamLive": false
+  },
+  "assessment": {
+    "levels": {},
+    "notes": []
+  },
+  "verdict": {
+    "state": "warn",
+    "findings": [
+      {
+        "id": "tooEarly",
+        "level": "warn",
+        "headline": {
+          "message": "vTooEarlyNotLive",
+          "values": [
+            {
+              "count": 1
+            }
+          ]
+        },
+        "suspects": [
+          "cdn",
+          "origin"
+        ],
+        "cleared": [],
+        "evidence": [],
+        "actions": [
+          "vActEarlyData"
+        ],
+        "stats": []
+      }
+    ]
+  }
+}
