@@ -7,6 +7,9 @@
 - **One or two stalls too short to notice** (under 250 ms in all) no longer raise a verdict or a note.
 - **Singular wording in English:** "Playback stalled once", "1 request failed" and the like, instead of "1 times" and "1 requests".
 - **Live DASH with `$Time$` segments of mixed lengths** no longer logs a restart when the typical length changes: a segment keeps its number from one MPD load to the next, found by its start time.
+- **Timeline headroom for low-latency DASH** matches the summary: a segment read while being made shows no headroom, so the visible-range average and a segment's record no longer read about 1.05× from the encoder's wait.
+- **After the analysis worker stops**, Save, Export and the panel's CSV button are greyed out instead of failing when pressed; the timeline and Compare still open.
+- **dash.js audio switches are timed:** dash.js reports a change twice, and the second report no longer logs an untimed switch.
 - **hls.js cancelling its own load** (a quality switch or a seek) is no longer logged as an error.
 
 ## 1.1.0 (2026-12-28)

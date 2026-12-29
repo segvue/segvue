@@ -265,4 +265,16 @@ describe('track and ad figures', () => {
     expect(agg.summary()).toMatchObject({ audioTrack: 'Korean', trackSwitchCount: 1, maxTrackSwitchMs: 500 });
     expect(agg.snapshot().log.map((e) => e.kind)).toEqual(['trackSwitch']);
   });
+  it('times a dash.js audio switch it hears about twice', () => {
+    const agg = new Aggregator();
+    agg.push([
+      { type: 'session', t: 0, url: 'x', protocol: 'dash', engine: 'dash.js', startedAt: 0 },
+      { type: 'track', t: 10, phase: 'switched', kind: 'audio', label: 'en' },
+      { type: 'track', t: 400, phase: 'switching', kind: 'audio', label: 'de', requested: true },
+      { type: 'track', t: 675, phase: 'switched', kind: 'audio', label: 'de' },
+      { type: 'track', t: 690, phase: 'switched', kind: 'audio', label: 'de' },
+    ] as never);
+    expect(agg.summary()).toMatchObject({ audioTrack: 'de', trackSwitchCount: 1, maxTrackSwitchMs: 275 });
+    expect(agg.snapshot().log.filter((e) => e.kind === 'trackSwitch')).toMatchObject([{ durationMs: 275 }]);
+  });
 });

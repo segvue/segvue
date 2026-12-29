@@ -117,4 +117,12 @@ describe('segment timeline', () => {
     expect(csv.join('\n')).not.toContain('secret');
     expect(timelineCsv(view.timeline ?? [], 43, 50, true).text).toContain('token=secret');
   });
+  it('gives each segment the headroom the summary counts, none for a segment read while being made', () => {
+    const agg = new Aggregator();
+    // 2 s of media in 1.9 s: a chunked LL-DASH segment waits for the encoder, a plain one doesn't.
+    agg.push([session, seg(1, 2, { duration: 2, tRequest: 0, tFirstByte: 20, tEnd: 1900, chunked: true }), seg(2, 4, { duration: 2, tRequest: 2000, tFirstByte: 2020, tEnd: 2500 })]);
+    const timeline = agg.view(null).timeline ?? [];
+    expect(timeline.map((e) => e.headroom)).toEqual([null, 4]);
+    expect(agg.summary().minHeadroom).toBe(4);
+  });
 });
