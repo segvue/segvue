@@ -52,6 +52,8 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
+      # Keep the files as committed (LF), as on Linux, so tests read the same bytes.
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4

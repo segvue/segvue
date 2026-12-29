@@ -266,7 +266,8 @@ export function createHlsEngine(ctx: EngineContext): Engine {
       fatal: data.fatal && !recovering,
       category: String(data.type),
       code: String(data.details),
-      url: data.url ?? data.frag?.url ?? data.context?.url,
+      // The same address as the failed download above (a part's own, for a part), so the error report is tied to it.
+      url: data.url ?? (data.part ?? data.frag)?.url ?? data.context?.url,
       ...(status ? { status } : {}),
     });
     if (data.fatal && !recovering) ctx.onFatal(String(data.details));
