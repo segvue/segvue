@@ -36,4 +36,6 @@ jobs:
         if: always()
         with:
           name: field-report
-          path: apps/extension/field-report
+          path: |
+            apps/extension/field-report
+            apps/extension/test-results

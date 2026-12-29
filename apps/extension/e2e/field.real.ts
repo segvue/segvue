@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Page, Request } from '@playwright/test';
@@ -44,15 +44,16 @@ interface FieldResult {
   errors?: string[];
   panel?: { requests: number; headline: string; kpis: string[]; cdn: string | null; cacheMarks: { hit: number; miss: number } };
   pageErrors?: string[];
+  /** How far the run got, for a stream that hangs. */
+  phase?: string;
 }
 
-const results: FieldResult[] = [];
 let codecs: Record<string, boolean> = {};
 
 async function verdictOf(page: Page): Promise<FieldResult['verdict']> {
   return {
-    chip: (await page.locator('.verdict .verdict-chip').first().textContent())?.trim() ?? '',
-    headline: (await page.locator('.verdict .verdict-headline').first().textContent())?.trim() ?? '',
+    chip: (await page.locator('.verdict .verdict-chip').allTextContents())[0]?.trim() ?? '',
+    headline: (await page.locator('.verdict .verdict-headline').allTextContents())[0]?.trim() ?? '',
     others: (await page.locator('.verdict .verdict-other li, .verdict .verdict-other p').allTextContents()).map((s) => s.trim()).filter(Boolean),
   };
 }
@@ -118,19 +119,27 @@ async function panelOf(context: import('@playwright/test').BrowserContext, exten
     if (MANIFEST.test(c.url)) await page.waitForTimeout(150);
   }
   await page.waitForTimeout(1500);
-  const headline = (await page.locator('.verdict .verdict-headline').first().textContent().catch(() => null))?.trim() ?? '';
+  const headline = (await page.locator('.verdict .verdict-headline').allTextContents())[0]?.trim() ?? '';
   const kpis = (await page.locator('.kpis .kpi').allTextContents()).map((s) => s.replace(/\s+/g, ' ').trim());
-  const cdn = (await page.locator('#dt-figures').textContent().catch(() => null))?.match(/CDN[^\n]{0,40}/)?.[0] ?? null;
+  const cdn = (await page.locator('#dt-figures').allTextContents())[0]?.match(/CDN[^\n]{0,40}/)?.[0] ?? null;
   const rows = await page.locator('table.requests tbody tr.row').allTextContents();
   const cacheMarks = { hit: rows.filter((r) => /\bHIT\b/.test(r)).length, miss: rows.filter((r) => /\bMISS\b/.test(r)).length };
   await page.close();
   return { requests: captured.length, headline, kpis, cdn, cacheMarks };
 }
 
-test.describe.configure({ mode: 'serial' });
+/** Each stream's result is saved as it finishes, so a stuck stream or a restarted worker loses nothing. */
+function save(r: FieldResult): void {
+  mkdirSync(join(OUT, 'streams'), { recursive: true });
+  writeFileSync(join(OUT, 'streams', `${r.id}.json`), JSON.stringify({ codecs, ...r }, null, 2) + '\n');
+}
 
 test.afterAll(() => {
-  mkdirSync(OUT, { recursive: true });
+  mkdirSync(join(OUT, 'streams'), { recursive: true });
+  const saved = readdirSync(join(OUT, 'streams')).filter((f) => f.endsWith('.json')).map((f) => JSON.parse(readFileSync(join(OUT, 'streams', f), 'utf8')) as FieldResult & { codecs: Record<string, boolean> });
+  const order = FIELD_STREAMS.map((s) => s.id);
+  const results = saved.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const codecs = saved.find((s) => Object.keys(s.codecs ?? {}).length)?.codecs ?? {};
   writeFileSync(join(OUT, 'field-report.json'), JSON.stringify({ ranAt: new Date().toISOString(), codecs, results }, null, 2) + '\n');
   const cell = (s: unknown) => String(s ?? '–').replace(/\|/g, '\\|').replace(/\s+/g, ' ').slice(0, 140);
   const lines = [
@@ -145,7 +154,8 @@ test.afterAll(() => {
       const subs = r.subtitles ? (r.subtitles.options === 0 ? 'none' : `${r.subtitles.options} (${r.subtitles.captions} captions), cues ${r.subtitles.cues ?? '?'}`) : '–';
       const panel = r.panel ? `${r.panel.headline}; HIT ${r.panel.cacheMarks.hit} / MISS ${r.panel.cacheMarks.miss}` : '–';
       const verdict = r.verdict ? `${r.verdict.chip}: ${r.verdict.headline}` : '–';
-      return `| ${r.id} | ${r.reached ? 'yes' : `no (${cell(r.reachNote)})`} | ${r.played === undefined ? '–' : r.played ? 'yes' : 'no'} | ${cell(verdict)} | ${audio} | ${subs} | ${cell(panel)} | ${cell([...(r.errors ?? []), ...(r.pageErrors ?? [])].join('; ') || 'none')} |`;
+      const stuck = r.phase && r.phase !== 'done' && r.reached ? ` (stopped at ${r.phase})` : '';
+      return `| ${r.id}${stuck} | ${r.reached ? 'yes' : `no (${cell(r.reachNote)})`} | ${r.played === undefined ? '–' : r.played ? 'yes' : 'no'} | ${cell(verdict)} | ${audio} | ${subs} | ${cell(panel)} | ${cell([...(r.errors ?? []), ...(r.pageErrors ?? [])].join('; ') || 'none')} |`;
     }),
     '',
   ];
@@ -156,14 +166,17 @@ for (const stream of FIELD_STREAMS) {
   test(stream.id, async ({ context, extensionId, openPage, pageErrors }) => {
     test.setTimeout(180_000);
     const r: FieldResult = { id: stream.id, url: stream.url, covers: stream.covers, live: !!stream.live, reached: false };
-    results.push(r);
+    r.phase = 'reach';
 
     const head = await context.request.get(stream.url, { timeout: 15_000, failOnStatusCode: false }).catch((e: Error) => e);
     if (head instanceof Error || !head.ok()) {
       r.reachNote = head instanceof Error ? head.message.split('\n')[0] : `HTTP ${head.status()}`;
+      save(r);
       return;
     }
     r.reached = true;
+    r.phase = 'play';
+    save(r);
 
     const setup = await openPage('options.html');
     if (Object.keys(codecs).length === 0) {
@@ -259,10 +272,14 @@ for (const stream of FIELD_STREAMS) {
       }
     }
 
+    r.phase = 'verdict';
+    save(r);
     r.verdict = await verdictOf(page).catch(() => undefined);
     r.kpis = (await page.locator('.kpis .kpi').allTextContents()).map((s) => s.replace(/\s+/g, ' ').trim());
-    r.timelineProblems = (await page.locator('.tab-badge').first().textContent().catch(() => null))?.trim() ?? null;
+    r.timelineProblems = (await page.locator('.tab-badge').allTextContents())[0]?.trim() ?? null;
 
+    r.phase = 'export';
+    save(r);
     const doc = await sessionJson(page);
     if (doc) {
       const summary = (doc.summary ?? {}) as Record<string, unknown>;
@@ -282,9 +299,13 @@ for (const stream of FIELD_STREAMS) {
     }
 
     await page.close();
+    r.phase = 'panel';
+    save(r);
     if (captured.length) r.panel = await panelOf(context, extensionId, captured).catch(() => undefined);
     r.pageErrors = [...pageErrors];
     pageErrors.length = 0;
+    r.phase = 'done';
+    save(r);
     // The run itself must work: a page that throws is a SegVue bug, whatever the stream does.
     expect.soft(r.pageErrors, `${stream.id}: page errors`).toEqual([]);
   });

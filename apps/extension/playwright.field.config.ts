@@ -12,4 +12,6 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: 'list',
+  // A stream that never shows an element must not hang the run.
+  use: { actionTimeout: 10_000, trace: 'retain-on-failure' },
 });
