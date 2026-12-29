@@ -1,0 +1,108 @@
+{
+  "figures": {
+    "tokenExpiresAt": null,
+    "tokenSource": null,
+    "tokenExpired": false,
+    "segmentCount": 36,
+    "partCount": 0,
+    "chunkedCount": 0,
+    "subtitleSegmentCount": 0,
+    "totalBytes": 12989251,
+    "avgThroughputBps": 128428707,
+    "medianTtfbMs": 15,
+    "p95TtfbMs": 27,
+    "p95DownloadMs": 70,
+    "minHeadroom": 32.20645161,
+    "p10Headroom": 138.8888889,
+    "slowShare": 0,
+    "slowCount": 0,
+    "startupMs": 94.3,
+    "firstFrameMs": 515.6,
+    "fatalError": null,
+    "startupState": "started",
+    "stallCount": 0,
+    "totalStallMs": 0,
+    "currentStallMs": 0,
+    "seekCount": 0,
+    "totalSeekMs": 0,
+    "errorCount": 0,
+    "authFailCount": 0,
+    "authFailStatus": null,
+    "fatalErrorCount": 0,
+    "abandonedCount": 0,
+    "abandonedBytes": 0,
+    "abandonedMs": 0,
+    "switchCount": 0,
+    "downswitchCount": 0,
+    "manualSwitchCount": 0,
+    "avgPlayedBitrate": 1501687,
+    "bitrateRatio": 0.9919659689,
+    "peakBitrateRatio": 1.101205245,
+    "droppedFrames": 0,
+    "totalFrames": 687,
+    "recentDropRate": 0,
+    "live": false,
+    "liveLatency": null,
+    "targetLatency": null,
+    "latencyBasis": "clock",
+    "clockLatency": null,
+    "latencyTrend": null,
+    "playbackRate": 1,
+    "bufferAhead": 31.547461,
+    "bufferTrend": 0.02985171032,
+    "bufferedToEnd": false,
+    "videoWidth": 848,
+    "videoHeight": 476,
+    "playlistLateCount": 0,
+    "maxPlaylistGapMs": null,
+    "partTarget": null,
+    "lowLatencyMode": null,
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": null,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "keySystem": null,
+    "licenseCount": 0,
+    "licenseMs": null,
+    "maxLicenseMs": null,
+    "licenseFailCount": 0,
+    "keyIssue": null,
+    "keyFileCount": 0,
+    "keyFileMs": null,
+    "maxKeyFileMs": null,
+    "keyFileFailCount": 0,
+    "audioTrackCount": 2,
+    "subtitleTrackCount": 0,
+    "audioTrack": "de",
+    "subtitleTrack": null,
+    "trackSwitchCount": 1,
+    "maxTrackSwitchMs": 400.3,
+    "trackFailCount": 0,
+    "adBreakCount": 0,
+    "adBoundaryStallCount": 0
+  },
+  "assessment": {
+    "levels": {
+      "bitrateRatio": "warn"
+    },
+    "notes": [
+      {
+        "level": "warn",
+        "key": "bitrateRatio",
+        "message": "noteBitratePeak",
+        "values": [
+          {
+            "times": 1.1012052445016838
+          }
+        ],
+        "limit": {
+          "times": 1.1
+        }
+      }
+    ]
+  },
+  "verdict": {
+    "state": "ok",
+    "findings": []
+  }
+}

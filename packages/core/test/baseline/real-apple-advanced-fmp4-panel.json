@@ -1,0 +1,93 @@
+{
+  "figures": {
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": null,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "requestCount": 53,
+    "segmentCount": 48,
+    "failedCount": 0,
+    "totalBytes": 84671722,
+    "avgThroughputBps": 209099860.4,
+    "medianTtfbMs": 16.677,
+    "p95TtfbMs": 310.847,
+    "p95DownloadMs": 351.124,
+    "minHeadroom": 34.71780213,
+    "p10Headroom": 42.07662153,
+    "slowShare": 0,
+    "slowCount": 0,
+    "medianQueuedMs": 0.581,
+    "cachedCount": 0,
+    "cmcd": null,
+    "keyCount": 0,
+    "keyFailCount": 0,
+    "authFailCount": 0,
+    "tooEarlyCount": 0,
+    "tooEarlyRun": 0,
+    "streamLive": false
+  },
+  "assessment": {
+    "levels": {
+      "cacheHit": "warn"
+    },
+    "notes": [
+      {
+        "level": "warn",
+        "key": "cacheHit",
+        "message": "noteCacheHitLow",
+        "values": [
+          {
+            "share": 0.5208333333333334
+          }
+        ],
+        "limit": {
+          "share": 0.8
+        }
+      }
+    ]
+  },
+  "verdict": {
+    "state": "warn",
+    "findings": [
+      {
+        "id": "hitRatioLow",
+        "level": "warn",
+        "headline": {
+          "message": "vHitRatioLow",
+          "values": [
+            {
+              "share": 0.5208333333333334
+            }
+          ]
+        },
+        "suspects": [
+          "cdn"
+        ],
+        "cleared": [],
+        "evidence": [
+          {
+            "message": "vEvHitRatio",
+            "values": [
+              {
+                "share": 0.5208333333333334
+              },
+              {
+                "count": 23
+              },
+              {
+                "count": 48
+              }
+            ]
+          }
+        ],
+        "actions": [
+          "vActCacheKey",
+          "vActCacheTtl"
+        ],
+        "stats": [
+          "cacheHit"
+        ]
+      }
+    ]
+  }
+}
