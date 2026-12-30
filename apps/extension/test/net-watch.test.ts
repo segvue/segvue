@@ -34,7 +34,7 @@ describe('the network watch the background keeps', () => {
     await w.handle({ ...msg, op: 'ask', tabId: 4, patterns: SITES });
     granted.add(SITES[1]!);
     await w.handle({ ...msg, op: 'answer', tabId: 4, granted: true });
-    expect(store.get(netWatchKey(4))).toEqual({ patterns: SITES });
+    expect(store.get(netWatchKey(4))).toMatchObject({ patterns: SITES, at: 0 });
   });
 
   it('follows a grant made after the popup closed, while the ask is fresh', async () => {
@@ -68,6 +68,39 @@ describe('the network watch the background keeps', () => {
     await w.handle({ ...msg, op: 'stop', tabId: 4 });
     await w.drop(4);
     expect([...store.keys()]).toEqual([]);
+  });
+
+  it('never starts a watch the person stopped while Chrome was still answering', async () => {
+    const store = new Map<string, unknown>();
+    let answer!: (yes: boolean) => void;
+    const w = new NetWatches({
+      store: {
+        get: async (key) => (key === null ? Object.fromEntries(store) : store.has(key) ? { [key]: store.get(key) } : {}),
+        set: async (items) => void Object.entries(items).forEach(([k, v]) => store.set(k, v)),
+        remove: async (keys) => void (Array.isArray(keys) ? keys : [keys]).forEach((k) => store.delete(k)),
+      },
+      contains: () => new Promise((done) => (answer = done)),
+      now: () => 0,
+    });
+    await w.handle({ ...msg, op: 'ask', tabId: 7, patterns: SITES });
+    const late = w.granted();
+    await new Promise((x) => setTimeout(x, 0));
+    const stop = w.handle({ ...msg, op: 'stop', tabId: 7 });
+    answer(true);
+    await Promise.all([late, stop]);
+    await w.handle({ ...msg, op: 'resume', tabId: 7 });
+    // The grant came first, so the stop that followed ended it; nothing is left watching after the resume.
+    expect(store.has(netWatchKey(7))).toBe(false);
+    expect(store.has(netAskKey(7))).toBe(false);
+  });
+
+  it('starts no watch from an answer that comes after a stop', async () => {
+    const { w, store, granted } = setup();
+    SITES.forEach((p) => granted.add(p));
+    await w.handle({ ...msg, op: 'ask', tabId: 4, patterns: SITES });
+    await w.handle({ ...msg, op: 'stop', tabId: 4 });
+    await w.handle({ ...msg, op: 'answer', tabId: 4, granted: true });
+    expect(store.has(netWatchKey(4))).toBe(false);
   });
 
   it('takes only well-formed messages', () => {

@@ -16,6 +16,13 @@ export default defineUnlistedScript(() => {
     doc: document,
     location: () => location.href,
     now: () => performance.now(),
+    wallClock: () => Date.now(),
+    // A site that changes address without loading: told at once (Chrome's Navigation API; popstate for going back).
+    onNavigate: (callback) => {
+      const nav = (globalThis as { navigation?: EventTarget }).navigation;
+      nav?.addEventListener('currententrychange', callback);
+      addEventListener('popstate', callback);
+    },
     send: (report) => {
       // After the extension is updated or reloaded, this script is cut off from it: stop watching.
       if (!browser.runtime?.id) return watcher.stop();

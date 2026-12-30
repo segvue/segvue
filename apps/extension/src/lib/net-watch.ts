@@ -46,12 +46,19 @@ export function isNetWatchMessage(m: unknown): m is NetWatchMessage {
 
 interface Entry {
   patterns: string[];
+  /** For an ask: when it was made. For a watch: when it started (ms since 1970); requests that began earlier are left out. */
   at?: number;
 }
 
 const patternsOf = (raw: unknown): string[] | null => {
   const p = raw && typeof raw === 'object' ? (raw as Entry).patterns : null;
   return Array.isArray(p) && p.length > 0 && p.every((x) => typeof x === 'string') ? p : null;
+};
+
+/** When the watch in a `net:` entry started; 0 for an entry without one. */
+export const watchSince = (raw: unknown): number => {
+  const at = raw && typeof raw === 'object' ? (raw as Entry).at : undefined;
+  return typeof at === 'number' && Number.isFinite(at) ? at : 0;
 };
 
 export interface NetWatchHost {
@@ -65,64 +72,91 @@ export interface NetWatchHost {
   now(): number;
 }
 
+/**
+ * Every change runs after the one before has finished, so an answer from
+ * Chrome that comes late can never start a watch the person stopped in the
+ * meantime: a watch starts only while its ask is still the one made, and
+ * the tab isn't stopped.
+ */
 export class NetWatches {
+  private chain: Promise<void> = Promise.resolve();
+
   constructor(private readonly host: NetWatchHost) {}
 
-  async handle(m: NetWatchMessage): Promise<void> {
-    const { tabId } = m;
-    switch (m.op) {
-      case 'ask':
-        await this.host.store.set({ [netAskKey(tabId)]: { patterns: m.patterns, at: this.host.now() } satisfies Entry });
-        return;
-      case 'answer': {
-        const key = netAskKey(tabId);
-        const asked = patternsOf((await this.host.store.get(key))[key]);
-        await this.host.store.remove(key);
-        if (m.granted && asked && (await this.host.contains(asked))) await this.host.store.set({ [netWatchKey(tabId)]: { patterns: asked } satisfies Entry });
-        return;
+  private serial(work: () => Promise<void>): Promise<void> {
+    const next = this.chain.then(work, work);
+    this.chain = next.catch(() => undefined);
+    return next;
+  }
+
+  handle(m: NetWatchMessage): Promise<void> {
+    return this.serial(async () => {
+      const { tabId } = m;
+      switch (m.op) {
+        case 'ask':
+          await this.host.store.set({ [netAskKey(tabId)]: { patterns: m.patterns, at: this.host.now() } satisfies Entry });
+          return;
+        case 'answer': {
+          const key = netAskKey(tabId);
+          const raw = (await this.host.store.get(key))[key];
+          await this.host.store.remove(key);
+          const asked = patternsOf(raw);
+          if (m.granted && asked) await this.promote(tabId, asked);
+          return;
+        }
+        case 'stop':
+          await this.host.store.remove([netWatchKey(tabId), netAskKey(tabId)]);
+          await this.host.store.set({ [watchOffKey(tabId)]: true });
+          return;
+        case 'resume':
+          await this.host.store.remove(watchOffKey(tabId));
+          return;
       }
-      case 'stop':
-        await this.host.store.remove([netWatchKey(tabId), netAskKey(tabId)]);
-        await this.host.store.set({ [watchOffKey(tabId)]: true });
-        return;
-      case 'resume':
-        await this.host.store.remove(watchOffKey(tabId));
-        return;
-    }
+    });
   }
 
   /** Chrome granted sites: a tab still asking for them is watched from now on (the popup may have closed during the prompt). */
-  async granted(): Promise<void> {
-    const items = await this.host.store.get(null);
-    const now = this.host.now();
-    for (const [key, raw] of Object.entries(items)) {
-      if (!key.startsWith(NET_ASK_PREFIX)) continue;
-      const tabId = Number(key.slice(NET_ASK_PREFIX.length));
-      const asked = patternsOf(raw);
-      const at = (raw as Entry | null)?.at ?? 0;
-      if (!asked || now - at > ASK_TTL_MS) {
-        await this.host.store.remove(key);
-        continue;
+  granted(): Promise<void> {
+    return this.serial(async () => {
+      const items = await this.host.store.get(null);
+      const now = this.host.now();
+      for (const [key, raw] of Object.entries(items)) {
+        if (!key.startsWith(NET_ASK_PREFIX)) continue;
+        const tabId = Number(key.slice(NET_ASK_PREFIX.length));
+        const asked = patternsOf(raw);
+        const at = (raw as Entry | null)?.at ?? 0;
+        if (!asked || now - at > ASK_TTL_MS) {
+          await this.host.store.remove(key);
+          continue;
+        }
+        if (await this.promote(tabId, asked)) await this.host.store.remove(key);
       }
-      if (await this.host.contains(asked)) {
-        await this.host.store.remove(key);
-        await this.host.store.set({ [netWatchKey(tabId)]: { patterns: asked } satisfies Entry });
-      }
-    }
+    });
+  }
+
+  /** Starts the tab's watch if Chrome grants the sites and the tab isn't stopped; whether it did. */
+  private async promote(tabId: number, patterns: string[]): Promise<boolean> {
+    if (!(await this.host.contains(patterns))) return false;
+    const off = watchOffKey(tabId);
+    if ((await this.host.store.get(off))[off]) return false;
+    await this.host.store.set({ [netWatchKey(tabId)]: { patterns, at: this.host.now() } satisfies Entry });
+    return true;
   }
 
   /** Sites were taken back, or the background started again: a watch whose sites aren't all granted any more ends. */
-  async recheck(): Promise<void> {
-    const items = await this.host.store.get(null);
-    for (const [key, raw] of Object.entries(items)) {
-      if (!key.startsWith(NET_WATCH_PREFIX)) continue;
-      const patterns = patternsOf(raw);
-      if (!patterns || !(await this.host.contains(patterns))) await this.host.store.remove(key);
-    }
+  recheck(): Promise<void> {
+    return this.serial(async () => {
+      const items = await this.host.store.get(null);
+      for (const [key, raw] of Object.entries(items)) {
+        if (!key.startsWith(NET_WATCH_PREFIX)) continue;
+        const patterns = patternsOf(raw);
+        if (!patterns || !(await this.host.contains(patterns))) await this.host.store.remove(key);
+      }
+    });
   }
 
   /** The tab closed or loads another page: what the person asked of the old page goes with it. */
-  async drop(tabId: number): Promise<void> {
-    await this.host.store.remove([netWatchKey(tabId), netAskKey(tabId), watchOffKey(tabId)]);
+  drop(tabId: number): Promise<void> {
+    return this.serial(() => this.host.store.remove([netWatchKey(tabId), netAskKey(tabId), watchOffKey(tabId)]));
   }
 }

@@ -39,6 +39,8 @@ interface Pending {
   range?: { start: number; end: number | null };
   cmcd?: Record<string, string>;
   fromCache: boolean;
+  /** The tab's watch generation when the request started; null when it couldn't be told yet. */
+  gen: number | null;
 }
 
 /** Requests waiting for their end; past this the oldest are dropped, so a page that never finishes requests can't grow it. */
@@ -57,11 +59,25 @@ function cmcdOf(list: readonly HeaderLike[]): Record<string, string> | undefined
   return Object.keys(out).length ? out : undefined;
 }
 
+/**
+ * Whether a tab's requests are wanted, asked as each request starts: a
+ * generation number while the tab is watched, null when it isn't (the request
+ * isn't kept at all), or undefined when it can't be told yet (the background
+ * is still reading its state; the request is kept and judged at its end).
+ */
+export type WatchGeneration = (tabId: number) => number | null | undefined;
+
 export class RequestTracker {
   private readonly pending = new Map<string, Pending>();
 
-  /** `done` gets each finished stream request with the tab it came from. */
-  constructor(private readonly done: (tabId: number, request: NetRequest) => void) {}
+  /**
+   * `done` gets each finished stream request with the tab it came from and the
+   * tab's watch generation when it started (null when that wasn't known).
+   */
+  constructor(
+    private readonly done: (tabId: number, request: NetRequest, gen: number | null) => void,
+    private readonly watching: WatchGeneration = () => 0,
+  ) {}
 
   get size(): number {
     return this.pending.size;
@@ -70,7 +86,10 @@ export class RequestTracker {
   beforeRequest(d: BeforeRequest): void {
     // Requests that aren't a tab's (the extension's own, a service worker's) are left out.
     if (d.tabId < 0) return;
-    this.pending.set(d.requestId, { url: d.url, tabId: d.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false });
+    // A tab nobody asked to watch: nothing of its requests is kept, not even for a moment.
+    const gen = this.watching(d.tabId);
+    if (gen === null) return;
+    this.pending.set(d.requestId, { url: d.url, tabId: d.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false, gen: gen ?? null });
     while (this.pending.size > MAX_PENDING) this.pending.delete(this.pending.keys().next().value as string);
   }
 
@@ -105,7 +124,7 @@ export class RequestTracker {
     p.status = d.statusCode;
     p.fromCache = d.fromCache;
     this.finish(d.requestId, p, d.timeStamp, false);
-    this.pending.set(d.requestId, { url: d.redirectUrl, tabId: p.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false });
+    this.pending.set(d.requestId, { url: d.redirectUrl, tabId: p.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false, gen: p.gen });
   }
 
   completed(d: Completed): void {
@@ -155,6 +174,6 @@ export class RequestTracker {
       ...(Object.keys(responseHeaders).length ? { responseHeaders } : {}),
       ...(cancelled ? { cancelled: true } : {}),
     };
-    this.done(p.tabId, request);
+    this.done(p.tabId, request, p.gen);
   }
 }

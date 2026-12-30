@@ -617,7 +617,7 @@ test.describe('SegVue in Chromium', () => {
       await site.waitForTimeout(300);
       expect(await netKey()).toBeNull();
       await tell({ type: 'segvue:netWatch', op: 'answer', tabId, granted: true });
-      await expect.poll(netKey).toEqual({ patterns: ['http://127.0.0.1/*'] });
+      await expect.poll(netKey).toMatchObject({ patterns: ['http://127.0.0.1/*'] });
       // What the popup does on opening: start the watch.
       await worker.evaluate(async (id) => {
         const { chrome } = globalThis as unknown as { chrome: Chrome };

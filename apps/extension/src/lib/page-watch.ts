@@ -47,7 +47,16 @@ export interface PageWatcherHost {
   now(): number;
   /** Wall-clock time (ms since 1970), the clock stream requests carry. */
   wallClock?(): number;
+  /**
+   * Calls back when the page changes address without loading (the Navigation
+   * API's currententrychange, popstate), so the watch splits the pages at the
+   * moment it happened rather than at its next check.
+   */
+  onNavigate?(callback: () => void): void;
 }
+
+/** Requests kept this long (wall clock) after they came, so those of a new page address that came before the change was seen can be read again. */
+const RECENT_MS = 3000;
 
 /**
  * Follows the page's main video and reports what the core reads from it.
@@ -71,6 +80,10 @@ export class PageWatcher {
   /** Requests that started before this (wall clock) belong to the page address before. */
   private netSince = -Infinity;
   private stopped = false;
+  /** Wall-clock time of the last check, when the address was still the one being watched. */
+  private lastCheckWall = -Infinity;
+  /** The requests that came lately, with when they came. */
+  private recent: Array<{ request: NetRequest; came: number }> = [];
 
   constructor(private readonly host: PageWatcherHost) {}
 
@@ -80,6 +93,7 @@ export class PageWatcher {
   }
 
   start(): void {
+    this.host.onNavigate?.(() => this.check(true));
     this.check();
     this.report(true);
     this.timers.push(setInterval(() => this.check(), CHECK_MS));
@@ -96,19 +110,30 @@ export class PageWatcher {
   }
 
   /** Picks the video to watch again; a different one, or a new page address, starts over. */
-  check(): void {
+  check(navigated = false): void {
     if (this.stopped) return;
+    const wall = this.wall();
     const page = withoutFragment(this.host.location());
     let video = mainVideo(this.videos());
     // Stay with the video being watched while it is on the page, unless it stopped and another plays.
     const kept = this.video;
     if (kept && kept.isConnected && video !== kept && (!kept.paused || !video || video.paused)) video = kept;
-    if (page === this.page && video === this.video) return;
-    // Another page address: its requests are another page's too, and those still on their way are the old page's.
+    if (page === this.page && video === this.video) {
+      this.lastCheckWall = wall;
+      return;
+    }
+    // Another page address: its requests are another page's. The split is when the change happened: now, when the
+    // browser said so; otherwise the last check that still saw the old address, so the new page's first requests
+    // (its playlist above all) aren't lost, at the cost of perhaps a last request of the old page.
     if (page !== this.page) {
       this.net.reset();
-      if (this.page) this.netSince = this.host.wallClock?.() ?? Date.now();
+      if (this.page) {
+        this.netSince = navigated ? wall : this.lastCheckWall;
+        const again = this.recent.filter((x) => x.request.startedAt >= this.netSince).map((x) => x.request);
+        if (again.length) this.net.push(again);
+      }
     }
+    this.lastCheckWall = wall;
     this.page = page;
     this.watch?.stop();
     this.watch = null;
@@ -134,20 +159,31 @@ export class PageWatcher {
   /** A stream request the page made, from the background. */
   addRequest(request: NetRequest): void {
     if (this.stopped || request.startedAt < this.netSince) return;
+    const came = this.wall();
+    this.recent = this.recent.filter((x) => came - x.came <= RECENT_MS);
+    this.recent.push({ request, came });
     this.net.push([request]);
   }
 
-  /** The document's videos; open shadow roots only when it has none, at most every SHADOW_CHECK_MS. */
+  private wall(): number {
+    return this.host.wallClock?.() ?? Date.now();
+  }
+
+  /**
+   * The document's videos; those in open shadow roots too when none of the
+   * document's own plays (a paused preview beside a player in a shadow root),
+   * looked for at most every SHADOW_CHECK_MS.
+   */
   private videos(): HTMLVideoElement[] {
     const light = [...this.host.doc.querySelectorAll('video')];
-    if (light.length) return light;
+    if (light.some((v) => !v.paused)) return light;
     const t = this.host.now();
     if (t - this.shadowAt >= SHADOW_CHECK_MS) {
       this.shadowAt = t;
       this.shadowVideos = pageVideos(this.host.doc);
     }
     this.shadowVideos = this.shadowVideos.filter((v) => v.isConnected);
-    return this.shadowVideos;
+    return [...new Set([...light, ...this.shadowVideos])];
   }
 
   private network(): NetReport | null {
