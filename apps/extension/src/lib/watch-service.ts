@@ -1,6 +1,6 @@
 import type { NetRequest } from '@segvue/core';
 import { ManifestBodies, TabOrder, type FetchText } from './manifest-bodies';
-import { NET_ENDED, parseRefetch, STOP_WATCH, type NetWatchMessage } from './net-watch';
+import { NET_ENDED, parseRefetch, STOP_WATCH, WATCH_PING, type NetWatchMessage } from './net-watch';
 import { NET_REQUEST, PAGE_REPORT_PREFIX, pageReportKey, type PageReport } from './page-report';
 import { badgeOf, parseRecord, step, TAB_PREFIX, tabKey, watchId, type Effect, type TabEvent, type TabRecord } from './tab-watch';
 import { RequestTracker } from './web-requests';
@@ -23,7 +23,12 @@ export interface WatchHost {
   fetchText: FetchText;
   now(): number;
   newId(): string;
+  /** Waits before each further try at writing records session storage refused (ms); the default tries at 1, 5 and 15 s. */
+  retryDelays?: readonly number[];
 }
+
+/** How long the page's watch has to answer as the background starts again. */
+export const PING_TIMEOUT_MS = 1000;
 
 /**
  * The background's side of the page watch. Every tab's record changes only
@@ -153,6 +158,32 @@ export class WatchService {
     for (const tabId of [...this.unsaved]) if (await this.write(tabId, this.records.get(tabId) ?? null)) this.unsaved.delete(tabId);
   }
 
+  /** A record wasn't kept: it is written again after a while too, not only before the next change (the worker may stop first). */
+  private retrying = false;
+  private retryLater(): void {
+    if (this.retrying) return;
+    this.retrying = true;
+    const delays = this.host.retryDelays ?? [1000, 5000, 15_000];
+    const attempt = (i: number) => {
+      if (i >= delays.length || !this.unsaved.size) {
+        this.retrying = false;
+        return;
+      }
+      setTimeout(() => void this.serial(() => this.rewrite()).then(() => attempt(i + 1)), delays[i]);
+    };
+    attempt(0);
+  }
+
+  /** Whether the page's watch still runs in the tab's document: a stopped one, or a page that went, doesn't answer. */
+  private async alive(tabId: number, doc: string | undefined): Promise<boolean> {
+    const answer = this.host.sendToTab(tabId, { type: WATCH_PING }, doc).then(
+      (r) => r === true,
+      () => false,
+    );
+    const late = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), PING_TIMEOUT_MS));
+    return Promise.race([answer, late]);
+  }
+
   /**
    * Writes a tab's record; whether session storage holds it now. When the
    * write fails, the old record is removed (a tab without one isn't
@@ -191,19 +222,23 @@ export class WatchService {
       // The records can't be read: none is taken as watched, and none is left for the popup to show as watched.
       await this.host.session.clear().catch(() => undefined);
     }
-    // A grant may have been taken back while the worker was stopped.
-    await this.recheck();
+    // A grant may have been taken back while the worker was stopped, and a stop the person asked for may not have
+    // been written: a stored network watch goes on only where Chrome still grants it and the page's watch still runs.
+    await this.recheck(true);
     this.ready = true;
     // Requests that started while the state was being read: those of tabs not watched go at once.
     this.tracker.retain((tabId) => watchId(this.records.get(tabId) ?? null) !== null);
   }
 
-  private async recheck(): Promise<void> {
-    for (const [tabId, rec] of [...this.records]) {
-      if (rec.net.s !== 'on') continue;
-      const granted = await this.host.contains(rec.net.patterns).catch(() => false);
-      if (!granted) await this.apply(tabId, { e: 'lost' });
-    }
+  private async recheck(starting = false): Promise<void> {
+    const watched = [...this.records].filter(([, rec]) => watchId(rec) !== null);
+    const checks = await Promise.all(
+      watched.map(async ([tabId, rec]) => {
+        const granted = await this.host.contains((rec.net as { patterns: string[] }).patterns).catch(() => false);
+        return granted && (!starting || (await this.alive(tabId, rec.doc)));
+      }),
+    );
+    for (const [i, [tabId]] of watched.entries()) if (!checks[i]) await this.apply(tabId, { e: 'lost' });
   }
 
   /** Asks Chrome whether a tab's asked-for sites are granted; `answered` when the popup said yes (a no from Chrome then reads as denied). */
@@ -229,12 +264,16 @@ export class WatchService {
         // A watch that would start doesn't: the old record (if any) goes, as `write` left it.
         this.records.delete(tabId);
         this.unsaved.add(tabId);
+        this.retryLater();
         return false;
       }
       if (rec) this.records.set(tabId, rec);
       else this.records.delete(tabId);
       if (kept) this.unsaved.delete(tabId);
-      else this.unsaved.add(tabId);
+      else {
+        this.unsaved.add(tabId);
+        this.retryLater();
+      }
     }
     for (const effect of effects) await this.run(tabId, effect, before);
     return kept;

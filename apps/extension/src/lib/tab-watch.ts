@@ -172,3 +172,22 @@ export function netStatus(rec: TabRecord | null): 'on' | 'off' | 'denied' {
   const s = rec?.net.s;
   return s === 'on' ? 'on' : s === 'denied' ? 'denied' : 'off';
 }
+
+/**
+ * What came of the person's last press of "Stop watching this page" in the
+ * popup: kept by the background, held there but not saved in session
+ * storage (it may not outlast the worker), or never delivered.
+ */
+export type StopResult = 'kept' | 'unsaved' | 'failed';
+
+/**
+ * What the popup's watch card shows. The stop's own answer decides first,
+ * since a stop that wasn't saved leaves a record that doesn't say stopped
+ * (none, or the old one): stopped with a warning and a way to save it
+ * again; a stop that never arrived is no stop.
+ */
+export function cardMode(rec: TabRecord | null, stop: StopResult | null): 'watching' | 'stopped' | 'stopUnsaved' | 'stopFailed' {
+  if (stop === 'unsaved') return 'stopUnsaved';
+  if (rec?.watch === 'off') return 'stopped';
+  return stop === 'failed' ? 'stopFailed' : 'watching';
+}

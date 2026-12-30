@@ -3127,6 +3127,12 @@
   "popupWatchStopUnsaved": {
     "message": "停止を保存できませんでした。ChromeがSegVueのバックグラウンドを再起動すると、このページを再び見ることがあります。"
   },
+  "popupWatchStopRetry": {
+    "message": "停止をもう一度保存"
+  },
+  "popupWatchStopFailed": {
+    "message": "このページの観察を止められませんでした。もう一度押してください。"
+  },
   "popupNetAskWhat": {
     "message": "その後、ページを閉じるか別のページに移るまでこのタブのストリーム要求(アドレス、時間、ヘッダー)を見て、セグメントを読むためにプレイリストをもう一度取得します。再取得は設定でオフにできます。"
   },

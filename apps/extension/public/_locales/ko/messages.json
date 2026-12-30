@@ -3127,6 +3127,12 @@
   "popupWatchStopUnsaved": {
     "message": "중지를 저장하지 못했어요. Chrome이 SegVue 백그라운드를 다시 시작하면 이 페이지를 다시 볼 수 있어요."
   },
+  "popupWatchStopRetry": {
+    "message": "중지 다시 저장하기"
+  },
+  "popupWatchStopFailed": {
+    "message": "이 페이지 관찰을 멈추지 못했어요. 다시 눌러 주세요."
+  },
   "popupNetAskWhat": {
     "message": "그러면 페이지를 닫거나 다른 페이지로 갈 때까지 이 탭의 스트림 요청(주소, 시간, 헤더)을 보고, 세그먼트를 읽으려고 재생 목록을 한 번 더 받아요. 다시 받기는 설정에서 끌 수 있어요."
   },

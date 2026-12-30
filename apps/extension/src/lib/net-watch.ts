@@ -13,6 +13,8 @@ export const NET_WATCH_MESSAGE = 'segvue:netWatch';
 export const STOP_WATCH = 'segvue:stopWatch';
 /** Sent to the page's watch when a network watch ended (with its id): that network reading goes, the video watch stays. */
 export const NET_ENDED = 'segvue:netEnded';
+/** Asked of the page's watch as the background starts again: it answers true while it runs (a stopped one no longer listens). */
+export const WATCH_PING = 'segvue:watchPing';
 
 export type NetWatchMessage =
   | { type: typeof NET_WATCH_MESSAGE; op: 'ask'; tabId: number; patterns: string[] }
