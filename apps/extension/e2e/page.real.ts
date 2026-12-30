@@ -1,0 +1,170 @@
+import { createServer, type Server } from 'node:http';
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium, expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { pageStreams } from '@segvue/core';
+import { scanPage } from '../src/lib/page-scan';
+
+/**
+ * Probe, not merged: the popup's page watch on public streams played by a page's own player
+ * (hls.js or dash.js on a local page, the stream from the real CDN). Reports what the popup would
+ * show: the streams it lists, the playback reading, the network reading and the toolbar mark.
+ */
+
+const here = fileURLToPath(new URL('.', import.meta.url));
+const EXTENSION = join(here, '..', '.output', 'chrome-mv3');
+const OUT = join(here, '..', 'field-report');
+const require = createRequire(import.meta.url);
+const HLS = require.resolve('hls.js/dist/hls.min.js');
+const DASH = join(require.resolve('dashjs/package.json'), '..', 'dist', 'modern', 'umd', 'dash.all.min.js');
+const PLAY_MS = 30_000;
+
+const CASES = [
+  { id: 'mux-bbb', kind: 'hls', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' },
+  { id: 'apple-advanced-fmp4', kind: 'hls', url: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8' },
+  { id: 'akamai-live-hls', kind: 'hls', url: 'https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8' },
+  { id: 'akamai-bbb-dash', kind: 'dash', url: 'https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps.mpd' },
+  { id: 'dashif-livesim', kind: 'dash', url: 'https://livesim2.dashif.org/livesim2/testpic_2s/Manifest.mpd' },
+] as const;
+
+interface PageResult {
+  id: string;
+  played: boolean;
+  listed: string[];
+  mse: number;
+  phase: string | null;
+  video: { state: string; findings: string[]; figures: unknown } | null;
+  network: { state: string; findings: string[]; figures: unknown } | null;
+  badge: string;
+  pageErrors: string[];
+  note?: string;
+}
+
+const results: PageResult[] = [];
+
+function playerPage(kind: 'hls' | 'dash', url: string): string {
+  const start =
+    kind === 'hls'
+      ? `const h = new Hls(); h.loadSource(${JSON.stringify(url)}); h.attachMedia(v);`
+      : `const p = dashjs.MediaPlayer().create(); p.initialize(v, ${JSON.stringify(url)}, true);`;
+  return `<!doctype html><meta charset="utf-8"><title>site</title><video id="v" muted autoplay playsinline width="640"></video>
+<script src="/${kind}.js"></script><script>const v = document.getElementById('v'); ${start} v.play().catch(() => {});</script>`;
+}
+
+async function serve(): Promise<{ server: Server; origin: string }> {
+  const libs: Record<string, string> = { '/hls.js': await readFile(HLS, 'utf8'), '/dash.js': await readFile(DASH, 'utf8') };
+  const server = createServer((req, res) => {
+    const u = new URL(req.url ?? '/', 'http://x');
+    if (libs[u.pathname]) return void res.writeHead(200, { 'content-type': 'text/javascript' }).end(libs[u.pathname]);
+    const kind = u.searchParams.get('kind') === 'dash' ? 'dash' : 'hls';
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(playerPage(kind, u.searchParams.get('src') ?? ''));
+  });
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const a = server.address();
+  return { server, origin: `http://127.0.0.1:${typeof a === 'object' && a ? a.port : 0}` };
+}
+
+/** The built extension, as after a person granted the local page and the stream's site. */
+async function extensionFor(host: string): Promise<string> {
+  const dir = await mkdtemp(join(tmpdir(), 'segvue-page-'));
+  await cp(EXTENSION, dir, { recursive: true });
+  const manifest = JSON.parse(await readFile(join(dir, 'manifest.json'), 'utf8')) as { host_permissions?: string[] };
+  manifest.host_permissions = [...(manifest.host_permissions ?? []), 'http://127.0.0.1/*', `https://${host}/*`];
+  await writeFile(join(dir, 'manifest.json'), JSON.stringify(manifest));
+  return dir;
+}
+
+type Chrome = {
+  tabs: { query(q: object): Promise<Array<{ id?: number; url?: string }>>; sendMessage(id: number, m: object, o: object): Promise<unknown> };
+  scripting: { executeScript(o: { target: { tabId: number }; files: string[] }): Promise<unknown> };
+  action: { getBadgeText(o: { tabId: number }): Promise<string> };
+};
+
+test.describe.configure({ mode: 'serial' });
+
+for (const c of CASES) {
+  test(`page watch: ${c.id}`, async () => {
+    test.setTimeout(150_000);
+    const { server, origin } = await serve();
+    const host = new URL(c.url).host;
+    const ext = await extensionFor(host);
+    const context: BrowserContext = await chromium.launchPersistentContext('', {
+      channel: 'chromium',
+      args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--autoplay-policy=no-user-gesture-required'],
+    });
+    const result: PageResult = { id: c.id, played: false, listed: [], mse: 0, phase: null, video: null, network: null, badge: '', pageErrors: [] };
+    try {
+      const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+      const extensionId = new URL(worker.url()).host;
+      const site: Page = await context.newPage();
+      site.on('pageerror', (e) => result.pageErrors.push(e.message));
+      const siteUrl = `${origin}/?kind=${c.kind}&src=${encodeURIComponent(c.url)}`;
+      await site.goto(siteUrl);
+      result.played = await site
+        .waitForFunction(() => (document.querySelector('video')?.currentTime ?? 0) > 1, null, { timeout: 30_000 })
+        .then(() => true, () => false);
+      // What the popup lists: the same scan, in the page.
+      const found = pageStreams([await site.evaluate(scanPage)]);
+      result.listed = found.streams.filter((s) => !s.under).map((s) => s.url);
+      result.mse = found.mseVideos;
+
+      const tool = await context.newPage();
+      await tool.goto(`chrome-extension://${extensionId}/options.html`);
+      const tabId = await tool.evaluate(async (url) => {
+        const { chrome } = globalThis as unknown as { chrome: Chrome };
+        return (await chrome.tabs.query({})).find((t) => t.url === url)!.id!;
+      }, site.url());
+      const tell = (m: object) =>
+        tool.evaluate(([id, msg]) => (globalThis as unknown as { chrome: Chrome }).chrome.tabs.sendMessage(id as number, msg as object, { frameId: 0 }).catch(() => null), [tabId, m] as const);
+      await tool.evaluate(async (id) => {
+        await (globalThis as unknown as { chrome: Chrome }).chrome.scripting.executeScript({ target: { tabId: id }, files: ['page-watch.js'] });
+      }, tabId);
+      await expect.poll(async () => ((await tell({ type: 'segvue:watchStatus' })) as { phase?: string } | null)?.phase ?? null, { timeout: 10_000 }).toBe('none');
+      await tell({ type: 'segvue:netAsk', patterns: ['http://127.0.0.1/*', `https://${host}/*`] });
+      await tell({ type: 'segvue:netAnswer', granted: true });
+      await expect.poll(async () => ((await tell({ type: 'segvue:watchStatus' })) as { phase?: string } | null)?.phase ?? null, { timeout: 10_000 }).toBe('on');
+      // Requests from now on: seek back so the player loads segments again even when the buffer was full.
+      await site.evaluate(() => {
+        const v = document.querySelector('video');
+        if (v && Number.isFinite(v.duration)) v.currentTime = 0;
+      });
+      await site.bringToFront();
+      await site.waitForTimeout(PLAY_MS);
+      const status = (await tell({ type: 'segvue:watchStatus' })) as {
+        phase: string;
+        report: { state: string; findings: Array<{ id: string }>; figures: unknown; network?: { state: string; findings: Array<{ id: string }>; figures: unknown } | null } | null;
+      } | null;
+      result.phase = status?.phase ?? null;
+      const r = status?.report ?? null;
+      result.video = r && { state: r.state, findings: r.findings.map((f) => f.id), figures: r.figures };
+      result.network = r?.network ? { state: r.network.state, findings: r.network.findings.map((f) => f.id), figures: r.network.figures } : null;
+      result.badge = await tool.evaluate((id) => (globalThis as unknown as { chrome: Chrome }).chrome.action.getBadgeText({ tabId: id }), tabId);
+    } catch (e) {
+      result.note = e instanceof Error ? e.message.split('\n')[0] : String(e);
+    } finally {
+      results.push(result);
+      await context.close();
+      server.close();
+      await rm(ext, { recursive: true, force: true });
+    }
+    expect(result.pageErrors).toEqual([]);
+  });
+}
+
+test.afterAll(() => {
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(join(OUT, 'page-report.json'), JSON.stringify(results, null, 2));
+  const lines = ['## Page watch (popup) on public streams', '', '| Stream | Played | Listed | Phase | Video | Network | Mark | Note |', '| --- | --- | --- | --- | --- | --- | --- | --- |'];
+  for (const r of results) {
+    const n = r.network?.figures as { requests?: number; failed?: number; medianTtfbMs?: number | null; hitRatio?: number | null; received?: { height: number | null; switches: number } | null } | undefined;
+    const net = r.network ? `${r.network.state}: ${n?.requests ?? '?'} req, ${n?.failed ?? '?'} failed, ttfb ${n?.medianTtfbMs ?? '-'} ms, hit ${n?.hitRatio ?? '-'}, rx ${n?.received ? `${n.received.height ?? '?'}p/${n.received.switches} sw` : '-'}; ${r.network.findings.join(', ') || '-'}` : 'none';
+    const vid = r.video ? `${r.video.state}; ${r.video.findings.join(', ') || '-'}` : 'none';
+    lines.push(`| ${r.id} | ${r.played} | ${r.listed.length} (mse ${r.mse}) | ${r.phase ?? '-'} | ${vid} | ${net} | ${r.badge || '-'} | ${r.note ?? (r.pageErrors.join('; ') || '')} |`);
+  }
+  writeFileSync(join(OUT, 'page-report.md'), lines.join('\n') + '\n');
+  console.log(lines.join('\n'));
+});
