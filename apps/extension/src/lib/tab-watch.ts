@@ -1,28 +1,30 @@
 import { badgeFor, type PageReport } from './page-report';
 
 /**
- * What SegVue does on one tab, as one record and one function.
+ * Whether SegVue watches a tab's page, and who says so.
  *
- * Every change to a tab's watch (the person asks, Chrome answers or takes a
- * grant back, the person stops or resumes, the page loads another address,
- * the tab closes, the page's watch reports) is an event passed to `step`,
- * which gives the next record and the steps the background must take. The
- * background is the only writer: it keeps the record in session storage
- * (so it outlives the service worker) and the popup only reads it.
+ * The page's own watch (page-watch.js, in the page's isolated world) is the
+ * authority: it lives exactly as long as the page's document, it alone knows
+ * whether the person stopped it, and a network watch exists only once it has
+ * taken the watch's id. The background keeps a copy in memory, never in
+ * storage: when its service worker starts again it asks each tab's page what
+ * it holds, and a page that doesn't answer, or answers with sites Chrome no
+ * longer grants, has no network watch. Every way this can go wrong leaves a
+ * tab less watched, never more.
  *
- * A network watch has an id, kept in the record. Every request, playlist
- * copy and page reading made under it carries that id, and whatever carries
- * another id (a late message, one from before the worker restarted, one
- * from a watch that ended) is left out where it arrives. So the popup and
- * the badge are worked out from the record and the last reading each time,
- * and nothing that was stored has to be cleared for them to be right.
+ * Every change in the background's copy is an event passed to `step`, which
+ * gives the next state and the steps the background must take.
  */
-
-export const TAB_PREFIX = 'tab:';
-export const tabKey = (tabId: number): string => `${TAB_PREFIX}${tabId}`;
 
 /** An ask older than this is no longer the person's: a grant made later elsewhere doesn't start the watch. */
 export const ASK_TTL_MS = 10 * 60_000;
+
+/** A network watch as the page holds it: its id, the sites Chrome granted for it, and since when (ms since 1970). */
+export interface NetWatch {
+  id: string;
+  patterns: string[];
+  since: number;
+}
 
 export type NetState =
   /** The page's stream requests aren't watched; the popup offers the button. */
@@ -31,40 +33,45 @@ export type NetState =
   | { s: 'asking'; patterns: string[]; at: number }
   /** Chrome said no; the popup says so and offers the button again. */
   | { s: 'denied' }
-  /** Watched from `since` (ms since 1970) on, under `id`, while Chrome grants `patterns`. */
-  | { s: 'on'; id: string; patterns: string[]; since: number };
+  /** Chrome granted the sites; the page hasn't yet taken the watch's id. Nothing is passed on yet. */
+  | ({ s: 'starting' } & NetWatch)
+  /** The page holds the watch: its stream requests go to it. */
+  | ({ s: 'on' } & NetWatch);
 
-export interface TabRecord {
-  /** 'off' once the person stopped the watch on this page, until they resume it or the page loads another address. */
-  watch: 'on' | 'off';
+/** The background's copy of one tab. */
+export interface TabState {
   net: NetState;
-  /** The document the page's watch runs in (Chrome's documentId), from its first report. */
+  /** The document the page's watch runs in (Chrome's documentId), from its reports. */
   doc?: string;
 }
 
-export const FRESH: TabRecord = Object.freeze({ watch: 'on', net: Object.freeze({ s: 'none' }) }) as TabRecord;
+export const FRESH: TabState = Object.freeze({ net: Object.freeze({ s: 'none' }) }) as TabState;
 
 export type TabEvent =
   | { e: 'ask'; patterns: string[] }
-  /** The popup's word on Chrome's prompt; a yes is checked with Chrome before the watch starts. */
+  /** The popup's word on Chrome's prompt; a yes is checked with Chrome before anything starts. */
   | { e: 'answer'; granted: boolean }
-  /** Chrome confirmed (permissions.contains) that these patterns are granted. */
+  /** Chrome confirmed (permissions.contains) that these patterns are granted: the page is asked to take a new watch. */
   | { e: 'granted'; patterns: string[] }
+  /** The page answered whether it took watch `id`. */
+  | { e: 'taken'; id: string; ok: boolean }
+  /** As the service worker starts again: the page says it holds this watch, and Chrome still grants its sites. */
+  | { e: 'adopt'; watch: NetWatch }
   /** Chrome no longer grants the watch's sites, or the grant couldn't be checked. */
   | { e: 'lost' }
+  /** The person stopped the watch on this page (the page itself is told and answers). */
   | { e: 'stop' }
-  | { e: 'resume' }
   /** A reading came from the page's watch, from this document. */
   | { e: 'report'; doc: string | undefined }
-  /** The tab loads another page. */
+  /** The tab loads another page, or closes. */
   | { e: 'load' }
   | { e: 'closed' };
 
 export type Effect =
-  /** The network watch `id` ended: drop its requests and copies on their way, and tell the page's watch. */
+  /** The network watch `id` ended: drop its requests and copies on their way, and tell the page. */
   | { do: 'endNet'; id: string; doc?: string }
-  /** Tell the page's watch to stop for good. */
-  | { do: 'stopPage'; doc?: string }
+  /** Hand the page a new network watch; it answers whether it took it (`taken`). */
+  | ({ do: 'startNet'; doc?: string } & NetWatch)
   /** Ask Chrome whether the patterns are granted, then pass on `granted` or (no) the answer. */
   | { do: 'confirm'; patterns: string[] }
   /** The kept reading no longer applies. */
@@ -77,117 +84,119 @@ export interface StepContext {
   newId(): string;
 }
 
-const strings = (x: unknown): x is string[] => Array.isArray(x) && x.length > 0 && x.every((p) => typeof p === 'string');
 const same = (a: readonly string[], b: readonly string[]): boolean => {
   const x = [...a].sort();
   const y = [...b].sort();
   return x.length === y.length && x.every((v, i) => v === y[i]);
 };
 
-/** A stored record; anything that doesn't read as one is a fresh tab, and a network part that doesn't read is not watched. */
-export function parseRecord(raw: unknown): TabRecord {
-  if (!raw || typeof raw !== 'object') return FRESH;
-  const r = raw as Partial<TabRecord> & { net?: Partial<Record<string, unknown>> };
-  const watch = r.watch === 'off' ? 'off' : 'on';
-  const n = r.net;
-  let net: NetState = { s: 'none' };
-  if (n?.s === 'on' && typeof n.id === 'string' && strings(n.patterns) && typeof n.since === 'number') net = { s: 'on', id: n.id, patterns: n.patterns, since: n.since };
-  else if (n?.s === 'asking' && strings(n.patterns) && typeof n.at === 'number') net = { s: 'asking', patterns: n.patterns, at: n.at };
-  else if (n?.s === 'denied') net = { s: 'denied' };
-  const doc = typeof r.doc === 'string' ? r.doc : undefined;
-  return { watch, net, ...(doc ? { doc } : {}) };
-}
-
 /** The id of the tab's network watch, or null when its requests aren't watched. */
-export function watchId(rec: TabRecord | null): string | null {
-  return rec && rec.watch === 'on' && rec.net.s === 'on' ? rec.net.id : null;
+export function watchId(state: TabState | null): string | null {
+  return state && state.net.s === 'on' ? state.net.id : null;
 }
 
-/** What follows when a record that may hold a network watch gives it up. */
-const ending = (rec: TabRecord): Effect[] => {
-  const id = watchId(rec);
-  return id !== null ? [{ do: 'endNet', id, ...(rec.doc ? { doc: rec.doc } : {}) }] : [];
-};
+/** Whether something read as a network watch from a page is one. */
+export function isNetWatch(x: unknown): x is NetWatch {
+  if (!x || typeof x !== 'object') return false;
+  const n = x as Partial<NetWatch>;
+  return typeof n.id === 'string' && Array.isArray(n.patterns) && n.patterns.length > 0 && n.patterns.every((p) => typeof p === 'string') && typeof n.since === 'number';
+}
+
+const docOf = (state: TabState): { doc?: string } => (state.doc ? { doc: state.doc } : {});
+
+/** What follows when a state that may hold a network watch gives it up (one the page is still being asked to take, too). */
+const ending = (state: TabState): Effect[] => (state.net.s === 'on' || state.net.s === 'starting' ? [{ do: 'endNet', id: state.net.id, ...docOf(state) }] : []);
 
 /**
- * The next record (null: none kept, as for a fresh tab) and the steps to
- * take. An event that changes nothing gives back the same record object.
+ * The next state (null: none kept, as for a fresh tab) and the steps to
+ * take. An event that changes nothing gives back the same state object.
  */
-export function step(stored: TabRecord | null, ev: TabEvent, ctx: StepContext): { rec: TabRecord | null; effects: Effect[] } {
-  const rec = stored ?? FRESH;
-  const keep = { rec: stored, effects: [] as Effect[] };
+export function step(stored: TabState | null, ev: TabEvent, ctx: StepContext): { state: TabState | null; effects: Effect[] } {
+  const state = stored ?? FRESH;
+  const keep = { state: stored, effects: [] as Effect[] };
+  const net = state.net;
   switch (ev.e) {
     case 'ask':
-      if (rec.watch === 'off' || rec.net.s === 'on' || !ev.patterns.length) return keep;
-      return { rec: { ...rec, net: { s: 'asking', patterns: [...ev.patterns], at: ctx.now } }, effects: [] };
+      if (net.s === 'on' || net.s === 'starting' || !ev.patterns.length) return keep;
+      return { state: { ...state, net: { s: 'asking', patterns: [...ev.patterns], at: ctx.now } }, effects: [] };
     case 'answer':
-      if (rec.net.s !== 'asking') return keep;
-      if (ev.granted) return { rec: stored, effects: [{ do: 'confirm', patterns: rec.net.patterns }] };
-      return { rec: { ...rec, net: { s: 'denied' } }, effects: [] };
+      if (net.s !== 'asking') return keep;
+      if (ev.granted) return { state: stored, effects: [{ do: 'confirm', patterns: net.patterns }] };
+      return { state: { ...state, net: { s: 'denied' } }, effects: [] };
     case 'granted': {
-      const net = rec.net;
-      if (rec.watch === 'off' || net.s !== 'asking' || ctx.now - net.at > ASK_TTL_MS || !same(net.patterns, ev.patterns)) return keep;
-      return { rec: { ...rec, net: { s: 'on', id: ctx.newId(), patterns: net.patterns, since: ctx.now } }, effects: [{ do: 'badge' }] };
+      if (net.s !== 'asking' || ctx.now - net.at > ASK_TTL_MS || !same(net.patterns, ev.patterns)) return keep;
+      const watch: NetWatch = { id: ctx.newId(), patterns: net.patterns, since: ctx.now };
+      return { state: { ...state, net: { s: 'starting', ...watch } }, effects: [{ do: 'startNet', ...watch, ...docOf(state) }] };
     }
+    case 'taken':
+      if (net.s !== 'starting' || net.id !== ev.id) return keep;
+      if (!ev.ok) return { state: { ...state, net: { s: 'none' } }, effects: [] };
+      return { state: { ...state, net: { ...net, s: 'on' } }, effects: [{ do: 'badge' }] };
+    case 'adopt':
+      if (net.s === 'on' || net.s === 'starting') return keep;
+      return { state: { ...state, net: { s: 'on', ...ev.watch } }, effects: [{ do: 'badge' }] };
     case 'lost':
-      if (rec.net.s !== 'on') return keep;
-      return { rec: { ...rec, net: { s: 'none' } }, effects: [...ending(rec), { do: 'badge' }] };
+      if (net.s !== 'on' && net.s !== 'starting') return keep;
+      return { state: { ...state, net: { s: 'none' } }, effects: [...ending(state), { do: 'badge' }] };
     case 'stop':
-      return {
-        rec: { watch: 'off', net: { s: 'none' } },
-        effects: [...ending(rec), { do: 'stopPage', ...(rec.doc ? { doc: rec.doc } : {}) }, { do: 'dropReport' }, { do: 'badge' }],
-      };
-    case 'resume':
-      if (rec.watch === 'on') return keep;
-      // A stopped tab has no network watch: resuming offers the button again.
-      return { rec: { ...rec, watch: 'on', net: rec.net.s === 'on' ? { s: 'none' } : rec.net }, effects: [] };
+      // The network watch ends here at once, whatever the page answers.
+      return { state: { ...state, net: { s: 'none' } }, effects: [...ending(state), { do: 'badge' }] };
     case 'report':
-      if (rec.watch === 'off' || !ev.doc || ev.doc === rec.doc) return keep;
-      return { rec: { ...rec, doc: ev.doc }, effects: [] };
+      if (!ev.doc || ev.doc === state.doc) return keep;
+      return { state: { ...state, doc: ev.doc }, effects: [] };
     case 'load':
     case 'closed':
-      if (!stored) return { rec: null, effects: [{ do: 'dropReport' }, { do: 'badge' }] };
-      return { rec: null, effects: [...ending(rec), { do: 'dropReport' }, { do: 'badge' }] };
+      return { state: null, effects: [...(stored ? ending(state) : []), { do: 'dropReport' }, { do: 'badge' }] };
   }
 }
 
-/**
- * The reading to show for a tab: none while the person stopped the watch,
- * and its network part only when it belongs to the tab's network watch now.
- */
-export function viewOf(rec: TabRecord | null, report: PageReport | null): PageReport | null {
-  if (!report || rec?.watch === 'off') return null;
-  const id = watchId(rec);
-  const network = id !== null && report.network && report.network.watch === id ? report.network : null;
-  return { ...report, network };
+/** The reading to show for a tab: its network part only when it belongs to the tab's network watch now. */
+export function viewOf(network: string | null, report: PageReport | null): PageReport | null {
+  if (!report) return null;
+  const shown = network !== null && report.network && report.network.watch === network ? report.network : null;
+  return { ...report, network: shown };
 }
 
 /** What the toolbar button shows for a tab. */
-export function badgeOf(rec: TabRecord | null, report: PageReport | null): { text: string; color: string } {
-  return badgeFor(viewOf(rec, report));
+export function badgeOf(state: TabState | null, report: PageReport | null): { text: string; color: string } {
+  return badgeFor(viewOf(watchId(state), report));
 }
 
 /** The network part of the popup: watched, offered (button) or refused by Chrome. */
-export function netStatus(rec: TabRecord | null): 'on' | 'off' | 'denied' {
-  const s = rec?.net.s;
+export function netStatus(state: TabState | null): 'on' | 'off' | 'denied' {
+  const s = state?.net.s;
   return s === 'on' ? 'on' : s === 'denied' ? 'denied' : 'off';
 }
 
-/**
- * What came of the person's last press of "Stop watching this page" in the
- * popup: kept by the background, held there but not saved in session
- * storage (it may not outlast the worker), or never delivered.
- */
-export type StopResult = 'kept' | 'unsaved' | 'failed';
+/** What the popup asks the background about a tab's network watch. */
+export interface NetView {
+  net: 'on' | 'off' | 'denied';
+  /** The network watch's id while one runs. */
+  watch: string | null;
+}
+
+/** What came of the person's last press of "Stop watching this page": the page said it stopped, or it didn't. */
+export type StopResult = 'kept' | 'failed';
 
 /**
- * What the popup's watch card shows. The stop's own answer decides first,
- * since a stop that wasn't saved leaves a record that doesn't say stopped
- * (none, or the old one): stopped with a warning and a way to save it
- * again; a stop that never arrived is no stop.
+ * What the popup's watch card shows. The page's own answer decides: a page
+ * that says it stopped is stopped; a stop the page never confirmed is no
+ * stop, and the card says so.
  */
-export function cardMode(rec: TabRecord | null, stop: StopResult | null): 'watching' | 'stopped' | 'stopUnsaved' | 'stopFailed' {
-  if (stop === 'unsaved') return 'stopUnsaved';
-  if (rec?.watch === 'off') return 'stopped';
+export function cardMode(pageStopped: boolean, stop: StopResult | null): 'watching' | 'stopped' | 'stopFailed' {
+  if (pageStopped) return 'stopped';
   return stop === 'failed' ? 'stopFailed' : 'watching';
+}
+
+/** What the page's watch answers when asked (WATCH_STATUS). */
+export interface PageStatus {
+  stopped: boolean;
+  net: NetWatch | null;
+  report: PageReport | null;
+}
+
+export function isPageStatus(x: unknown): x is PageStatus {
+  if (!x || typeof x !== 'object') return false;
+  const s = x as Partial<PageStatus>;
+  return typeof s.stopped === 'boolean' && (s.net === null || isNetWatch(s.net)) && (s.report === null || (!!s.report && typeof s.report === 'object'));
 }

@@ -3124,12 +3124,6 @@
   "popupWatchResume": {
     "message": "이 페이지 보기"
   },
-  "popupWatchStopUnsaved": {
-    "message": "중지를 저장하지 못했어요. Chrome이 SegVue 백그라운드를 다시 시작하면 이 페이지를 다시 볼 수 있어요."
-  },
-  "popupWatchStopRetry": {
-    "message": "중지 다시 저장하기"
-  },
   "popupWatchStopFailed": {
     "message": "이 페이지 관찰을 멈추지 못했어요. 다시 눌러 주세요."
   },

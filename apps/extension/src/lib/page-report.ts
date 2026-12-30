@@ -2,15 +2,12 @@ import type { Level, NetRequest, NetworkSummary, Summary, VerdictFinding, Verdic
 
 /**
  * What the watch on a site's page sends: the same verdict the SegVue player
- * gives, read from the page's own video, with a few figures. The background
- * keeps the newest one per tab in session storage for the popup, and sets the
- * toolbar badge from it.
+ * gives, read from the page's own video, with a few figures. The popup
+ * shows it as it comes; the background keeps the newest one per tab in
+ * memory only, for the toolbar badge.
  */
 
 export const PAGE_REPORT = 'segvue:pageReport';
-/** Session-storage key of a tab's latest report. */
-export const PAGE_REPORT_PREFIX = 'page:';
-export const pageReportKey = (tabId: number): string => `${PAGE_REPORT_PREFIX}${tabId}`;
 
 /** The permission pattern for an origin's site: any port, as Chrome's grant prompt names the host. */
 export function sitePattern(origin: string): string | null {

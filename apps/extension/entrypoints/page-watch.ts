@@ -1,62 +1,69 @@
-import { GOAL_KEY, isNetRequestMessage, PAGE_REPORT, PageWatcher } from '@/src/lib/page-watch';
-import { NET_ENDED, STOP_WATCH, WATCH_PING } from '@/src/lib/net-watch';
+import { GOAL_KEY, PAGE_REPORT, PageWatcher } from '@/src/lib/page-watch';
+import { PageControl, type Watching } from '@/src/lib/page-control';
 
 /**
  * Injected into the tab the popup was opened on (scripting.executeScript, in
- * the isolated world), where it stays until the page goes away. A second
- * injection only asks for a fresh report.
+ * the isolated world), where it stays until the page goes away. Its
+ * PageControl is the authority on what SegVue watches in this document
+ * (page-control.ts): the background and the popup act on its answers, and
+ * the background, started again, asks it what it holds. A second injection
+ * only asks for a fresh report (and does nothing on a stopped page).
  */
 export default defineUnlistedScript(() => {
-  const g = globalThis as { __segvuePageWatch?: PageWatcher };
+  const g = globalThis as { __segvuePageWatch?: { again(): void } };
   if (g.__segvuePageWatch) {
-    g.__segvuePageWatch.report(true);
+    g.__segvuePageWatch.again();
     return;
   }
-  const watcher: PageWatcher = new PageWatcher({
-    doc: document,
-    location: () => location.href,
-    now: () => performance.now(),
-    wallClock: () => Date.now(),
-    // A site that changes address without loading: told at once (Chrome's Navigation API; popstate for going back).
-    onNavigate: (callback) => {
-      const nav = (globalThis as { navigation?: EventTarget }).navigation;
-      nav?.addEventListener('currententrychange', callback);
-      addEventListener('popstate', callback);
-      return () => {
-        nav?.removeEventListener('currententrychange', callback);
-        removeEventListener('popstate', callback);
-      };
-    },
-    send: (report) => {
-      // After the extension is updated or reloaded, this script is cut off from it: stop watching.
-      if (!browser.runtime?.id) return watcher.stop();
-      browser.runtime.sendMessage({ type: PAGE_REPORT, report }).catch(() => undefined);
-    },
-  });
-  g.__segvuePageWatch = watcher;
-  watcher.start();
-  void browser.storage.local.get(GOAL_KEY).then((items) => watcher.setGoal(items[GOAL_KEY]), () => undefined);
-  const onGoal = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-    if (area === 'local' && GOAL_KEY in changes) watcher.setGoal(changes[GOAL_KEY]?.newValue);
+  let control: PageControl | null = null;
+  const begin = (): Watching => {
+    const w: PageWatcher = new PageWatcher({
+      doc: document,
+      location: () => location.href,
+      now: () => performance.now(),
+      wallClock: () => Date.now(),
+      // A site that changes address without loading: told at once (Chrome's Navigation API; popstate for going back).
+      onNavigate: (callback) => {
+        const nav = (globalThis as { navigation?: EventTarget }).navigation;
+        nav?.addEventListener('currententrychange', callback);
+        addEventListener('popstate', callback);
+        return () => {
+          nav?.removeEventListener('currententrychange', callback);
+          removeEventListener('popstate', callback);
+        };
+      },
+      send: (report) => {
+        // After the extension is updated or reloaded, this script is cut off from it: stop watching.
+        if (!browser.runtime?.id) return control?.end();
+        browser.runtime.sendMessage({ type: PAGE_REPORT, report }).catch(() => undefined);
+      },
+    });
+    w.start();
+    void browser.storage.local.get(GOAL_KEY).then((items) => w.setGoal(items[GOAL_KEY]), () => undefined);
+    const onGoal = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+      if (area === 'local' && GOAL_KEY in changes) w.setGoal(changes[GOAL_KEY]?.newValue);
+    };
+    browser.storage.onChanged.addListener(onGoal);
+    return {
+      startNetwork: (id) => w.startNetwork(id),
+      endNetwork: (id) => w.endNetwork(id),
+      addRequest: (request, watch) => w.addRequest(request, watch),
+      current: () => w.current(),
+      report: (force) => w.report(force),
+      stop: () => {
+        w.stop();
+        browser.storage.onChanged.removeListener(onGoal);
+      },
+    };
   };
-  // The page's stream requests, passed on by the background once the person let SegVue see the page's
-  // sites; and the popup's stop, after which nothing is read or sent until the popup starts a new watch.
-  const onMessage = (message: unknown, sender: Browser.runtime.MessageSender, sendResponse: (r: unknown) => void) => {
+  const c = new PageControl(begin);
+  control = c;
+  g.__segvuePageWatch = { again: () => c.again() };
+
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (sender.id !== browser.runtime.id || sender.tab) return false;
-    const m = message as { type?: unknown; watch?: unknown } | null;
-    if (isNetRequestMessage(message)) watcher.addRequest(message.request, message.watch);
-    else if (m?.type === NET_ENDED && typeof m.watch === 'string') watcher.endNetwork(m.watch);
-    // The background, started again, asks whether this watch still runs (a stopped one has no listener left).
-    else if (m?.type === WATCH_PING) sendResponse(true);
-    else if (m?.type === STOP_WATCH) {
-      watcher.stop();
-      browser.runtime.onMessage.removeListener(onMessage);
-      browser.storage.onChanged.removeListener(onGoal);
-      delete g.__segvuePageWatch;
-      sendResponse(true);
-    }
+    const handled = c.handle(message);
+    if (handled) sendResponse(handled.answer);
     return false;
-  };
-  browser.runtime.onMessage.addListener(onMessage);
-  browser.storage.onChanged.addListener(onGoal);
+  });
 });

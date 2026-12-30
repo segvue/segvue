@@ -1,18 +1,14 @@
 import type { NetRequest } from '@segvue/core';
 import { ManifestBodies, TabOrder, type FetchText } from './manifest-bodies';
-import { NET_ENDED, parseRefetch, STOP_WATCH, WATCH_PING, type NetWatchMessage } from './net-watch';
-import { NET_REQUEST, PAGE_REPORT_PREFIX, pageReportKey, type PageReport } from './page-report';
-import { badgeOf, parseRecord, step, TAB_PREFIX, tabKey, watchId, type Effect, type TabEvent, type TabRecord } from './tab-watch';
+import { NET_ENDED, NET_START, parseRefetch, RESUME_WATCH, STOP_WATCH, WATCH_STATUS, type NetWatchMessage } from './net-watch';
+import { NET_REQUEST, type PageReport } from './page-report';
+import { badgeOf, isPageStatus, netStatus, step, watchId, type Effect, type NetView, type PageStatus, type StopResult, type TabEvent, type TabState } from './tab-watch';
 import { RequestTracker } from './web-requests';
 
 /** The parts of the extension APIs the background's watch needs, so tests can pass fakes (failures and delays included). */
 export interface WatchHost {
-  session: {
-    get(keys: string | null): Promise<Record<string, unknown>>;
-    set(items: Record<string, unknown>): Promise<void>;
-    remove(keys: string | string[]): Promise<void>;
-    clear(): Promise<void>;
-  };
+  /** The ids of the open tabs. */
+  tabs(): Promise<number[]>;
   /** The stored refetch setting, raw. */
   setting(): Promise<unknown>;
   /** Whether Chrome grants all these site patterns now. */
@@ -23,30 +19,34 @@ export interface WatchHost {
   fetchText: FetchText;
   now(): number;
   newId(): string;
-  /** Waits before each further try at writing records session storage refused (ms); the default tries at 1, 5 and 15 s. */
-  retryDelays?: readonly number[];
+  /** How long the page's watch has to answer (ms); ANSWER_TIMEOUT_MS unless set (tests). */
+  answerTimeoutMs?: number;
 }
 
-/** How long the page's watch has to answer as the background starts again. */
-export const PING_TIMEOUT_MS = 1000;
+/** How long the page's watch has to answer before it counts as not answering. */
+export const ANSWER_TIMEOUT_MS = 2000;
+
+/** The background's answer to each popup message. */
+export type MessageAnswer = boolean | StopResult | NetView;
 
 /**
- * The background's side of the page watch. Every tab's record changes only
- * here, one event at a time (tab-watch.ts says how), and is written to
- * session storage before anything follows from it; the steps it calls for
- * run after. Requests, playlist copies and readings carry the network
- * watch's id, and whatever doesn't carry the tab's id now is left out.
+ * The background's side of the page watch. The page's watch is the
+ * authority (tab-watch.ts); this keeps a copy in memory only, changed here
+ * one event at a time, and passes on the stream requests of the network
+ * watch each page took. Requests, playlist copies and readings carry the
+ * network watch's id, and whatever doesn't carry the tab's id now is left out.
  *
- * As the service worker starts, nothing is passed on until the records and
- * the setting are read (each on its own) and every network watch read was
- * checked with Chrome. Whatever can't be read or checked counts as not
- * watched: an unreadable setting means no playlist copies, a grant that
- * can't be checked ends that watch, and records that can't be read are
- * cleared.
+ * As the service worker starts, nothing is passed on until the setting is
+ * read and every open tab's page was asked what it holds. Whatever can't be
+ * read or checked counts as not watched: an unreadable setting means no
+ * playlist copies; a page that doesn't answer has no network watch; one
+ * whose sites Chrome no longer grants is told it ended.
  */
 export class WatchService {
-  private readonly records = new Map<number, TabRecord>();
+  private readonly states = new Map<number, TabState>();
   private readonly reports = new Map<number, PageReport>();
+  /** Tabs whose page said it stopped: its readings still on their way are left out. */
+  private readonly stopped = new Set<number>();
   private ready = false;
   private refetch = false;
   private refetchSet = false;
@@ -60,66 +60,80 @@ export class WatchService {
     this.bodies = new ManifestBodies(host.fetchText);
     this.tracker = new RequestTracker(
       (tabId, request, watch) => void this.passOn(tabId, request, watch),
-      (tabId) => (!this.ready ? undefined : watchId(this.records.get(tabId) ?? null)),
+      (tabId) => (!this.ready ? undefined : watchId(this.states.get(tabId) ?? null)),
     );
     this.loaded = this.serial(() => this.load());
   }
 
-  /** The tab's record as the background holds it. */
-  record(tabId: number): TabRecord | null {
-    return this.records.get(tabId) ?? null;
+  /** The tab's state as the background holds it. */
+  state(tabId: number): TabState | null {
+    return this.states.get(tabId) ?? null;
   }
 
   /**
-   * What the popup tells: the person's acts and Chrome's answer to the prompt.
-   * Resolves once the record holds it: false when it couldn't be kept in
-   * session storage (it still holds here, and is written again at the next
-   * change), so the popup can say a stop may not outlast the worker.
+   * What the popup tells or asks. A stop answers whether the page said it
+   * stopped; a resume whether the page's watch took it (no: the popup starts
+   * one); the others answer once the state holds them.
    */
-  message(m: NetWatchMessage): Promise<boolean> {
+  message(m: NetWatchMessage): Promise<MessageAnswer> {
     switch (m.op) {
       case 'ask':
-        return this.dispatch(m.tabId, { e: 'ask', patterns: m.patterns });
+        return this.dispatch(m.tabId, { e: 'ask', patterns: m.patterns }).then(() => true);
       case 'answer':
-        return this.dispatch(m.tabId, { e: 'answer', granted: m.granted });
+        return this.dispatch(m.tabId, { e: 'answer', granted: m.granted }).then(() => true);
       case 'stop':
-        return this.dispatch(m.tabId, { e: 'stop' });
+        return this.after(() => this.stop(m.tabId));
       case 'resume':
-        return this.dispatch(m.tabId, { e: 'resume' });
+        return this.after(async () => {
+          this.stopped.delete(m.tabId);
+          return (await this.ask(m.tabId, { type: RESUME_WATCH })) === true;
+        });
+      case 'status':
+        return this.after(async () => {
+          const state = this.states.get(m.tabId) ?? null;
+          return { net: netStatus(state), watch: watchId(state) } satisfies NetView;
+        });
     }
   }
 
   /** A reading from the page's watch in the tab's top frame; `doc` is the sender's document, as Chrome names it. */
   report(tabId: number, report: PageReport, doc: string | undefined): Promise<void> {
     return this.after(async () => {
-      const rec = this.records.get(tabId) ?? null;
-      if (rec?.watch === 'off') return;
+      if (this.stopped.has(tabId)) return;
       await this.apply(tabId, { e: 'report', doc });
-      const kept: PageReport = { ...report, ...(doc ? { documentId: doc } : {}) };
-      this.reports.set(tabId, kept);
-      await this.host.session.set({ [pageReportKey(tabId)]: kept }).catch(() => undefined);
+      this.reports.set(tabId, report);
       await this.badge(tabId);
     });
   }
 
-  loading(tabId: number): Promise<boolean> {
-    return this.dispatch(tabId, { e: 'load' });
+  loading(tabId: number): Promise<void> {
+    return this.after(async () => {
+      this.stopped.delete(tabId);
+      await this.apply(tabId, { e: 'load' });
+    });
   }
 
-  closed(tabId: number): Promise<boolean> {
-    return this.dispatch(tabId, { e: 'closed' });
+  closed(tabId: number): Promise<void> {
+    return this.after(async () => {
+      this.stopped.delete(tabId);
+      await this.apply(tabId, { e: 'closed' });
+    });
   }
 
   /** Chrome granted sites: a tab still asking for them is watched from now on (the popup may have closed during the prompt). */
   granted(): Promise<void> {
     return this.after(async () => {
-      for (const [tabId, rec] of [...this.records]) if (rec.net.s === 'asking') await this.confirm(tabId, rec.net.patterns, false);
+      for (const [tabId, state] of [...this.states]) if (state.net.s === 'asking') await this.confirm(tabId, state.net.patterns, false);
     });
   }
 
   /** Chrome took sites back: a network watch whose sites aren't all granted any more, or can't be checked, ends. */
   revoked(): Promise<void> {
-    return this.after(() => this.recheck());
+    return this.after(async () => {
+      const watched = [...this.states].filter(([, s]) => s.net.s === 'on' || s.net.s === 'starting');
+      const checks = await Promise.all(watched.map(([, s]) => this.host.contains((s.net as { patterns: string[] }).patterns).catch(() => false)));
+      for (const [i, [tabId]] of watched.entries()) if (!checks[i]) await this.apply(tabId, { e: 'lost' });
+    });
   }
 
   /** The refetch setting changed. */
@@ -128,18 +142,13 @@ export class WatchService {
     this.refetchSet = true;
   }
 
-  private dispatch(tabId: number, ev: TabEvent): Promise<boolean> {
+  private dispatch(tabId: number, ev: TabEvent): Promise<void> {
     return this.after(() => this.apply(tabId, ev));
   }
 
-  /** Runs once the state is read, after every change asked for before; records not yet kept are written first. */
+  /** Runs once the state is read, after every change asked for before. */
   private after<T>(work: () => Promise<T>): Promise<T> {
-    return this.loaded.then(() =>
-      this.serial(async () => {
-        await this.rewrite();
-        return work();
-      }),
-    );
+    return this.loaded.then(() => this.serial(work));
   }
 
   private serial<T>(work: () => Promise<T>): Promise<T> {
@@ -151,94 +160,56 @@ export class WatchService {
     return next;
   }
 
-  /** Tabs whose record here isn't the one in session storage, because writing it failed. */
-  private readonly unsaved = new Set<number>();
-
-  private async rewrite(): Promise<void> {
-    for (const tabId of [...this.unsaved]) if (await this.write(tabId, this.records.get(tabId) ?? null)) this.unsaved.delete(tabId);
-  }
-
-  /** A record wasn't kept: it is written again after a while too, not only before the next change (the worker may stop first). */
-  private retrying = false;
-  private retryLater(): void {
-    if (this.retrying) return;
-    this.retrying = true;
-    const delays = this.host.retryDelays ?? [1000, 5000, 15_000];
-    const attempt = (i: number) => {
-      if (i >= delays.length || !this.unsaved.size) {
-        this.retrying = false;
-        return;
-      }
-      setTimeout(() => void this.serial(() => this.rewrite()).then(() => attempt(i + 1)), delays[i]);
-    };
-    attempt(0);
-  }
-
-  /** Whether the page's watch still runs in the tab's document: a stopped one, or a page that went, doesn't answer. */
-  private async alive(tabId: number, doc: string | undefined): Promise<boolean> {
-    const answer = this.host.sendToTab(tabId, { type: WATCH_PING }, doc).then(
-      (r) => r === true,
-      () => false,
-    );
-    const late = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), PING_TIMEOUT_MS));
+  /** A message to the page's watch and its answer; undefined when it doesn't answer in time (or isn't there). */
+  private ask(tabId: number, message: unknown): Promise<unknown> {
+    const answer = this.host.sendToTab(tabId, message, this.states.get(tabId)?.doc).catch(() => undefined);
+    const late = new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), this.host.answerTimeoutMs ?? ANSWER_TIMEOUT_MS));
     return Promise.race([answer, late]);
   }
 
-  /**
-   * Writes a tab's record; whether session storage holds it now. When the
-   * write fails, the old record is removed (a tab without one isn't
-   * watched, so what is stored is never more than the record here) and the
-   * record is written again.
-   */
-  private async write(tabId: number, rec: TabRecord | null): Promise<boolean> {
-    const key = tabKey(tabId);
-    const put = () => (rec ? this.host.session.set({ [key]: rec }) : this.host.session.remove(key));
-    try {
-      await put();
-      return true;
-    } catch {
-      // Tried again below.
-    }
-    const removed = await this.host.session.remove(key).then(
-      () => true,
-      () => false,
-    );
-    if (!rec) return removed;
-    return put().then(
-      () => true,
-      () => false,
-    );
+  /** The network watch ends here at once; the stop counts only once the page says it stopped. */
+  private async stop(tabId: number): Promise<StopResult> {
+    await this.apply(tabId, { e: 'stop' });
+    const ok = (await this.ask(tabId, { type: STOP_WATCH })) === true;
+    if (!ok) return 'failed';
+    this.stopped.add(tabId);
+    this.reports.delete(tabId);
+    await this.badge(tabId);
+    return 'kept';
   }
 
   private async load(): Promise<void> {
-    const [session, setting] = await Promise.allSettled([this.host.session.get(null), this.host.setting()]);
-    if (!this.refetchSet) this.refetch = setting.status === 'fulfilled' ? parseRefetch(setting.value) : false;
-    if (session.status === 'fulfilled') {
-      for (const [key, raw] of Object.entries(session.value)) {
-        if (key.startsWith(TAB_PREFIX)) this.records.set(Number(key.slice(TAB_PREFIX.length)), parseRecord(raw));
-        else if (key.startsWith(PAGE_REPORT_PREFIX) && raw && typeof raw === 'object') this.reports.set(Number(key.slice(PAGE_REPORT_PREFIX.length)), raw as PageReport);
+    const setting = await this.host.setting().then(
+      (v) => ({ ok: true as const, v }),
+      () => ({ ok: false as const }),
+    );
+    if (!this.refetchSet) this.refetch = setting.ok ? parseRefetch(setting.v) : false;
+    const tabs = await this.host.tabs().catch(() => [] as number[]);
+    // Each tab's page says what it holds; one that doesn't answer has nothing the background goes on with.
+    const answers = await Promise.all(tabs.map(async (tabId) => ({ tabId, status: await this.status(tabId) })));
+    for (const { tabId, status } of answers) {
+      if (!status) continue;
+      if (status.stopped) {
+        this.stopped.add(tabId);
+        continue;
       }
-    } else {
-      // The records can't be read: none is taken as watched, and none is left for the popup to show as watched.
-      await this.host.session.clear().catch(() => undefined);
+      if (status.report) this.reports.set(tabId, status.report);
+      if (status.net) {
+        const granted = await this.host.contains(status.net.patterns).catch(() => false);
+        if (granted) await this.apply(tabId, { e: 'adopt', watch: status.net });
+        // Not granted (or not checked): the page's network watch ends.
+        else void this.host.sendToTab(tabId, { type: NET_ENDED, watch: status.net.id }, undefined).catch(() => undefined);
+      }
+      await this.badge(tabId);
     }
-    // A grant may have been taken back while the worker was stopped, and a stop the person asked for may not have
-    // been written: a stored network watch goes on only where Chrome still grants it and the page's watch still runs.
-    await this.recheck(true);
     this.ready = true;
-    // Requests that started while the state was being read: those of tabs not watched go at once.
-    this.tracker.retain((tabId) => watchId(this.records.get(tabId) ?? null) !== null);
+    // Requests that started while the pages were asked: those of tabs not watched go at once.
+    this.tracker.retain((tabId) => watchId(this.states.get(tabId) ?? null) !== null);
   }
 
-  private async recheck(starting = false): Promise<void> {
-    const watched = [...this.records].filter(([, rec]) => watchId(rec) !== null);
-    const checks = await Promise.all(
-      watched.map(async ([tabId, rec]) => {
-        const granted = await this.host.contains((rec.net as { patterns: string[] }).patterns).catch(() => false);
-        return granted && (!starting || (await this.alive(tabId, rec.doc)));
-      }),
-    );
-    for (const [i, [tabId]] of watched.entries()) if (!checks[i]) await this.apply(tabId, { e: 'lost' });
+  private async status(tabId: number): Promise<PageStatus | null> {
+    const answer = await this.ask(tabId, { type: WATCH_STATUS });
+    return isPageStatus(answer) ? answer : null;
   }
 
   /** Asks Chrome whether a tab's asked-for sites are granted; `answered` when the popup said yes (a no from Chrome then reads as denied). */
@@ -248,38 +219,15 @@ export class WatchService {
     else if (answered) await this.apply(tabId, { e: 'answer', granted: false });
   }
 
-  /**
-   * One event: the record is written first; a network watch starts only once
-   * it is. Any other change holds here even when it couldn't be written (a
-   * stop, an end), and is written again before the next change. Whether
-   * session storage holds the record now.
-   */
-  private async apply(tabId: number, ev: TabEvent): Promise<boolean> {
-    const before = this.records.get(tabId) ?? null;
-    const { rec, effects } = step(before, ev, { now: this.host.now(), newId: () => this.host.newId() });
-    let kept = true;
-    if (rec !== before) {
-      kept = await this.write(tabId, rec);
-      if (!kept && watchId(rec) !== null && watchId(rec) !== watchId(before)) {
-        // A watch that would start doesn't: the old record (if any) goes, as `write` left it.
-        this.records.delete(tabId);
-        this.unsaved.add(tabId);
-        this.retryLater();
-        return false;
-      }
-      if (rec) this.records.set(tabId, rec);
-      else this.records.delete(tabId);
-      if (kept) this.unsaved.delete(tabId);
-      else {
-        this.unsaved.add(tabId);
-        this.retryLater();
-      }
-    }
-    for (const effect of effects) await this.run(tabId, effect, before);
-    return kept;
+  /** One event: the state changes here, then its steps run. */
+  private async apply(tabId: number, ev: TabEvent): Promise<void> {
+    const { state, effects } = step(this.states.get(tabId) ?? null, ev, { now: this.host.now(), newId: () => this.host.newId() });
+    if (state) this.states.set(tabId, state);
+    else this.states.delete(tabId);
+    for (const effect of effects) await this.run(tabId, effect);
   }
 
-  private async run(tabId: number, effect: Effect, before: TabRecord | null): Promise<void> {
+  private async run(tabId: number, effect: Effect): Promise<void> {
     switch (effect.do) {
       case 'endNet':
         this.tracker.dropTab(tabId);
@@ -288,14 +236,15 @@ export class WatchService {
         // The page's watch drops that reading too; if it doesn't hear, the reading is left out anyway (another id).
         void this.host.sendToTab(tabId, { type: NET_ENDED, watch: effect.id }, effect.doc).catch(() => undefined);
         return;
-      case 'stopPage':
-        void this.host.sendToTab(tabId, { type: STOP_WATCH }, effect.doc ?? before?.doc).catch(() => undefined);
-        return;
+      case 'startNet': {
+        const { id, patterns, since } = effect;
+        const ok = (await this.ask(tabId, { type: NET_START, watch: { id, patterns, since } })) === true;
+        return this.apply(tabId, { e: 'taken', id, ok });
+      }
       case 'confirm':
         return this.confirm(tabId, effect.patterns, true);
       case 'dropReport':
         this.reports.delete(tabId);
-        await this.host.session.remove(pageReportKey(tabId)).catch(() => undefined);
         return;
       case 'badge':
         return this.badge(tabId);
@@ -303,14 +252,15 @@ export class WatchService {
   }
 
   private async badge(tabId: number): Promise<void> {
-    const { text, color } = badgeOf(this.records.get(tabId) ?? null, this.reports.get(tabId) ?? null);
+    const report = this.stopped.has(tabId) ? null : (this.reports.get(tabId) ?? null);
+    const { text, color } = badgeOf(this.states.get(tabId) ?? null, report);
     await this.host.badge(tabId, text, color).catch(() => undefined);
   }
 
   /** Whether a finished request belongs to the tab's network watch now, and began after it started. */
   private wanted(tabId: number, request: NetRequest, watch: string): boolean {
-    const rec = this.records.get(tabId) ?? null;
-    return watchId(rec) === watch && rec!.net.s === 'on' && request.startedAt >= rec!.net.since;
+    const state = this.states.get(tabId) ?? null;
+    return watchId(state) === watch && state!.net.s === 'on' && request.startedAt >= state!.net.since;
   }
 
   private async passOn(tabId: number, request: NetRequest, watch: string): Promise<void> {
@@ -319,7 +269,7 @@ export class WatchService {
     this.order.run(tabId, this.refetch ? this.bodies.withBody(request, tabId) : Promise.resolve(request), (r) => {
       // Checked again: the copy took a while, and the watch may have ended meanwhile.
       if (!this.wanted(tabId, r, watch)) return;
-      void this.host.sendToTab(tabId, { type: NET_REQUEST, request: r, watch }, this.records.get(tabId)?.doc).catch(() => undefined);
+      void this.host.sendToTab(tabId, { type: NET_REQUEST, request: r, watch }, this.states.get(tabId)?.doc).catch(() => undefined);
     });
   }
 }

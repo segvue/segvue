@@ -26,11 +26,12 @@ export default defineBackground(() => {
     return true;
   });
 
-  // The page watch: each tab's record, the stream requests of the tabs the person asked to watch, the
-  // playlists fetched again (webRequest gives no body; with the site's cookies where the browser sends them)
-  // and the readings and toolbar marks. One owner (watch-service.ts), one event at a time.
+  // The page watch: the background's copy of what each tab's page watches (the page's own watch is the
+  // authority, and is asked again as the worker starts), the stream requests of the tabs the person asked
+  // to watch, the playlists fetched again (webRequest gives no body; with the site's cookies where the
+  // browser sends them) and the toolbar marks. One owner (watch-service.ts), one event at a time.
   const service = new WatchService({
-    session: browser.storage.session,
+    tabs: () => browser.tabs.query({}).then((tabs) => tabs.map((t) => t.id).filter((id): id is number => id !== undefined)),
     setting: () => browser.storage.local.get(REFETCH_KEY).then((items) => items[REFETCH_KEY]),
     contains: (origins) => browser.permissions.contains({ origins }),
     sendToTab: (tabId, message, doc) => browser.tabs.sendMessage(tabId, message, doc ? { documentId: doc } : { frameId: 0 }),
@@ -50,10 +51,9 @@ export default defineBackground(() => {
     if (isNetWatchMessage(message)) {
       // Only SegVue's own pages (the popup) say what the person did; a page's watch never does.
       if (!sender.url?.startsWith(browser.runtime.getURL('/'))) return false;
-      // Answered once the record holds it, so the popup can go on (start the watch after a resume) in order.
-      // Answered with whether session storage holds it (a stop that isn't may not outlast the worker).
+      // Answered once the state holds it; a stop with whether the page said it stopped.
       void service.message(message).then(
-        (kept) => sendResponse(kept),
+        (answer) => sendResponse(answer),
         () => sendResponse(false),
       );
       return true;
@@ -79,8 +79,8 @@ export default defineBackground(() => {
   browser.webRequest.onErrorOccurred.addListener((d) => tracker.errorOccurred(d), filter);
 
   browser.tabs.onRemoved.addListener((tabId) => void service.closed(tabId));
-  // The tab loads another page: the old page's record (its reading, its network watch, a stop the person
-  // asked for on it) goes. (Its address isn't visible without the tabs permission; a site that changes
+  // The tab loads another page: what the background held of the old page (its reading, its network watch,
+  // a stop the person asked for on it) goes, as the old page's watch does. (Its address isn't visible without the tabs permission; a site that changes
   // address without loading is followed by the watch itself, which sends a new reading.)
   browser.tabs.onUpdated.addListener((tabId, change) => {
     if (change.status === 'loading') void service.loading(tabId);

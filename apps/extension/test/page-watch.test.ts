@@ -24,6 +24,8 @@ function setup(videos: FakeVideo[], url = 'https://site.example/watch#t=1', doc:
   let href = url;
   const w = new PageWatcher({ doc, location: () => href, now: () => t, wallClock: () => 1_000_000 + t, send: (r) => reports.push(r) });
   w.start();
+  // The background handed this page network watch w1.
+  w.startNetwork('w1');
   return { w, reports, last: () => reports.at(-1)!, go: (u: string) => (href = u) };
 }
 
@@ -217,6 +219,7 @@ describe('the watch keeps pages apart', () => {
       onNavigate: (cb) => (navigate = cb),
     });
     w.start();
+    w.startNetwork('w1');
     pass(800);
     const req = (startedAt: number) => ({ url: 'https://cdn.example/s/seg_1.ts', status: 404, mimeType: 'video/mp2t', startedAt, time: 100, timings: {}, bytes: 0 });
     w.addRequest(req(1_000_000 + t - 100), 'w1');
@@ -253,7 +256,7 @@ describe('the watch keeps pages apart', () => {
     expect(last().network).toBeNull();
   });
 
-  it('names the network watch its reading belongs to, and starts over on a newer one it never heard end', () => {
+  it('reads requests only under the network watch it took, and starts over on a new one', () => {
     const v = new FakeVideo();
     v.play();
     v.currentTime = 3;
@@ -265,13 +268,18 @@ describe('the watch keeps pages apart', () => {
     const { w, last } = setup([v]);
     const req = (i: number, status: number) => ({ url: `https://cdn.example/s/seg_${i}.ts`, status, mimeType: 'video/mp2t', startedAt: 1_000_000 + t + i, time: 50, timings: {}, bytes: 0 });
     for (let i = 0; i < 4; i += 1) w.addRequest(req(i, 404), 'w1');
+    // A request under a watch this page never took is not read.
+    w.addRequest(req(5, 404), 'w9');
     pass(2000, play);
     expect(last().network).toMatchObject({ watch: 'w1', figures: { failed: 4 } });
-    // The end of w1 never reached this page; the next requests come under w2: the failures of w1 aren't counted.
+    expect(w.current()?.network?.watch).toBe('w1');
+    // A new watch: what was read under w1 goes.
+    w.startNetwork('w2');
     for (let i = 10; i < 12; i += 1) w.addRequest(req(i, 200), 'w2');
+    w.addRequest(req(13, 404), 'w1');
     pass(2000, play);
     expect(last().network).toMatchObject({ watch: 'w2', figures: { requests: 2, failed: 0 } });
-    // An end of an older watch, heard late, leaves the reading of the newer one.
+    // An end of an older watch, heard late, leaves the newer one.
     w.endNetwork('w1');
     expect(last().network).toMatchObject({ watch: 'w2' });
     w.endNetwork('w2');

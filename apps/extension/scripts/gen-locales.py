@@ -1213,8 +1213,6 @@ MESSAGES = {
     "popupWatchStop": ("Stop watching this page", "이 페이지 그만 보기", "このページを見るのをやめる", None),
     "popupWatchStopped": ("Not watching this page: you stopped it.", "그만 보기를 눌러서 이 페이지는 지켜보지 않아요.", "停止したため、このページは見ていません。", None),
     "popupWatchResume": ("Watch this page", "이 페이지 보기", "このページを見る", None),
-    "popupWatchStopUnsaved": ("SegVue couldn't save the stop, so it may watch this page again if Chrome restarts SegVue's background.", "중지를 저장하지 못했어요. Chrome이 SegVue 백그라운드를 다시 시작하면 이 페이지를 다시 볼 수 있어요.", "停止を保存できませんでした。ChromeがSegVueのバックグラウンドを再起動すると、このページを再び見ることがあります。", None),
-    "popupWatchStopRetry": ("Try saving the stop again", "중지 다시 저장하기", "停止をもう一度保存", None),
     "popupWatchStopFailed": ("SegVue couldn't stop watching this page. Try again.", "이 페이지 관찰을 멈추지 못했어요. 다시 눌러 주세요.", "このページの観察を止められませんでした。もう一度押してください。", None),
     "popupNetAskWhat": ("SegVue then sees this tab's stream requests (addresses, timings, headers) until the page closes or loads another, and fetches its playlists once more to read their segments. This can be turned off in Settings.", "그러면 페이지를 닫거나 다른 페이지로 갈 때까지 이 탭의 스트림 요청(주소, 시간, 헤더)을 보고, 세그먼트를 읽으려고 재생 목록을 한 번 더 받아요. 다시 받기는 설정에서 끌 수 있어요.", "その後、ページを閉じるか別のページに移るまでこのタブのストリーム要求(アドレス、時間、ヘッダー)を見て、セグメントを読むためにプレイリストをもう一度取得します。再取得は設定でオフにできます。", None),
     "popupPageMore": ("$COUNT$ more playlists, maybe listed by one above", "다른 재생 목록 $COUNT$개(위 목록에 포함됐을 수 있어요)", "ほかのプレイリスト $COUNT$件(上のものに含まれている可能性があります)", {"count": 1}),
