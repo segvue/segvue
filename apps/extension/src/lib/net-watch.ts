@@ -160,3 +160,65 @@ export class NetWatches {
     return this.serial(() => this.host.store.remove([netWatchKey(tabId), netAskKey(tabId), watchOffKey(tabId)]));
   }
 }
+
+/**
+ * The background's copy of what session storage says of each tab, kept as
+ * each key changes: which tabs' stream requests are watched and since when,
+ * which the person stopped, the document each watch runs in, and a
+ * generation per tab that a request carries from its start. When a tab's
+ * network watch ends for any reason (a stop, a grant taken back, another
+ * page), `onNetworkEnd` runs, so what is on its way for it is dropped.
+ */
+export class TabWatchState {
+  readonly watched = new Map<number, number>();
+  readonly stopped = new Set<number>();
+  readonly documents = new Map<number, string>();
+  private readonly generation = new Map<number, number>();
+
+  constructor(
+    private readonly prefixes: { net: string; off: string; report: string },
+    private readonly onNetworkEnd: (tabId: number) => void,
+  ) {}
+
+  gen(tabId: number): number {
+    return this.generation.get(tabId) ?? 0;
+  }
+
+  bump(tabId: number): void {
+    this.generation.set(tabId, this.gen(tabId) + 1);
+  }
+
+  /** Whether a tab's requests are watched now. */
+  watching(tabId: number): boolean {
+    return this.watched.has(tabId) && !this.stopped.has(tabId);
+  }
+
+  /** The network watch of a tab ends now (also before storage says so). */
+  endNetwork(tabId: number): void {
+    this.watched.delete(tabId);
+    this.bump(tabId);
+    this.onNetworkEnd(tabId);
+  }
+
+  mirror(key: string, value: unknown): void {
+    const { net, off, report } = this.prefixes;
+    const tabOf = (prefix: string) => Number(key.slice(prefix.length));
+    if (key.startsWith(net)) {
+      const tabId = tabOf(net);
+      if (value === undefined) {
+        if (this.watched.has(tabId)) this.endNetwork(tabId);
+        else this.bump(tabId);
+      } else {
+        this.watched.set(tabId, watchSince(value));
+        this.bump(tabId);
+      }
+    } else if (key.startsWith(off)) {
+      if (value === undefined) this.stopped.delete(tabOf(off));
+      else this.stopped.add(tabOf(off));
+    } else if (key.startsWith(report)) {
+      const doc = (value as { documentId?: unknown } | undefined)?.documentId;
+      if (typeof doc === 'string') this.documents.set(tabOf(report), doc);
+      else this.documents.delete(tabOf(report));
+    }
+  }
+}

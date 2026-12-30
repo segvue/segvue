@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { netWatchKey } from '../src/lib/page-report';
-import { ASK_TTL_MS, isNetWatchMessage, netAskKey, NetWatches, NET_WATCH_MESSAGE, watchOffKey } from '../src/lib/net-watch';
+import { ASK_TTL_MS, isNetWatchMessage, netAskKey, NetWatches, NET_WATCH_MESSAGE, TabWatchState, watchOffKey } from '../src/lib/net-watch';
 
 function setup() {
   const store = new Map<string, unknown>();
@@ -109,5 +109,38 @@ describe('the network watch the background keeps', () => {
     expect(isNetWatchMessage({ ...msg, op: 'answer', tabId: 1 })).toBe(false);
     expect(isNetWatchMessage({ ...msg, op: 'stop', tabId: '1' })).toBe(false);
     expect(isNetWatchMessage({ type: 'other', op: 'stop', tabId: 1 })).toBe(false);
+  });
+});
+
+describe("the background's copy of each tab's watch", () => {
+  const prefixes = { net: 'net:', off: 'off:', report: 'page:' };
+
+  it('drops what is on its way whenever a network watch ends, also when a grant is taken back', () => {
+    const ended: number[] = [];
+    const s = new TabWatchState(prefixes, (tabId) => ended.push(tabId));
+    s.mirror('net:7', { patterns: SITES, at: 100 });
+    expect(s.watching(7)).toBe(true);
+    expect(s.watched.get(7)).toBe(100);
+    const before = s.gen(7);
+    // recheck removed the key: Chrome no longer grants the sites.
+    s.mirror('net:7', undefined);
+    expect(ended).toEqual([7]);
+    expect(s.watching(7)).toBe(false);
+    expect(s.gen(7)).toBeGreaterThan(before);
+    // A key that was never watched ends nothing.
+    s.mirror('net:8', undefined);
+    expect(ended).toEqual([7]);
+  });
+
+  it('follows stops and the document a watch runs in', () => {
+    const s = new TabWatchState(prefixes, () => undefined);
+    s.mirror('net:3', { patterns: SITES, at: 0 });
+    s.mirror('off:3', true);
+    expect(s.watching(3)).toBe(false);
+    s.mirror('off:3', undefined);
+    s.mirror('page:3', { documentId: 'DOC' });
+    expect([s.watching(3), s.documents.get(3)]).toEqual([true, 'DOC']);
+    s.mirror('page:3', undefined);
+    expect(s.documents.has(3)).toBe(false);
   });
 });
