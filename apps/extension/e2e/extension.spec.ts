@@ -651,6 +651,9 @@ test.describe('SegVue in Chromium', () => {
       await cdp.send('ServiceWorker.enable');
       await cdp.send('ServiceWorker.stopAllWorkers');
       await closed;
+      // Let go of the worker, so Chrome starts it again on the next message as it would on its own.
+      await cdp.send('ServiceWorker.disable');
+      await cdp.detach();
       // A message wakes it; its answer comes once the records were read and the grant checked.
       const woken = context.waitForEvent('serviceworker');
       await tell({ type: 'segvue:netWatch', op: 'resume', tabId });
