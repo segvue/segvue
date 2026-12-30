@@ -31,9 +31,9 @@ jobs:
         timeout-minutes: 30
         run: |
           cd apps/extension
-          xvfb-run -a node e2e/idle.probe.mjs control 4 > control.log 2>&1 &
-          xvfb-run -a node e2e/idle.probe.mjs front 15 > front.log 2>&1 &
-          xvfb-run -a node e2e/idle.probe.mjs back 15 > back.log 2>&1 &
+          for s in "control 4" "front 15" "back 15"; do
+            set -- $s
+            (xvfb-run -a node e2e/idle.probe.mjs $1 $2 2>&1 | tee $1.log) &
+          done
           wait
-          cat control.log front.log back.log
           grep -h IDLE-RESULT *.log | tee -a "$GITHUB_STEP_SUMMARY"

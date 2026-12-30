@@ -15,10 +15,19 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const [scenario = 'front', minutesArg = '15'] = process.argv.slice(2);
+process.on('unhandledRejection', (e) => {
+  console.log(`[${scenario}] failed: ${e?.message ?? e}`);
+  process.exit(3);
+});
 const MINUTES = Number(minutesArg);
 const here = fileURLToPath(new URL('.', import.meta.url));
 const EXTENSION = join(here, '..', '.output', 'chrome-mv3');
 const t0 = Date.now();
+// Never outlive the run: a hang shows as a note, not a silent timeout.
+setTimeout(() => {
+  console.log(`[${scenario}] gave up after ${MINUTES + 6} min`);
+  process.exit(2);
+}, (MINUTES + 6) * 60_000).unref();
 const at = () => Math.round((Date.now() - t0) / 1000);
 const log = [];
 const note = (what) => {
@@ -57,6 +66,7 @@ const wsUrl = await new Promise((resolve) => {
   let err = '';
   chrome.stderr.on('data', (d) => {
     err += d;
+    if (process.env.IDLE_VERBOSE) process.stderr.write(d);
     const m = err.match(/DevTools listening on (ws:\/\/\S+)/);
     if (m) resolve(m[1]);
   });
@@ -65,6 +75,7 @@ const wsUrl = await new Promise((resolve) => {
 // A bare CDP client: discovery only, and sessions on pages, never on the worker.
 const ws = new WebSocket(wsUrl);
 await new Promise((r) => ws.addEventListener('open', r));
+note('connected');
 let next = 0;
 const waiting = new Map();
 const handlers = [];
@@ -79,7 +90,8 @@ ws.addEventListener('message', (e) => {
 const send = (method, params = {}, sessionId) =>
   new Promise((resolve, reject) => {
     const id = (next += 1);
-    waiting.set(id, { resolve, reject });
+    const timer = setTimeout(() => reject(new Error(`${method} took over 60 s`)), 60_000);
+    waiting.set(id, { resolve: (v) => (clearTimeout(timer), resolve(v)), reject: (e) => (clearTimeout(timer), reject(e)) });
     ws.send(JSON.stringify({ id, method, params, sessionId }));
   });
 
@@ -110,6 +122,7 @@ await send('Target.setDiscoverTargets', { discover: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 for (let i = 0; i < 100 && !extId; i += 1) await sleep(100);
 if (!extId) throw new Error('no extension worker');
+note(`extension ${extId}`);
 
 const evaluate = async (targetId, expression) => {
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -121,6 +134,7 @@ const evaluate = async (targetId, expression) => {
 
 const { targetId: siteTarget } = await send('Target.createTarget', { url: site });
 await sleep(1500);
+note('site open');
 
 // What the popup does, from an extension page that is closed afterwards.
 const fromPopup = async (body) => {
@@ -159,7 +173,15 @@ else await send('Target.activateTarget', { targetId: siteTarget });
 const quietFrom = at();
 
 const end = t0 + (quietFrom + MINUTES * 60) * 1000;
-while (Date.now() < end) await sleep(1000);
+let lastMin = -1;
+while (Date.now() < end) {
+  await sleep(1000);
+  const min = Math.floor((at() - quietFrom) / 60);
+  if (min !== lastMin) {
+    lastMin = min;
+    note(`minute ${min}: worker ${workerUp ? 'up' : 'down'}`);
+  }
+}
 
 const finished = await fromPopup(`return await tell({ type: 'segvue:watchStatus' });`);
 const page = await evaluate(siteTarget, `({ ticks: window.ticks, seen: window.seen })`);
