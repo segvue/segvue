@@ -1,4 +1,5 @@
 import { GOAL_KEY, isNetRequestMessage, PAGE_REPORT, PageWatcher } from '@/src/lib/page-watch';
+import { STOP_WATCH } from '@/src/lib/net-watch';
 
 /**
  * Injected into the tab the popup was opened on (scripting.executeScript, in
@@ -24,12 +25,23 @@ export default defineUnlistedScript(() => {
   g.__segvuePageWatch = watcher;
   watcher.start();
   void browser.storage.local.get(GOAL_KEY).then((items) => watcher.setGoal(items[GOAL_KEY]), () => undefined);
-  // The page's stream requests, passed on by the background once the person let SegVue see the page's sites.
-  browser.runtime.onMessage.addListener((message, sender) => {
-    if (sender.id === browser.runtime.id && !sender.tab && isNetRequestMessage(message)) watcher.addRequest(message.request);
-    return false;
-  });
-  browser.storage.onChanged.addListener((changes, area) => {
+  const onGoal = (changes: Record<string, { newValue?: unknown }>, area: string) => {
     if (area === 'local' && GOAL_KEY in changes) watcher.setGoal(changes[GOAL_KEY]?.newValue);
-  });
+  };
+  // The page's stream requests, passed on by the background once the person let SegVue see the page's
+  // sites; and the popup's stop, after which nothing is read or sent until the popup starts a new watch.
+  const onMessage = (message: unknown, sender: Browser.runtime.MessageSender, sendResponse: (r: unknown) => void) => {
+    if (sender.id !== browser.runtime.id || sender.tab) return false;
+    if (isNetRequestMessage(message)) watcher.addRequest(message.request);
+    else if ((message as { type?: unknown } | null)?.type === STOP_WATCH) {
+      watcher.stop();
+      browser.runtime.onMessage.removeListener(onMessage);
+      browser.storage.onChanged.removeListener(onGoal);
+      delete g.__segvuePageWatch;
+      sendResponse(true);
+    }
+    return false;
+  };
+  browser.runtime.onMessage.addListener(onMessage);
+  browser.storage.onChanged.addListener(onGoal);
 });

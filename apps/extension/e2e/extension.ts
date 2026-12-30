@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as base, chromium, type BrowserContext, type Page } from '@playwright/test';
 
@@ -44,7 +44,12 @@ async function serveFixtures(): Promise<{ server: Server; origin: string }> {
   let stalledStart: string | undefined;
   const started = Date.now();
   const server = createServer(async (req, res) => {
-    let path = normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)).replace(/^([/\\])+/, '');
+    // An address path uses /, on every system: a Windows normalize would turn it into \ and break the prefixes below.
+    let path = posix.normalize(decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)).replace(/^\/+/, '');
+    if (path.includes('\\') || path === '..' || path.startsWith('../')) {
+      res.writeHead(404).end();
+      return;
+    }
     const cors = !path.startsWith('nocors/');
     if (!cors) path = path.slice('nocors/'.length);
     const noCmcd = path.startsWith('nocmcd/');
