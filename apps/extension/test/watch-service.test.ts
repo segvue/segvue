@@ -490,6 +490,7 @@ describe('ends and starts the page may not have heard (evaluation 32)', () => {
     c.faults.lose.add(WATCH_STATUS);
     await s.message({ ...msg, op: 'ask', tabId: 7, patterns: P });
     await s.message({ ...msg, op: 'answer', tabId: 7, granted: true });
+    await later();
     expect(s.state(7)?.net.s).toBe('none');
     expect([page.control.status().net, c.session.size]).toEqual([null, 0]);
     c.faults.lose.clear();
@@ -532,14 +533,70 @@ describe('ends and starts the page may not have heard (evaluation 32)', () => {
     expect(watchId(again.state(7))).toBeNull();
   });
 
-  it('removes a kept id it could not remove before, a little later', async () => {
+  it('overwrites a kept id it could not remove with one no watch has (33.2)', async () => {
     const c = chrome();
     const s = await watching(c);
     c.faults.sessionRemove = true;
+    c.faults.send = true;
+    c.granted.delete(P[1]!);
+    await s.revoked();
+    expect(c.session.get(liveKey(7))).toBe('');
+    // The page never heard either; the grant is given again, and the worker starts again.
+    c.faults.sessionRemove = false;
+    c.faults.send = false;
+    c.granted.add(P[1]!);
+    const again = new WatchService(c.host);
+    await again.loaded;
+    c.request(again, 7, 'm1', 'https://cdn.example/live/a.m3u8', c.clock() + 10);
+    await flush();
+    await later(20);
+    expect([c.fetched.length, watchId(again.state(7)), c.session.size]).toEqual([0, null, 0]);
+  });
+
+  it('removes a kept id it could neither remove nor overwrite, a little later', async () => {
+    const c = chrome();
+    const s = await watching(c);
+    c.faults.sessionRemove = true;
+    c.faults.sessionSet = true;
     await s.message({ ...msg, op: 'stop', tabId: 7 });
     c.faults.sessionRemove = false;
+    c.faults.sessionSet = false;
     await later();
     expect(c.session.size).toBe(0);
+  });
+
+  it("ends every tab that lost its grant at once, however slowly one page answers (33.1)", async () => {
+    const c = chrome();
+    const s = await watching(c, 7);
+    c.open(8);
+    await s.message({ ...msg, op: 'ask', tabId: 8, patterns: P });
+    await s.message({ ...msg, op: 'answer', tabId: 8, granted: true });
+    c.pages.get(7)!.mode = 'hang';
+    c.granted.delete(P[1]!);
+    const done = s.revoked();
+    await flush();
+    expect([s.state(7)?.net.s, s.state(8)?.net.s]).toEqual(['none', 'none']);
+    c.request(s, 8, 'm1', 'https://site.example/live/a.m3u8', c.clock() + 10);
+    await done;
+    await flush();
+    await later(20);
+    expect([c.fetched.length, c.passed().length]).toEqual([0, 0]);
+  });
+
+  it("doesn't hold up other tabs while a page is slow to answer a start or a stop", async () => {
+    const c = chrome();
+    const s = await watching(c, 7);
+    c.open(8);
+    c.pages.get(8)!.mode = 'hang';
+    await s.message({ ...msg, op: 'ask', tabId: 8, patterns: P });
+    const answer = s.message({ ...msg, op: 'answer', tabId: 8, granted: true });
+    const stop = s.message({ ...msg, op: 'stop', tabId: 8 });
+    await flush();
+    // Tab 7 is ended at once, while tab 8's page still hasn't answered.
+    c.granted.delete(P[1]!);
+    await s.revoked();
+    expect(s.state(7)?.net.s).toBe('none');
+    expect([await answer, await stop]).toEqual([true, 'failed']);
   });
 });
 

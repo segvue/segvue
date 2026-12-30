@@ -54,6 +54,10 @@ export type MessageAnswer = boolean | StopResult | NetView;
  * watch each page took. Requests, playlist copies and readings carry the
  * network watch's id, and whatever doesn't carry the tab's id now is left out.
  *
+ * Nothing here waits for a page while holding up other changes: each
+ * change runs at once, one at a time, and what a page answers comes back as
+ * a change of its own, checked against the state as it is by then.
+ *
  * A network watch's id is kept in session storage while it is valid
  * (written before the page is handed it, removed when it ends), and an end
  * counts once the page said it no longer holds it; until then it is told
@@ -71,6 +75,10 @@ export class WatchService {
   /** Tabs whose page said it stopped: its readings still on their way are left out. */
   private readonly stopped = new Set<number>();
   private readonly ending = new Map<number, Ending>();
+  /** Counts each tab's stops and resumes, so a page's late answer to one stop doesn't undo a resume that came after. */
+  private readonly turns = new Map<number, number>();
+  /** Hand-overs of a network watch to a page still waiting for its answer. */
+  private readonly handing = new Map<number, Promise<void>>();
   private ready = false;
   private refetch = false;
   private refetchSet = false;
@@ -104,14 +112,17 @@ export class WatchService {
       case 'ask':
         return this.dispatch(m.tabId, { e: 'ask', patterns: m.patterns }).then(() => true);
       case 'answer':
-        return this.dispatch(m.tabId, { e: 'answer', granted: m.granted }).then(() => true);
+        // Answered once the page took the watch or it was cancelled, so the popup shows what holds.
+        return this.dispatch(m.tabId, { e: 'answer', granted: m.granted })
+          .then(() => this.handing.get(m.tabId))
+          .then(() => true);
       case 'stop':
-        return this.after(() => this.stop(m.tabId));
+        return this.stop(m.tabId);
       case 'resume':
         return this.after(async () => {
           this.stopped.delete(m.tabId);
-          return (await this.ask(m.tabId, { type: RESUME_WATCH })) === true;
-        });
+          this.turn(m.tabId);
+        }).then(async () => (await this.ask(m.tabId, { type: RESUME_WATCH })) === true);
       case 'status':
         return this.after(async () => {
           const state = this.states.get(m.tabId) ?? null;
@@ -166,7 +177,9 @@ export class WatchService {
     return this.after(async () => {
       const watched = [...this.states].filter(([, s]) => s.net.s === 'on' || s.net.s === 'starting');
       const checks = await Promise.all(watched.map(([, s]) => this.host.contains((s.net as { patterns: string[] }).patterns).catch(() => false)));
-      for (const [i, [tabId]] of watched.entries()) if (!checks[i]) await this.apply(tabId, { e: 'lost' });
+      // Every tab that lost its grant is off before anything else is done for any of them.
+      const lost = watched.filter((_, i) => !checks[i]).map(([tabId]) => [tabId, this.transition(tabId, { e: 'lost' })] as const);
+      for (const [tabId, effects] of lost) await this.runAll(tabId, effects);
     });
   }
 
@@ -203,13 +216,26 @@ export class WatchService {
 
   /** The network watch ends here at once; the stop counts only once the page says it stopped. */
   private async stop(tabId: number): Promise<StopResult> {
-    await this.apply(tabId, { e: 'stop' });
+    const turn = await this.after(async () => {
+      await this.apply(tabId, { e: 'stop' });
+      return this.turn(tabId);
+    });
     const ok = (await this.ask(tabId, { type: STOP_WATCH })) === true;
     if (!ok) return 'failed';
-    this.stopped.add(tabId);
-    this.reports.delete(tabId);
-    await this.badge(tabId);
+    await this.after(async () => {
+      // A resume came after this stop: it stands.
+      if (this.turns.get(tabId) !== turn) return;
+      this.stopped.add(tabId);
+      this.reports.delete(tabId);
+      await this.badge(tabId);
+    });
     return 'kept';
+  }
+
+  private turn(tabId: number): number {
+    const n = (this.turns.get(tabId) ?? 0) + 1;
+    this.turns.set(tabId, n);
+    return n;
   }
 
   /**
@@ -228,6 +254,30 @@ export class WatchService {
     if (this.ending.get(tabId) === end) this.retryLater(tabId, end, 0);
   }
 
+  /** Tells the page an end, without holding anything up; its answer comes back as a change of its own. */
+  private tell(tabId: number, end: Ending): void {
+    void this.ask(tabId, { type: NET_ENDED, watch: end.id }).then((answer) =>
+      this.serial(async () => {
+        if (answer !== true || this.ending.get(tabId) !== end) return;
+        end.tell = false;
+        if (!end.kept) this.ending.delete(tabId);
+      }),
+    );
+  }
+
+  /** Removes a tab's kept id; when that fails, overwrites it with an id no watch has, which counts as none. */
+  private unkeep(tabId: number): Promise<boolean> {
+    const key = liveKey(tabId);
+    return this.host.session.remove(key).then(
+      () => true,
+      () =>
+        this.host.session.set({ [key]: '' }).then(
+          () => true,
+          () => false,
+        ),
+    );
+  }
+
   /** One try at what is left of a tab's end; drops it once nothing is. */
   private async settle(tabId: number): Promise<void> {
     const end = this.ending.get(tabId);
@@ -236,13 +286,10 @@ export class WatchService {
       // A newer watch on the tab wrote its own id over it: nothing to remove.
       const net = this.states.get(tabId)?.net;
       const newer = net && (net.s === 'on' || net.s === 'starting') && net.id !== end.id;
-      end.kept = !newer && !(await this.host.session.remove(liveKey(tabId)).then(
-        () => true,
-        () => false,
-      ));
+      end.kept = !newer && !(await this.unkeep(tabId));
     }
-    if (end.tell) end.tell = (await this.ask(tabId, { type: NET_ENDED, watch: end.id })) !== true;
-    if (!end.kept && !end.tell) this.ending.delete(tabId);
+    if (end.tell) this.tell(tabId, end);
+    else if (!end.kept) this.ending.delete(tabId);
   }
 
   private retryLater(tabId: number, end: Ending, i: number): void {
@@ -323,9 +370,18 @@ export class WatchService {
 
   /** One event: the state changes here, then its steps run. */
   private async apply(tabId: number, ev: TabEvent): Promise<void> {
+    await this.runAll(tabId, this.transition(tabId, ev));
+  }
+
+  /** The state changes here, at once; the steps it calls for are given back to run. */
+  private transition(tabId: number, ev: TabEvent): Effect[] {
     const { state, effects } = step(this.states.get(tabId) ?? null, ev, { now: this.host.now(), newId: () => this.host.newId() });
     if (state) this.states.set(tabId, state);
     else this.states.delete(tabId);
+    return effects;
+  }
+
+  private async runAll(tabId: number, effects: Effect[]): Promise<void> {
     for (const effect of effects) await this.run(tabId, effect);
   }
 
@@ -345,11 +401,7 @@ export class WatchService {
           () => false,
         );
         if (!written) return this.apply(tabId, { e: 'taken', id, ok: false });
-        const answer = await this.ask(tabId, { type: NET_START, watch: { id, patterns, since } });
-        // No answer: the page may have taken it. Asked again, it says which.
-        const ok = answer === true || (answer === undefined && (await this.status(tabId))?.net?.id === id);
-        await this.apply(tabId, { e: 'taken', id, ok });
-        if (!ok) await this.finish(tabId, { id, ...(effect.doc ? { doc: effect.doc } : {}), tell: answer !== false, kept: true });
+        this.handOver(tabId, { id, patterns, since }, effect.doc);
         return;
       }
       case 'confirm':
@@ -360,6 +412,29 @@ export class WatchService {
       case 'badge':
         return this.badge(tabId);
     }
+  }
+
+  /**
+   * Hands the page a network watch, without holding anything up. No answer:
+   * the page may have taken it, so it is asked what it holds. Its answer
+   * comes back as a change of its own: taken, or cancelled on the page and in
+   * storage. A watch the tab gave up meanwhile was ended already.
+   */
+  private handOver(tabId: number, watch: { id: string; patterns: string[]; since: number }, doc: string | undefined): void {
+    const done = (async () => {
+      const answer = await this.ask(tabId, { type: NET_START, watch });
+      const ok = answer === true || (answer === undefined && (await this.status(tabId))?.net?.id === watch.id);
+      await this.serial(async () => {
+        const net = this.states.get(tabId)?.net;
+        if (net?.s !== 'starting' || net.id !== watch.id) return;
+        await this.apply(tabId, { e: 'taken', id: watch.id, ok });
+        if (!ok) await this.finish(tabId, { id: watch.id, ...(doc ? { doc } : {}), tell: answer !== false, kept: true });
+      });
+    })();
+    this.handing.set(tabId, done);
+    void done.finally(() => {
+      if (this.handing.get(tabId) === done) this.handing.delete(tabId);
+    });
   }
 
   private async badge(tabId: number): Promise<void> {
