@@ -1,38 +1,78 @@
+import type { NetRequest } from '@segvue/core';
+import type { PageReport } from './page-report';
+
 /**
- * The messages between the popup, the background and the page's watch, and
- * the setting the background reads. The page's watch is the authority on
- * what it watches (tab-watch.ts); the background keeps a copy in memory.
+ * The messages of the page watch, and the setting the background reads.
+ *
+ * The popup talks to the page's watch directly (tabs.sendMessage to the
+ * tab's top frame). The page's watch talks to the background over one port
+ * per document (PAGE_PORT): the port's life bounds everything the
+ * background does for that page, and a network watch lives only as long as
+ * the port it was started on.
  */
 
 /** Local-storage key of the setting that lets the background fetch a watched page's playlists again. On unless turned off. */
 export const REFETCH_KEY = 'refetchManifests';
 export const parseRefetch = (raw: unknown): boolean => raw !== false;
 
-export const NET_WATCH_MESSAGE = 'segvue:netWatch';
-/**
- * Messages to the page's watch, which answers each: stop (it stops for good
- * on this page until resumed, and drops its network watch), resume, take a
- * network watch, end one, and say what it holds.
- */
+/** The name of the page watch's port to the background. */
+export const PAGE_PORT = 'segvue:page';
+
+/** Popup → page's watch. */
+export const NET_ASK = 'segvue:netAsk';
+export const NET_ANSWER = 'segvue:netAnswer';
 export const STOP_WATCH = 'segvue:stopWatch';
 export const RESUME_WATCH = 'segvue:resumeWatch';
-export const NET_START = 'segvue:netStart';
-/** A network watch ended (with its id): that network reading goes, the video watch stays. */
-export const NET_ENDED = 'segvue:netEnded';
 export const WATCH_STATUS = 'segvue:watchStatus';
 
-export type NetWatchMessage =
-  | { type: typeof NET_WATCH_MESSAGE; op: 'ask'; tabId: number; patterns: string[] }
-  | { type: typeof NET_WATCH_MESSAGE; op: 'answer'; tabId: number; granted: boolean }
-  | { type: typeof NET_WATCH_MESSAGE; op: 'stop'; tabId: number }
-  | { type: typeof NET_WATCH_MESSAGE; op: 'resume'; tabId: number }
-  | { type: typeof NET_WATCH_MESSAGE; op: 'status'; tabId: number };
+/** A network watch as the page starts it: its id, the sites Chrome granted for it, and since when (ms since 1970). */
+export interface NetWatch {
+  id: string;
+  patterns: string[];
+  since: number;
+}
 
-export function isNetWatchMessage(m: unknown): m is NetWatchMessage {
-  if (!m || typeof m !== 'object') return false;
-  const x = m as Partial<NetWatchMessage> & { patterns?: unknown; granted?: unknown };
-  if (x.type !== NET_WATCH_MESSAGE || typeof x.tabId !== 'number') return false;
-  if (x.op === 'ask') return Array.isArray(x.patterns) && x.patterns.every((p) => typeof p === 'string');
-  if (x.op === 'answer') return typeof x.granted === 'boolean';
-  return x.op === 'stop' || x.op === 'resume' || x.op === 'status';
+export function isNetWatch(x: unknown): x is NetWatch {
+  if (!x || typeof x !== 'object') return false;
+  const n = x as Partial<NetWatch>;
+  return typeof n.id === 'string' && Array.isArray(n.patterns) && n.patterns.length > 0 && n.patterns.every((p) => typeof p === 'string') && typeof n.since === 'number';
+}
+
+/** Page → background, over the port. */
+export type PageToHub =
+  | { type: 'report'; report: PageReport }
+  /** Start this network watch (the person asked; Chrome is checked first). */
+  | { type: 'net'; watch: NetWatch }
+  /** The page gave the network watch up (it waited too long for an answer). */
+  | { type: 'netStop'; id: string }
+  /** Keeps the background running while the network is watched (an open port alone doesn't). */
+  | { type: 'beat' };
+
+/** Background → page, over the port. */
+export type HubToPage =
+  | { type: 'netOk'; id: string }
+  | { type: 'netRefused'; id: string }
+  /** Chrome no longer grants the watch's sites: the network watch ended (the port stays, for the video watch). */
+  | { type: 'netEnded'; id: string }
+  | { type: 'request'; watch: string; request: NetRequest }
+  /** Chrome granted sites: a page still asking for them starts its network watch (the popup may have closed meanwhile). */
+  | { type: 'granted' };
+
+/** What the network part of the page's watch is doing. */
+export type NetPhase = 'none' | 'asking' | 'denied' | 'starting' | 'on' | 'ended';
+
+/** What the page's watch answers when the popup asks (WATCH_STATUS). */
+export interface PageStatus {
+  stopped: boolean;
+  phase: NetPhase;
+  net: NetWatch | null;
+  /** When the last network watch ended without the person stopping it (ms since 1970). */
+  endedAt: number | null;
+  report: PageReport | null;
+}
+
+export function isPageStatus(x: unknown): x is PageStatus {
+  if (!x || typeof x !== 'object') return false;
+  const s = x as Partial<PageStatus>;
+  return typeof s.stopped === 'boolean' && typeof s.phase === 'string' && (s.net === null || isNetWatch(s.net)) && (s.endedAt === null || typeof s.endedAt === 'number') && (s.report === null || (!!s.report && typeof s.report === 'object'));
 }

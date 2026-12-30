@@ -1,13 +1,14 @@
-import { GOAL_KEY, PAGE_REPORT, PageWatcher } from '@/src/lib/page-watch';
-import { PageControl, type Watching } from '@/src/lib/page-control';
+import { GOAL_KEY, PageWatcher } from '@/src/lib/page-watch';
+import { PageControl, type PagePort, type Watching } from '@/src/lib/page-control';
+import { PAGE_PORT } from '@/src/lib/net-watch';
 
 /**
  * Injected into the tab the popup was opened on (scripting.executeScript, in
  * the isolated world), where it stays until the page goes away. Its
- * PageControl is the authority on what SegVue watches in this document
- * (page-control.ts): the background and the popup act on its answers, and
- * the background, started again, asks it what it holds. A second injection
- * only asks for a fresh report (and does nothing on a stopped page).
+ * PageControl alone holds what SegVue watches in this document
+ * (page-control.ts): the popup asks it directly, and the background acts
+ * only on what arrives over its port. A second injection only asks for a
+ * fresh report (and does nothing on a stopped page).
  */
 export default defineUnlistedScript(() => {
   const g = globalThis as { __segvuePageWatch?: { again(): void } };
@@ -35,7 +36,7 @@ export default defineUnlistedScript(() => {
       send: (report) => {
         // After the extension is updated or reloaded, this script is cut off from it: stop watching.
         if (!browser.runtime?.id) return control?.end();
-        browser.runtime.sendMessage({ type: PAGE_REPORT, report }).catch(() => undefined);
+        control?.send(report);
       },
     });
     w.start();
@@ -56,9 +57,30 @@ export default defineUnlistedScript(() => {
       },
     };
   };
-  const c = new PageControl(begin);
+  const c = new PageControl(begin, {
+    connect: () => {
+      if (!browser.runtime?.id) return null;
+      try {
+        return browser.runtime.connect({ name: PAGE_PORT }) as unknown as PagePort;
+      } catch {
+        return null;
+      }
+    },
+    now: () => Date.now(),
+    newId: () => crypto.randomUUID(),
+    every: (ms, callback) => {
+      const id = setInterval(callback, ms);
+      return () => clearInterval(id);
+    },
+    after: (ms, callback) => {
+      const id = setTimeout(callback, ms);
+      return () => clearTimeout(id);
+    },
+  });
   control = c;
   g.__segvuePageWatch = { again: () => c.again() };
+  // The first reading went out before `control` was set: sent again.
+  c.again();
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (sender.id !== browser.runtime.id || sender.tab) return false;

@@ -1222,6 +1222,7 @@ MESSAGES = {
     "popupWatchNetwork": ("Network", "네트워크", "ネットワーク", None),
     "popupNetAsk": ("Watch the network too", "네트워크도 보기", "ネットワークも見る", None),
     "popupNetAskSites": ("Chrome asks to let SegVue see these sites: $SITES$", "Chrome이 SegVue가 이 사이트들을 볼 수 있게 허용할지 물어요: $SITES$", "SegVue がこれらのサイトを見られるよう Chrome が許可を求めます: $SITES$", {"sites": 1}),
+    "popupNetEnded": ("The network watch ended. You can start it again.", "네트워크 관찰이 끝났어요. 다시 시작할 수 있어요.", "ネットワークの観察が終わりました。もう一度始められます。", None),
     "popupNetDenied": ("Not allowed, so the network isn't watched.", "허용하지 않아서 네트워크는 보지 않아요.", "許可されなかったため、ネットワークは見ません。", None),
     "popupNetWaiting": ("Watching the page's stream requests from now on.", "지금부터 페이지의 스트림 요청을 지켜봐요.", "今からページのストリーム要求を見ます。", None),
     "popupNetFigures": ("Requests $COUNT$ · failed $FAILED$", "요청 $COUNT$개 · 실패 $FAILED$개", "要求 $COUNT$件 · 失敗 $FAILED$件", {"count": 1, "failed": 2}),

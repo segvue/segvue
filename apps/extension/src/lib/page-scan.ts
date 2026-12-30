@@ -1,6 +1,6 @@
 import { pageStreams, type PageScan, type PageStreams } from '@segvue/core';
-import { NET_WATCH_MESSAGE, WATCH_STATUS, type NetWatchMessage } from './net-watch';
-import { isPageStatus, type NetView, type PageStatus, type StopResult } from './tab-watch';
+import { isPageStatus, NET_ANSWER, NET_ASK, RESUME_WATCH, STOP_WATCH, WATCH_STATUS, type PageStatus } from './net-watch';
+import type { StopResult } from './tab-watch';
 
 /**
  * Reads, inside the page, what pageStreams (core) needs: its video elements
@@ -66,39 +66,40 @@ export async function watchTab(tab: { id?: number; url?: string }): Promise<bool
   }
 }
 
+/** A message to the page's watch in the tab's top frame, and its answer; undefined when none comes in time. */
+function tellPage(tabId: number, message: object): Promise<unknown> {
+  const answer = browser.tabs.sendMessage(tabId, message, { frameId: 0 }).catch(() => undefined);
+  const late = new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 2000));
+  return Promise.race([answer, late]);
+}
+
 /**
- * Stops the watch on the tab. The background ends its network watch and
- * badge, then tells the page's watch, which alone keeps the stop (until the
- * tab loads another page or the person starts it again): 'kept' only once
- * the page said it stopped.
+ * Stops the watch on the tab. The page's watch stops itself and drops its
+ * port, which ends everything the background did for it; it keeps the stop
+ * until the tab loads another page or the person starts it again. 'kept'
+ * only once the page said it stopped.
  */
 export async function stopWatch(tabId: number): Promise<StopResult> {
-  try {
-    const answer = await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'stop', tabId } satisfies NetWatchMessage);
-    return answer === 'kept' ? 'kept' : 'failed';
-  } catch {
-    // The background never got it: nothing was stopped.
-    return 'failed';
-  }
+  return (await tellPage(tabId, { type: STOP_WATCH })) === true ? 'kept' : 'failed';
 }
 
 /** Starts the watch again on a tab the person stopped it on: the page's watch takes it, or a new one starts. */
 export async function resumeWatch(tab: { id?: number; url?: string }): Promise<boolean> {
   if (tab.id === undefined) return false;
-  const taken = await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'resume', tabId: tab.id } satisfies NetWatchMessage).catch(() => false);
-  return taken === true || watchTab(tab);
+  return (await tellPage(tab.id, { type: RESUME_WATCH })) === true || watchTab(tab);
 }
 
 /** What the page's watch in the tab holds; null when no watch runs there (or it doesn't answer). */
 export async function pageStatus(tabId: number): Promise<PageStatus | null> {
-  const answer = browser.tabs.sendMessage(tabId, { type: WATCH_STATUS }, { frameId: 0 }).catch(() => null);
-  const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000));
-  const status = await Promise.race([answer, late]);
+  const status = await tellPage(tabId, { type: WATCH_STATUS });
   return isPageStatus(status) ? status : null;
 }
 
-/** The background's copy of the tab's network watch; none when it can't be asked. */
-export async function netView(tabId: number): Promise<NetView> {
-  const answer = (await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'status', tabId } satisfies NetWatchMessage).catch(() => null)) as NetView | null;
-  return answer && typeof answer === 'object' && 'net' in answer ? answer : { net: 'off', watch: null };
+/** Tells the page's watch the person asked to watch the network too, and then Chrome's answer to the prompt. */
+export function netAsk(tabId: number, patterns: string[]): Promise<unknown> {
+  return tellPage(tabId, { type: NET_ASK, patterns });
+}
+
+export function netAnswer(tabId: number, granted: boolean): Promise<unknown> {
+  return tellPage(tabId, { type: NET_ANSWER, granted });
 }
