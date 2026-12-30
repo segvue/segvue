@@ -1,5 +1,5 @@
 import { GOAL_KEY, isNetRequestMessage, PAGE_REPORT, PageWatcher } from '@/src/lib/page-watch';
-import { STOP_WATCH } from '@/src/lib/net-watch';
+import { NET_ENDED, STOP_WATCH } from '@/src/lib/net-watch';
 
 /**
  * Injected into the tab the popup was opened on (scripting.executeScript, in
@@ -44,6 +44,7 @@ export default defineUnlistedScript(() => {
   const onMessage = (message: unknown, sender: Browser.runtime.MessageSender, sendResponse: (r: unknown) => void) => {
     if (sender.id !== browser.runtime.id || sender.tab) return false;
     if (isNetRequestMessage(message)) watcher.addRequest(message.request);
+    else if ((message as { type?: unknown } | null)?.type === NET_ENDED) watcher.endNetwork();
     else if ((message as { type?: unknown } | null)?.type === STOP_WATCH) {
       watcher.stop();
       browser.runtime.onMessage.removeListener(onMessage);

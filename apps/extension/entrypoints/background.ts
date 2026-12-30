@@ -4,7 +4,7 @@ import { PageReports } from '@/src/lib/page-reports';
 import { NET_REQUEST, NET_WATCH_PREFIX, PAGE_REPORT_PREFIX } from '@/src/lib/page-report';
 import { RequestTracker } from '@/src/lib/web-requests';
 import { ManifestBodies, readTextCapped, TabOrder } from '@/src/lib/manifest-bodies';
-import { isNetWatchMessage, NetWatches, parseRefetch, REFETCH_KEY, TabWatchState, WATCH_OFF_PREFIX } from '@/src/lib/net-watch';
+import { isNetWatchMessage, NET_ENDED, NetWatches, parseRefetch, REFETCH_KEY, TabWatchState, WATCH_OFF_PREFIX } from '@/src/lib/net-watch';
 
 const MENU_ID = 'segvue-open-link';
 const LINK_PATTERNS = ['*://*/*.m3u8*', '*://*/*.m3u*', '*://*/*.mpd*', '*://*/*.MPD*', '*://*/*.M3U8*'];
@@ -128,6 +128,9 @@ export default defineBackground(() => {
     tracker.dropTab(tabId);
     order.drop(tabId);
     bodies.dropTab(tabId);
+    // The page's watch drops its network reading, so the popup and the badge stop showing it.
+    const documentId = state.documents.get(tabId);
+    browser.tabs.sendMessage(tabId, { type: NET_ENDED }, documentId ? { documentId } : { frameId: 0 }).catch(() => undefined);
   }
   /** Drops what is on its way for a tab and its reading and badge: a stop, a page load or the tab closing. */
   function forget(tabId: number): void {
