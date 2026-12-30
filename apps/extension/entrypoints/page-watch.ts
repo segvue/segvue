@@ -43,9 +43,10 @@ export default defineUnlistedScript(() => {
   // sites; and the popup's stop, after which nothing is read or sent until the popup starts a new watch.
   const onMessage = (message: unknown, sender: Browser.runtime.MessageSender, sendResponse: (r: unknown) => void) => {
     if (sender.id !== browser.runtime.id || sender.tab) return false;
-    if (isNetRequestMessage(message)) watcher.addRequest(message.request);
-    else if ((message as { type?: unknown } | null)?.type === NET_ENDED) watcher.endNetwork();
-    else if ((message as { type?: unknown } | null)?.type === STOP_WATCH) {
+    const m = message as { type?: unknown; watch?: unknown } | null;
+    if (isNetRequestMessage(message)) watcher.addRequest(message.request, message.watch);
+    else if (m?.type === NET_ENDED && typeof m.watch === 'string') watcher.endNetwork(m.watch);
+    else if (m?.type === STOP_WATCH) {
       watcher.stop();
       browser.runtime.onMessage.removeListener(onMessage);
       browser.storage.onChanged.removeListener(onGoal);

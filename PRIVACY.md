@@ -13,7 +13,7 @@ SegVue is a browser extension that plays HLS and DASH streams and shows how they
 ## What stays on your computer
 
 - **Settings and recent streams.** The addresses of the last 10 streams you opened and your settings are kept in the browser's extension storage on your computer. You can remove recent streams in the popup, turn the list off in Settings, or remove all data by removing the extension.
-- **Measurements.** Segment timings, buffer levels and other measurements exist only in the open player page or DevTools panel, and are gone when you close it, unless you export them. The reading of a page you watch from the popup (below) is kept in the browser's session storage until that tab closes or loads another page; it holds the page address without its query or fragment, the verdict's headlines and a few rounded figures, and no request address.
+- **Measurements.** Segment timings, buffer levels and other measurements exist only in the open player page or DevTools panel, and are gone when you close it, unless you export them. The reading of a page you watch from the popup (below) is kept in the browser's session storage until that tab closes or loads another page; it holds the page address without its query or fragment, the verdict's headlines and a few rounded figures, and no request address. Beside it SegVue keeps, for that tab, whether you stopped the watch and, while you watch its network, the sites you let it see and since when.
 - **Exports.** JSON and CSV files are saved only when you press an export button, to the place your browser saves downloads. Exported files and saved sessions leave out each address's query and fragment, where signed tokens usually sit, unless you turn on "Keep tokens in exported files" in Settings. A token written inside the path stays. A key written inline in a playlist (a data: address) is shown and exported as hidden. SegVue omits the playlist text from the file if it detects possible credentials after cleaning or cannot read the text safely.
 - **Saved sessions.** When you press Save in the player, or open session files on the compare page, the session's stream address, figures and a thinned-out buffer and bitrate series (up to 50 sessions) are kept in the browser's extension storage on your computer. Request headers and license servers are not part of them. You can remove each one on the compare page.
 
@@ -61,7 +61,7 @@ SegVue는 HLS·DASH 스트림을 재생하고 불러오는 과정을 보여 주�
 - DevTools 패널은 응답 헤더 중 캐시·CDN 관련 헤더(X-Cache, Age, Cache-Control 등)만 메모리에 두고 쿠키는 읽지 않아요. 검사 중인 페이지의 video 요소 상태(버퍼, 끊김, 영상 크기, 누락 프레임)를 1초마다 읽고, 끊김을 세려고 그 요소에 이벤트 리스너 몇 개를 붙여요. 페이지의 다른 내용은 읽지 않고 어디로도 보내지 않아요.
 - 팝업에서 페이지를 보면: 탭에서 팝업을 열면 그 페이지의 스트림을 찾고, 페이지의 주 영상(재생 이벤트, 버퍼, 프레임 수, 크기)을 지켜보기 시작해요. 팝업을 열기 전에는 페이지를 읽지 않아요. 탭을 닫거나 다른 페이지로 가거나 팝업에서 "이 페이지 그만 보기"를 누를 때까지 이어져요. 그만 본 페이지는 "이 페이지 보기"를 누를 때까지 다시 보지 않아요.
 - 네트워크는 "네트워크도 보기"를 누를 때만 봐요. 전에 허용한 사이트여도 마찬가지예요. 그 탭의 HLS·DASH 요청(주소, 상태, 시간, 캐시 헤더)만 보고 응답 본문은 읽지 않아요. 세그먼트 길이와 화질을 읽으려고 페이지가 받은 재생 목록을 같은 주소에서 브라우저가 그 사이트에 보내는 쿠키와 함께 한 번 더 받아요. 설정의 "지켜보는 페이지의 재생 목록 다시 받기"로 끌 수 있어요.
-- 이렇게 본 결과는 탭을 닫거나 다른 페이지로 갈 때까지 브라우저의 세션 저장소에만 남아요. 쿼리와 프래그먼트를 뺀 페이지 주소, 판정 제목, 반올림한 수치 몇 개만 남고 요청 주소는 남지 않아요. 다시 받기 요청이 그 사이트로 가는 것 말고는 브라우저 밖으로 나가지 않아요.
+- 이렇게 본 결과는 탭을 닫거나 다른 페이지로 갈 때까지 브라우저의 세션 저장소에만 남아요. 쿼리와 프래그먼트를 뺀 페이지 주소, 판정 제목, 반올림한 수치 몇 개만 남고 요청 주소는 남지 않아요. 그 탭에 대해 관찰을 멈췄는지와, 네트워크를 보는 동안 보도록 허락한 사이트와 시작 시각도 함께 남아요. 다시 받기 요청이 그 사이트로 가는 것 말고는 브라우저 밖으로 나가지 않아요.
 - 권한별 용도는 위 영어 본문의 Permissions 항목과 같아요.
 
 문의: https://github.com/segvue/segvue/issues
@@ -84,7 +84,7 @@ SegVueは、HLS・DASHストリームを再生し、その読み込みの様子�
 - DevToolsパネルはレスポンスヘッダーのうちキャッシュ・CDN関連(X-Cache、Age、Cache-Controlなど)だけをメモリに保持し、Cookieは読みません。検査中のページのvideo要素の状態(バッファー、途切れ、映像サイズ、ドロップフレーム)を1秒ごとに読み、途切れを数えるためにその要素にイベントリスナーをいくつか追加します。ページのほかの内容は読まず、どこにも送信しません。
 - ポップアップでページを見る場合: タブでポップアップを開くと、そのページのストリームを探し、ページのメイン映像(再生イベント、バッファー、フレーム数、サイズ)を見始めます。ポップアップを開く前にページを読むことはありません。タブを閉じるか、別のページに移るか、ポップアップで「このページを見るのをやめる」を押すまで続きます。停止したページは「このページを見る」を押すまで再び見ません。
 - ネットワークは「ネットワークも見る」を押したときだけ見ます。以前に許可したサイトでも同じです。そのタブのHLS・DASH要求(アドレス、状態、時間、キャッシュヘッダー)だけを見て、レスポンス本文は読みません。セグメントの長さと画質を読むため、ページが取得したプレイリストを同じアドレスから、ブラウザがそのサイトに送るCookieとともにもう一度取得します。設定の「見ているページのプレイリストを再取得」でオフにできます。
-- こうして見た結果は、タブを閉じるか別のページに移るまで、ブラウザのセッションストレージにだけ残ります。クエリとフラグメントを除いたページのアドレス、判定の見出し、丸めた数値がいくつか残るだけで、要求アドレスは残りません。再取得の要求がそのサイトに送られることを除き、ブラウザの外には出ません。
+- こうして見た結果は、タブを閉じるか別のページに移るまで、ブラウザのセッションストレージにだけ残ります。クエリとフラグメントを除いたページのアドレス、判定の見出し、丸めた数値がいくつか残るだけで、要求アドレスは残りません。そのタブで観察を止めたかどうかと、ネットワークを見ている間は見ることを許可したサイトと開始時刻も一緒に残ります。再取得の要求がそのサイトに送られることを除き、ブラウザの外には出ません。
 - 各権限の用途は、上の英語本文のPermissionsと同じです。
 
 お問い合わせ: https://github.com/segvue/segvue/issues

@@ -604,20 +604,20 @@ test.describe('SegVue in Chromium', () => {
         const { chrome } = globalThis as unknown as { chrome: Chrome };
         return (await chrome.tabs.query({})).find((t) => t.url === url)!.id!;
       }, site.url());
-      const netKey = () =>
+      const record = () =>
         worker.evaluate(async (id) => {
           const { chrome } = globalThis as unknown as { chrome: Chrome };
-          return (await chrome.storage.session.get(`net:${id}`))[`net:${id}`] ?? null;
+          return ((await chrome.storage.session.get(`tab:${id}`))[`tab:${id}`] ?? null) as { watch: string; net: { s: string; id?: string; patterns?: string[] } } | null;
         }, tabId);
       // What the popup tells the background when the button is pressed, and once Chrome answered
-      // (the test site is granted already, so Chrome shows no prompt).
+      // (the test site is granted already, so Chrome shows no prompt). The background answers once the record holds it.
       const popup = await openPage('popup.html');
       const tell = (m: object) => popup.evaluate((msg) => (globalThis as unknown as { chrome: { runtime: { sendMessage(m: object): Promise<unknown> } } }).chrome.runtime.sendMessage(msg).catch(() => undefined), m);
       await tell({ type: 'segvue:netWatch', op: 'ask', tabId, patterns: ['http://127.0.0.1/*'] });
-      await site.waitForTimeout(300);
-      expect(await netKey()).toBeNull();
+      expect((await record())?.net.s).toBe('asking');
       await tell({ type: 'segvue:netWatch', op: 'answer', tabId, granted: true });
-      await expect.poll(netKey).toMatchObject({ patterns: ['http://127.0.0.1/*'] });
+      expect((await record())?.net).toMatchObject({ s: 'on', patterns: ['http://127.0.0.1/*'] });
+      const watchId = (await record())!.net.id;
       // What the popup does on opening: start the watch.
       await worker.evaluate(async (id) => {
         const { chrome } = globalThis as unknown as { chrome: Chrome };
@@ -645,34 +645,43 @@ test.describe('SegVue in Chromium', () => {
       expect(JSON.stringify(kept)).not.toContain('session=DEMO');
       expect(JSON.stringify(kept)).not.toContain('seg_');
 
-      // The network watch ends as when Chrome takes a grant back (the background's recheck drops the mark):
-      // the network reading and its mark go, the video watch stays, and the watch can be asked for again.
-      await worker.evaluate(async (id) => {
-        const { chrome } = globalThis as unknown as { chrome: { storage: { session: { remove(key: string): Promise<void> } } } };
-        await chrome.storage.session.remove(`net:${id}`);
-      }, tabId);
-      await expect.poll(async () => (await read()).network).toBeNull();
-      expect((await read()).report).not.toBeNull();
-      expect((await read()).badge).toBe('');
-      await tell({ type: 'segvue:netWatch', op: 'ask', tabId, patterns: ['http://127.0.0.1/*'] });
-      await tell({ type: 'segvue:netWatch', op: 'answer', tabId, granted: true });
-      await expect.poll(netKey).toMatchObject({ patterns: ['http://127.0.0.1/*'] });
+      // The service worker stops (Chrome does so when it is idle) and starts again: the watch goes on under the same id.
+      const cdp = await context.newCDPSession(popup);
+      const closed = new Promise<void>((resolve) => worker.once('close', () => resolve()));
+      await cdp.send('ServiceWorker.enable');
+      await cdp.send('ServiceWorker.stopAllWorkers');
+      await closed;
+      // A message wakes it; its answer comes once the records were read and the grant checked.
+      const woken = context.waitForEvent('serviceworker');
+      await tell({ type: 'segvue:netWatch', op: 'resume', tabId });
+      const again = await woken;
+      const recordAgain = () =>
+        again.evaluate(async (id) => {
+          const { chrome } = globalThis as unknown as { chrome: Chrome };
+          return ((await chrome.storage.session.get(`tab:${id}`))[`tab:${id}`] ?? null) as { watch: string; net: { s: string; id?: string } } | null;
+        }, tabId);
+      expect((await recordAgain())?.net).toMatchObject({ s: 'on', id: watchId });
+      const readAgain = () =>
+        again.evaluate(async (id) => {
+          const { chrome } = globalThis as unknown as { chrome: Chrome };
+          const items = await chrome.storage.session.get(`page:${id}`);
+          const report = items[`page:${id}`] as { network?: { watch?: string; figures: { requests: number; failed: number } } | null } | undefined;
+          return { report: report ?? null, network: report?.network ?? null, badge: await chrome.action.getBadgeText({ tabId: id }) };
+        }, tabId);
       await site.evaluate(() => (window as unknown as { go(): Promise<void> }).go());
-      await expect.poll(async () => (await read()).network?.figures.failed, { timeout: 10_000 }).toBe(4);
+      await expect.poll(async () => (await readAgain()).network?.figures.failed, { timeout: 10_000 }).toBe(8);
+      expect((await readAgain()).network?.watch).toBe(watchId);
+      expect((await readAgain()).badge).toBe('!');
 
-      // "Stop watching this page": the watch stops, and its reading, badge and request watch go.
-      await popup.evaluate(async (id) => {
-        const { chrome } = globalThis as unknown as { chrome: { tabs: { sendMessage(id: number, m: object, o: object): Promise<unknown> } } };
-        await chrome.tabs.sendMessage(id, { type: 'segvue:stopWatch' }, { frameId: 0 }).catch(() => undefined);
-      }, tabId);
+      // "Stop watching this page": the background stops the page's watch, and its reading, badge and request watch go.
       await tell({ type: 'segvue:netWatch', op: 'stop', tabId });
-      await expect.poll(async () => (await read()).report).toBeNull();
-      expect((await read()).badge).toBe('');
-      expect(await netKey()).toBeNull();
+      await expect.poll(async () => (await readAgain()).report).toBeNull();
+      expect((await readAgain()).badge).toBe('');
+      expect((await recordAgain())).toMatchObject({ watch: 'off', net: { s: 'none' } });
       // Nothing comes back from the stopped page.
       await site.evaluate(() => (window as unknown as { go(): Promise<void> }).go());
       await site.waitForTimeout(3000);
-      expect((await read()).report).toBeNull();
+      expect((await readAgain()).report).toBeNull();
     });
   });
 });

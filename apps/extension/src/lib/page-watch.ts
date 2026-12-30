@@ -84,6 +84,8 @@ export class PageWatcher {
   private unlisten: (() => void) | null = null;
   /** Wall-clock time of the last check, when the address was still the one being watched. */
   private lastCheckWall = -Infinity;
+  /** The network watch the requests read belong to, from the background; a request of another one starts the reading over. */
+  private netWatch: string | null = null;
   /** The requests that came lately, with when they came. */
   private recent: Array<{ request: NetRequest; came: number }> = [];
 
@@ -162,21 +164,32 @@ export class PageWatcher {
   }
 
   /**
-   * The network watch ended (a site's grant was taken back): its reading
-   * goes, so neither the popup nor the badge goes on showing it; the video
-   * watch goes on. Requests from before now are never read again.
+   * A network watch ended (a site's grant was taken back): its reading goes;
+   * the video watch goes on. The background leaves that reading out anyway
+   * (it carries the old watch's id), so this only keeps the page's own copy
+   * from growing. Requests from before now are never read again.
    */
-  endNetwork(): void {
-    if (this.stopped) return;
-    this.net.reset();
-    this.recent = [];
+  endNetwork(watch: string): void {
+    if (this.stopped || watch !== this.netWatch) return;
+    this.dropNetwork();
     this.netSince = this.wall();
     this.report(true);
   }
 
-  /** A stream request the page made, from the background. */
-  addRequest(request: NetRequest): void {
+  private dropNetwork(): void {
+    this.net.reset();
+    this.recent = [];
+    this.netWatch = null;
+  }
+
+  /** A stream request the page made, from the background, with the network watch it was seen under. */
+  addRequest(request: NetRequest, watch: string): void {
     if (this.stopped || request.startedAt < this.netSince) return;
+    // A newer network watch (an end this page didn't hear of, then a new one): what was read under the one before goes.
+    if (watch !== this.netWatch) {
+      if (this.netWatch !== null) this.dropNetwork();
+      this.netWatch = watch;
+    }
     const came = this.wall();
     this.recent = this.recent.filter((x) => came - x.came <= RECENT_MS);
     this.recent.push({ request, came });
@@ -209,7 +222,8 @@ export class PageWatcher {
     const s = snap.summary;
     if (s.requestCount === 0) return null;
     const e = evaluateNetwork(s, resolveNetworkGoal(this.goal, s.streamLive), snap.requests);
-    return netReport(s, e.verdict.state, e.verdict.findings);
+    const report = netReport(s, e.verdict.state, e.verdict.findings);
+    return report && this.netWatch !== null ? { watch: this.netWatch, ...report } : report;
   }
 
   private flush(): void {

@@ -1,13 +1,14 @@
 import { render } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { isStreamUrl, type PageStream } from '@segvue/core';
 import { initLanguage, t, type MessageKey } from '@/src/lib/i18n';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { playerUrl, removeRecent } from '@/src/lib/recent';
 import { resumeWatch, scanTab, stopWatch, watchTab, type TabScan } from '@/src/lib/page-scan';
-import { NET_WATCH_MESSAGE, watchOffKey, type NetWatchMessage } from '@/src/lib/net-watch';
-import { netWatchKey, pageReportKey, sitePattern, type NetReport, type PageReport } from '@/src/lib/page-report';
+import { NET_WATCH_MESSAGE, type NetWatchMessage } from '@/src/lib/net-watch';
+import { pageReportKey, sitePattern, type NetReport, type PageReport } from '@/src/lib/page-report';
+import { netStatus, parseRecord, tabKey, viewOf, type TabRecord } from '@/src/lib/tab-watch';
 import { chipKey, lineText } from '@/src/components/Verdict';
 import { formatBitrate, formatDuration, formatMs, formatPercent, formatResolution } from '@/src/lib/format';
 import { recentStreams } from '@/src/lib/settings';
@@ -56,43 +57,56 @@ type NetWatch = 'off' | 'on' | 'denied';
 const tellBackground = (m: NetWatchMessage) => void browser.runtime.sendMessage(m).catch(() => undefined);
 
 /**
- * Whether the page's stream requests are watched. They are only once the
- * person presses the button, even on sites Chrome already lets SegVue see,
- * and only those made after that. The background keeps the state: it starts
- * the watch when Chrome grants the sites (also if the popup closed during the
- * prompt) and ends it when a grant is taken back.
+ * The tab's record and its last reading, as the background keeps them (the
+ * popup only reads them). Null until both were read; a record that can't be
+ * read is a fresh tab's.
  */
-function useNetWatch(tab: Tab, origins: readonly string[] | null): [NetWatch | null, () => void] {
-  const [state, setState] = useState<NetWatch | null>(null);
-  const patterns = (origins ?? []).map(sitePattern).filter((p): p is string => p !== null);
-  const key = tab.id === undefined ? null : netWatchKey(tab.id);
+function useTabState(tabId: number | undefined): { rec: TabRecord; report: PageReport | null } | null {
+  const [state, setState] = useState<{ rec: TabRecord; report: PageReport | null } | null>(null);
   useEffect(() => {
-    if (!key || origins === null) return;
-    const read = (raw: unknown) => setState((was) => (raw ? 'on' : was === 'denied' ? 'denied' : 'off'));
-    void browser.storage.session.get(key).then((items) => read(items[key]), () => setState('off'));
+    if (tabId === undefined) return;
+    const recKey = tabKey(tabId);
+    const reportKey = pageReportKey(tabId);
+    let rec: TabRecord | null = null;
+    let report: PageReport | null = null;
+    const readReport = (raw: unknown) => (raw && typeof raw === 'object' ? (raw as PageReport) : null);
+    void browser.storage.session.get([recKey, reportKey]).then(
+      (items) => {
+        rec = parseRecord(items[recKey]);
+        report = readReport(items[reportKey]);
+        setState({ rec, report });
+      },
+      () => setState({ rec: parseRecord(null), report: null }),
+    );
     const onChanged = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-      if (area === 'session' && key in changes) read(changes[key]?.newValue);
+      if (area !== 'session' || !(recKey in changes || reportKey in changes)) return;
+      if (recKey in changes) rec = parseRecord(changes[recKey]?.newValue);
+      if (reportKey in changes) report = readReport(changes[reportKey]?.newValue);
+      if (rec) setState({ rec, report });
     };
     browser.storage.onChanged.addListener(onChanged);
     return () => browser.storage.onChanged.removeListener(onChanged);
-  }, [key, origins === null]);
-  const ask = () => {
-    if (tab.id === undefined || !patterns.length) return;
-    const tabId = tab.id;
-    // Told first, so the background can follow Chrome's answer if the popup closes during the prompt.
-    tellBackground({ type: NET_WATCH_MESSAGE, op: 'ask', tabId, patterns });
-    browser.permissions.request({ origins: patterns }).then(
-      (granted) => {
-        tellBackground({ type: NET_WATCH_MESSAGE, op: 'answer', tabId, granted });
-        if (!granted) setState('denied');
-      },
-      () => {
-        tellBackground({ type: NET_WATCH_MESSAGE, op: 'answer', tabId, granted: false });
-        setState('denied');
-      },
-    );
-  };
-  return [state, ask];
+  }, [tabId]);
+  return state;
+}
+
+/**
+ * Asks to watch the page's stream requests. They are only once the person
+ * presses the button, even on sites Chrome already lets SegVue see, and only
+ * those made after that. The background starts the watch when Chrome grants
+ * the sites (also if the popup closed during the prompt) and ends it when a
+ * grant is taken back.
+ */
+function askNetWatch(tab: Tab, origins: readonly string[] | null): void {
+  const patterns = (origins ?? []).map(sitePattern).filter((p): p is string => p !== null);
+  if (tab.id === undefined || !patterns.length) return;
+  const tabId = tab.id;
+  // Told first, so the background can follow Chrome's answer if the popup closes during the prompt.
+  tellBackground({ type: NET_WATCH_MESSAGE, op: 'ask', tabId, patterns });
+  browser.permissions.request({ origins: patterns }).then(
+    (granted) => tellBackground({ type: NET_WATCH_MESSAGE, op: 'answer', tabId, granted }),
+    () => tellBackground({ type: NET_WATCH_MESSAGE, op: 'answer', tabId, granted: false }),
+  );
 }
 
 const hostOf = (origin: string): string => {
@@ -160,33 +174,21 @@ function NetworkPart({ net, watch, origins, onAsk }: { net: NetReport | null | u
  * toolbar badge shows when something is wrong.
  */
 function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] | null }) {
-  const [report, setReport] = useState<PageReport | null>(null);
   const [started, setStarted] = useState<boolean | null>(null);
+  const tabState = useTabState(tab.id);
   // The person stopped the watch on this page: it stays stopped until they start it again.
-  const [off, setOff] = useState<boolean | null>(null);
-  const [net, askNet] = useNetWatch(tab, origins);
+  const off = tabState ? tabState.rec.watch === 'off' : null;
+  const report = tabState ? viewOf(tabState.rec, tabState.report) : null;
+  const net: NetWatch | null = tabState && origins !== null ? netStatus(tabState.rec) : null;
+  const askNet = () => askNetWatch(tab, origins);
+  // Opening the popup starts the watch on the page, unless the person stopped it there.
+  const opened = useRef(false);
   useEffect(() => {
-    const id = tab.id;
-    if (id === undefined) return;
-    const key = pageReportKey(id);
-    const read = (raw: unknown) => setReport(raw && typeof raw === 'object' ? (raw as PageReport) : null);
-    void browser.storage.session.get(key).then((items) => read(items[key]), () => undefined);
-    const onChanged = (changes: Record<string, { newValue?: unknown }>, area: string) => {
-      if (area === 'session' && key in changes) read(changes[key]?.newValue);
-    };
-    browser.storage.onChanged.addListener(onChanged);
-    const offKey = watchOffKey(id);
-    void browser.storage.session.get(offKey).then(
-      (items) => {
-        const isOff = !!items[offKey];
-        setOff(isOff);
-        if (!isOff) void watchTab(tab).then(setStarted);
-        else setStarted(true);
-      },
-      () => setOff(false),
-    );
-    return () => browser.storage.onChanged.removeListener(onChanged);
-  }, [tab.id]);
+    if (opened.current || off === null) return;
+    opened.current = true;
+    if (!off) void watchTab(tab).then(setStarted);
+    else setStarted(true);
+  }, [off]);
   if (started === false) return null;
   if (off) {
     return (
@@ -196,10 +198,7 @@ function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] 
         <button
           type="button"
           class="page-watch-ask"
-          onClick={() => {
-            setOff(false);
-            void resumeWatch(tab).then(setStarted);
-          }}
+          onClick={() => void resumeWatch(tab).then(setStarted)}
         >
           {t('popupWatchResume')}
         </button>
@@ -240,12 +239,7 @@ function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] 
         <button
           type="button"
           class="link page-watch-stop"
-          onClick={() => {
-            const id = tab.id!;
-            setOff(true);
-            setReport(null);
-            void stopWatch(id);
-          }}
+          onClick={() => void stopWatch(tab.id!)}
         >
           {t('popupWatchStop')}
         </button>

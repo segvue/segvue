@@ -39,8 +39,8 @@ interface Pending {
   range?: { start: number; end: number | null };
   cmcd?: Record<string, string>;
   fromCache: boolean;
-  /** The tab's watch generation when the request started; null when it couldn't be told yet. */
-  gen: number | null;
+  /** The tab's network watch the request belongs to; null while it can't be told yet (tentative). */
+  watch: string | null;
   /**
    * Started while the background was still reading which tabs are watched:
    * only its timings are kept (no address, no headers) until that is known,
@@ -66,24 +66,24 @@ function cmcdOf(list: readonly HeaderLike[]): Record<string, string> | undefined
 }
 
 /**
- * Whether a tab's requests are wanted, asked as each request starts: a
- * generation number while the tab is watched, null when it isn't (the request
+ * Whether a tab's requests are wanted, asked as each request starts: the id of
+ * the tab's network watch while it is watched, null when it isn't (the request
  * isn't kept at all), or undefined when it can't be told yet (the background
- * is still reading its state: only the request's timings are kept, and it is
- * judged at its next event).
+ * is still reading its state: only the request's timings are kept, no address
+ * and no headers, and it is judged at its next event).
  */
-export type WatchGeneration = (tabId: number) => number | null | undefined;
+export type WatchOf = (tabId: number) => string | null | undefined;
 
 export class RequestTracker {
   private readonly pending = new Map<string, Pending>();
 
   /**
    * `done` gets each finished stream request with the tab it came from and the
-   * tab's watch generation when it started (null when that wasn't known).
+   * network watch it belongs to.
    */
   constructor(
-    private readonly done: (tabId: number, request: NetRequest, gen: number | null) => void,
-    private readonly watching: WatchGeneration = () => 0,
+    private readonly done: (tabId: number, request: NetRequest, watch: string) => void,
+    private readonly watching: WatchOf = () => 'w',
   ) {}
 
   get size(): number {
@@ -94,10 +94,10 @@ export class RequestTracker {
     // Requests that aren't a tab's (the extension's own, a service worker's) are left out.
     if (d.tabId < 0) return;
     // A tab nobody asked to watch: nothing of its requests is kept, not even for a moment.
-    const gen = this.watching(d.tabId);
-    if (gen === null) return;
-    const tentative = gen === undefined;
-    this.pending.set(d.requestId, { url: tentative ? '' : d.url, tabId: d.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false, gen: gen ?? null, tentative });
+    const watch = this.watching(d.tabId);
+    if (watch === null) return;
+    const tentative = watch === undefined;
+    this.pending.set(d.requestId, { url: tentative ? '' : d.url, tabId: d.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false, watch: watch ?? null, tentative });
     while (this.pending.size > MAX_PENDING) this.pending.delete(this.pending.keys().next().value as string);
   }
 
@@ -110,13 +110,14 @@ export class RequestTracker {
     const p = this.pending.get(d.requestId);
     if (!p) return null;
     if (!p.tentative) return p;
-    const gen = this.watching(p.tabId);
-    if (gen === undefined) return 'hold';
-    if (gen === null) {
+    const watch = this.watching(p.tabId);
+    if (watch === undefined) return 'hold';
+    if (watch === null) {
       this.pending.delete(d.requestId);
       return null;
     }
     p.tentative = false;
+    p.watch = watch;
     p.url = d.url;
     return p;
   }
@@ -175,7 +176,7 @@ export class RequestTracker {
     p.status = d.statusCode;
     p.fromCache = d.fromCache;
     this.finish(d.requestId, p, d.timeStamp, false);
-    this.pending.set(d.requestId, { url: d.redirectUrl, tabId: p.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false, gen: p.gen, tentative: false });
+    this.pending.set(d.requestId, { url: d.redirectUrl, tabId: p.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false, watch: p.watch, tentative: false });
   }
 
   completed(d: Completed): void {
@@ -240,6 +241,6 @@ export class RequestTracker {
       ...(Object.keys(responseHeaders).length ? { responseHeaders } : {}),
       ...(cancelled ? { cancelled: true } : {}),
     };
-    this.done(p.tabId, request, p.gen);
+    if (p.watch !== null) this.done(p.tabId, request, p.watch);
   }
 }
