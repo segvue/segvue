@@ -1,5 +1,5 @@
 import { pageStreams, type PageScan, type PageStreams } from '@segvue/core';
-import { NET_WATCH_MESSAGE, STOP_WATCH, type NetWatchMessage } from './net-watch';
+import { NET_WATCH_MESSAGE, type NetWatchMessage } from './net-watch';
 
 /**
  * Reads, inside the page, what pageStreams (core) needs: its video elements
@@ -66,12 +66,12 @@ export async function watchTab(tab: { id?: number; url?: string }): Promise<bool
 }
 
 /**
- * Stops the watch on the tab: the page's watch stops reading, and the
- * background drops its reading, its badge and its request watch, and keeps it
- * stopped until the tab loads another page or the person starts it again.
+ * Stops the watch on the tab. The background, which keeps the tab's record,
+ * tells the page's watch to stop and drops its reading, its badge and its
+ * request watch, and keeps it stopped until the tab loads another page or the
+ * person starts it again.
  */
 export async function stopWatch(tabId: number): Promise<void> {
-  await browser.tabs.sendMessage(tabId, { type: STOP_WATCH }, { frameId: 0 }).catch(() => undefined);
   await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'stop', tabId } satisfies NetWatchMessage).catch(() => undefined);
 }
 

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageWatcher } from '../src/lib/page-watch';
-import { badgeFor, isPageReportMessage, PAGE_REPORT, pageReportKey, type PageReport } from '../src/lib/page-report';
-import { PageReports } from '../src/lib/page-reports';
+import { badgeFor, isPageReportMessage, PAGE_REPORT, type PageReport } from '../src/lib/page-report';
 import { FakeVideo, fakeDocument } from './fake-video';
 
 let t = 0;
@@ -122,8 +121,8 @@ describe('the page watch with stream requests', () => {
     v.bufferEnd = 20;
     const { w, last } = setup([v]);
     expect(last().network).toBeNull();
-    for (let i = 0; i < 6; i += 1) w.addRequest(seg(i));
-    for (let i = 6; i < 10; i += 1) w.addRequest(seg(i, 404));
+    for (let i = 0; i < 6; i += 1) w.addRequest(seg(i), 'w1');
+    for (let i = 6; i < 10; i += 1) w.addRequest(seg(i, 404), 'w1');
     pass(2000, () => {
       v.currentTime += 0.5;
       v.bufferEnd += 0.5;
@@ -143,9 +142,9 @@ describe('the page watch with stream requests', () => {
     v.currentTime = 3;
     const { w, last } = setup([v]);
     const at = (i: number) => 1_000_000 + i * 1000;
-    w.addRequest({ ...seg(0), url: 'https://cdn.example/live/master.m3u8', mimeType: '', startedAt: at(0), content: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720\n720p.m3u8\n' });
-    w.addRequest({ ...seg(0), url: 'https://cdn.example/live/720p.m3u8', mimeType: '', startedAt: at(1), content: '#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nseg_5.ts\n#EXT-X-ENDLIST\n' });
-    w.addRequest({ ...seg(5), startedAt: at(2) });
+    w.addRequest({ ...seg(0), url: 'https://cdn.example/live/master.m3u8', mimeType: '', startedAt: at(0), content: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720\n720p.m3u8\n' }, 'w1');
+    w.addRequest({ ...seg(0), url: 'https://cdn.example/live/720p.m3u8', mimeType: '', startedAt: at(1), content: '#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nseg_5.ts\n#EXT-X-ENDLIST\n' }, 'w1');
+    w.addRequest({ ...seg(5), startedAt: at(2) }, 'w1');
     pass(2000);
     expect(last().network?.figures.received).toEqual({ width: 1280, height: 720, bitrate: 2_000_000, switches: 0, downswitches: 0 });
   });
@@ -155,7 +154,7 @@ describe('the page watch with stream requests', () => {
     v.play();
     v.currentTime = 3;
     const { w, last, go } = setup([v]);
-    w.addRequest(seg(0, 404));
+    w.addRequest(seg(0, 404), 'w1');
     pass(2000);
     expect(last().network?.figures.requests).toBe(1);
     go('https://site.example/other');
@@ -193,11 +192,11 @@ describe('the watch keeps pages apart', () => {
     const sawOld = 1_000_000 + t;
     const req = (url: string, startedAt: number) => ({ url, status: 200, mimeType: '', startedAt, time: 100, timings: {}, bytes: 0, content: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=640x360\n360p.m3u8\n' });
     // Started on the old page.
-    w.addRequest(req('https://cdn.example/a/master.m3u8', sawOld - 300));
+    w.addRequest(req('https://cdn.example/a/master.m3u8', sawOld - 300), 'w1');
     pass(500);
     go('https://site.example/other');
     // The new page's playlist, started and finished before the watch's next check saw the change.
-    w.addRequest(req('https://cdn.example/b/master.m3u8', 1_000_000 + t + 100));
+    w.addRequest(req('https://cdn.example/b/master.m3u8', 1_000_000 + t + 100), 'w1');
     pass(1500);
     expect(last().network?.figures.requests).toBe(1);
   });
@@ -220,11 +219,11 @@ describe('the watch keeps pages apart', () => {
     w.start();
     pass(800);
     const req = (startedAt: number) => ({ url: 'https://cdn.example/s/seg_1.ts', status: 404, mimeType: 'video/mp2t', startedAt, time: 100, timings: {}, bytes: 0 });
-    w.addRequest(req(1_000_000 + t - 100));
+    w.addRequest(req(1_000_000 + t - 100), 'w1');
     href = 'https://site.example/b';
     navigate();
-    w.addRequest(req(1_000_000 + t - 50));
-    w.addRequest(req(1_000_000 + t + 10));
+    w.addRequest(req(1_000_000 + t - 50), 'w1');
+    w.addRequest(req(1_000_000 + t + 10), 'w1');
     pass(2000);
     expect(reports.at(-1)!.page).toBe('https://site.example/b');
     expect(reports.at(-1)!.network?.figures.requests).toBe(1);
@@ -241,16 +240,41 @@ describe('the watch keeps pages apart', () => {
       v.bufferEnd += 0.5;
     };
     const { w, last } = setup([v]);
-    for (let i = 0; i < 4; i += 1) w.addRequest({ url: `https://cdn.example/s/seg_${i}.ts`, status: 404, mimeType: 'video/mp2t', startedAt: 1_000_000 + t, time: 50, timings: {}, bytes: 0 });
+    for (let i = 0; i < 4; i += 1) w.addRequest({ url: `https://cdn.example/s/seg_${i}.ts`, status: 404, mimeType: 'video/mp2t', startedAt: 1_000_000 + t, time: 50, timings: {}, bytes: 0 }, 'w1');
     pass(2000, play);
     expect(badgeFor(last()).text).toBe('!');
-    w.endNetwork();
+    w.endNetwork('w1');
     expect(last().network).toBeNull();
     expect(last().video).toBe(true);
     expect(badgeFor(last()).text).toBe('');
     // A request that started before the end, passed on late, isn't read.
-    w.addRequest({ url: 'https://cdn.example/s/seg_9.ts', status: 404, mimeType: 'video/mp2t', startedAt: 1_000_000 + t - 10, time: 50, timings: {}, bytes: 0 });
+    w.addRequest({ url: 'https://cdn.example/s/seg_9.ts', status: 404, mimeType: 'video/mp2t', startedAt: 1_000_000 + t - 10, time: 50, timings: {}, bytes: 0 }, 'w1');
     pass(2000, play);
+    expect(last().network).toBeNull();
+  });
+
+  it('names the network watch its reading belongs to, and starts over on a newer one it never heard end', () => {
+    const v = new FakeVideo();
+    v.play();
+    v.currentTime = 3;
+    v.bufferEnd = 20;
+    const play = () => {
+      v.currentTime += 0.5;
+      v.bufferEnd += 0.5;
+    };
+    const { w, last } = setup([v]);
+    const req = (i: number, status: number) => ({ url: `https://cdn.example/s/seg_${i}.ts`, status, mimeType: 'video/mp2t', startedAt: 1_000_000 + t + i, time: 50, timings: {}, bytes: 0 });
+    for (let i = 0; i < 4; i += 1) w.addRequest(req(i, 404), 'w1');
+    pass(2000, play);
+    expect(last().network).toMatchObject({ watch: 'w1', figures: { failed: 4 } });
+    // The end of w1 never reached this page; the next requests come under w2: the failures of w1 aren't counted.
+    for (let i = 10; i < 12; i += 1) w.addRequest(req(i, 200), 'w2');
+    pass(2000, play);
+    expect(last().network).toMatchObject({ watch: 'w2', figures: { requests: 2, failed: 0 } });
+    // An end of an older watch, heard late, leaves the reading of the newer one.
+    w.endNetwork('w1');
+    expect(last().network).toMatchObject({ watch: 'w2' });
+    w.endNetwork('w2');
     expect(last().network).toBeNull();
   });
 
@@ -294,7 +318,7 @@ describe('the watch keeps pages apart', () => {
     v.play();
     v.currentTime = 3;
     const { w, last } = setup([v], 'https://site.example/watch?session=DEMO#t=1');
-    for (let i = 0; i < 4; i += 1) w.addRequest({ url: `https://cdn.example/s/seg_${i}.ts?token=EXAMPLE`, status: 403, mimeType: 'video/mp2t', startedAt: 1_000_000 + i, time: 50, timings: {}, bytes: 0 });
+    for (let i = 0; i < 4; i += 1) w.addRequest({ url: `https://cdn.example/s/seg_${i}.ts?token=EXAMPLE`, status: 403, mimeType: 'video/mp2t', startedAt: 1_000_000 + i, time: 50, timings: {}, bytes: 0 }, 'w1');
     pass(2000);
     const text = JSON.stringify(last());
     expect(last().page).toBe('https://site.example/watch');
@@ -311,7 +335,7 @@ describe('the watch keeps pages apart', () => {
     w.stop();
     const n = reports.length;
     w.setGoal('live');
-    w.addRequest({ url: 'https://cdn.example/s/seg_1.ts', status: 404, mimeType: 'video/mp2t', startedAt: 1_000_000, time: 50, timings: {}, bytes: 0 });
+    w.addRequest({ url: 'https://cdn.example/s/seg_1.ts', status: 404, mimeType: 'video/mp2t', startedAt: 1_000_000, time: 50, timings: {}, bytes: 0 }, 'w1');
     pass(4000);
     expect(reports.length).toBe(n);
   });
@@ -335,56 +359,13 @@ describe('the watch keeps pages apart', () => {
   });
 });
 
-describe('page reports in the background', () => {
+describe('page reports', () => {
   const report: PageReport = { page: 'https://site.example/', video: true, state: 'warn', findings: [], figures: null };
 
   it('accepts only well-formed reports from a tab', () => {
     expect(isPageReportMessage({ type: PAGE_REPORT, report })).toBe(true);
     expect(isPageReportMessage({ type: PAGE_REPORT, report: { page: 1 } })).toBe(false);
     expect(isPageReportMessage({ type: 'other', report })).toBe(false);
-  });
-
-  it('keeps the newest report per tab, sets its badge and drops both', async () => {
-    const store = new Map<string, unknown>();
-    const badges = new Map<number, { text: string; color: string }>();
-    const r = new PageReports({
-      store: {
-        set: async (items) => void Object.entries(items).forEach(([k, v]) => store.set(k, v)),
-        remove: async (k) => void store.delete(k),
-      },
-      badge: async (tabId, text, color) => void badges.set(tabId, { text, color }),
-    });
-    expect(r.receive({ type: PAGE_REPORT, report }, undefined)).toBe(false);
-    expect(r.receive({ type: PAGE_REPORT, report }, 7)).toBe(true);
-    await vi.runAllTimersAsync();
-    expect(store.get(pageReportKey(7))).toEqual(report);
-    expect(badges.get(7)?.text).toBe('!');
-    await r.save(7, { ...report, state: 'ok' });
-    expect(badges.get(7)?.text).toBe('');
-    await r.drop(7);
-    expect(store.has(pageReportKey(7))).toBe(false);
-  });
-
-  it("keeps the sender's document, takes only the top frame's report, and none from a stopped tab", async () => {
-    const store = new Map<string, unknown>();
-    let stopped = false;
-    const r = new PageReports({
-      store: {
-        set: async (items) => void Object.entries(items).forEach(([k, v]) => store.set(k, v)),
-        remove: async (k) => void store.delete(k),
-      },
-      badge: async () => undefined,
-      stopped: () => stopped,
-    });
-    expect(r.receive({ type: PAGE_REPORT, report: { ...report, documentId: 'forged' } }, 7, 0, 'DOC1')).toBe(true);
-    await vi.runAllTimersAsync();
-    expect((store.get(pageReportKey(7)) as PageReport).documentId).toBe('DOC1');
-    expect(r.receive({ type: PAGE_REPORT, report }, 7, 3, 'DOC2')).toBe(false);
-    stopped = true;
-    store.clear();
-    r.receive({ type: PAGE_REPORT, report }, 7, 0, 'DOC1');
-    await vi.runAllTimersAsync();
-    expect(store.size).toBe(0);
   });
 
   it('marks only a warning or worse', () => {

@@ -11,9 +11,6 @@ export const PAGE_REPORT = 'segvue:pageReport';
 /** Session-storage key of a tab's latest report. */
 export const PAGE_REPORT_PREFIX = 'page:';
 export const pageReportKey = (tabId: number): string => `${PAGE_REPORT_PREFIX}${tabId}`;
-/** Session-storage key that marks a tab whose stream requests are watched; the background passes them to the tab's watch. */
-export const NET_WATCH_PREFIX = 'net:';
-export const netWatchKey = (tabId: number): string => `${NET_WATCH_PREFIX}${tabId}`;
 
 /** The permission pattern for an origin's site: any port, as Chrome's grant prompt names the host. */
 export function sitePattern(origin: string): string | null {
@@ -29,12 +26,14 @@ export const NET_REQUEST = 'segvue:netRequest';
 export interface NetRequestMessage {
   type: typeof NET_REQUEST;
   request: NetRequest;
+  /** The network watch the request was seen under; the page's watch starts its network reading over on a new one. */
+  watch: string;
 }
 
 export function isNetRequestMessage(m: unknown): m is NetRequestMessage {
   if (!m || typeof m !== 'object') return false;
   const { type, request } = m as Partial<NetRequestMessage>;
-  return type === NET_REQUEST && !!request && typeof request === 'object' && typeof request.url === 'string' && typeof request.status === 'number' && typeof request.startedAt === 'number';
+  return type === NET_REQUEST && typeof (m as { watch?: unknown }).watch === 'string' && !!request && typeof request === 'object' && typeof request.url === 'string' && typeof request.status === 'number' && typeof request.startedAt === 'number';
 }
 
 /** How many findings a report carries: the popup shows the first few. */
@@ -88,6 +87,8 @@ export interface NetFigures {
 
 /** The DevTools panel's reading of the page's stream requests, as webRequest sees them. */
 export interface NetReport {
+  /** The network watch the reading belongs to: shown only while it is the tab's watch. */
+  watch?: string;
   state: VerdictState;
   findings: ReportFinding[];
   figures: NetFigures;
