@@ -8,7 +8,7 @@ import { playerUrl, removeRecent } from '@/src/lib/recent';
 import { resumeWatch, scanTab, stopWatch, watchTab, type TabScan } from '@/src/lib/page-scan';
 import { NET_WATCH_MESSAGE, type NetWatchMessage } from '@/src/lib/net-watch';
 import { pageReportKey, sitePattern, type NetReport, type PageReport } from '@/src/lib/page-report';
-import { netStatus, parseRecord, tabKey, viewOf, type TabRecord } from '@/src/lib/tab-watch';
+import { cardMode, netStatus, parseRecord, tabKey, viewOf, type StopResult, type TabRecord } from '@/src/lib/tab-watch';
 import { chipKey, lineText } from '@/src/components/Verdict';
 import { formatBitrate, formatDuration, formatMs, formatPercent, formatResolution } from '@/src/lib/format';
 import { recentStreams } from '@/src/lib/settings';
@@ -175,11 +175,13 @@ function NetworkPart({ net, watch, origins, onAsk }: { net: NetReport | null | u
  */
 function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] | null }) {
   const [started, setStarted] = useState<boolean | null>(null);
-  // False when the background couldn't keep the stop in session storage.
-  const [stopKept, setStopKept] = useState(true);
+  // What came of the last press of "Stop watching this page" here, apart from what the record says.
+  const [stopResult, setStopResult] = useState<StopResult | null>(null);
   const tabState = useTabState(tab.id);
   // The person stopped the watch on this page: it stays stopped until they start it again.
   const off = tabState ? tabState.rec.watch === 'off' : null;
+  const mode = tabState ? cardMode(tabState.rec, stopResult) : null;
+  const stop = () => void stopWatch(tab.id!).then(setStopResult);
   const report = tabState ? viewOf(tabState.rec, tabState.report) : null;
   const net: NetWatch | null = tabState && origins !== null ? netStatus(tabState.rec) : null;
   const askNet = () => askNetWatch(tab, origins);
@@ -192,16 +194,26 @@ function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] 
     else setStarted(true);
   }, [off]);
   if (started === false) return null;
-  if (off) {
+  if (mode === 'stopped' || mode === 'stopUnsaved') {
     return (
       <section class="page-watch" aria-label={t('popupPageWatch')}>
         <h2>{t('popupPageWatch')}</h2>
         <p class="muted">{t('popupWatchStopped')}</p>
-        {!stopKept && <p class="page-watch-note muted">{t('popupWatchStopUnsaved')}</p>}
+        {mode === 'stopUnsaved' && (
+          <>
+            <p class="page-watch-note muted">{t('popupWatchStopUnsaved')}</p>
+            <button type="button" class="link page-watch-stop" onClick={stop}>
+              {t('popupWatchStopRetry')}
+            </button>
+          </>
+        )}
         <button
           type="button"
           class="page-watch-ask"
-          onClick={() => void resumeWatch(tab).then(setStarted)}
+          onClick={() => {
+            setStopResult(null);
+            void resumeWatch(tab).then(setStarted);
+          }}
         >
           {t('popupWatchResume')}
         </button>
@@ -238,12 +250,9 @@ function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] 
       )}
       {report && <NetworkPart net={report.network} watch={net} origins={origins ?? []} onAsk={askNet} />}
       {report && <p class="page-watch-note muted">{t('popupWatchSince')}</p>}
+      {mode === 'stopFailed' && <p class="page-watch-note muted">{t('popupWatchStopFailed')}</p>}
       {off === false && tab.id !== undefined && (
-        <button
-          type="button"
-          class="link page-watch-stop"
-          onClick={() => void stopWatch(tab.id!).then((kept) => setStopKept(kept))}
-        >
+        <button type="button" class="link page-watch-stop" onClick={stop}>
           {t('popupWatchStop')}
         </button>
       )}

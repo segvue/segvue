@@ -3127,6 +3127,12 @@
   "popupWatchStopUnsaved": {
     "message": "SegVue couldn't save the stop, so it may watch this page again if Chrome restarts SegVue's background."
   },
+  "popupWatchStopRetry": {
+    "message": "Try saving the stop again"
+  },
+  "popupWatchStopFailed": {
+    "message": "SegVue couldn't stop watching this page. Try again."
+  },
   "popupNetAskWhat": {
     "message": "SegVue then sees this tab's stream requests (addresses, timings, headers) until the page closes or loads another, and fetches its playlists once more to read their segments. This can be turned off in Settings."
   },

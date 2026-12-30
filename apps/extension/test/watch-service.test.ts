@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { NetRequest } from '@segvue/core';
 import { WatchService, type WatchHost } from '../src/lib/watch-service';
 import { badgeOf, parseRecord, tabKey, viewOf, watchId } from '../src/lib/tab-watch';
-import { isNetWatchMessage, NET_ENDED, NET_WATCH_MESSAGE, STOP_WATCH } from '../src/lib/net-watch';
+import { isNetWatchMessage, NET_ENDED, NET_WATCH_MESSAGE, STOP_WATCH, WATCH_PING } from '../src/lib/net-watch';
 import { NET_REQUEST, pageReportKey, type PageReport } from '../src/lib/page-report';
 
 const P = ['https://site.example/*', 'https://cdn.example/*'];
@@ -30,6 +30,7 @@ function chrome(start: Record<string, unknown> = {}) {
   const granted = new Set<string>(P);
   const sent: Array<{ tabId: number; message: { type: string; watch?: string; request?: NetRequest }; doc?: string }> = [];
   const badges = new Map<number, string>();
+  const dead = new Set<number>();
   const fetched: string[] = [];
   const aborted: string[] = [];
   let now = 1_000_000;
@@ -41,6 +42,7 @@ function chrome(start: Record<string, unknown> = {}) {
     setting: null as null | Promise<unknown>,
     contains: null as null | Promise<boolean>,
     send: false,
+    ping: null as null | 'none' | 'hang',
     cleared: 0,
   };
   const host: WatchHost = {
@@ -66,6 +68,14 @@ function chrome(start: Record<string, unknown> = {}) {
     contains: async (patterns) => (faults.contains ? faults.contains : patterns.every((p) => granted.has(p))),
     sendToTab: async (tabId, message, doc) => {
       if (faults.send) throw new Error('Receiving end does not exist');
+      const type = (message as { type: string }).type;
+      // The page's watch answers while it runs; a stop removes its listener, as the real one does.
+      if (type === WATCH_PING) {
+        if (faults.ping === 'hang') return new Promise(() => undefined);
+        if (dead.has(tabId) || faults.ping === 'none') throw new Error('Receiving end does not exist');
+        return true;
+      }
+      if (type === STOP_WATCH) dead.add(tabId);
       sent.push({ tabId, message: message as never, doc });
     },
     badge: async (tabId, text) => void badges.set(tabId, text),
@@ -77,6 +87,7 @@ function chrome(start: Record<string, unknown> = {}) {
       }),
     now: () => now,
     newId: () => `w${(ids += 1)}`,
+    retryDelays: [5, 10],
   };
   /** One stream request through webRequest's events, started at `at` (ms since 1970). */
   const request = (s: WatchService, tabId: number, id: string, url: string, at = now) => {
@@ -87,7 +98,7 @@ function chrome(start: Record<string, unknown> = {}) {
   };
   const record = (tabId: number) => (session.has(tabKey(tabId)) ? parseRecord(session.get(tabKey(tabId))) : null);
   const report = (tabId: number) => (session.get(pageReportKey(tabId)) as PageReport | undefined) ?? null;
-  return { host, session, granted, sent, badges, fetched, aborted, faults, request, record, report, at: (t: number) => (now = t), clock: () => now };
+  return { host, session, granted, dead, sent, badges, fetched, aborted, faults, request, record, report, at: (t: number) => (now = t), clock: () => now };
 }
 
 const reading = (network: { watch: string; failed: number } | null): PageReport => ({
@@ -274,6 +285,45 @@ describe('a stop that session storage refuses (evaluation 29)', () => {
     expect(c.record(7)).toMatchObject({ watch: 'off', net: { s: 'none' } });
     await restartAndRequest(c);
     expect([c.fetched.length, c.sent.filter((x) => x.message.type === NET_REQUEST).length]).toEqual([0, 0]);
+  });
+
+  it('watches nothing after a restart that comes before the stop could be written again (evaluation 30)', async () => {
+    const c = chrome();
+    const s = await watching(c);
+    c.faults.sessionSet = true;
+    c.faults.sessionRemove = true;
+    expect(await s.message({ ...msg, op: 'stop', tabId: 7 })).toBe(false);
+    expect(c.record(7)?.net.s).toBe('on');
+    // Storage works again, but the worker stops before anything else happens: the stored record still says watching.
+    c.faults.sessionSet = false;
+    c.faults.sessionRemove = false;
+    const again = await restartAndRequest(c);
+    // The page's watch was told to stop and no longer answers, so the old watch doesn't go on.
+    expect(watchId(again.record(7))).toBeNull();
+    expect([c.fetched.length, c.sent.filter((x) => x.message.type === NET_REQUEST).length]).toEqual([0, 0]);
+  });
+
+  it('writes a refused record again after a while, without waiting for another change', async () => {
+    const c = chrome();
+    const s = await watching(c);
+    c.faults.sessionSet = true;
+    c.faults.sessionRemove = true;
+    await s.message({ ...msg, op: 'stop', tabId: 7 });
+    c.faults.sessionSet = false;
+    c.faults.sessionRemove = false;
+    await new Promise((r) => setTimeout(r, 30));
+    expect(c.record(7)).toMatchObject({ watch: 'off', net: { s: 'none' } });
+  });
+
+  it("ends a stored watch whose page doesn't answer as the worker starts again, or answers too late", async () => {
+    for (const ping of ['none', 'hang'] as const) {
+      const c = chrome();
+      await watching(c);
+      c.faults.ping = ping;
+      const again = await restartAndRequest(c);
+      expect(watchId(again.record(7))).toBeNull();
+      expect(c.fetched.length).toBe(0);
+    }
   });
 
   it('keeps an end it could not write, and writes it before the next change', async () => {

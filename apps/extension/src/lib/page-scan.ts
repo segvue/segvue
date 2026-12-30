@@ -1,5 +1,6 @@
 import { pageStreams, type PageScan, type PageStreams } from '@segvue/core';
 import { NET_WATCH_MESSAGE, type NetWatchMessage } from './net-watch';
+import type { StopResult } from './tab-watch';
 
 /**
  * Reads, inside the page, what pageStreams (core) needs: its video elements
@@ -71,10 +72,14 @@ export async function watchTab(tab: { id?: number; url?: string }): Promise<bool
  * request watch, and keeps it stopped until the tab loads another page or the
  * person starts it again.
  */
-export async function stopWatch(tabId: number): Promise<boolean> {
-  // True once the background kept the stop; false when it couldn't (it still holds until the worker restarts).
-  const kept = await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'stop', tabId } satisfies NetWatchMessage).catch(() => false);
-  return kept !== false;
+export async function stopWatch(tabId: number): Promise<StopResult> {
+  try {
+    const kept = await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'stop', tabId } satisfies NetWatchMessage);
+    return kept === false ? 'unsaved' : 'kept';
+  } catch {
+    // The background never got it: nothing was stopped.
+    return 'failed';
+  }
 }
 
 /** Starts the watch again on a tab the person stopped it on. */

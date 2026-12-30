@@ -1,5 +1,5 @@
 import { GOAL_KEY, isNetRequestMessage, PAGE_REPORT, PageWatcher } from '@/src/lib/page-watch';
-import { NET_ENDED, STOP_WATCH } from '@/src/lib/net-watch';
+import { NET_ENDED, STOP_WATCH, WATCH_PING } from '@/src/lib/net-watch';
 
 /**
  * Injected into the tab the popup was opened on (scripting.executeScript, in
@@ -46,6 +46,8 @@ export default defineUnlistedScript(() => {
     const m = message as { type?: unknown; watch?: unknown } | null;
     if (isNetRequestMessage(message)) watcher.addRequest(message.request, message.watch);
     else if (m?.type === NET_ENDED && typeof m.watch === 'string') watcher.endNetwork(m.watch);
+    // The background, started again, asks whether this watch still runs (a stopped one has no listener left).
+    else if (m?.type === WATCH_PING) sendResponse(true);
     else if (m?.type === STOP_WATCH) {
       watcher.stop();
       browser.runtime.onMessage.removeListener(onMessage);

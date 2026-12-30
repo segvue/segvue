@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ASK_TTL_MS, badgeOf, FRESH, netStatus, parseRecord, step, viewOf, watchId, type Effect, type TabEvent, type TabRecord } from '../src/lib/tab-watch';
+import { ASK_TTL_MS, badgeOf, cardMode, FRESH, netStatus, parseRecord, step, viewOf, watchId, type Effect, type TabEvent, type TabRecord } from '../src/lib/tab-watch';
 import type { PageReport } from '../src/lib/page-report';
 
 const P = ['https://site.example/*', 'https://cdn.example/*'];
@@ -133,5 +133,28 @@ describe('what the popup and the toolbar show', () => {
   it('shows nothing of a stopped page', () => {
     expect(viewOf({ watch: 'off', net: { s: 'none' } }, report('w2'))).toBeNull();
     expect(badgeOf({ watch: 'off', net: { s: 'none' } }, { ...report('w2'), state: 'bad' }).text).toBe('');
+  });
+});
+
+describe("the popup's watch card after a stop", () => {
+  const watching: TabRecord = { watch: 'on', net: { s: 'on', id: 'w1', patterns: P, since: 0 } };
+  const stopped: TabRecord = { watch: 'off', net: { s: 'none' } };
+
+  it('shows a stop the background could not save as stopped, with its warning, whatever the record says', () => {
+    // The old record was removed (the tab reads as fresh), or its removal failed too (it still says watching).
+    expect(cardMode(null, 'unsaved')).toBe('stopUnsaved');
+    expect(cardMode(watching, 'unsaved')).toBe('stopUnsaved');
+    // Saved on a second try: the warning goes.
+    expect(cardMode(stopped, 'kept')).toBe('stopped');
+  });
+
+  it('never shows a stop that did not reach the background as stopped', () => {
+    expect(cardMode(watching, 'failed')).toBe('stopFailed');
+    expect(cardMode(null, 'failed')).toBe('stopFailed');
+    expect(cardMode(stopped, 'failed')).toBe('stopped');
+  });
+
+  it('follows the record when nothing was pressed', () => {
+    expect([cardMode(watching, null), cardMode(stopped, null), cardMode(null, null)]).toEqual(['watching', 'stopped', 'watching']);
   });
 });
