@@ -164,10 +164,19 @@ export class PageWatcher {
   }
 
   /**
+   * The page takes network watch `id`: from now on only requests passed on
+   * under it are read, and what was read before goes.
+   */
+  startNetwork(id: string): void {
+    if (this.stopped) return;
+    this.dropNetwork();
+    this.netWatch = id;
+    this.report(true);
+  }
+
+  /**
    * A network watch ended (a site's grant was taken back): its reading goes;
-   * the video watch goes on. The background leaves that reading out anyway
-   * (it carries the old watch's id), so this only keeps the page's own copy
-   * from growing. Requests from before now are never read again.
+   * the video watch goes on. Requests from before now are never read again.
    */
   endNetwork(watch: string): void {
     if (this.stopped || watch !== this.netWatch) return;
@@ -182,18 +191,18 @@ export class PageWatcher {
     this.netWatch = null;
   }
 
-  /** A stream request the page made, from the background, with the network watch it was seen under. */
+  /** A stream request the page made, from the background: read only under the network watch this page took. */
   addRequest(request: NetRequest, watch: string): void {
-    if (this.stopped || request.startedAt < this.netSince) return;
-    // A newer network watch (an end this page didn't hear of, then a new one): what was read under the one before goes.
-    if (watch !== this.netWatch) {
-      if (this.netWatch !== null) this.dropNetwork();
-      this.netWatch = watch;
-    }
+    if (this.stopped || watch !== this.netWatch || request.startedAt < this.netSince) return;
     const came = this.wall();
     this.recent = this.recent.filter((x) => came - x.came <= RECENT_MS);
     this.recent.push({ request, came });
     this.net.push([request]);
+  }
+
+  /** The reading last sent, or null before the first. */
+  current(): PageReport | null {
+    return this.last ? (JSON.parse(this.last) as PageReport) : null;
   }
 
   private wall(): number {

@@ -1,6 +1,6 @@
 import { pageStreams, type PageScan, type PageStreams } from '@segvue/core';
-import { NET_WATCH_MESSAGE, type NetWatchMessage } from './net-watch';
-import type { StopResult } from './tab-watch';
+import { NET_WATCH_MESSAGE, WATCH_STATUS, type NetWatchMessage } from './net-watch';
+import { isPageStatus, type NetView, type PageStatus, type StopResult } from './tab-watch';
 
 /**
  * Reads, inside the page, what pageStreams (core) needs: its video elements
@@ -67,24 +67,38 @@ export async function watchTab(tab: { id?: number; url?: string }): Promise<bool
 }
 
 /**
- * Stops the watch on the tab. The background, which keeps the tab's record,
- * tells the page's watch to stop and drops its reading, its badge and its
- * request watch, and keeps it stopped until the tab loads another page or the
- * person starts it again.
+ * Stops the watch on the tab. The background ends its network watch and
+ * badge, then tells the page's watch, which alone keeps the stop (until the
+ * tab loads another page or the person starts it again): 'kept' only once
+ * the page said it stopped.
  */
 export async function stopWatch(tabId: number): Promise<StopResult> {
   try {
-    const kept = await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'stop', tabId } satisfies NetWatchMessage);
-    return kept === false ? 'unsaved' : 'kept';
+    const answer = await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'stop', tabId } satisfies NetWatchMessage);
+    return answer === 'kept' ? 'kept' : 'failed';
   } catch {
     // The background never got it: nothing was stopped.
     return 'failed';
   }
 }
 
-/** Starts the watch again on a tab the person stopped it on. */
+/** Starts the watch again on a tab the person stopped it on: the page's watch takes it, or a new one starts. */
 export async function resumeWatch(tab: { id?: number; url?: string }): Promise<boolean> {
   if (tab.id === undefined) return false;
-  await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'resume', tabId: tab.id } satisfies NetWatchMessage).catch(() => undefined);
-  return watchTab(tab);
+  const taken = await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'resume', tabId: tab.id } satisfies NetWatchMessage).catch(() => false);
+  return taken === true || watchTab(tab);
+}
+
+/** What the page's watch in the tab holds; null when no watch runs there (or it doesn't answer). */
+export async function pageStatus(tabId: number): Promise<PageStatus | null> {
+  const answer = browser.tabs.sendMessage(tabId, { type: WATCH_STATUS }, { frameId: 0 }).catch(() => null);
+  const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000));
+  const status = await Promise.race([answer, late]);
+  return isPageStatus(status) ? status : null;
+}
+
+/** The background's copy of the tab's network watch; none when it can't be asked. */
+export async function netView(tabId: number): Promise<NetView> {
+  const answer = (await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'status', tabId } satisfies NetWatchMessage).catch(() => null)) as NetView | null;
+  return answer && typeof answer === 'object' && 'net' in answer ? answer : { net: 'off', watch: null };
 }
