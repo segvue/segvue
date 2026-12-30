@@ -4,8 +4,10 @@ How the code is laid out, for contributors. The [README](../README.md) has the c
 
 ```
 packages/core/      DOM-free TypeScript: metric collectors, stream diagnosis rules, HLS playlist and DASH MPD parsers and checks, export (runs in a Web Worker)
-apps/extension/     WXT + Preact extension: popup, player page, DevTools panel, hls.js / dash.js adapters
+apps/extension/     WXT + Preact extension: popup, player page, DevTools panel, page watch, hls.js / dash.js adapters
 ```
+
+Imports point one way: the core imports only its own files and no package or browser API, and everything else reaches it through `@segvue/core` alone. `pnpm lint` (`scripts/check-deps.mjs`, run in CI) fails on an import that breaks this.
 
 The UI thread only drives playback, timestamps player and `<video>` events, and sends them in batches to a Web Worker running `@segvue/core`. The worker keeps history in fixed-size ring buffers and sends back only the parts that changed, at most every 0.5 s: the summary, new log entries and chart data as ready-to-draw columns. Once the page holds a chart's columns, the worker sends only the new points and how many old ones to drop (`samplesDelta`, `segmentsDelta`), and the page applies them in place; after a reset, or when the page is too far behind, it sends the whole series again. hls.js transmuxing runs in its own bundled worker (`hls.worker.js`), because MV3 extension pages cannot start `blob:` workers.
 
@@ -21,6 +23,17 @@ The UI thread only drives playback, timestamps player and `<video>` events, and 
 - Memory stays bounded in long sessions: 3,000 chart points, 3,000 timeline entries, 500 log entries, 5,000 values per percentile, 2,000 DevTools requests, and manifest texts up to 50 or 16 million characters (`metrics/context.ts`, `network.ts`).
 - Settings are signals bound to `chrome.storage.local` (`lib/stored.ts`). A save shows the new value at once; if it fails, the value goes back to what storage is known to hold and a note shows on the page.
 - Each section of the page is wrapped in an error boundary, so one failing part doesn't blank the page.
+
+## The page watch (popup)
+
+The popup reads the tab it opens on; the background keeps nothing of it but open connections.
+
+- `page-scan.ts`: one function, run in the page by `scripting.executeScript` (isolated world), lists the page's videos and the stream addresses in its resource timing list. Its helpers are how the popup talks to the page's watch: `tabs.sendMessage` to the top frame, with a 2 s timeout.
+- `entrypoints/page-watch.ts` is injected the same way. `PageWatcher` (`page-watch.ts`) watches the page's main video with `VideoWatch` and the core's collectors, by the same rules as the player. `PageControl` (`page-control.ts`) holds everything SegVue watches in that document: whether the person stopped it, the person's ask to watch the network, and the network watch. The popup asks it for its status every second.
+- The page opens one port per document (`segvue:page`) to the background, lazily, and opens it again after a drop for the video watch only. `WatchService` (`watch-service.ts`) keeps one connection per tab, acts only on the current one's messages, in the order sent, and keeps of a reading only what the toolbar mark needs. The messages are in `net-watch.ts`.
+- A network watch starts on a port once Chrome confirms its sites (checked again if a permission changed meanwhile) and ends with the port: a navigation, the back-forward cache, an update or the worker stopping end it, and only the person starts one again. Nothing is stored or restored. While some tab watches the network, the background calls an extension API every 20 s so Chrome doesn't stop it for being idle (page timers can't do this: Chrome runs a background tab's timers once a minute).
+- `web-requests.ts` turns webRequest events into the core's `NetRequest`, the same input the DevTools panel builds from HAR, and passes on only stream requests of the tab's current watch. `manifest-bodies.ts` fetches playlists again (webRequest has no body), at most 4 at once and once a second per address and tab, and `TabOrder` keeps each tab's requests in the order they ended.
+- `test/watch-service.test.ts` wires the real `PageControl` and `WatchService` through fake ports that follow Chrome's rules (`test/ports.ts`: in order, later, nothing after a disconnect, the side that disconnects not told), and runs seeded random sequences against invariants: the background watches a tab's network exactly when its page does, a stopped page has none, and the mark follows the page's reading.
 
 ## Inside the core
 
