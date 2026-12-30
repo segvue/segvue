@@ -40,6 +40,8 @@ interface PageResult {
   network: { state: string; findings: string[]; figures: unknown } | null;
   badge: string;
   pageErrors: string[];
+  /** What the page itself received after the watch started: playlists, segments and the cache marks in their headers. */
+  seen?: { playlists: number; segments: number; marks: Record<string, number> };
   note?: string;
 }
 
@@ -126,6 +128,22 @@ for (const c of CASES) {
       await tell({ type: 'segvue:netAsk', patterns: ['http://127.0.0.1/*', `https://${host}/*`] });
       await tell({ type: 'segvue:netAnswer', granted: true });
       await expect.poll(async () => ((await tell({ type: 'segvue:watchStatus' })) as { phase?: string } | null)?.phase ?? null, { timeout: 10_000 }).toBe('on');
+      const seen = { playlists: 0, segments: 0, marks: {} as Record<string, number> };
+      site.on('response', async (resp) => {
+        const u = resp.url();
+        if (!u.startsWith('https://')) return;
+        if (/\.(m3u8|mpd)(\?|$)/i.test(u)) seen.playlists += 1;
+        else seen.segments += 1;
+        const h = await resp.allHeaders().catch(() => ({}) as Record<string, string>);
+        for (const name of ['x-cache', 'cf-cache-status', 'x-cache-status', 'age', 'cache-status', 'x-served-by']) {
+          const v = h[name];
+          if (v !== undefined) {
+            const key = `${name}: ${name === 'age' ? (Number(v) > 0 ? '>0' : v) : v.slice(0, 40)}`;
+            seen.marks[key] = (seen.marks[key] ?? 0) + 1;
+          }
+        }
+      });
+      result.seen = seen;
       // Requests from now on: seek back so the player loads segments again even when the buffer was full.
       await site.evaluate(() => {
         const v = document.querySelector('video');
@@ -162,6 +180,7 @@ test.afterAll(() => {
     const n = r.network?.figures as { requests?: number; failed?: number; medianTtfbMs?: number | null; hitRatio?: number | null; received?: { height: number | null; switches: number } | null } | undefined;
     const net = r.network ? `${r.network.state}: ${n?.requests ?? '?'} req, ${n?.failed ?? '?'} failed, ttfb ${n?.medianTtfbMs ?? '-'} ms, hit ${n?.hitRatio ?? '-'}, rx ${n?.received ? `${n.received.height ?? '?'}p/${n.received.switches} sw` : '-'}; ${r.network.findings.join(', ') || '-'}` : 'none';
     const vid = r.video ? `${r.video.state}; ${r.video.findings.join(', ') || '-'}` : 'none';
+    lines.push(`<!-- ${r.id} seen: ${JSON.stringify(r.seen ?? null)} -->`);
     lines.push(`| ${r.id} | ${r.played} | ${r.listed.length} (mse ${r.mse}) | ${r.phase ?? '-'} | ${vid} | ${net} | ${r.badge || '-'} | ${r.note ?? (r.pageErrors.join('; ') || '')} |`);
   }
   writeFileSync(join(OUT, 'page-report.md'), lines.join('\n') + '\n');

@@ -7,7 +7,7 @@ import { defineConfig } from '@playwright/test';
  */
 export default defineConfig({
   testDir: './e2e',
-  testMatch: '**/*.real.ts',
+  testMatch: '**/page.real.ts',
   timeout: 180_000,
   workers: 1,
   retries: 0,
