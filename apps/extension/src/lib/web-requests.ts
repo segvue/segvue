@@ -41,6 +41,12 @@ interface Pending {
   fromCache: boolean;
   /** The tab's watch generation when the request started; null when it couldn't be told yet. */
   gen: number | null;
+  /**
+   * Started while the background was still reading which tabs are watched:
+   * only its timings are kept (no address, no headers) until that is known,
+   * then it is dropped or kept as any other.
+   */
+  tentative: boolean;
 }
 
 /** Requests waiting for their end; past this the oldest are dropped, so a page that never finishes requests can't grow it. */
@@ -63,7 +69,8 @@ function cmcdOf(list: readonly HeaderLike[]): Record<string, string> | undefined
  * Whether a tab's requests are wanted, asked as each request starts: a
  * generation number while the tab is watched, null when it isn't (the request
  * isn't kept at all), or undefined when it can't be told yet (the background
- * is still reading its state; the request is kept and judged at its end).
+ * is still reading its state: only the request's timings are kept, and it is
+ * judged at its next event).
  */
 export type WatchGeneration = (tabId: number) => number | null | undefined;
 
@@ -89,13 +96,44 @@ export class RequestTracker {
     // A tab nobody asked to watch: nothing of its requests is kept, not even for a moment.
     const gen = this.watching(d.tabId);
     if (gen === null) return;
-    this.pending.set(d.requestId, { url: d.url, tabId: d.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false, gen: gen ?? null });
+    const tentative = gen === undefined;
+    this.pending.set(d.requestId, { url: tentative ? '' : d.url, tabId: d.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false, gen: gen ?? null, tentative });
     while (this.pending.size > MAX_PENDING) this.pending.delete(this.pending.keys().next().value as string);
   }
 
-  sendHeaders(d: SendHeaders): void {
+  /**
+   * The request's entry, once it is known to be a watched tab's: a tentative
+   * one is decided as soon as the background can tell, and dropped if the tab
+   * isn't watched. 'hold' while it still can't tell: only timings may be noted.
+   */
+  private entry(d: Base): Pending | 'hold' | null {
     const p = this.pending.get(d.requestId);
-    if (!p) return;
+    if (!p) return null;
+    if (!p.tentative) return p;
+    const gen = this.watching(p.tabId);
+    if (gen === undefined) return 'hold';
+    if (gen === null) {
+      this.pending.delete(d.requestId);
+      return null;
+    }
+    p.tentative = false;
+    p.url = d.url;
+    return p;
+  }
+
+  /** Timings of a request that is still tentative. */
+  private held(d: Base): Pending | undefined {
+    return this.pending.get(d.requestId);
+  }
+
+  sendHeaders(d: SendHeaders): void {
+    const e = this.entry(d);
+    if (e === 'hold') {
+      this.held(d)!.tSend = d.timeStamp;
+      return;
+    }
+    if (!e) return;
+    const p = e;
     p.tSend = d.timeStamp;
     const headers = d.requestHeaders ?? [];
     p.range = rangeOf(header(headers, 'range'));
@@ -103,14 +141,20 @@ export class RequestTracker {
   }
 
   headersReceived(d: HeadersReceived): void {
-    const p = this.pending.get(d.requestId);
-    if (!p) return;
+    const e = this.entry(d);
+    if (e === 'hold') {
+      this.held(d)!.status = d.statusCode;
+      return;
+    }
+    if (!e) return;
+    const p = e;
     p.status = d.statusCode;
     p.headers = d.responseHeaders ?? [];
   }
 
   responseStarted(d: ResponseStarted): void {
-    const p = this.pending.get(d.requestId);
+    const e = this.entry(d);
+    const p = e === 'hold' ? this.held(d) : e;
     if (!p) return;
     p.tFirst ??= d.timeStamp;
     p.status = d.statusCode;
@@ -119,16 +163,23 @@ export class RequestTracker {
 
   /** A redirect ends this hop as its own 3xx answer; the request goes on under the same id to the new address. */
   beforeRedirect(d: Redirect): void {
-    const p = this.pending.get(d.requestId);
-    if (!p) return;
+    const e = this.entry(d);
+    if (e === 'hold') {
+      // This hop can't be told yet: the next one starts over, still tentative.
+      const h = this.held(d)!;
+      this.pending.set(d.requestId, { ...h, t0: d.timeStamp, tSend: null, tFirst: null, status: 0 });
+      return;
+    }
+    if (!e) return;
+    const p = e;
     p.status = d.statusCode;
     p.fromCache = d.fromCache;
     this.finish(d.requestId, p, d.timeStamp, false);
-    this.pending.set(d.requestId, { url: d.redirectUrl, tabId: p.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false, gen: p.gen });
+    this.pending.set(d.requestId, { url: d.redirectUrl, tabId: p.tabId, t0: d.timeStamp, tSend: null, tFirst: null, status: 0, headers: [], fromCache: false, gen: p.gen, tentative: false });
   }
 
   completed(d: Completed): void {
-    const p = this.pending.get(d.requestId);
+    const p = this.settled(d);
     if (!p) return;
     p.status = d.statusCode;
     p.fromCache = d.fromCache;
@@ -136,12 +187,22 @@ export class RequestTracker {
   }
 
   errorOccurred(d: Failed): void {
-    const p = this.pending.get(d.requestId);
+    const p = this.settled(d);
     if (!p) return;
     // The page calling a request off (a player dropping a segment) is a cancel, not a failure.
     const cancelled = d.error === 'net::ERR_ABORTED';
     p.status = 0;
     this.finish(d.requestId, p, d.timeStamp, cancelled);
+  }
+
+  /** The entry of a request that ends now; one that still can't be told is dropped. */
+  private settled(d: Base): Pending | null {
+    const e = this.entry(d);
+    if (e === 'hold') {
+      this.pending.delete(d.requestId);
+      return null;
+    }
+    return e;
   }
 
   /** Keeps only the requests of tabs `keep` says are watched; the rest go at once. */

@@ -28,6 +28,8 @@ export const ASK_TTL_MS = 10 * 60_000;
 export const NET_WATCH_MESSAGE = 'segvue:netWatch';
 /** Sent to the page's watch to stop it. */
 export const STOP_WATCH = 'segvue:stopWatch';
+/** Sent to the page's watch when its network watch ended (a grant taken back): the network reading goes, the video watch stays. */
+export const NET_ENDED = 'segvue:netEnded';
 
 export type NetWatchMessage =
   | { type: typeof NET_WATCH_MESSAGE; op: 'ask'; tabId: number; patterns: string[] }

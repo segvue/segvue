@@ -108,7 +108,7 @@ function NetworkPart({ net, watch, origins, onAsk }: { net: NetReport | null | u
   return (
     <div class="page-watch-net">
       <h3>{t('popupWatchNetwork')}</h3>
-      {net ? (
+      {net && watch === 'on' ? (
         <>
           <p class="page-watch-state">
             <span class={`pill ${STATE_TONE[net.state]}`}>{t(chipKey(net.state, false))}</span>

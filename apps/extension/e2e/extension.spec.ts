@@ -645,6 +645,21 @@ test.describe('SegVue in Chromium', () => {
       expect(JSON.stringify(kept)).not.toContain('session=DEMO');
       expect(JSON.stringify(kept)).not.toContain('seg_');
 
+      // The network watch ends as when Chrome takes a grant back (the background's recheck drops the mark):
+      // the network reading and its mark go, the video watch stays, and the watch can be asked for again.
+      await worker.evaluate(async (id) => {
+        const { chrome } = globalThis as unknown as { chrome: { storage: { session: { remove(key: string): Promise<void> } } } };
+        await chrome.storage.session.remove(`net:${id}`);
+      }, tabId);
+      await expect.poll(async () => (await read()).network).toBeNull();
+      expect((await read()).report).not.toBeNull();
+      expect((await read()).badge).toBe('');
+      await tell({ type: 'segvue:netWatch', op: 'ask', tabId, patterns: ['http://127.0.0.1/*'] });
+      await tell({ type: 'segvue:netWatch', op: 'answer', tabId, granted: true });
+      await expect.poll(netKey).toMatchObject({ patterns: ['http://127.0.0.1/*'] });
+      await site.evaluate(() => (window as unknown as { go(): Promise<void> }).go());
+      await expect.poll(async () => (await read()).network?.figures.failed, { timeout: 10_000 }).toBe(4);
+
       // "Stop watching this page": the watch stops, and its reading, badge and request watch go.
       await popup.evaluate(async (id) => {
         const { chrome } = globalThis as unknown as { chrome: { tabs: { sendMessage(id: number, m: object, o: object): Promise<unknown> } } };

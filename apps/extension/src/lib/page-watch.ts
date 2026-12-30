@@ -161,6 +161,19 @@ export class PageWatcher {
     this.flush();
   }
 
+  /**
+   * The network watch ended (a site's grant was taken back): its reading
+   * goes, so neither the popup nor the badge goes on showing it; the video
+   * watch goes on. Requests from before now are never read again.
+   */
+  endNetwork(): void {
+    if (this.stopped) return;
+    this.net.reset();
+    this.recent = [];
+    this.netSince = this.wall();
+    this.report(true);
+  }
+
   /** A stream request the page made, from the background. */
   addRequest(request: NetRequest): void {
     if (this.stopped || request.startedAt < this.netSince) return;

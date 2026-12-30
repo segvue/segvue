@@ -231,6 +231,29 @@ describe('the watch keeps pages apart', () => {
     w.stop();
   });
 
+  it('drops its network reading when the network watch ends, and goes on with the video', () => {
+    const v = new FakeVideo();
+    v.play();
+    v.currentTime = 3;
+    v.bufferEnd = 20;
+    const play = () => {
+      v.currentTime += 0.5;
+      v.bufferEnd += 0.5;
+    };
+    const { w, last } = setup([v]);
+    for (let i = 0; i < 4; i += 1) w.addRequest({ url: `https://cdn.example/s/seg_${i}.ts`, status: 404, mimeType: 'video/mp2t', startedAt: 1_000_000 + t, time: 50, timings: {}, bytes: 0 });
+    pass(2000, play);
+    expect(badgeFor(last()).text).toBe('!');
+    w.endNetwork();
+    expect(last().network).toBeNull();
+    expect(last().video).toBe(true);
+    expect(badgeFor(last()).text).toBe('');
+    // A request that started before the end, passed on late, isn't read.
+    w.addRequest({ url: 'https://cdn.example/s/seg_9.ts', status: 404, mimeType: 'video/mp2t', startedAt: 1_000_000 + t - 10, time: 50, timings: {}, bytes: 0 });
+    pass(2000, play);
+    expect(last().network).toBeNull();
+  });
+
   it('removes its address-change listeners when stopped', () => {
     let listeners = 0;
     const w = new PageWatcher({
