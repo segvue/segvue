@@ -1,7 +1,6 @@
 import { createServer, type Server } from 'node:http';
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,9 +17,9 @@ import { scanPage } from '../src/lib/page-scan';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const EXTENSION = join(here, '..', '.output', 'chrome-mv3');
 const OUT = join(here, '..', 'field-report');
-const require = createRequire(import.meta.url);
-const HLS = require.resolve('hls.js/dist/hls.min.js');
-const DASH = join(require.resolve('dashjs/package.json'), '..', 'dist', 'modern', 'umd', 'dash.all.min.js');
+const HLS = join(here, '..', 'node_modules', 'hls.js', 'dist', 'hls.min.js');
+// dashjs exports no package.json: its folder is found from here, as pnpm links it.
+const DASH = join(here, '..', 'node_modules', 'dashjs', 'dist', 'modern', 'umd', 'dash.all.min.js');
 const PLAY_MS = 30_000;
 
 const CASES = [
