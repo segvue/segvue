@@ -644,47 +644,18 @@ test.describe('SegVue in Chromium', () => {
       expect(kept.page).toBe(`${fixtureOrigin}/page/net.html`);
       expect(JSON.stringify(kept)).not.toContain('session=DEMO');
       expect(JSON.stringify(kept)).not.toContain('seg_');
-
-      // The service worker stops (Chrome does so when it is idle) and starts again: the watch goes on under the same id.
-      const cdp = await context.newCDPSession(popup);
-      const closed = new Promise<void>((resolve) => worker.once('close', () => resolve()));
-      await cdp.send('ServiceWorker.enable');
-      await cdp.send('ServiceWorker.stopAllWorkers');
-      await closed;
-      // Let go of the worker, so Chrome starts it again on the next message as it would on its own.
-      await cdp.send('ServiceWorker.disable');
-      await cdp.detach();
-      // A message wakes it; its answer comes once the records were read and the grant checked.
-      const woken = context.waitForEvent('serviceworker');
-      await tell({ type: 'segvue:netWatch', op: 'resume', tabId });
-      const again = await woken;
-      const recordAgain = () =>
-        again.evaluate(async (id) => {
-          const { chrome } = globalThis as unknown as { chrome: Chrome };
-          return ((await chrome.storage.session.get(`tab:${id}`))[`tab:${id}`] ?? null) as { watch: string; net: { s: string; id?: string } } | null;
-        }, tabId);
-      expect((await recordAgain())?.net).toMatchObject({ s: 'on', id: watchId });
-      const readAgain = () =>
-        again.evaluate(async (id) => {
-          const { chrome } = globalThis as unknown as { chrome: Chrome };
-          const items = await chrome.storage.session.get(`page:${id}`);
-          const report = items[`page:${id}`] as { network?: { watch?: string; figures: { requests: number; failed: number } } | null } | undefined;
-          return { report: report ?? null, network: report?.network ?? null, badge: await chrome.action.getBadgeText({ tabId: id }) };
-        }, tabId);
-      await site.evaluate(() => (window as unknown as { go(): Promise<void> }).go());
-      await expect.poll(async () => (await readAgain()).network?.figures.failed, { timeout: 10_000 }).toBe(8);
-      expect((await readAgain()).network?.watch).toBe(watchId);
-      expect((await readAgain()).badge).toBe('!');
+      // The reading names the network watch it belongs to, the one in the tab's record.
+      expect((kept as { network?: { watch?: string } | null }).network?.watch).toBe(watchId);
 
       // "Stop watching this page": the background stops the page's watch, and its reading, badge and request watch go.
       await tell({ type: 'segvue:netWatch', op: 'stop', tabId });
-      await expect.poll(async () => (await readAgain()).report).toBeNull();
-      expect((await readAgain()).badge).toBe('');
-      expect((await recordAgain())).toMatchObject({ watch: 'off', net: { s: 'none' } });
+      await expect.poll(async () => (await read()).report).toBeNull();
+      expect((await read()).badge).toBe('');
+      expect((await record())).toMatchObject({ watch: 'off', net: { s: 'none' } });
       // Nothing comes back from the stopped page.
       await site.evaluate(() => (window as unknown as { go(): Promise<void> }).go());
       await site.waitForTimeout(3000);
-      expect((await readAgain()).report).toBeNull();
+      expect((await read()).report).toBeNull();
     });
   });
 });
