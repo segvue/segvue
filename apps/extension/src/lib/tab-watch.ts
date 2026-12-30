@@ -1,4 +1,4 @@
-import { badgeFor, type PageReport } from './page-report';
+import { badgeFor, type BadgeReading, type PageReport } from './page-report';
 
 /**
  * What the popup and the toolbar show for a tab's page watch, from the
@@ -12,9 +12,16 @@ export function viewOf(network: string | null, report: PageReport | null): PageR
   return { ...report, network: shown };
 }
 
-/** What the toolbar button shows for a tab. */
-export function badgeOf(network: string | null, report: PageReport | null): { text: string; color: string } {
-  return badgeFor(viewOf(network, report));
+/** What the toolbar button shows for a tab: from the reading's verdicts, its network part only under the watch running now. */
+export function badgeOf(network: string | null, report: BadgeReading | null): { text: string; color: string } {
+  if (!report) return badgeFor(null);
+  const shown = network !== null && report.network && report.network.watch === network ? report.network : null;
+  return badgeFor({ ...report, network: shown });
+}
+
+/** The part of a reading the toolbar mark needs; the background keeps only this. */
+export function badgeReading(report: PageReport): BadgeReading {
+  return { video: report.video, state: report.state, network: report.network ? { state: report.network.state, watch: report.network.watch } : null };
 }
 
 /** What came of the person's last press of "Stop watching this page": the page said it stopped, or it didn't. */

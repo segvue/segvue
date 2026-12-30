@@ -1,8 +1,8 @@
 import type { NetRequest } from '@segvue/core';
 import { ManifestBodies, TabOrder, type FetchText } from './manifest-bodies';
 import { isNetWatch, parseRefetch, type HubToPage, type NetWatch, type PageToHub } from './net-watch';
-import { isPageReport, type PageReport } from './page-report';
-import { badgeOf } from './tab-watch';
+import { isPageReport, type BadgeReading } from './page-report';
+import { badgeOf, badgeReading } from './tab-watch';
 import { RequestTracker } from './web-requests';
 
 /** The background's end of a page watch's port (chrome.runtime.Port, or a fake in tests). */
@@ -21,13 +21,20 @@ export interface WatchHost {
   contains(patterns: string[]): Promise<boolean>;
   badge(tabId: number, text: string, color: string): Promise<void>;
   fetchText: FetchText;
+  /**
+   * Keeps the worker running (on) while a network watch runs, or lets it stop (off). Chrome stops an idle
+   * worker after 30 s, and that would end the watch: the page can't prevent it, because Chrome runs a
+   * background tab's timers once a minute after a few minutes (EVALUATION 36).
+   */
+  awake(on: boolean): void;
 }
 
 /** One page watch's port, the tab's only one. */
 interface Connection {
   tabId: number;
   port: HubPort;
-  report: PageReport | null;
+  /** What the toolbar mark needs of the page's latest reading, and nothing else of it. */
+  report: BadgeReading | null;
   /** The network watch started on this port; it never outlives it. */
   net: NetWatch | null;
   /** The port's messages are taken one after another, in the order the page sent them. */
@@ -51,6 +58,9 @@ export class WatchService {
   readonly tracker: RequestTracker;
   private readonly bodies: ManifestBodies;
   private readonly order = new TabOrder();
+  /** Counts Chrome's permission changes, so a check that a change overtook is made again. */
+  private permissions = 0;
+  private awakeNow = false;
 
   constructor(private readonly host: WatchHost) {
     this.bodies = new ManifestBodies(host.fetchText);
@@ -82,8 +92,14 @@ export class WatchService {
     port.onDisconnect.addListener(() => this.close(conn, false));
   }
 
-  /** Chrome took sites back: every network watch whose sites aren't all granted any more ends, all of them before anything else. */
+  /** The page's latest reading as kept here (only what the mark needs). */
+  reading(tabId: number): BadgeReading | null {
+    return this.conns.get(tabId)?.report ?? null;
+  }
+
+  /** Chrome took sites back: every network watch whose sites aren't all granted any more ends, all of them before anything else. A start being checked now checks again. */
   async revoked(): Promise<void> {
+    this.permissions += 1;
     const watched = [...this.conns.values()].filter((c) => c.net);
     const ids = watched.map((c) => c.net!.id);
     const checks = await Promise.all(watched.map((c) => this.host.contains(c.net!.patterns).catch(() => false)));
@@ -97,6 +113,7 @@ export class WatchService {
 
   /** Chrome granted sites: a page still asking for them starts its watch (the popup may have closed during the prompt). */
   granted(): void {
+    this.permissions += 1;
     for (const c of [...this.conns.values()]) this.post(c, { type: 'granted' });
   }
 
@@ -124,7 +141,7 @@ export class WatchService {
     switch (m.type) {
       case 'report':
         if (!isPageReport(m.report)) return;
-        conn.report = m.report;
+        conn.report = badgeReading(m.report);
         return this.badge(conn);
       case 'net': {
         const watch = m.watch;
@@ -132,11 +149,20 @@ export class WatchService {
           if (isNetWatch(watch)) this.post(conn, { type: 'netRefused', id: watch.id });
           return;
         }
-        const granted = await this.host.contains(watch.patterns).catch(() => false);
-        // The port may have dropped, or another watch started, while Chrome was asked.
-        if (!this.current(conn) || conn.net) return;
+        // Chrome's answer holds only if no permission changed while it was asked; otherwise it is asked again.
+        let granted = false;
+        for (let tries = 0; tries < 3; tries += 1) {
+          const seen = this.permissions;
+          granted = await this.host.contains(watch.patterns).catch(() => false);
+          // The port may have dropped, or another watch started, while Chrome was asked.
+          if (!this.current(conn) || conn.net) return;
+          if (seen === this.permissions) break;
+          // Permissions that keep changing: no start; the person can ask again.
+          granted = false;
+        }
         if (!granted) return this.post(conn, { type: 'netRefused', id: watch.id });
         conn.net = { id: watch.id, patterns: [...watch.patterns], since: watch.since };
+        this.keepAwake();
         this.post(conn, { type: 'netOk', id: watch.id });
         return this.badge(conn);
       }
@@ -145,8 +171,6 @@ export class WatchService {
           this.endNet(conn);
           return this.badge(conn);
         }
-        return;
-      case 'beat':
         return;
     }
   }
@@ -158,6 +182,15 @@ export class WatchService {
     this.tracker.dropTab(conn.tabId);
     this.order.drop(conn.tabId);
     this.bodies.dropTab(conn.tabId);
+    this.keepAwake();
+  }
+
+  /** The worker is kept running exactly while some port has a network watch. */
+  private keepAwake(): void {
+    const on = [...this.conns.values()].some((c) => c.net);
+    if (on === this.awakeNow) return;
+    this.awakeNow = on;
+    this.host.awake(on);
   }
 
   /** The port is done with: dropped by the page or Chrome, or replaced. Safe to call more than once. */

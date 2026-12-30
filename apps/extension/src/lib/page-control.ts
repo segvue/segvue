@@ -25,18 +25,14 @@ export interface PageHost {
   connect(): PagePort | null;
   now(): number;
   newId(): string;
-  /** Runs `callback` every `ms`; gives back the call that stops it. */
-  every(ms: number, callback: () => void): () => void;
   /** Runs `callback` once after `ms`; gives back the call that cancels it. */
   after(ms: number, callback: () => void): () => void;
 }
 
-/** An ask older than this is no longer the person's: a grant made later elsewhere doesn't start the watch. */
+/** An ask older than this is no longer the person's: it ends, and a grant made later elsewhere doesn't start the watch. */
 export const ASK_TTL_MS = 10 * 60_000;
 /** How long the page waits for the background to start a network watch before giving it up. */
 export const START_TIMEOUT_MS = 5000;
-/** How often the page tells the background it still watches the network (Chrome stops an idle worker after 30 s). */
-export const BEAT_MS = 25_000;
 
 /**
  * The page's side of the watch, in the page's isolated world for as long as
@@ -53,10 +49,14 @@ export class PageControl {
   private phase: NetPhase = 'none';
   private net: NetWatch | null = null;
   private pending: NetWatch | null = null;
-  private asking: { patterns: string[]; at: number } | null = null;
+  /**
+   * The person's ask, until it is answered: by a start, by their no or Chrome's, or by its time running out.
+   * A grant Chrome reports for other sites doesn't use it up. `answered`: Chrome said yes to the prompt.
+   */
+  private asking: { patterns: string[]; answered: boolean } | null = null;
   private endedAt: number | null = null;
-  private stopBeat: (() => void) | null = null;
   private stopWait: (() => void) | null = null;
+  private stopAsk: (() => void) | null = null;
 
   constructor(
     private readonly begin: () => Watching,
@@ -79,7 +79,7 @@ export class PageControl {
   /** Stops reading and sending (the person stopped it, or the extension was reloaded). */
   end(): void {
     this.stopped = true;
-    this.asking = null;
+    this.endAsk();
     this.endNet('none');
     this.watcher?.stop();
     this.watcher = null;
@@ -104,8 +104,15 @@ export class PageControl {
       case NET_ASK: {
         const patterns = m.patterns;
         if (this.stopped || !this.watcher || this.net || this.pending || !Array.isArray(patterns) || !patterns.length || !patterns.every((p) => typeof p === 'string')) return { answer: false };
-        this.asking = { patterns: [...(patterns as string[])], at: this.host.now() };
+        const asking = { patterns: [...(patterns as string[])], answered: false };
+        this.endAsk();
+        this.asking = asking;
         this.phase = 'asking';
+        this.stopAsk = this.host.after(ASK_TTL_MS, () => {
+          if (this.asking !== asking) return;
+          this.endAsk();
+          if (this.phase === 'asking') this.phase = 'none';
+        });
         // Opened now, so a grant Chrome reports after the popup closed reaches this page.
         this.ensurePort();
         return { answer: true };
@@ -113,9 +120,14 @@ export class PageControl {
       case NET_ANSWER: {
         const asking = this.asking;
         if (!asking || typeof m.granted !== 'boolean') return { answer: false };
-        this.asking = null;
-        if (m.granted) this.start(asking.patterns);
-        else this.phase = 'denied';
+        if (m.granted) {
+          // Kept until the start is answered: Chrome's grant may still be on its way to the background.
+          asking.answered = true;
+          this.start(asking.patterns);
+        } else {
+          this.endAsk();
+          if (!this.pending && !this.net) this.phase = 'denied';
+        }
         return { answer: true };
       }
       case WATCH_STATUS:
@@ -164,13 +176,18 @@ export class PageControl {
     if (port !== this.port) return;
     this.port = null;
     if (this.net || this.pending) this.endNet('ended');
+    if (!this.asking || this.stopped) return;
+    // An ask Chrome already answered ends with the start it was for; one still open listens for Chrome's grant on a new port.
+    if (this.asking.answered) return this.endAsk();
+    this.phase = 'asking';
+    this.ensurePort();
   }
 
   private start(patterns: string[]): void {
     if (this.stopped || !this.watcher || this.net || this.pending) return;
     const port = this.ensurePort();
     if (!port) {
-      this.phase = 'none';
+      this.phase = this.idlePhase('none');
       return;
     }
     const watch: NetWatch = { id: this.host.newId(), patterns: [...patterns], since: this.host.now() };
@@ -178,14 +195,14 @@ export class PageControl {
     this.phase = 'starting';
     if (!this.post({ type: 'net', watch })) {
       this.pending = null;
-      this.phase = 'none';
+      this.phase = this.idlePhase('none');
       return;
     }
     this.stopWait = this.host.after(START_TIMEOUT_MS, () => {
       if (this.pending?.id !== watch.id) return;
       // No answer in time: given up here, and the background is told (on the same port, so after whatever it sent).
       this.pending = null;
-      this.phase = 'none';
+      this.phase = this.idlePhase('none');
       this.post({ type: 'netStop', id: watch.id });
     });
   }
@@ -196,18 +213,18 @@ export class PageControl {
       case 'netOk':
         if (this.pending?.id !== m.id || !this.watcher) return;
         this.stopWait?.();
+        this.endAsk();
         this.net = this.pending;
         this.pending = null;
         this.phase = 'on';
         this.endedAt = null;
         this.watcher.startNetwork(this.net.id);
-        this.stopBeat = this.host.every(BEAT_MS, () => void this.post({ type: 'beat' }));
         return;
       case 'netRefused':
         if (this.pending?.id !== m.id) return;
         this.stopWait?.();
         this.pending = null;
-        this.phase = 'denied';
+        this.phase = this.idlePhase('denied');
         return;
       case 'netEnded':
         if (this.net?.id === m.id) this.endNet('ended');
@@ -216,18 +233,29 @@ export class PageControl {
         if (this.net && m.watch === this.net.id && m.request && typeof m.request === 'object') this.watcher?.addRequest(m.request, m.watch);
         return;
       case 'granted':
-        if (this.asking && this.host.now() - this.asking.at <= ASK_TTL_MS) {
-          const { patterns } = this.asking;
-          this.asking = null;
-          this.start(patterns);
-        }
+        // Chrome granted some sites; the background checks that they are this ask's, and a no leaves the ask open.
+        if (this.asking) this.start(this.asking.patterns);
         return;
     }
   }
 
+  /**
+   * What the page shows when a start came to nothing: still asking while the ask is open (a grant for other
+   * sites, or one the background hadn't seen yet); otherwise `phase`, and the ask, answered, ends.
+   */
+  private idlePhase(phase: NetPhase): NetPhase {
+    if (this.asking && !this.asking.answered) return 'asking';
+    this.endAsk();
+    return phase;
+  }
+
+  private endAsk(): void {
+    this.stopAsk?.();
+    this.stopAsk = null;
+    this.asking = null;
+  }
+
   private endNet(phase: NetPhase): void {
-    this.stopBeat?.();
-    this.stopBeat = null;
     this.stopWait?.();
     this.stopWait = null;
     const had = this.net;

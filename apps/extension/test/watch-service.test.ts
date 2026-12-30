@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NetRequest } from '@segvue/core';
 import { WatchService, type HubPort, type WatchHost } from '../src/lib/watch-service';
-import { ASK_TTL_MS, BEAT_MS, PageControl, START_TIMEOUT_MS, type Watching } from '../src/lib/page-control';
+import { ASK_TTL_MS, PageControl, START_TIMEOUT_MS, type Watching } from '../src/lib/page-control';
 import { NET_ANSWER, NET_ASK, RESUME_WATCH, STOP_WATCH, WATCH_STATUS, type PageStatus } from '../src/lib/net-watch';
 import type { PageReport } from '../src/lib/page-report';
 import { badgeOf } from '../src/lib/tab-watch';
@@ -27,6 +27,7 @@ interface Doc {
   control: PageControl;
   seen: { net: string | null; running: boolean; requests: Array<[string, string]>; failed: number; bad: boolean };
   pairs: FakePair[];
+  gone: boolean;
 }
 
 /** Chrome, the background and the tabs' pages, with a hand-driven clock and message delivery. */
@@ -40,7 +41,9 @@ function world() {
   let ids = 0;
   const timers: Array<{ at: number; every: number | null; fn: () => void; dead: boolean }> = [];
   const faults = { contains: null as null | Promise<boolean> };
+  const awake = { on: false, calls: 0 };
   const host: WatchHost = {
+    awake: (on) => void ((awake.on = on), (awake.calls += 1)),
     setting: async () => undefined,
     contains: async (patterns) => (faults.contains ? faults.contains : patterns.every((p) => granted.has(p))),
     badge: async (tabId, text) => void badges.set(tabId, text),
@@ -61,12 +64,14 @@ function world() {
     aborted,
     posted,
     faults,
+    awake,
     clock: () => now,
     /** The popup injects the page watch into the tab's page (a new document when `fresh`). */
     open(tabId: number): Doc {
       const seen = { net: null as string | null, running: false, requests: [] as Array<[string, string]>, failed: 0, bad: false };
       const pairs: FakePair[] = [];
       let control!: PageControl;
+      const doc: Doc = { control: null as unknown as PageControl, seen, pairs, gone: false };
       const watching = (): Watching => {
         seen.running = true;
         return {
@@ -84,6 +89,8 @@ function world() {
       };
       control = new PageControl(watching, {
         connect: () => {
+          // A document that went opens nothing.
+          if (doc.gone) return null;
           const pair = fakePair();
           pairs.push(pair);
           // Watch who the background sends requests to.
@@ -98,19 +105,14 @@ function world() {
         },
         now: () => now,
         newId: () => `w${(ids += 1)}`,
-        every: (ms, fn) => {
-          const t = { at: now + ms, every: ms, fn, dead: false };
-          timers.push(t);
-          return () => void (t.dead = true);
-        },
         after: (ms, fn) => {
           const t = { at: now + ms, every: null, fn, dead: false };
           timers.push(t);
           return () => void (t.dead = true);
         },
       });
+      doc.control = control;
       control.again();
-      const doc = { control, seen, pairs };
       w.docs.set(tabId, doc);
       return doc;
     },
@@ -142,13 +144,16 @@ function world() {
     },
     /** Chrome stops the service worker: every port drops, and a new background starts empty. */
     restart(): void {
-      for (const d of w.docs.values()) for (const p of d.pairs) p.drop();
+      // The stopped worker's timers went with it; a page that connects again starts a new worker.
+      awake.on = false;
       w.service = new WatchService(host);
+      for (const d of w.docs.values()) for (const p of [...d.pairs]) p.drop();
     },
     /** The tab loads another page: the old document and its port go. */
     navigate(tabId: number): Doc {
       const old = w.docs.get(tabId);
-      for (const p of old?.pairs ?? []) p.drop();
+      if (old) old.gone = true;
+      for (const p of [...(old?.pairs ?? [])]) p.drop();
       return w.open(tabId);
     },
     advance(ms: number): void {
@@ -217,7 +222,8 @@ describe('starting a network watch', () => {
     await w.settle();
     w.service.granted();
     await w.settle();
-    expect([w.status(7).phase, w.status(8).phase]).toEqual(['on', 'asking']);
+    // Tab 8's ask ran out: it shows nothing waiting, and the grant doesn't start it.
+    expect([w.status(7).phase, w.status(8).phase]).toEqual(['on', 'none']);
   });
 
   it('passes on only requests that began after the watch started, and only to its tab', async () => {
@@ -249,12 +255,24 @@ describe('starting a network watch', () => {
     expect([w.status(7).net, w.service.watching(7)]).toEqual([null, null]);
   });
 
-  it('keeps the background running while the network is watched', async () => {
+  it('keeps the worker running exactly while some network watch runs, whatever the tabs do (36)', async () => {
     const w = world();
     await watching(w, 7);
-    const pair = w.page(7).pairs[0]!;
-    w.advance(BEAT_MS);
-    expect(pair.queued()).toBe(1);
+    expect(w.awake.on).toBe(true);
+    await watching(w, 8);
+    w.tell(7, { type: STOP_WATCH });
+    await w.settle();
+    expect(w.awake.on).toBe(true);
+    w.navigate(8);
+    await w.settle();
+    expect(w.awake.on).toBe(false);
+    // The page sends nothing to keep it: an hour of quiet on the page is no message on its port.
+    await watching(w, 9);
+    const pair = w.page(9).pairs.at(-1)!;
+    await w.settle();
+    w.advance(60 * 60_000);
+    expect(pair.queued()).toBe(0);
+    expect([w.status(9).phase, w.awake.on]).toEqual(['on', true]);
   });
 });
 
@@ -440,7 +458,7 @@ describe('whatever happens, in whatever order', () => {
             w.page(t).control.again();
             break;
           case 9:
-            w.advance(rand(2) ? START_TIMEOUT_MS + 1 : BEAT_MS);
+            w.advance(rand(2) ? START_TIMEOUT_MS + 1 : ASK_TTL_MS + 1);
             break;
           case 10:
             // Only some messages arrive for now.
@@ -465,8 +483,138 @@ describe('whatever happens, in whatever order', () => {
             // The mark follows the page's latest reading under the watch running now.
             if (w.badges.has(tab) && !s.stopped && s.report) expect(w.badges.get(tab)).toBe(badgeOf(here?.id ?? null, s.report).text);
           }
+          // The worker is kept running exactly while some network watch runs.
+          expect(w.awake.on).toBe(tabs.some((tab) => w.service.watching(tab) !== null));
         }
       }
     });
   }
+});
+
+describe('Chrome changes permissions while a watch starts (36)', () => {
+  it('does not start on an answer that a revoke overtook: no copy, nothing passed on (36.2)', async () => {
+    const w = world();
+    w.open(7);
+    await w.settle();
+    const first = Promise.withResolvers<boolean>();
+    w.faults.contains = first.promise;
+    w.tell(7, { type: NET_ASK, patterns: P });
+    w.tell(7, { type: NET_ANSWER, granted: true });
+    await w.settle();
+    // The CDN is taken back while Chrome's answer from before is on its way.
+    w.granted.delete(P[1]!);
+    w.faults.contains = null;
+    await w.service.revoked();
+    first.resolve(true);
+    await w.settle();
+    w.request(7, 'r1', 'https://site.example/live.m3u8');
+    await w.later(30);
+    await w.settle();
+    expect([w.status(7).phase, w.status(7).net, w.service.watching(7)]).toEqual(['denied', null, null]);
+    expect([w.fetched.length, w.posted.length]).toEqual([0, 0]);
+  });
+
+  it('starts on an answer that a grant overtook, once checked again', async () => {
+    const w = world();
+    w.granted.delete(P[1]!);
+    w.open(7);
+    await w.settle();
+    const first = Promise.withResolvers<boolean>();
+    w.faults.contains = first.promise;
+    w.tell(7, { type: NET_ASK, patterns: P });
+    w.tell(7, { type: NET_ANSWER, granted: true });
+    await w.settle();
+    w.granted.add(P[1]!);
+    w.faults.contains = null;
+    w.service.granted();
+    first.resolve(false);
+    await w.settle();
+    expect([w.status(7).phase, w.service.watching(7)?.id]).toEqual(['on', w.status(7).net?.id]);
+  });
+
+  it('keeps the ask open through a grant of other sites, and starts on the grant it waited for (36.3)', async () => {
+    const w = world();
+    w.granted.delete(P[1]!);
+    w.open(7);
+    await w.settle();
+    w.tell(7, { type: NET_ASK, patterns: P });
+    // Another site is granted (another tab's prompt, say): not this ask's sites.
+    w.service.granted();
+    await w.settle();
+    expect(w.status(7).phase).toBe('asking');
+    w.granted.add(P[1]!);
+    w.service.granted();
+    await w.settle();
+    // Started by the grant: the popup's late answer finds nothing to answer.
+    expect(w.tell(7, { type: NET_ANSWER, granted: true })).toBe(false);
+    expect([w.status(7).phase, w.service.watching(7)?.id]).toEqual(['on', w.status(7).net?.id]);
+  });
+
+  it('keeps the ask open when Chrome says yes before the background sees the grant', async () => {
+    const w = world();
+    w.granted.delete(P[1]!);
+    w.open(7);
+    await w.settle();
+    w.tell(7, { type: NET_ASK, patterns: P });
+    w.service.granted();
+    await w.settle();
+    w.granted.add(P[1]!);
+    expect(w.tell(7, { type: NET_ANSWER, granted: true })).toBe(true);
+    await w.settle();
+    expect(w.status(7).phase).toBe('on');
+  });
+
+  it('ends the ask on a no, and on its time running out', async () => {
+    const w = world();
+    w.granted.delete(P[1]!);
+    w.open(7);
+    w.open(8);
+    await w.settle();
+    w.tell(7, { type: NET_ASK, patterns: P });
+    w.tell(8, { type: NET_ASK, patterns: P });
+    w.tell(7, { type: NET_ANSWER, granted: false });
+    w.advance(ASK_TTL_MS + 1);
+    w.granted.add(P[1]!);
+    w.service.granted();
+    await w.settle();
+    expect([w.status(7).phase, w.status(8).phase, w.service.watching(7), w.service.watching(8)]).toEqual(['denied', 'none', null, null]);
+  });
+
+  it('gives each of two tabs what Chrome granted it, whichever grant comes first', async () => {
+    for (const order of [
+      [0, 1],
+      [1, 0],
+    ]) {
+      const w = world();
+      const sites = [['https://a.example/*'], ['https://b.example/*']];
+      w.open(1);
+      w.open(2);
+      await w.settle();
+      w.tell(1, { type: NET_ASK, patterns: sites[0] });
+      w.tell(2, { type: NET_ASK, patterns: sites[1] });
+      const [first] = order as [number, number];
+      // Only one tab's sites are granted; the other person closes the prompt later.
+      w.granted.add(sites[first]![0]!);
+      w.service.granted();
+      await w.settle();
+      w.tell(first + 1, { type: NET_ANSWER, granted: true });
+      w.tell(2 - first, { type: NET_ANSWER, granted: false });
+      await w.settle();
+      expect(w.status(first + 1).phase).toBe('on');
+      expect(w.status(2 - first).phase).toBe('denied');
+      expect(w.service.watching(2 - first)).toBeNull();
+    }
+  });
+});
+
+describe('what the background keeps of a reading (36.4)', () => {
+  it('keeps only what the toolbar mark needs', async () => {
+    const w = world();
+    const id = await watching(w, 7);
+    w.page(7).seen.failed = 4;
+    w.page(7).control.again();
+    await w.settle();
+    expect(w.service.reading(7)).toEqual({ video: true, state: 'ok', network: { state: 'bad', watch: id } });
+    expect(w.badges.get(7)).toBe('!');
+  });
 });

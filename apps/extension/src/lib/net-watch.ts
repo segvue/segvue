@@ -44,9 +44,7 @@ export type PageToHub =
   /** Start this network watch (the person asked; Chrome is checked first). */
   | { type: 'net'; watch: NetWatch }
   /** The page gave the network watch up (it waited too long for an answer). */
-  | { type: 'netStop'; id: string }
-  /** Keeps the background running while the network is watched (an open port alone doesn't). */
-  | { type: 'beat' };
+  | { type: 'netStop'; id: string };
 
 /** Background → page, over the port. */
 export type HubToPage =

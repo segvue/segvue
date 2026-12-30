@@ -68,10 +68,6 @@ export default defineUnlistedScript(() => {
     },
     now: () => Date.now(),
     newId: () => crypto.randomUUID(),
-    every: (ms, callback) => {
-      const id = setInterval(callback, ms);
-      return () => clearInterval(id);
-    },
     after: (ms, callback) => {
       const id = setTimeout(callback, ms);
       return () => clearTimeout(id);
