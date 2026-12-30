@@ -129,16 +129,26 @@ for (const c of CASES) {
       await tell({ type: 'segvue:netAnswer', granted: true });
       await expect.poll(async () => ((await tell({ type: 'segvue:watchStatus' })) as { phase?: string } | null)?.phase ?? null, { timeout: 10_000 }).toBe('on');
       const seen = { playlists: 0, segments: 0, marks: {} as Record<string, number> };
+      // Which responses came from the browser's own cache, as DevTools sees it.
+      const cdp = await context.newCDPSession(site);
+      await cdp.send('Network.enable');
+      const cached = new Set<string>();
+      cdp.on('Network.responseReceived', (e: { response: { url: string; fromDiskCache?: boolean; fromPrefetchCache?: boolean; fromServiceWorker?: boolean } }) => {
+        if (e.response.fromDiskCache || e.response.fromPrefetchCache) cached.add(e.response.url);
+      });
+      cdp.on('Network.requestServedFromCache', () => (seen.marks['(served from memory cache)'] = (seen.marks['(served from memory cache)'] ?? 0) + 1));
       site.on('response', async (resp) => {
         const u = resp.url();
         if (!u.startsWith('https://')) return;
         if (/\.(m3u8|mpd)(\?|$)/i.test(u)) seen.playlists += 1;
         else seen.segments += 1;
+        await new Promise((r) => setTimeout(r, 50));
+        const from = cached.has(u) ? 'browser cache' : 'network';
         const h = await resp.allHeaders().catch(() => ({}) as Record<string, string>);
         for (const name of ['x-cache', 'cf-cache-status', 'x-cache-status', 'age', 'cache-status', 'x-served-by']) {
           const v = h[name];
           if (v !== undefined) {
-            const key = `${name}: ${name === 'age' ? (Number(v) > 0 ? '>0' : v) : v.slice(0, 40)}`;
+            const key = `${from} ${name}: ${name === 'age' ? (Number(v) > 0 ? '>0' : v) : v.slice(0, 40)}`;
             seen.marks[key] = (seen.marks[key] ?? 0) + 1;
           }
         }
