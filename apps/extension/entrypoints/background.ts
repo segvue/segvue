@@ -29,6 +29,10 @@ export default defineBackground(() => {
   // nothing else (watch-service.ts): a network watch lives on its port, the stream requests of that watch are
   // passed on over it, with the playlists fetched again (webRequest gives no body; with the site's cookies
   // where the browser sends them), and the toolbar mark follows what arrives on it.
+  // While a network watch runs, an extension call every 20 s starts Chrome's 30 s idle count again (Chrome 110+),
+  // so the worker, and the watch's port with it, stays. The page can't do this: Chrome runs a background tab's
+  // timers once a minute after a few minutes.
+  let keepAlive: ReturnType<typeof setInterval> | undefined;
   const service = new WatchService({
     setting: () => browser.storage.local.get(REFETCH_KEY).then((items) => items[REFETCH_KEY]),
     contains: (origins) => browser.permissions.contains({ origins }),
@@ -37,6 +41,10 @@ export default defineBackground(() => {
       if (text) await browser.action.setBadgeBackgroundColor({ tabId, color });
     },
     fetchText: (url, signal) => fetch(url, { credentials: 'include', cache: 'no-store', signal }).then((r) => readTextCapped(r)),
+    awake: (on) => {
+      clearInterval(keepAlive);
+      keepAlive = on ? setInterval(() => void browser.runtime.getPlatformInfo().catch(() => undefined), 20_000) : undefined;
+    },
   });
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && REFETCH_KEY in changes) service.setting(changes[REFETCH_KEY]?.newValue);

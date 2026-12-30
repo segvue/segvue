@@ -97,7 +97,14 @@ export function isPageReport(x: unknown): x is PageReport {
 const SEVERITY: Record<VerdictState, number> = { waiting: 0, unknown: 0, ok: 0, warn: 1, bad: 2, failed: 2 };
 
 /** What the toolbar button shows for a tab: a mark only when the playback or the network is wrong. */
-export function badgeFor(report: PageReport | null): { text: string; color: string } {
+/** What the toolbar mark is worked out from: a reading's verdicts, nothing of what it read. */
+export interface BadgeReading {
+  video: boolean;
+  state: VerdictState;
+  network?: { state: VerdictState; watch?: string } | null;
+}
+
+export function badgeFor(report: BadgeReading | null): { text: string; color: string } {
   if (!report) return { text: '', color: '#000000' };
   const worst = Math.max(report.video ? SEVERITY[report.state] : 0, report.network ? SEVERITY[report.network.state] : 0);
   if (worst === 2) return { text: '!', color: '#d93025' };
