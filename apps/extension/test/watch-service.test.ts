@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NetRequest } from '@segvue/core';
 import { WatchService, type WatchHost } from '../src/lib/watch-service';
-import { badgeOf, parseRecord, tabKey, viewOf } from '../src/lib/tab-watch';
+import { badgeOf, parseRecord, tabKey, viewOf, watchId } from '../src/lib/tab-watch';
 import { isNetWatchMessage, NET_ENDED, NET_WATCH_MESSAGE, STOP_WATCH } from '../src/lib/net-watch';
 import { NET_REQUEST, pageReportKey, type PageReport } from '../src/lib/page-report';
 
@@ -37,6 +37,7 @@ function chrome(start: Record<string, unknown> = {}) {
   const faults = {
     sessionGet: null as null | Promise<Record<string, unknown>>,
     sessionSet: false,
+    sessionRemove: false,
     setting: null as null | Promise<unknown>,
     contains: null as null | Promise<boolean>,
     send: false,
@@ -52,7 +53,10 @@ function chrome(start: Record<string, unknown> = {}) {
         if (faults.sessionSet) throw new Error('quota');
         for (const [k, v] of Object.entries(items)) session.set(k, JSON.parse(JSON.stringify(v)));
       },
-      remove: async (keys) => void (Array.isArray(keys) ? keys : [keys]).forEach((k) => session.delete(k)),
+      remove: async (keys) => {
+        if (faults.sessionRemove) throw new Error('storage');
+        (Array.isArray(keys) ? keys : [keys]).forEach((k) => session.delete(k));
+      },
       clear: async () => {
         faults.cleared += 1;
         session.clear();
@@ -132,7 +136,7 @@ describe('starting a network watch', () => {
     await s.message({ ...msg, op: 'ask', tabId: 7, patterns: P });
     c.faults.sessionSet = true;
     await s.message({ ...msg, op: 'answer', tabId: 7, granted: true });
-    expect(s.record(7)?.net.s).toBe('asking');
+    expect(watchId(s.record(7))).toBeNull();
     c.request(s, 7, 'r1', 'https://cdn.example/s/seg_1.ts');
     await flush();
     expect(c.sent).toEqual([]);
@@ -225,6 +229,64 @@ describe('ending a network watch', () => {
     await s.message({ ...msg, op: 'stop', tabId: 9 });
     await s.closed(9);
     expect(c.record(9)).toBeNull();
+  });
+});
+
+describe('a stop that session storage refuses (evaluation 29)', () => {
+  const restartAndRequest = async (c: ReturnType<typeof chrome>) => {
+    const again = new WatchService(c.host);
+    await again.loaded;
+    c.request(again, 7, 'm9', 'https://cdn.example/live/b.m3u8', c.clock() + 10);
+    await flush();
+    return again;
+  };
+
+  it('removes the old record when the stop itself cannot be written, so a restart watches nothing', async () => {
+    const c = chrome();
+    const s = await watching(c);
+    c.faults.sessionSet = true;
+    // The stop holds here at once, and the popup is told it wasn't kept as asked.
+    expect(await s.message({ ...msg, op: 'stop', tabId: 7 })).toBe(false);
+    expect(s.record(7)?.watch).toBe('off');
+    expect(c.record(7)).toBeNull();
+    c.faults.sessionSet = false;
+    const again = await restartAndRequest(c);
+    expect(watchId(again.record(7))).toBeNull();
+    expect([c.fetched.length, c.sent.filter((x) => x.message.type === NET_REQUEST).length]).toEqual([0, 0]);
+  });
+
+  it('writes the stop again at the next change when neither the stop nor the removal could be written', async () => {
+    const c = chrome();
+    const s = await watching(c);
+    c.faults.sessionSet = true;
+    c.faults.sessionRemove = true;
+    expect(await s.message({ ...msg, op: 'stop', tabId: 7 })).toBe(false);
+    expect(s.record(7)?.watch).toBe('off');
+    expect(c.record(7)?.net.s).toBe('on');
+    // Nothing is passed on meanwhile: the stop holds here.
+    c.request(s, 7, 'm1', 'https://cdn.example/live/a.m3u8', c.clock() + 10);
+    await flush();
+    expect(c.fetched.length).toBe(0);
+    // Storage works again: the next change, of any tab, first writes the stop.
+    c.faults.sessionSet = false;
+    c.faults.sessionRemove = false;
+    expect(await s.message({ ...msg, op: 'ask', tabId: 8, patterns: P })).toBe(true);
+    expect(c.record(7)).toMatchObject({ watch: 'off', net: { s: 'none' } });
+    await restartAndRequest(c);
+    expect([c.fetched.length, c.sent.filter((x) => x.message.type === NET_REQUEST).length]).toEqual([0, 0]);
+  });
+
+  it('keeps an end it could not write, and writes it before the next change', async () => {
+    const c = chrome();
+    const s = await watching(c);
+    c.faults.sessionSet = true;
+    c.faults.sessionRemove = true;
+    await s.loading(7);
+    expect(s.record(7)).toBeNull();
+    c.faults.sessionSet = false;
+    c.faults.sessionRemove = false;
+    await s.report(8, reading(null), 'D8');
+    expect(c.record(7)).toBeNull();
   });
 });
 

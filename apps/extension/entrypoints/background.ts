@@ -51,8 +51,9 @@ export default defineBackground(() => {
       // Only SegVue's own pages (the popup) say what the person did; a page's watch never does.
       if (!sender.url?.startsWith(browser.runtime.getURL('/'))) return false;
       // Answered once the record holds it, so the popup can go on (start the watch after a resume) in order.
+      // Answered with whether session storage holds it (a stop that isn't may not outlast the worker).
       void service.message(message).then(
-        () => sendResponse(true),
+        (kept) => sendResponse(kept),
         () => sendResponse(false),
       );
       return true;
