@@ -8,7 +8,7 @@ import { playerUrl, removeRecent } from '@/src/lib/recent';
 import { scanTab, watchTab, type TabScan } from '@/src/lib/page-scan';
 import { netWatchKey, pageReportKey, sitePattern, type NetReport, type PageReport } from '@/src/lib/page-report';
 import { chipKey, lineText } from '@/src/components/Verdict';
-import { formatDuration, formatMs, formatPercent, formatResolution } from '@/src/lib/format';
+import { formatBitrate, formatDuration, formatMs, formatPercent, formatResolution } from '@/src/lib/format';
 import { recentStreams } from '@/src/lib/settings';
 import { compareUrl } from '@/src/lib/saved-sessions';
 import { AutoOpenToggle } from '@/src/components/AutoOpenToggle';
@@ -119,6 +119,14 @@ function NetworkPart({ net, watch, origins, onAsk }: { net: NetReport | null | u
               .filter(Boolean)
               .join(' · ')}
           </p>
+          {net.figures.received && (
+            <p class="page-watch-figures muted">
+              {t('popupNetReceived', [
+                [net.figures.received.width && net.figures.received.height ? formatResolution(net.figures.received.width, net.figures.received.height) : null, net.figures.received.bitrate !== null ? formatBitrate(net.figures.received.bitrate) : null].filter(Boolean).join(' '),
+                String(net.figures.received.switches),
+              ])}
+            </p>
+          )}
         </>
       ) : watch === 'on' ? (
         <p class="muted">{t('popupNetWaiting')}</p>

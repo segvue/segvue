@@ -57,6 +57,8 @@ export interface NetFigures {
   medianTtfbMs: number | null;
   /** Share of segments the CDN's cache had, 0 to 1; null when the headers don't say. */
   hitRatio: number | null;
+  /** The video rendition of the newest segment received, by the manifests' declarations, and how often it changed. Null until matched. */
+  received: { width: number | null; height: number | null; bitrate: number | null; switches: number; downswitches: number } | null;
 }
 
 /** The DevTools panel's reading of the page's stream requests, as webRequest sees them. */
@@ -113,6 +115,10 @@ export function netReport(s: NetworkSummary, state: VerdictState, findings: read
       failed: s.failedCount,
       medianTtfbMs: s.medianTtfbMs === null ? null : Math.round(s.medianTtfbMs / 10) * 10,
       hitRatio: d?.hitRatio == null ? null : Math.round(d.hitRatio * 100) / 100,
+      received:
+        s.receivedSwitches === undefined
+          ? null
+          : { width: s.receivedWidth ?? null, height: s.receivedHeight ?? null, bitrate: s.receivedBitrate ?? null, switches: s.receivedSwitches, downswitches: s.receivedDownswitches ?? 0 },
     },
   };
 }
