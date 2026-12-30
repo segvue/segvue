@@ -39,7 +39,12 @@ interface Connection {
   net: NetWatch | null;
   /** The port's messages are taken one after another, in the order the page sent them. */
   chain: Promise<void>;
+  /** Network watches the page took back; a start among them is never begun, even if Chrome's check is under way. */
+  stopped: Set<string>;
 }
+
+/** How many taken-back starts a port remembers. */
+const STOPPED_KEPT = 16;
 
 /**
  * The background's side of the page watch. It keeps nothing beyond its
@@ -84,9 +89,12 @@ export class WatchService {
   connect(port: HubPort, tabId: number): void {
     const old = this.conns.get(tabId);
     if (old) this.close(old, true);
-    const conn: Connection = { tabId, port, report: null, net: null, chain: Promise.resolve() };
+    const conn: Connection = { tabId, port, report: null, net: null, chain: Promise.resolve(), stopped: new Set() };
     this.conns.set(tabId, conn);
     port.onMessage.addListener((m) => {
+      // A stop is taken at once, not after the start it takes back, which may still wait for Chrome's check (EVALUATION 37).
+      const stop = m as { type?: unknown; id?: unknown } | null;
+      if (stop?.type === 'netStop' && typeof stop.id === 'string') return this.stopNow(conn, stop.id);
       conn.chain = conn.chain.then(() => this.fromPage(conn, m as PageToHub)).catch(() => undefined);
     });
     port.onDisconnect.addListener(() => this.close(conn, false));
@@ -145,6 +153,7 @@ export class WatchService {
         return this.badge(conn);
       case 'net': {
         const watch = m.watch;
+        if (isNetWatch(watch) && conn.stopped.has(watch.id)) return;
         if (!isNetWatch(watch) || conn.net) {
           if (isNetWatch(watch)) this.post(conn, { type: 'netRefused', id: watch.id });
           return;
@@ -155,7 +164,7 @@ export class WatchService {
           const seen = this.permissions;
           granted = await this.host.contains(watch.patterns).catch(() => false);
           // The port may have dropped, or another watch started, while Chrome was asked.
-          if (!this.current(conn) || conn.net) return;
+          if (!this.current(conn) || conn.net || conn.stopped.has(watch.id)) return;
           if (seen === this.permissions) break;
           // Permissions that keep changing: no start; the person can ask again.
           granted = false;
@@ -167,11 +176,18 @@ export class WatchService {
         return this.badge(conn);
       }
       case 'netStop':
-        if (conn.net?.id === m.id) {
-          this.endNet(conn);
-          return this.badge(conn);
-        }
         return;
+    }
+  }
+
+  /** The page took a network watch back: ended if it runs, and never begun if its start is still being checked. */
+  private stopNow(conn: Connection, id: string): void {
+    if (!this.current(conn)) return;
+    conn.stopped.add(id);
+    while (conn.stopped.size > STOPPED_KEPT) conn.stopped.delete(conn.stopped.values().next().value as string);
+    if (conn.net?.id === id) {
+      this.endNet(conn);
+      void this.badge(conn);
     }
   }
 
