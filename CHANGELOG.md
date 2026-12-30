@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.0 (unreleased)
+## 1.3.0 (2026-12-31)
 
 - **The popup lists the streams of the page you are on:** HLS and DASH playlists that the page's video plays or that the page loaded, newest first. Playlists that may be ones a multivariant playlist lists are folded under "more playlists" rather than hidden, since a separate stream (an ad before the feature) can share a folder. One click opens a stream in the SegVue player. New permissions: `activeTab` and `scripting`, used only when the popup opens.
 - **The popup shows how the page's own player plays:** opening it starts watching the page's main video (stalls, dropped frames, picture size) by the same rules as the SegVue player (a player in a shadow root too, when none of the page's own videos plays), until the page closes, loads another page or you press "Stop watching this page"; a stopped page stays stopped until you press "Watch this page". The watch in the page holds all of it: the popup asks it and tells it directly, a stop counts once it says it stopped (otherwise the popup says the stop didn't take and offers the button again), it keeps the stop for as long as the page is open, and nothing of the watch is written to storage. The reading holds the page address without its query, the verdict's headlines and rounded figures, and no request address. The toolbar button shows a mark on that tab when the verdict warns. Without the network, a page without stalls reads "can't tell" rather than healthy. No new permission.
