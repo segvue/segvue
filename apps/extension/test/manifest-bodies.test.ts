@@ -75,6 +75,39 @@ describe('copies of the manifests a page loads', () => {
   });
 });
 
+describe('a stop or another page', () => {
+  it('drops the copies waiting for a turn and cancels those being fetched', async () => {
+    let calls = 0;
+    const signals: AbortSignal[] = [];
+    const releases: Array<() => void> = [];
+    const b = new ManifestBodies(
+      (_url, signal) =>
+        new Promise<string>((done) => {
+          calls += 1;
+          signals.push(signal);
+          releases.push(() => done('text'));
+        }),
+      () => 0,
+    );
+    const r = (i: number) => ({ url: `https://cdn.example/s${i}/index.m3u8`, status: 200, mimeType: '', startedAt: 0, time: 1, timings: {}, bytes: 0 });
+    const all = Array.from({ length: MAX_CONCURRENT + 1 }, (_, i) => b.withBody(r(i), 7));
+    // Another tab's copy waits too, and is not touched.
+    const other = b.withBody(r(99), 8);
+    await new Promise((x) => setTimeout(x, 0));
+    expect(calls).toBe(MAX_CONCURRENT);
+    b.dropTab(7);
+    expect(signals.every((s) => s.aborted)).toBe(true);
+    releases.splice(0).forEach((f) => f());
+    const done = await Promise.all(all);
+    await new Promise((x) => setTimeout(x, 0));
+    // Only the other tab's copy was fetched after the drop.
+    expect(calls).toBe(MAX_CONCURRENT + 1);
+    expect(done.every((x) => x.content === undefined)).toBe(true);
+    releases.splice(0).forEach((f) => f());
+    expect((await other).content).toBe('text');
+  });
+});
+
 describe('reading a copy', () => {
   const body = (chunks: string[], headers: Record<string, string> = {}) =>
     new Response(

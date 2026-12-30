@@ -4,7 +4,7 @@ import { PageReports } from '@/src/lib/page-reports';
 import { NET_REQUEST, NET_WATCH_PREFIX, PAGE_REPORT_PREFIX } from '@/src/lib/page-report';
 import { RequestTracker } from '@/src/lib/web-requests';
 import { ManifestBodies, readTextCapped, TabOrder } from '@/src/lib/manifest-bodies';
-import { isNetWatchMessage, NetWatches, parseRefetch, REFETCH_KEY, WATCH_OFF_PREFIX } from '@/src/lib/net-watch';
+import { isNetWatchMessage, NetWatches, parseRefetch, REFETCH_KEY, WATCH_OFF_PREFIX, watchSince } from '@/src/lib/net-watch';
 
 const MENU_ID = 'segvue-open-link';
 const LINK_PATTERNS = ['*://*/*.m3u8*', '*://*/*.m3u*', '*://*/*.mpd*', '*://*/*.MPD*', '*://*/*.M3U8*'];
@@ -29,14 +29,21 @@ export default defineBackground(() => {
 
   // What the background knows of each tab, mirrored from session storage (the worker can stop at any time):
   // tabs whose stream requests are watched, tabs whose watch the person stopped, and the document each watch runs in.
-  const watched = new Set<number>();
+  // `watched` holds when each watch started: requests that began before it are left out.
+  const watched = new Map<number, number>();
   const stopped = new Set<number>();
   const documents = new Map<number, string>();
+  // Bumped whenever a tab's watch starts, ends or its page goes: a request carries the number it started under.
+  const generation = new Map<number, number>();
+  const bump = (tabId: number) => generation.set(tabId, (generation.get(tabId) ?? 0) + 1);
+  let ready = false;
   const mirror = (key: string, value: unknown) => {
     const tabOf = (prefix: string) => Number(key.slice(prefix.length));
     if (key.startsWith(NET_WATCH_PREFIX)) {
-      if (value === undefined) watched.delete(tabOf(NET_WATCH_PREFIX));
-      else watched.add(tabOf(NET_WATCH_PREFIX));
+      const tabId = tabOf(NET_WATCH_PREFIX);
+      if (value === undefined) watched.delete(tabId);
+      else watched.set(tabId, watchSince(value));
+      bump(tabId);
     } else if (key.startsWith(WATCH_OFF_PREFIX)) {
       if (value === undefined) stopped.delete(tabOf(WATCH_OFF_PREFIX));
       else stopped.add(tabOf(WATCH_OFF_PREFIX));
@@ -60,7 +67,11 @@ export default defineBackground(() => {
     browser.storage.local.get(REFETCH_KEY).then((items) => (refetch = parseRefetch(items[REFETCH_KEY]))),
     // A grant may have been taken back while the worker was stopped.
     watches.recheck(),
-  ]).catch(() => undefined);
+  ])
+    .catch(() => undefined)
+    .then(() => {
+      ready = true;
+    });
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && REFETCH_KEY in changes) refetch = parseRefetch(changes[REFETCH_KEY]?.newValue);
     if (area !== 'session') return;
@@ -83,6 +94,7 @@ export default defineBackground(() => {
       if (!sender.url?.startsWith(browser.runtime.getURL('/'))) return false;
       if (message.op === 'stop') {
         stopped.add(message.tabId);
+        watched.delete(message.tabId);
         forget(message.tabId);
       }
       if (message.op === 'resume') stopped.delete(message.tabId);
@@ -100,17 +112,29 @@ export default defineBackground(() => {
   // A playlist's text is fetched again (webRequest gives none), with the site's cookies where the browser sends them.
   const bodies = new ManifestBodies((url, signal) => fetch(url, { credentials: 'include', cache: 'no-store', signal }).then((r) => readTextCapped(r)));
   const order = new TabOrder();
-  const tracker = new RequestTracker((tabId, request) => {
-    void loaded.then(() => {
-      if (!watched.has(tabId) || stopped.has(tabId)) return;
-      order.run(tabId, refetch ? bodies.withBody(request, tabId) : Promise.resolve(request), (r) => {
+  // Whether a tab's request is still wanted: its watch is on, wasn't stopped, began before the request did, and
+  // is the same watch the request started under (gen null: the worker was still reading its state then).
+  const wanted = (tabId: number, request: { startedAt: number }, gen: number | null): boolean => {
+    const since = watched.get(tabId);
+    return since !== undefined && !stopped.has(tabId) && request.startedAt >= since && (gen === null || gen === (generation.get(tabId) ?? 0));
+  };
+  const tracker = new RequestTracker(
+    (tabId, request, gen) => {
+      void loaded.then(() => {
+        if (!wanted(tabId, request, gen)) return;
+        order.run(tabId, refetch ? bodies.withBody(request, tabId) : Promise.resolve(request), (r) => {
         // To the document the watch runs in, so a request still on its way never reaches the next page's watch.
-        const documentId = documents.get(tabId);
-        const target = documentId ? { documentId } : { frameId: 0 };
-        browser.tabs.sendMessage(tabId, { type: NET_REQUEST, request: r }, target).catch(() => undefined);
+          // Checked again: the copy took a while, and the person may have stopped the watch meanwhile.
+          if (!wanted(tabId, r, gen)) return;
+          const documentId = documents.get(tabId);
+          const target = documentId ? { documentId } : { frameId: 0 };
+          browser.tabs.sendMessage(tabId, { type: NET_REQUEST, request: r }, target).catch(() => undefined);
+        });
       });
-    });
-  });
+    },
+    // Asked as each request starts: a tab not watched keeps nothing; before the state is read, decide at the end.
+    (tabId) => (!ready ? undefined : watched.has(tabId) && !stopped.has(tabId) ? (generation.get(tabId) ?? 0) : null),
+  );
   const filter = { urls: ['http://*/*', 'https://*/*'], types: ['xmlhttprequest', 'media', 'other'] as Browser.webRequest.ResourceType[] };
   browser.webRequest.onBeforeRequest.addListener((d) => void tracker.beforeRequest(d), filter);
   browser.webRequest.onSendHeaders.addListener((d) => tracker.sendHeaders(d), filter, ['requestHeaders']);
@@ -122,6 +146,7 @@ export default defineBackground(() => {
 
   /** Drops what is on its way for a tab: its requests, its playlist copies, its reading and badge. */
   function forget(tabId: number): void {
+    bump(tabId);
     tracker.dropTab(tabId);
     order.drop(tabId);
     bodies.dropTab(tabId);

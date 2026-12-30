@@ -75,3 +75,26 @@ describe('webRequest events into one request', () => {
     expect(out).toEqual([]);
   });
 });
+
+describe('only the requests of a watched tab', () => {
+  it('keeps nothing of a tab not watched, and passes on the generation a request started under', () => {
+    const out: Array<[number, string, number | null]> = [];
+    const gens = new Map<number, number | null | undefined>([[3, null], [4, 2], [5, undefined]]);
+    const t = new RequestTracker((tab, r, gen) => out.push([tab, r.url, gen]), (tab) => gens.get(tab));
+    const seg = (id: string, tabId: number, ts: number) => ({ requestId: id, url: `https://cdn.example/s/seg_${id}.ts`, tabId, timeStamp: ts });
+    t.beforeRequest(seg('1', 3, 0));
+    expect(t.size).toBe(0);
+    t.beforeRequest(seg('2', 4, 0));
+    t.beforeRequest(seg('3', 5, 0));
+    // Watching starts on tab 3 while its request was already on its way: still left out.
+    gens.set(3, 7);
+    for (const [id, tab] of [['1', 3], ['2', 4], ['3', 5]] as const) {
+      t.headersReceived({ ...seg(id, tab, 10), statusCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'video/mp2t' }] });
+      t.completed({ ...seg(id, tab, 20), statusCode: 200, fromCache: false });
+    }
+    expect(out).toEqual([
+      [4, 'https://cdn.example/s/seg_2.ts', 2],
+      [5, 'https://cdn.example/s/seg_3.ts', null],
+    ]);
+  });
+});

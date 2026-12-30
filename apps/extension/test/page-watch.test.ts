@@ -184,21 +184,67 @@ describe('the watch keeps pages apart', () => {
     expect(last().figures?.stallCount).toBe(0);
   });
 
-  it('leaves out requests that started before the page address changed', () => {
+  it('leaves out requests that started before the page address changed, and keeps the new page\'s first ones', () => {
     const v = new FakeVideo();
     v.play();
     v.currentTime = 3;
     const { w, last, go } = setup([v]);
     pass(1000);
+    const sawOld = 1_000_000 + t;
+    const req = (url: string, startedAt: number) => ({ url, status: 200, mimeType: '', startedAt, time: 100, timings: {}, bytes: 0, content: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000000,RESOLUTION=640x360\n360p.m3u8\n' });
+    // Started on the old page.
+    w.addRequest(req('https://cdn.example/a/master.m3u8', sawOld - 300));
+    pass(500);
     go('https://site.example/other');
-    pass(1000);
-    const req = (startedAt: number) => ({ url: 'https://cdn.example/b/seg_1.ts', status: 200, mimeType: 'video/mp2t', startedAt, time: 100, timings: {}, bytes: 0, bytesUnknown: true });
-    // The watch saw the change at its last check; one request started before it, on the old page.
-    const changed = 1_000_000 + t;
-    w.addRequest(req(changed - 400));
-    w.addRequest(req(changed + 100));
-    pass(2000);
+    // The new page's playlist, started and finished before the watch's next check saw the change.
+    w.addRequest(req('https://cdn.example/b/master.m3u8', 1_000_000 + t + 100));
+    pass(1500);
     expect(last().network?.figures.requests).toBe(1);
+  });
+
+  it('splits the pages at the moment the browser says the address changed', () => {
+    const v = new FakeVideo();
+    v.play();
+    v.currentTime = 3;
+    const reports: PageReport[] = [];
+    let href = 'https://site.example/a';
+    let navigate: () => void = () => undefined;
+    const w = new PageWatcher({
+      doc: fakeDocument([v]),
+      location: () => href,
+      now: () => t,
+      wallClock: () => 1_000_000 + t,
+      send: (r) => reports.push(r),
+      onNavigate: (cb) => (navigate = cb),
+    });
+    w.start();
+    pass(800);
+    const req = (startedAt: number) => ({ url: 'https://cdn.example/s/seg_1.ts', status: 404, mimeType: 'video/mp2t', startedAt, time: 100, timings: {}, bytes: 0 });
+    w.addRequest(req(1_000_000 + t - 100));
+    href = 'https://site.example/b';
+    navigate();
+    w.addRequest(req(1_000_000 + t - 50));
+    w.addRequest(req(1_000_000 + t + 10));
+    pass(2000);
+    expect(reports.at(-1)!.page).toBe('https://site.example/b');
+    expect(reports.at(-1)!.network?.figures.requests).toBe(1);
+    w.stop();
+  });
+
+  it('looks in shadow roots too when none of the page\'s own videos plays', () => {
+    const preview = new FakeVideo();
+    const player = new FakeVideo();
+    player.play();
+    const shadow = { querySelectorAll: (sel: string) => (sel === 'video' ? [player] : []) };
+    const doc = { querySelectorAll: (sel: string) => (sel === 'video' ? [preview] : [{ shadowRoot: shadow }]) } as unknown as Document;
+    const { last } = setup([preview, player], 'https://site.example/watch', doc);
+    pass(1000, () => (player.currentTime += 0.5));
+    expect(last().video).toBe(true);
+    player.fire('waiting');
+    pass(2000);
+    player.fire('playing');
+    pass(2000, () => (player.currentTime += 0.5));
+    expect(last().figures?.stallCount).toBe(1);
   });
 
   it('keeps no query and no request address in a report', () => {
