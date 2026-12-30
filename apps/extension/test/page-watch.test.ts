@@ -231,6 +231,25 @@ describe('the watch keeps pages apart', () => {
     w.stop();
   });
 
+  it('removes its address-change listeners when stopped', () => {
+    let listeners = 0;
+    const w = new PageWatcher({
+      doc: fakeDocument([]),
+      location: () => 'https://site.example/a',
+      now: () => t,
+      send: () => undefined,
+      onNavigate: () => {
+        listeners += 2;
+        return () => (listeners -= 2);
+      },
+    });
+    for (let i = 0; i < 3; i += 1) {
+      w.start();
+      w.stop();
+    }
+    expect(listeners).toBe(0);
+  });
+
   it('looks in shadow roots too when none of the page\'s own videos plays', () => {
     const preview = new FakeVideo();
     const player = new FakeVideo();

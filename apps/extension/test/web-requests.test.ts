@@ -98,3 +98,14 @@ describe('only the requests of a watched tab', () => {
     ]);
   });
 });
+
+describe('requests started while the background read its state', () => {
+  it('drops those of tabs not watched once the state is known', () => {
+    const t = new RequestTracker(() => undefined, () => undefined);
+    t.beforeRequest({ requestId: '1', url: 'https://cdn.example/s/seg_1.ts', tabId: 3, timeStamp: 0 });
+    t.beforeRequest({ requestId: '2', url: 'https://cdn.example/s/seg_2.ts', tabId: 4, timeStamp: 0 });
+    expect(t.size).toBe(2);
+    t.retain((tab) => tab === 4);
+    expect(t.size).toBe(1);
+  });
+});

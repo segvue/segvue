@@ -144,6 +144,11 @@ export class RequestTracker {
     this.finish(d.requestId, p, d.timeStamp, cancelled);
   }
 
+  /** Keeps only the requests of tabs `keep` says are watched; the rest go at once. */
+  retain(keep: (tabId: number) => boolean): void {
+    for (const [id, p] of this.pending) if (!keep(p.tabId)) this.pending.delete(id);
+  }
+
   /** Forgets the requests of a tab that closed or loaded another page. */
   dropTab(tabId: number): void {
     for (const [id, p] of this.pending) if (p.tabId === tabId) this.pending.delete(id);

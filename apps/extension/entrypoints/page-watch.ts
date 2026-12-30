@@ -22,6 +22,10 @@ export default defineUnlistedScript(() => {
       const nav = (globalThis as { navigation?: EventTarget }).navigation;
       nav?.addEventListener('currententrychange', callback);
       addEventListener('popstate', callback);
+      return () => {
+        nav?.removeEventListener('currententrychange', callback);
+        removeEventListener('popstate', callback);
+      };
     },
     send: (report) => {
       // After the extension is updated or reloaded, this script is cut off from it: stop watching.

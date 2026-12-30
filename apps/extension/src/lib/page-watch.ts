@@ -50,9 +50,10 @@ export interface PageWatcherHost {
   /**
    * Calls back when the page changes address without loading (the Navigation
    * API's currententrychange, popstate), so the watch splits the pages at the
-   * moment it happened rather than at its next check.
+   * moment it happened rather than at its next check. Returns what removes
+   * the listeners again, which stop() calls.
    */
-  onNavigate?(callback: () => void): void;
+  onNavigate?(callback: () => void): (() => void) | void;
 }
 
 /** Requests kept this long (wall clock) after they came, so those of a new page address that came before the change was seen can be read again. */
@@ -80,6 +81,7 @@ export class PageWatcher {
   /** Requests that started before this (wall clock) belong to the page address before. */
   private netSince = -Infinity;
   private stopped = false;
+  private unlisten: (() => void) | null = null;
   /** Wall-clock time of the last check, when the address was still the one being watched. */
   private lastCheckWall = -Infinity;
   /** The requests that came lately, with when they came. */
@@ -93,7 +95,7 @@ export class PageWatcher {
   }
 
   start(): void {
-    this.host.onNavigate?.(() => this.check(true));
+    this.unlisten = this.host.onNavigate?.(() => this.check(true)) ?? null;
     this.check();
     this.report(true);
     this.timers.push(setInterval(() => this.check(), CHECK_MS));
@@ -103,6 +105,9 @@ export class PageWatcher {
   /** Ends the watch for good: nothing more is read or sent. */
   stop(): void {
     this.stopped = true;
+    this.unlisten?.();
+    this.unlisten = null;
+    this.recent = [];
     for (const id of this.timers) clearInterval(id);
     this.timers = [];
     this.watch?.stop();
