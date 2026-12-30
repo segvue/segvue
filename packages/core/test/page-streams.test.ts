@@ -11,7 +11,7 @@ describe('streams found on a page', () => {
     expect(r).toMatchObject({ videoCount: 1, mseVideos: 0, playing: true });
   });
 
-  it('finds the playlist of an MSE player on the network, and the multivariant playlist over the ones it lists', () => {
+  it('finds the playlist of an MSE player on the network, and the multivariant playlist before the ones it may list', () => {
     const r = pageStreams([
       scan({
         videos: [{ src: 'blob:https://site.example/9b1c', playing: true, width: 0, height: 0 }],
@@ -24,8 +24,19 @@ describe('streams found on a page', () => {
         ],
       }),
     ]);
-    expect(r.streams.map((s) => s.url)).toEqual(['https://cdn.example/live/master.m3u8?token=abc']);
+    expect(r.streams.map((s) => [s.url, s.under])).toEqual([
+      ['https://cdn.example/live/master.m3u8?token=abc', undefined],
+      ['https://cdn.example/live/720p/index.m3u8?token=abc', 'https://cdn.example/live/master.m3u8?token=abc'],
+    ]);
     expect(r.mseVideos).toBe(1);
+  });
+
+  it('still offers a separate stream from the same folder (an ad, then the feature), after the first', () => {
+    const r = pageStreams([scan({ resources: [res('https://cdn.example/vod/ad.m3u8', 100), res('https://cdn.example/vod/feature.m3u8', 900)] })]);
+    expect(r.streams.map((s) => [s.url, s.under])).toEqual([
+      ['https://cdn.example/vod/ad.m3u8', undefined],
+      ['https://cdn.example/vod/feature.m3u8', 'https://cdn.example/vod/ad.m3u8'],
+    ]);
   });
 
   it('keeps a live media playlist alone when no multivariant playlist came first', () => {

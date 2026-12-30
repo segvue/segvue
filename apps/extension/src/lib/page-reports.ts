@@ -4,6 +4,8 @@ import { badgeFor, isPageReportMessage, netWatchKey, pageReportKey, type PageRep
 export interface ReportsHost {
   store: { set(items: Record<string, unknown>): Promise<void>; remove(key: string): Promise<void> };
   badge(tabId: number, text: string, color: string): Promise<void>;
+  /** Whether the person stopped the watch on this tab: a report still on its way is dropped. */
+  stopped?(tabId: number): boolean;
 }
 
 /**
@@ -15,10 +17,15 @@ export interface ReportsHost {
 export class PageReports {
   constructor(private readonly host: ReportsHost) {}
 
-  /** Handles a runtime message; false when it isn't a page report from a tab. */
-  receive(message: unknown, tabId: number | undefined): boolean {
-    if (tabId === undefined || !isPageReportMessage(message)) return false;
-    void this.save(tabId, message.report);
+  /**
+   * Handles a runtime message; false when it isn't a page report from a tab's
+   * top frame. `documentId` is the sender's document, as Chrome names it: the
+   * page's stream requests go to that document only.
+   */
+  receive(message: unknown, tabId: number | undefined, frameId?: number, documentId?: string): boolean {
+    if (tabId === undefined || (frameId !== undefined && frameId !== 0) || !isPageReportMessage(message)) return false;
+    if (this.host.stopped?.(tabId)) return true;
+    void this.save(tabId, { ...message.report, documentId });
     return true;
   }
 

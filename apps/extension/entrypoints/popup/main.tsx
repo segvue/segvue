@@ -1,11 +1,12 @@
 import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { isStreamUrl } from '@segvue/core';
+import { isStreamUrl, type PageStream } from '@segvue/core';
 import { initLanguage, t, type MessageKey } from '@/src/lib/i18n';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { playerUrl, removeRecent } from '@/src/lib/recent';
-import { scanTab, watchTab, type TabScan } from '@/src/lib/page-scan';
+import { resumeWatch, scanTab, stopWatch, watchTab, type TabScan } from '@/src/lib/page-scan';
+import { NET_WATCH_MESSAGE, watchOffKey, type NetWatchMessage } from '@/src/lib/net-watch';
 import { netWatchKey, pageReportKey, sitePattern, type NetReport, type PageReport } from '@/src/lib/page-report';
 import { chipKey, lineText } from '@/src/components/Verdict';
 import { formatBitrate, formatDuration, formatMs, formatPercent, formatResolution } from '@/src/lib/format';
@@ -52,10 +53,14 @@ function Findings({ list }: { list: PageReport['findings'] }) {
 
 type NetWatch = 'off' | 'on' | 'denied';
 
+const tellBackground = (m: NetWatchMessage) => void browser.runtime.sendMessage(m).catch(() => undefined);
+
 /**
- * Whether the page's stream requests are watched: they are once the person
- * lets SegVue see the page's sites (Chrome asks), or at once when it already
- * may. Only requests made after that are seen.
+ * Whether the page's stream requests are watched. They are only once the
+ * person presses the button, even on sites Chrome already lets SegVue see,
+ * and only those made after that. The background keeps the state: it starts
+ * the watch when Chrome grants the sites (also if the popup closed during the
+ * prompt) and ends it when a grant is taken back.
  */
 function useNetWatch(tab: Tab, origins: readonly string[] | null): [NetWatch | null, () => void] {
   const [state, setState] = useState<NetWatch | null>(null);
@@ -63,27 +68,26 @@ function useNetWatch(tab: Tab, origins: readonly string[] | null): [NetWatch | n
   const key = tab.id === undefined ? null : netWatchKey(tab.id);
   useEffect(() => {
     if (!key || origins === null) return;
-    void browser.storage.session.get(key).then(async (items) => {
-      if (items[key]) return setState('on');
-      // Sites already granted (all sites, or these ones): no question to ask.
-      if (patterns.length && (await browser.permissions.contains({ origins: patterns }))) {
-        await browser.storage.session.set({ [key]: true });
-        return setState('on');
-      }
-      setState('off');
-    }, () => setState('off'));
+    const read = (raw: unknown) => setState((was) => (raw ? 'on' : was === 'denied' ? 'denied' : 'off'));
+    void browser.storage.session.get(key).then((items) => read(items[key]), () => setState('off'));
+    const onChanged = (changes: Record<string, { newValue?: unknown }>, area: string) => {
+      if (area === 'session' && key in changes) read(changes[key]?.newValue);
+    };
+    browser.storage.onChanged.addListener(onChanged);
+    return () => browser.storage.onChanged.removeListener(onChanged);
   }, [key, origins === null]);
   const ask = () => {
-    if (!key || !patterns.length) return;
-    // Marked before asking: the popup can close while Chrome shows the prompt, and the background follows the mark.
-    void browser.storage.session.set({ [key]: true });
+    if (tab.id === undefined || !patterns.length) return;
+    const tabId = tab.id;
+    // Told first, so the background can follow Chrome's answer if the popup closes during the prompt.
+    tellBackground({ type: NET_WATCH_MESSAGE, op: 'ask', tabId, patterns });
     browser.permissions.request({ origins: patterns }).then(
       (granted) => {
-        if (!granted) void browser.storage.session.remove(key);
-        setState(granted ? 'on' : 'denied');
+        tellBackground({ type: NET_WATCH_MESSAGE, op: 'answer', tabId, granted });
+        if (!granted) setState('denied');
       },
       () => {
-        void browser.storage.session.remove(key);
+        tellBackground({ type: NET_WATCH_MESSAGE, op: 'answer', tabId, granted: false });
         setState('denied');
       },
     );
@@ -139,6 +143,7 @@ function NetworkPart({ net, watch, origins, onAsk }: { net: NetReport | null | u
                 {t('popupNetAsk')}
               </button>
               <p class="page-watch-note muted">{t('popupNetAskSites', origins.map(hostOf).join(', '))}</p>
+              <p class="page-watch-note muted">{t('popupNetAskWhat')}</p>
             </>
           )}
         </>
@@ -149,13 +154,16 @@ function NetworkPart({ net, watch, origins, onAsk }: { net: NetReport | null | u
 
 /**
  * How the site's own player plays, read from the page's video by the same
- * rules as the SegVue player, and, once allowed, how its stream requests go,
- * by the DevTools panel's rules. Opening the popup starts the watch, which
- * goes on until the page goes away; the toolbar badge shows when something is wrong.
+ * rules as the SegVue player, and, once the person asks, how its stream
+ * requests go, by the DevTools panel's rules. Opening the popup starts the
+ * watch, which goes on until the page goes away or the person stops it; the
+ * toolbar badge shows when something is wrong.
  */
 function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] | null }) {
   const [report, setReport] = useState<PageReport | null>(null);
   const [started, setStarted] = useState<boolean | null>(null);
+  // The person stopped the watch on this page: it stays stopped until they start it again.
+  const [off, setOff] = useState<boolean | null>(null);
   const [net, askNet] = useNetWatch(tab, origins);
   useEffect(() => {
     const id = tab.id;
@@ -167,10 +175,37 @@ function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] 
       if (area === 'session' && key in changes) read(changes[key]?.newValue);
     };
     browser.storage.onChanged.addListener(onChanged);
-    void watchTab(tab).then(setStarted);
+    const offKey = watchOffKey(id);
+    void browser.storage.session.get(offKey).then(
+      (items) => {
+        const isOff = !!items[offKey];
+        setOff(isOff);
+        if (!isOff) void watchTab(tab).then(setStarted);
+        else setStarted(true);
+      },
+      () => setOff(false),
+    );
     return () => browser.storage.onChanged.removeListener(onChanged);
   }, [tab.id]);
   if (started === false) return null;
+  if (off) {
+    return (
+      <section class="page-watch" aria-label={t('popupPageWatch')}>
+        <h2>{t('popupPageWatch')}</h2>
+        <p class="muted">{t('popupWatchStopped')}</p>
+        <button
+          type="button"
+          class="page-watch-ask"
+          onClick={() => {
+            setOff(false);
+            void resumeWatch(tab).then(setStarted);
+          }}
+        >
+          {t('popupWatchResume')}
+        </button>
+      </section>
+    );
+  }
   const f = report?.figures ?? null;
   return (
     <section class="page-watch" aria-label={t('popupPageWatch')}>
@@ -201,6 +236,20 @@ function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] 
       )}
       {report && <NetworkPart net={report.network} watch={net} origins={origins ?? []} onAsk={askNet} />}
       {report && <p class="page-watch-note muted">{t('popupWatchSince')}</p>}
+      {off === false && tab.id !== undefined && (
+        <button
+          type="button"
+          class="link page-watch-stop"
+          onClick={() => {
+            const id = tab.id!;
+            setOff(true);
+            setReport(null);
+            void stopWatch(id);
+          }}
+        >
+          {t('popupWatchStop')}
+        </button>
+      )}
     </section>
   );
 }
@@ -214,7 +263,33 @@ function useScan(tab: Tab): TabScan | null {
   return scan;
 }
 
-/** The HLS and DASH streams of the tab the popup was opened on, each one click from the player. */
+function StreamLinks({ streams }: { streams: readonly PageStream[] }) {
+  return (
+    <ul class="recent">
+      {streams.map((s) => (
+        <li key={s.url}>
+          <span class="pill">{s.protocol === 'hls' ? 'HLS' : 'DASH'}</span>
+          <a
+            href={playerUrl(s.url, s.protocol)}
+            title={s.url}
+            onClick={(e) => {
+              e.preventDefault();
+              void openPlayer(s.url, s.protocol);
+            }}
+          >
+            {s.url}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The HLS and DASH streams of the tab the popup was opened on, each one click
+ * from the player. Playlists that may only be ones a multivariant playlist
+ * lists are folded under "more", not hidden: a separate stream can share its folder.
+ */
 function PageStreamList({ scan }: { scan: TabScan | null }) {
   return (
     <section class="page-streams" aria-label={t('popupPageStreams')}>
@@ -226,23 +301,15 @@ function PageStreamList({ scan }: { scan: TabScan | null }) {
       ) : scan.result.streams.length === 0 ? (
         <p class="muted">{t(scan.result.mseVideos > 0 ? 'popupPageMseOnly' : 'popupPageNone')}</p>
       ) : (
-        <ul class="recent">
-          {scan.result.streams.map((s) => (
-            <li key={s.url}>
-              <span class="pill">{s.protocol === 'hls' ? 'HLS' : 'DASH'}</span>
-              <a
-                href={playerUrl(s.url, s.protocol)}
-                title={s.url}
-                onClick={(e) => {
-                  e.preventDefault();
-                  void openPlayer(s.url, s.protocol);
-                }}
-              >
-                {s.url}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <>
+          <StreamLinks streams={scan.result.streams.filter((s) => s.under === undefined)} />
+          {scan.result.streams.some((s) => s.under !== undefined) && (
+            <details class="page-streams-more">
+              <summary>{t('popupPageMore', String(scan.result.streams.filter((s) => s.under !== undefined).length))}</summary>
+              <StreamLinks streams={scan.result.streams.filter((s) => s.under !== undefined)} />
+            </details>
+          )}
+        </>
       )}
     </section>
   );

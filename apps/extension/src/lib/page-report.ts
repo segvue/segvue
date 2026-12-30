@@ -1,4 +1,4 @@
-import type { NetRequest, NetworkSummary, Summary, VerdictFinding, VerdictState } from '@segvue/core';
+import type { Level, NetRequest, NetworkSummary, Summary, VerdictFinding, VerdictLine, VerdictState } from '@segvue/core';
 
 /**
  * What the watch on a site's page sends: the same verdict the SegVue player
@@ -9,7 +9,8 @@ import type { NetRequest, NetworkSummary, Summary, VerdictFinding, VerdictState 
 
 export const PAGE_REPORT = 'segvue:pageReport';
 /** Session-storage key of a tab's latest report. */
-export const pageReportKey = (tabId: number): string => `page:${tabId}`;
+export const PAGE_REPORT_PREFIX = 'page:';
+export const pageReportKey = (tabId: number): string => `${PAGE_REPORT_PREFIX}${tabId}`;
 /** Session-storage key that marks a tab whose stream requests are watched; the background passes them to the tab's watch. */
 export const NET_WATCH_PREFIX = 'net:';
 export const netWatchKey = (tabId: number): string => `${NET_WATCH_PREFIX}${tabId}`;
@@ -39,6 +40,30 @@ export function isNetRequestMessage(m: unknown): m is NetRequestMessage {
 /** How many findings a report carries: the popup shows the first few. */
 const MAX_FINDINGS = 3;
 
+/**
+ * A finding as a report keeps it: what the popup shows and no more. The
+ * verdict's evidence can quote request addresses, signed tokens included, so
+ * it stays in the page; a headline carries only figures.
+ */
+export interface ReportFinding {
+  id: string;
+  level: Level;
+  headline: VerdictLine;
+}
+
+const reportFindings = (findings: readonly VerdictFinding[]): ReportFinding[] =>
+  findings.slice(0, MAX_FINDINGS).map((f) => ({ id: f.id, level: f.level, headline: { message: f.headline.message, values: f.headline.values } }));
+
+/** The page's address as a report keeps it: no query (it can hold a session or a token) and no fragment. */
+export function reportPage(url: string): string {
+  try {
+    const u = new URL(url);
+    return `${u.origin}${u.pathname}`;
+  } catch {
+    return url.replace(/[?#].*$/, '');
+  }
+}
+
 export interface PageFigures {
   stallCount: number;
   stallMs: number;
@@ -64,21 +89,23 @@ export interface NetFigures {
 /** The DevTools panel's reading of the page's stream requests, as webRequest sees them. */
 export interface NetReport {
   state: VerdictState;
-  findings: VerdictFinding[];
+  findings: ReportFinding[];
   figures: NetFigures;
 }
 
 export interface PageReport {
-  /** The page the watch runs in, without its #fragment. */
+  /** The page the watch runs in, without its query or fragment. */
   page: string;
   /** Whether the page has a video to watch. */
   video: boolean;
   /** The playback verdict, read from the page's video. */
   state: VerdictState;
-  findings: VerdictFinding[];
+  findings: ReportFinding[];
   figures: PageFigures | null;
   /** Null until a stream request was seen (none are without the sites' permission). */
   network?: NetReport | null;
+  /** The document that sent it, set by the background from the sender, never by the page. */
+  documentId?: string;
 }
 
 export interface PageReportMessage {
@@ -109,7 +136,7 @@ export function netReport(s: NetworkSummary, state: VerdictState, findings: read
   const d = s.delivery;
   return {
     state,
-    findings: findings.slice(0, MAX_FINDINGS),
+    findings: reportFindings(findings),
     figures: {
       requests: s.requestCount,
       failed: s.failedCount,
@@ -127,13 +154,13 @@ const round = (v: number | null, step: number): number | null => (v === null ? n
 
 /** The report for what was read; figures are rounded, so a report is sent again only when something a reader sees changed. */
 export function pageReport(page: string, s: Summary | null, state: VerdictState, findings: readonly VerdictFinding[]): PageReport {
-  if (!s) return { page, video: false, state: 'waiting', findings: [], figures: null };
+  if (!s) return { page: reportPage(page), video: false, state: 'waiting', findings: [], figures: null };
   const dropShare = s.totalFrames && s.droppedFrames !== null ? s.droppedFrames / s.totalFrames : null;
   return {
-    page,
+    page: reportPage(page),
     video: true,
     state,
-    findings: findings.slice(0, MAX_FINDINGS),
+    findings: reportFindings(findings),
     figures: {
       stallCount: s.stallCount,
       stallMs: round(s.totalStallMs, 100) ?? 0,

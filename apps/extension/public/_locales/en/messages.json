@@ -3113,7 +3113,33 @@
     }
   },
   "popupWatchSince": {
-    "message": "Watched from when you first opened this popup on the page, until the page closes."
+    "message": "Watched from when you first opened this popup on the page until the page closes, loads another page or you stop it. What is seen stays in this browser."
+  },
+  "popupWatchStop": {
+    "message": "Stop watching this page"
+  },
+  "popupWatchStopped": {
+    "message": "Not watching this page: you stopped it."
+  },
+  "popupWatchResume": {
+    "message": "Watch this page"
+  },
+  "popupNetAskWhat": {
+    "message": "SegVue then sees this tab's stream requests (addresses, timings, headers) until the page closes or loads another, and fetches its playlists once more to read their segments. This can be turned off in Settings."
+  },
+  "popupPageMore": {
+    "message": "$COUNT$ more playlists, maybe listed by one above",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "refetchLabel": {
+    "message": "Fetch a watched page's playlists again"
+  },
+  "refetchHint": {
+    "message": "When the network of a page is watched, SegVue fetches each playlist the page loaded once more, with the cookies the browser sends to that site, to read segment lengths and quality. Turn it off for sites with one-time addresses or request limits."
   },
   "popupWatchNoStalls": {
     "message": "No stalls so far."

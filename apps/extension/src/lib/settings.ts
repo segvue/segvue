@@ -4,6 +4,7 @@ import { KEEP_RECENT_KEY, parseKeepRecent, parseRecent, RECENT_KEY } from './rec
 import { parseGoal } from '@segvue/core';
 import { storedSetting } from './stored';
 import { GOAL_KEY } from './goal-key';
+import { parseRefetch, REFETCH_KEY } from './net-watch';
 
 /** Settings shared by every SegVue page, kept in step across pages. */
 export const autoOpenSetting = storedSetting(AUTO_OPEN_KEY, (raw) => raw === true);
@@ -15,6 +16,8 @@ export const fullUrlsSetting = storedSetting('exportFullUrls', (raw) => raw === 
 /** The support line after an export, once closed, stays closed on every page. */
 /** Which stream diagnosis goal the summary uses, on every page. The storage key keeps its first name. */
 export const goalSetting = storedSetting(GOAL_KEY, parseGoal);
+/** Whether the background may fetch a watched page's playlists again to read them. On by default. */
+export const refetchSetting = storedSetting(REFETCH_KEY, parseRefetch);
 export const supportNoteDismissed = storedSetting('supportNoteDismissed', (raw) => raw === true);
 
 let access: Signal<boolean> | null = null;

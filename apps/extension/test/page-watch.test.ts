@@ -20,10 +20,10 @@ function pass(ms: number, each?: () => void) {
   }
 }
 
-function setup(videos: FakeVideo[], url = 'https://site.example/watch#t=1') {
+function setup(videos: FakeVideo[], url = 'https://site.example/watch#t=1', doc: Document = fakeDocument(videos)) {
   const reports: PageReport[] = [];
   let href = url;
-  const w = new PageWatcher({ doc: fakeDocument(videos), location: () => href, now: () => t, send: (r) => reports.push(r) });
+  const w = new PageWatcher({ doc, location: () => href, now: () => t, wallClock: () => 1_000_000 + t, send: (r) => reports.push(r) });
   w.start();
   return { w, reports, last: () => reports.at(-1)!, go: (u: string) => (href = u) };
 }
@@ -164,6 +164,89 @@ describe('the page watch with stream requests', () => {
   });
 });
 
+describe('the watch keeps pages apart', () => {
+  it("puts the old page's last events into the old reading, not the new page's", () => {
+    const v = new FakeVideo();
+    v.play();
+    v.currentTime = 3;
+    v.bufferEnd = 20;
+    const { last, go } = setup([v]);
+    v.fire('waiting');
+    pass(500);
+    v.fire('playing');
+    pass(500);
+    go('https://site.example/next');
+    pass(2500, () => {
+      v.currentTime += 0.5;
+      v.bufferEnd += 0.5;
+    });
+    expect(last().page).toBe('https://site.example/next');
+    expect(last().figures?.stallCount).toBe(0);
+  });
+
+  it('leaves out requests that started before the page address changed', () => {
+    const v = new FakeVideo();
+    v.play();
+    v.currentTime = 3;
+    const { w, last, go } = setup([v]);
+    pass(1000);
+    go('https://site.example/other');
+    pass(1000);
+    const req = (startedAt: number) => ({ url: 'https://cdn.example/b/seg_1.ts', status: 200, mimeType: 'video/mp2t', startedAt, time: 100, timings: {}, bytes: 0, bytesUnknown: true });
+    // The watch saw the change at its last check; one request started before it, on the old page.
+    const changed = 1_000_000 + t;
+    w.addRequest(req(changed - 400));
+    w.addRequest(req(changed + 100));
+    pass(2000);
+    expect(last().network?.figures.requests).toBe(1);
+  });
+
+  it('keeps no query and no request address in a report', () => {
+    const v = new FakeVideo();
+    v.play();
+    v.currentTime = 3;
+    const { w, last } = setup([v], 'https://site.example/watch?session=DEMO#t=1');
+    for (let i = 0; i < 4; i += 1) w.addRequest({ url: `https://cdn.example/s/seg_${i}.ts?token=EXAMPLE`, status: 403, mimeType: 'video/mp2t', startedAt: 1_000_000 + i, time: 50, timings: {}, bytes: 0 });
+    pass(2000);
+    const text = JSON.stringify(last());
+    expect(last().page).toBe('https://site.example/watch');
+    expect(last().network?.findings.length).toBeGreaterThan(0);
+    expect(text).not.toContain('DEMO');
+    expect(text).not.toContain('EXAMPLE');
+    expect(Object.keys(last().network!.findings[0]!).sort()).toEqual(['headline', 'id', 'level']);
+  });
+
+  it('sends nothing once stopped', () => {
+    const v = new FakeVideo();
+    v.play();
+    const { w, reports } = setup([v]);
+    w.stop();
+    const n = reports.length;
+    w.setGoal('live');
+    w.addRequest({ url: 'https://cdn.example/s/seg_1.ts', status: 404, mimeType: 'video/mp2t', startedAt: 1_000_000, time: 50, timings: {}, bytes: 0 });
+    pass(4000);
+    expect(reports.length).toBe(n);
+  });
+
+  it('looks in open shadow roots only when the page has no video of its own, and not every second', () => {
+    const v = new FakeVideo();
+    v.play();
+    let walks = 0;
+    const shadow = { querySelectorAll: (sel: string) => (sel === 'video' ? [v] : []) };
+    const doc = {
+      querySelectorAll: (sel: string) => {
+        if (sel === 'video') return [];
+        walks += 1;
+        return [{ shadowRoot: shadow }];
+      },
+    } as unknown as Document;
+    const { last } = setup([v], 'https://site.example/watch', doc);
+    pass(10_000, () => (v.currentTime += 0.5));
+    expect(last().video).toBe(true);
+    expect(walks).toBeLessThanOrEqual(3);
+  });
+});
+
 describe('page reports in the background', () => {
   const report: PageReport = { page: 'https://site.example/', video: true, state: 'warn', findings: [], figures: null };
 
@@ -192,6 +275,28 @@ describe('page reports in the background', () => {
     expect(badges.get(7)?.text).toBe('');
     await r.drop(7);
     expect(store.has(pageReportKey(7))).toBe(false);
+  });
+
+  it("keeps the sender's document, takes only the top frame's report, and none from a stopped tab", async () => {
+    const store = new Map<string, unknown>();
+    let stopped = false;
+    const r = new PageReports({
+      store: {
+        set: async (items) => void Object.entries(items).forEach(([k, v]) => store.set(k, v)),
+        remove: async (k) => void store.delete(k),
+      },
+      badge: async () => undefined,
+      stopped: () => stopped,
+    });
+    expect(r.receive({ type: PAGE_REPORT, report: { ...report, documentId: 'forged' } }, 7, 0, 'DOC1')).toBe(true);
+    await vi.runAllTimersAsync();
+    expect((store.get(pageReportKey(7)) as PageReport).documentId).toBe('DOC1');
+    expect(r.receive({ type: PAGE_REPORT, report }, 7, 3, 'DOC2')).toBe(false);
+    stopped = true;
+    store.clear();
+    r.receive({ type: PAGE_REPORT, report }, 7, 0, 'DOC1');
+    await vi.runAllTimersAsync();
+    expect(store.size).toBe(0);
   });
 
   it('marks only a warning or worse', () => {

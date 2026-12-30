@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { netWatchKey } from '../src/lib/page-report';
+import { ASK_TTL_MS, isNetWatchMessage, netAskKey, NetWatches, NET_WATCH_MESSAGE, watchOffKey } from '../src/lib/net-watch';
+
+function setup() {
+  const store = new Map<string, unknown>();
+  const granted = new Set<string>();
+  let now = 0;
+  const w = new NetWatches({
+    store: {
+      get: async (key) => (key === null ? Object.fromEntries(store) : store.has(key) ? { [key]: store.get(key) } : {}),
+      set: async (items) => void Object.entries(items).forEach(([k, v]) => store.set(k, v)),
+      remove: async (keys) => void (Array.isArray(keys) ? keys : [keys]).forEach((k) => store.delete(k)),
+    },
+    contains: async (patterns) => patterns.every((p) => granted.has(p)),
+    now: () => now,
+  });
+  return { w, store, granted, at: (t: number) => (now = t) };
+}
+
+const msg = { type: NET_WATCH_MESSAGE } as const;
+const SITES = ['https://site.example/*', 'https://cdn.example/*'];
+
+describe('the network watch the background keeps', () => {
+  it('watches a tab only once Chrome says its sites are granted', async () => {
+    const { w, store, granted } = setup();
+    await w.handle({ ...msg, op: 'ask', tabId: 4, patterns: SITES });
+    expect(store.has(netWatchKey(4))).toBe(false);
+    // The popup answered yes, but Chrome hasn't granted the CDN.
+    granted.add(SITES[0]!);
+    await w.handle({ ...msg, op: 'answer', tabId: 4, granted: true });
+    expect(store.has(netWatchKey(4))).toBe(false);
+    expect(store.has(netAskKey(4))).toBe(false);
+    await w.handle({ ...msg, op: 'ask', tabId: 4, patterns: SITES });
+    granted.add(SITES[1]!);
+    await w.handle({ ...msg, op: 'answer', tabId: 4, granted: true });
+    expect(store.get(netWatchKey(4))).toEqual({ patterns: SITES });
+  });
+
+  it('follows a grant made after the popup closed, while the ask is fresh', async () => {
+    const { w, store, granted, at } = setup();
+    await w.handle({ ...msg, op: 'ask', tabId: 4, patterns: SITES });
+    await w.handle({ ...msg, op: 'ask', tabId: 5, patterns: ['https://old.example/*'] });
+    SITES.forEach((p) => granted.add(p));
+    await w.granted();
+    expect(store.has(netWatchKey(4))).toBe(true);
+    at(ASK_TTL_MS + 1);
+    granted.add('https://old.example/*');
+    await w.granted();
+    expect(store.has(netWatchKey(5))).toBe(false);
+    expect(store.has(netAskKey(5))).toBe(false);
+  });
+
+  it('ends the watch when a grant is taken back, and on a stop until the person resumes', async () => {
+    const { w, store, granted } = setup();
+    SITES.forEach((p) => granted.add(p));
+    await w.handle({ ...msg, op: 'ask', tabId: 4, patterns: SITES });
+    await w.handle({ ...msg, op: 'answer', tabId: 4, granted: true });
+    store.set(netWatchKey(9), true); // a mark without its sites
+    granted.delete(SITES[1]!);
+    await w.recheck();
+    expect(store.has(netWatchKey(4))).toBe(false);
+    expect(store.has(netWatchKey(9))).toBe(false);
+    await w.handle({ ...msg, op: 'stop', tabId: 4 });
+    expect(store.get(watchOffKey(4))).toBe(true);
+    await w.handle({ ...msg, op: 'resume', tabId: 4 });
+    expect(store.has(watchOffKey(4))).toBe(false);
+    await w.handle({ ...msg, op: 'stop', tabId: 4 });
+    await w.drop(4);
+    expect([...store.keys()]).toEqual([]);
+  });
+
+  it('takes only well-formed messages', () => {
+    expect(isNetWatchMessage({ ...msg, op: 'ask', tabId: 1, patterns: ['https://a.example/*'] })).toBe(true);
+    expect(isNetWatchMessage({ ...msg, op: 'ask', tabId: 1, patterns: [1] })).toBe(false);
+    expect(isNetWatchMessage({ ...msg, op: 'answer', tabId: 1 })).toBe(false);
+    expect(isNetWatchMessage({ ...msg, op: 'stop', tabId: '1' })).toBe(false);
+    expect(isNetWatchMessage({ type: 'other', op: 'stop', tabId: 1 })).toBe(false);
+  });
+});

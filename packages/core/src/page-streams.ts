@@ -40,6 +40,13 @@ export interface PageStream {
   lastLoaded: number | null;
   /** How many times the page loaded it: a live playlist reloads, a master playlist loads once. */
   loads: number;
+  /**
+   * The playlist this one most likely belongs to: an HLS playlist loaded once
+   * and earlier, from this one's folder or above it, which may be the
+   * multivariant playlist that lists it. Only a guess (two separate streams
+   * can share a folder), so it is still offered, after the others.
+   */
+  under?: string;
 }
 
 /** What the popup reads from the scan. */
@@ -79,10 +86,11 @@ function key(url: string): string {
 }
 
 /**
- * The HLS and DASH playlists a page plays or loaded, newest first. A
- * multivariant playlist is offered rather than the media playlists it lists,
- * when both were loaded from the same folder: opening the media playlist
- * alone would lose the other renditions.
+ * The HLS and DASH playlists a page plays or loaded, newest first. A playlist
+ * that may be one the multivariant playlist lists (loaded later, from its
+ * folder or below) comes after the others, marked `under` it: opening the
+ * media playlist alone would lose the other renditions, but a separate stream
+ * in the same folder (an ad before the feature) must still be found.
  */
 export function pageStreams(scans: readonly PageScan[]): PageStreams {
   const found = new Map<string, PageStream>();
@@ -130,21 +138,19 @@ export function pageStreams(scans: readonly PageScan[]): PageStreams {
   // An HLS playlist the page loaded once and first is most likely the multivariant one; the
   // playlists it lists sit in its folder or below it and load after it, so they are left out.
   const byTime = all.filter((s) => s.protocol === 'hls' && s.from === 'network').sort((x, y) => (x.lastLoaded ?? 0) - (y.lastLoaded ?? 0));
-  const hidden = new Set<PageStream>();
   for (const [i, top] of byTime.entries()) {
-    if (hidden.has(top) || top.loads !== 1) continue;
+    if (top.under !== undefined || top.loads !== 1) continue;
     const dir = folderOf(top.url);
-    for (const later of byTime.slice(i + 1)) if (later.url.startsWith(dir)) hidden.add(later);
+    for (const later of byTime.slice(i + 1)) if (later.under === undefined && later.url.startsWith(dir)) later.under = top.url;
   }
   const streams = all
-    .filter((s) => !hidden.has(s))
     .sort((a, b) => rank(a) - rank(b) || (b.lastLoaded ?? 0) - (a.lastLoaded ?? 0))
     .slice(0, MAX_PAGE_STREAMS);
   return { streams, videoCount, mseVideos, playing, origins };
 }
 
-/** A video's own source comes first; then the playlists the network shows. */
-const rank = (s: PageStream): number => (s.from === 'video' ? 0 : 1);
+/** A video's own source comes first; then the playlists the network shows; then those that may belong to one of them. */
+const rank = (s: PageStream): number => (s.from === 'video' ? 0 : s.under === undefined ? 1 : 2);
 
 /** The folder part of an address, query and file name left out. */
 function folderOf(url: string): string {

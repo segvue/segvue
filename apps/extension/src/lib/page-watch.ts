@@ -34,6 +34,8 @@ export function mainVideo(videos: readonly HTMLVideoElement[]): HTMLVideoElement
 
 const CHECK_MS = 1000;
 const REPORT_MS = 2000;
+/** Open shadow roots are searched only when the document itself has no video, and no more often than this: it means visiting every element. */
+export const SHADOW_CHECK_MS = 5000;
 
 const withoutFragment = (url: string): string => url.replace(/#.*$/, '');
 
@@ -43,6 +45,8 @@ export interface PageWatcherHost {
   location(): string;
   send(report: PageReport): void;
   now(): number;
+  /** Wall-clock time (ms since 1970), the clock stream requests carry. */
+  wallClock?(): number;
 }
 
 /**
@@ -61,6 +65,12 @@ export class PageWatcher {
   private last = '';
   private timers: Array<ReturnType<typeof setInterval>> = [];
   private pending: RawEvent[] = [];
+  /** Videos last found in open shadow roots, and when they were looked for. */
+  private shadowVideos: HTMLVideoElement[] = [];
+  private shadowAt = -Infinity;
+  /** Requests that started before this (wall clock) belong to the page address before. */
+  private netSince = -Infinity;
+  private stopped = false;
 
   constructor(private readonly host: PageWatcherHost) {}
 
@@ -76,7 +86,9 @@ export class PageWatcher {
     this.timers.push(setInterval(() => this.report(false), REPORT_MS));
   }
 
+  /** Ends the watch for good: nothing more is read or sent. */
   stop(): void {
+    this.stopped = true;
     for (const id of this.timers) clearInterval(id);
     this.timers = [];
     this.watch?.stop();
@@ -85,17 +97,23 @@ export class PageWatcher {
 
   /** Picks the video to watch again; a different one, or a new page address, starts over. */
   check(): void {
+    if (this.stopped) return;
     const page = withoutFragment(this.host.location());
-    let video = mainVideo(pageVideos(this.host.doc));
+    let video = mainVideo(this.videos());
     // Stay with the video being watched while it is on the page, unless it stopped and another plays.
     const kept = this.video;
     if (kept && kept.isConnected && video !== kept && (!kept.paused || !video || video.paused)) video = kept;
     if (page === this.page && video === this.video) return;
-    // Another page address: its requests are another page's too.
-    if (page !== this.page) this.net.reset();
+    // Another page address: its requests are another page's too, and those still on their way are the old page's.
+    if (page !== this.page) {
+      this.net.reset();
+      if (this.page) this.netSince = this.host.wallClock?.() ?? Date.now();
+    }
     this.page = page;
     this.watch?.stop();
     this.watch = null;
+    // What the old video did goes into the old reading before the new one starts.
+    this.flush();
     this.video = video;
     if (!video) return;
     this.origin = this.host.now();
@@ -115,7 +133,21 @@ export class PageWatcher {
 
   /** A stream request the page made, from the background. */
   addRequest(request: NetRequest): void {
+    if (this.stopped || request.startedAt < this.netSince) return;
     this.net.push([request]);
+  }
+
+  /** The document's videos; open shadow roots only when it has none, at most every SHADOW_CHECK_MS. */
+  private videos(): HTMLVideoElement[] {
+    const light = [...this.host.doc.querySelectorAll('video')];
+    if (light.length) return light;
+    const t = this.host.now();
+    if (t - this.shadowAt >= SHADOW_CHECK_MS) {
+      this.shadowAt = t;
+      this.shadowVideos = pageVideos(this.host.doc);
+    }
+    this.shadowVideos = this.shadowVideos.filter((v) => v.isConnected);
+    return this.shadowVideos;
   }
 
   private network(): NetReport | null {
@@ -134,6 +166,7 @@ export class PageWatcher {
 
   /** Sends the reading when it changed since the last one sent, or always when `force`. */
   report(force: boolean): void {
+    if (this.stopped) return;
     this.flush();
     let report: PageReport;
     if (!this.video) report = pageReport(this.page, null, 'waiting', []);
