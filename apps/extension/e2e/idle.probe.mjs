@@ -52,6 +52,9 @@ const manifest = JSON.parse(await readFile(join(ext, 'manifest.json'), 'utf8'));
 manifest.host_permissions = [...(manifest.host_permissions ?? []), 'http://127.0.0.1/*'];
 await writeFile(join(ext, 'manifest.json'), JSON.stringify(manifest));
 
+// An unpacked extension's id: the SHA-256 of its folder's path, its first 32 hex digits as a to p.
+const { createHash } = await import('node:crypto');
+const OUR_ID = [...createHash('sha256').update(ext).digest('hex').slice(0, 32)].map((c) => String.fromCharCode(97 + parseInt(c, 16))).join('');
 const profile = await mkdtemp(join(tmpdir(), 'segvue-profile-'));
 const chrome = spawn(chromium.executablePath(), [
   `--user-data-dir=${profile}`,
@@ -106,8 +109,8 @@ handlers.push((m) => {
   const info = m.params?.targetInfo;
   if (m.method === 'Target.targetCreated' && info?.type === 'service_worker') note(`worker target ${info.url}`);
   // SegVue's own worker (Chromium runs workers of its own extensions too).
-  if (m.method === 'Target.targetCreated' && info?.type === 'service_worker' && /^chrome-extension:\/\/[a-p]{32}\/background\.js$/.test(info.url) && (!extId || info.url.includes(extId))) {
-    extId ??= new URL(info.url).host;
+  if (m.method === 'Target.targetCreated' && info?.type === 'service_worker' && info.url === `chrome-extension://${OUR_ID}/background.js`) {
+    extId = OUR_ID;
     workerUp = true;
     runs.push({ up: at(), down: null });
     note('worker up');
@@ -122,7 +125,7 @@ handlers.push((m) => {
 const workerTargets = new Set();
 handlers.push((m) => {
   const info = m.params?.targetInfo;
-  if (m.method === 'Target.targetCreated' && info?.type === 'service_worker' && /\/background\.js$/.test(info.url)) workerTargets.add(info.targetId);
+  if (m.method === 'Target.targetCreated' && info?.type === 'service_worker' && info.url === `chrome-extension://${OUR_ID}/background.js`) workerTargets.add(info.targetId);
 });
 await send('Target.setDiscoverTargets', { discover: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
