@@ -175,6 +175,8 @@ function NetworkPart({ net, watch, origins, onAsk }: { net: NetReport | null | u
  */
 function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] | null }) {
   const [started, setStarted] = useState<boolean | null>(null);
+  // False when the background couldn't keep the stop in session storage.
+  const [stopKept, setStopKept] = useState(true);
   const tabState = useTabState(tab.id);
   // The person stopped the watch on this page: it stays stopped until they start it again.
   const off = tabState ? tabState.rec.watch === 'off' : null;
@@ -195,6 +197,7 @@ function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] 
       <section class="page-watch" aria-label={t('popupPageWatch')}>
         <h2>{t('popupPageWatch')}</h2>
         <p class="muted">{t('popupWatchStopped')}</p>
+        {!stopKept && <p class="page-watch-note muted">{t('popupWatchStopUnsaved')}</p>}
         <button
           type="button"
           class="page-watch-ask"
@@ -239,7 +242,7 @@ function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] 
         <button
           type="button"
           class="link page-watch-stop"
-          onClick={() => void stopWatch(tab.id!)}
+          onClick={() => void stopWatch(tab.id!).then((kept) => setStopKept(kept))}
         >
           {t('popupWatchStop')}
         </button>

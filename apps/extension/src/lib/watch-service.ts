@@ -65,8 +65,13 @@ export class WatchService {
     return this.records.get(tabId) ?? null;
   }
 
-  /** What the popup tells: the person's acts and Chrome's answer to the prompt. Resolves once the record holds it. */
-  message(m: NetWatchMessage): Promise<void> {
+  /**
+   * What the popup tells: the person's acts and Chrome's answer to the prompt.
+   * Resolves once the record holds it: false when it couldn't be kept in
+   * session storage (it still holds here, and is written again at the next
+   * change), so the popup can say a stop may not outlast the worker.
+   */
+  message(m: NetWatchMessage): Promise<boolean> {
     switch (m.op) {
       case 'ask':
         return this.dispatch(m.tabId, { e: 'ask', patterns: m.patterns });
@@ -92,11 +97,11 @@ export class WatchService {
     });
   }
 
-  loading(tabId: number): Promise<void> {
+  loading(tabId: number): Promise<boolean> {
     return this.dispatch(tabId, { e: 'load' });
   }
 
-  closed(tabId: number): Promise<void> {
+  closed(tabId: number): Promise<boolean> {
     return this.dispatch(tabId, { e: 'closed' });
   }
 
@@ -118,19 +123,60 @@ export class WatchService {
     this.refetchSet = true;
   }
 
-  private dispatch(tabId: number, ev: TabEvent): Promise<void> {
+  private dispatch(tabId: number, ev: TabEvent): Promise<boolean> {
     return this.after(() => this.apply(tabId, ev));
   }
 
-  /** Runs once the state is read, after every change asked for before. */
-  private after(work: () => Promise<void>): Promise<void> {
-    return this.loaded.then(() => this.serial(work));
+  /** Runs once the state is read, after every change asked for before; records not yet kept are written first. */
+  private after<T>(work: () => Promise<T>): Promise<T> {
+    return this.loaded.then(() =>
+      this.serial(async () => {
+        await this.rewrite();
+        return work();
+      }),
+    );
   }
 
-  private serial(work: () => Promise<void>): Promise<void> {
+  private serial<T>(work: () => Promise<T>): Promise<T> {
     const next = this.chain.then(work, work);
-    this.chain = next.catch(() => undefined);
+    this.chain = next.then(
+      () => undefined,
+      () => undefined,
+    );
     return next;
+  }
+
+  /** Tabs whose record here isn't the one in session storage, because writing it failed. */
+  private readonly unsaved = new Set<number>();
+
+  private async rewrite(): Promise<void> {
+    for (const tabId of [...this.unsaved]) if (await this.write(tabId, this.records.get(tabId) ?? null)) this.unsaved.delete(tabId);
+  }
+
+  /**
+   * Writes a tab's record; whether session storage holds it now. When the
+   * write fails, the old record is removed (a tab without one isn't
+   * watched, so what is stored is never more than the record here) and the
+   * record is written again.
+   */
+  private async write(tabId: number, rec: TabRecord | null): Promise<boolean> {
+    const key = tabKey(tabId);
+    const put = () => (rec ? this.host.session.set({ [key]: rec }) : this.host.session.remove(key));
+    try {
+      await put();
+      return true;
+    } catch {
+      // Tried again below.
+    }
+    const removed = await this.host.session.remove(key).then(
+      () => true,
+      () => false,
+    );
+    if (!rec) return removed;
+    return put().then(
+      () => true,
+      () => false,
+    );
   }
 
   private async load(): Promise<void> {
@@ -167,22 +213,31 @@ export class WatchService {
     else if (answered) await this.apply(tabId, { e: 'answer', granted: false });
   }
 
-  /** One event: the record is written first; a network watch starts only once it is. */
-  private async apply(tabId: number, ev: TabEvent): Promise<void> {
+  /**
+   * One event: the record is written first; a network watch starts only once
+   * it is. Any other change holds here even when it couldn't be written (a
+   * stop, an end), and is written again before the next change. Whether
+   * session storage holds the record now.
+   */
+  private async apply(tabId: number, ev: TabEvent): Promise<boolean> {
     const before = this.records.get(tabId) ?? null;
     const { rec, effects } = step(before, ev, { now: this.host.now(), newId: () => this.host.newId() });
+    let kept = true;
     if (rec !== before) {
-      try {
-        if (rec) await this.host.session.set({ [tabKey(tabId)]: rec });
-        else await this.host.session.remove(tabKey(tabId));
-      } catch {
-        // Not written: a watch that would start doesn't; anything else (an end above all) still holds here.
-        if (watchId(rec) !== null && watchId(rec) !== watchId(before)) return;
+      kept = await this.write(tabId, rec);
+      if (!kept && watchId(rec) !== null && watchId(rec) !== watchId(before)) {
+        // A watch that would start doesn't: the old record (if any) goes, as `write` left it.
+        this.records.delete(tabId);
+        this.unsaved.add(tabId);
+        return false;
       }
       if (rec) this.records.set(tabId, rec);
       else this.records.delete(tabId);
+      if (kept) this.unsaved.delete(tabId);
+      else this.unsaved.add(tabId);
     }
     for (const effect of effects) await this.run(tabId, effect, before);
+    return kept;
   }
 
   private async run(tabId: number, effect: Effect, before: TabRecord | null): Promise<void> {

@@ -645,19 +645,24 @@ test.describe('SegVue in Chromium', () => {
       expect(JSON.stringify(kept)).not.toContain('session=DEMO');
       expect(JSON.stringify(kept)).not.toContain('seg_');
 
+      // The reading names the network watch it belongs to, the one in the tab's record.
+      expect((kept as { network?: { watch?: string } | null }).network?.watch).toBe(watchId);
+
       // The service worker stops (Chrome does so when it is idle) and starts again: the watch goes on under the same id.
+      // Chrome reports the stop through DevTools; Playwright keeps the same worker handle for the worker started again.
+      await worker.evaluate(() => ((globalThis as { segvueTestMark?: number }).segvueTestMark = 1));
       const cdp = await context.newCDPSession(popup);
-      const closed = new Promise<void>((resolve) => worker.once('close', () => resolve()));
+      let stopped = false;
+      cdp.on('ServiceWorker.workerVersionUpdated', (e: { versions: Array<{ scriptURL: string; runningStatus: string }> }) => {
+        if (e.versions.some((v) => v.scriptURL.startsWith('chrome-extension://') && v.runningStatus === 'stopped')) stopped = true;
+      });
       await cdp.send('ServiceWorker.enable');
       await cdp.send('ServiceWorker.stopAllWorkers');
-      await closed;
-      // Let go of the worker, so Chrome starts it again on the next message as it would on its own.
-      await cdp.send('ServiceWorker.disable');
-      await cdp.detach();
+      await expect.poll(() => stopped, { timeout: 15_000 }).toBe(true);
       // A message wakes it; its answer comes once the records were read and the grant checked.
-      const woken = context.waitForEvent('serviceworker');
-      await tell({ type: 'segvue:netWatch', op: 'resume', tabId });
-      const again = await woken;
+      expect(await tell({ type: 'segvue:netWatch', op: 'resume', tabId })).toBe(true);
+      const again = context.serviceWorkers()[0] ?? worker;
+      expect(await again.evaluate(() => (globalThis as { segvueTestMark?: number }).segvueTestMark)).toBeUndefined();
       const recordAgain = () =>
         again.evaluate(async (id) => {
           const { chrome } = globalThis as unknown as { chrome: Chrome };

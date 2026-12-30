@@ -71,8 +71,10 @@ export async function watchTab(tab: { id?: number; url?: string }): Promise<bool
  * request watch, and keeps it stopped until the tab loads another page or the
  * person starts it again.
  */
-export async function stopWatch(tabId: number): Promise<void> {
-  await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'stop', tabId } satisfies NetWatchMessage).catch(() => undefined);
+export async function stopWatch(tabId: number): Promise<boolean> {
+  // True once the background kept the stop; false when it couldn't (it still holds until the worker restarts).
+  const kept = await browser.runtime.sendMessage({ type: NET_WATCH_MESSAGE, op: 'stop', tabId } satisfies NetWatchMessage).catch(() => false);
+  return kept !== false;
 }
 
 /** Starts the watch again on a tab the person stopped it on. */
