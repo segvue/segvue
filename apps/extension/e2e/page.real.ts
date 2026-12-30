@@ -101,6 +101,19 @@ for (const c of CASES) {
     try {
       const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
       const extensionId = new URL(worker.url()).host;
+      // What Chrome hands webRequest for the stream's site: the x-cache values, in the order given.
+      await worker.evaluate((h) => {
+        const g = globalThis as unknown as { __xc: Record<string, number>; chrome: { webRequest: { onHeadersReceived: { addListener(f: (d: { responseHeaders?: Array<{ name: string; value?: string }> }) => void, filter: object, extra: string[]): void } } } };
+        g.__xc = {};
+        g.chrome.webRequest.onHeadersReceived.addListener(
+          (d) => {
+            const v = (d.responseHeaders ?? []).filter((x) => x.name.toLowerCase() === 'x-cache').map((x) => x.value).join(' | ');
+            g.__xc[v || '(none)'] = (g.__xc[v || '(none)'] ?? 0) + 1;
+          },
+          { urls: [`https://${h}/*`] },
+          ['responseHeaders'],
+        );
+      }, host);
       const site: Page = await context.newPage();
       site.on('pageerror', (e) => result.pageErrors.push(e.message));
       const siteUrl = `${origin}/?kind=${c.kind}&src=${encodeURIComponent(c.url)}`;
@@ -169,6 +182,7 @@ for (const c of CASES) {
       const r = status?.report ?? null;
       result.video = r && { state: r.state, findings: r.findings.map((f) => f.id), figures: r.figures };
       result.network = r?.network ? { state: r.network.state, findings: r.network.findings.map((f) => f.id), figures: r.network.figures } : null;
+      seen.marks['webRequest x-cache'] = (await worker.evaluate(() => (globalThis as unknown as { __xc: Record<string, number> }).__xc).catch(() => null)) as never;
       result.badge = await tool.evaluate((id) => (globalThis as unknown as { chrome: Chrome }).chrome.action.getBadgeText({ tabId: id }), tabId);
     } catch (e) {
       result.note = e instanceof Error ? e.message.split('\n')[0] : String(e);
