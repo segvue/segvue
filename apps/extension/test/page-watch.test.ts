@@ -137,6 +137,19 @@ describe('the page watch with stream requests', () => {
     expect(badgeFor(last()).text).toBe('!');
   });
 
+  it("names the quality received once a manifest's copy came with its playlist", () => {
+    const v = new FakeVideo();
+    v.play();
+    v.currentTime = 3;
+    const { w, last } = setup([v]);
+    const at = (i: number) => 1_000_000 + i * 1000;
+    w.addRequest({ ...seg(0), url: 'https://cdn.example/live/master.m3u8', mimeType: '', startedAt: at(0), content: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720\n720p.m3u8\n' });
+    w.addRequest({ ...seg(0), url: 'https://cdn.example/live/720p.m3u8', mimeType: '', startedAt: at(1), content: '#EXTM3U\n#EXT-X-TARGETDURATION:2\n#EXTINF:2,\nseg_5.ts\n#EXT-X-ENDLIST\n' });
+    w.addRequest({ ...seg(5), startedAt: at(2) });
+    pass(2000);
+    expect(last().network?.figures.received).toEqual({ width: 1280, height: 720, bitrate: 2_000_000, switches: 0, downswitches: 0 });
+  });
+
   it('forgets the requests on another page address', () => {
     const v = new FakeVideo();
     v.play();

@@ -1219,6 +1219,7 @@ MESSAGES = {
     "popupNetFigures": ("Requests $COUNT$ · failed $FAILED$", "요청 $COUNT$개 · 실패 $FAILED$개", "要求 $COUNT$件 · 失敗 $FAILED$件", {"count": 1, "failed": 2}),
     "popupNetTtfb": ("first byte $DURATION$", "첫 바이트 $DURATION$", "最初のバイト $DURATION$", {"duration": 1}),
     "popupNetHit": ("cache hits $SHARE$", "캐시 적중 $SHARE$", "キャッシュヒット $SHARE$", {"share": 1}),
+    "popupNetReceived": ("Received $QUALITY$ · $COUNT$ quality changes (by the segments received)", "받은 화질 $QUALITY$ · 화질 전환 $COUNT$회(받은 세그먼트 기준)", "受信画質 $QUALITY$ · 画質切り替え $COUNT$回(受信したセグメント基準)", {"quality": 1, "count": 2}),
     "logRecovered": ("Arrived on retry", "재시도로 받음", "再試行で受信", None),
     "guideOtherNotes": ("Other notes", "그 밖의 안내", "その他の注意", None),
     "vShowFailedManifests": ("Show failed manifests", "실패한 매니페스트 보기", "失敗したマニフェストを表示", None),

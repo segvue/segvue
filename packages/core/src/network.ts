@@ -137,6 +137,24 @@ export interface NetworkSummary extends LiveFigures {
   segmentAnswers?: ResponseCounts;
   /** Whether a manifest the page loaded was live; null before one was read. */
   streamLive?: boolean | null;
+  /**
+   * The video rendition of the segments received, by the manifests' own
+   * declarations: the newest one's bitrate and height, and how often it
+   * changed (and of those, to a lower bitrate). What was received, not what the
+   * player showed. Absent until a received segment could be matched to one.
+   */
+  receivedBitrate?: number | null;
+  receivedWidth?: number | null;
+  receivedHeight?: number | null;
+  receivedSwitches?: number;
+  receivedDownswitches?: number;
+}
+
+/** A video rendition as a manifest declares it. */
+interface Rendition {
+  bandwidth: number | null;
+  width: number | null;
+  height: number | null;
 }
 
 export interface NetworkSnapshot {
@@ -244,6 +262,13 @@ export class NetworkModel {
    * playlists. Byte-range segments are keyed as URL#offset.
    */
   private durations = new Map<string, number>();
+  /** HLS: segment path (with #offset for byte ranges) -> the media playlist that listed it. */
+  private segmentPlaylist = new Map<string, string>();
+  /** HLS: media playlist path -> its variant in a multivariant playlist. */
+  private variants = new Map<string, Rendition>();
+  private received: Rendition | null = null;
+  private receivedSwitches = 0;
+  private receivedDownswitches = 0;
   /** Segment matchers from captured DASH manifests, by manifest URL. */
   private mpds = new Map<string, DashSegmentMatcher[]>();
   /** Captured manifest bodies by URL, for checks without refetching. */
@@ -408,6 +433,10 @@ export class NetworkModel {
 
     this.segmentAnswers[answer] += 1;
     if (!noMedia) this.segmentCount += 1;
+    if (!noMedia) {
+      const rendition = this.renditionOf(e);
+      if (rendition) this.receivedSegment(rendition);
+    }
     if (answer === 'tooEarly') {
       this.tooEarlyCount += 1;
       this.tooEarlyRun += 1;
@@ -456,6 +485,30 @@ export class NetworkModel {
     return null;
   }
 
+  /** The video rendition a segment belongs to, by the manifests read; null for audio, text or one not matched. */
+  private renditionOf(e: NetRequest): Rendition | null {
+    const path = stripQuery(e.url);
+    const playlist = (e.range ? this.segmentPlaylist.get(`${path}#${e.range.start}`) : undefined) ?? this.segmentPlaylist.get(path);
+    if (playlist !== undefined) return this.variants.get(playlist) ?? null;
+    for (const matchers of this.mpds.values()) {
+      for (const m of matchers) {
+        if (m.durationOf(e.url, e.range?.start) === null) continue;
+        return m.rendition?.video ? { bandwidth: m.rendition.bandwidth, width: m.rendition.width, height: m.rendition.height } : null;
+      }
+    }
+    return null;
+  }
+
+  /** A received segment of a known video rendition: a change of bitrate from the one before is a switch. */
+  private receivedSegment(r: Rendition): void {
+    const last = this.received;
+    if (last && r.bandwidth !== null && last.bandwidth !== null && r.bandwidth !== last.bandwidth) {
+      this.receivedSwitches += 1;
+      if (r.bandwidth < last.bandwidth) this.receivedDownswitches += 1;
+    }
+    this.received = r;
+  }
+
   /** Once any manifest reads as live, the session is live; until then the newest one decides. */
   private noteLive(live: boolean): void {
     if (this.streamLive !== true) this.streamLive = live;
@@ -502,7 +555,17 @@ export class NetworkModel {
       // Not a playlist, or one we can't read: keep the row without durations.
       return { playlistType: null, live: null };
     }
-    if (parsed.type === 'master') return { playlistType: 'master', live: null };
+    if (parsed.type === 'master') {
+      for (const v of parsed.variants) {
+        try {
+          setCapped(this.variants, stripQuery(new URL(v.uri, url).toString()), { bandwidth: v.averageBandwidth ?? v.bandwidth, width: v.width, height: v.height }, MAX_DURATIONS);
+        } catch {
+          // A variant URI that doesn't resolve can't be matched to its playlist anyway.
+        }
+      }
+      return { playlistType: 'master', live: null };
+    }
+    const playlistPath = stripQuery(url);
     for (const seg of parsed.segments) {
       if (seg.key?.method !== 'AES-128' || !seg.key.uri) continue;
       try {
@@ -538,8 +601,10 @@ export class NetworkModel {
             const offset = range.offset ?? nextOffset.get(path) ?? 0;
             nextOffset.set(path, offset + range.length);
             setCapped(this.durations, `${path}#${offset}`, pending, MAX_DURATIONS);
+            setCapped(this.segmentPlaylist, `${path}#${offset}`, playlistPath, MAX_DURATIONS);
           } else {
             setCapped(this.durations, path, pending, MAX_DURATIONS);
+            setCapped(this.segmentPlaylist, path, playlistPath, MAX_DURATIONS);
           }
         } catch {
           // skip bad URI
@@ -570,6 +635,15 @@ export class NetworkModel {
       segmentAnswers: { ...this.segmentAnswers },
       tooEarlyRun: this.tooEarlyRun,
       streamLive: this.streamLive,
+      ...(this.received
+        ? {
+            receivedBitrate: this.received.bandwidth,
+            receivedWidth: this.received.width,
+            receivedHeight: this.received.height,
+            receivedSwitches: this.receivedSwitches,
+            receivedDownswitches: this.receivedDownswitches,
+          }
+        : {}),
     };
   }
 

@@ -459,6 +459,8 @@ export interface DashSegmentMatcher {
   durationOf(url: string, rangeStart?: number): number | null;
   /** The MPD offers its segments before they're whole (low-latency DASH), so their download time includes the encoder's. */
   chunked: boolean;
+  /** The representation the matched segments belong to, as the MPD declares it. */
+  rendition?: { video: boolean; bandwidth: number | null; width: number | null; height: number | null };
 }
 
 /**
@@ -494,6 +496,7 @@ export function segmentMatchers(manifest: DashManifest): DashSegmentMatcher[] {
     const byTime = new Map(rep.timeline.map((e) => [e.t, e.d]));
     out.push({
       chunked: manifest.lowLatency.chunked,
+      rendition: renditionOf(rep),
       durationOf(url) {
         const m = re.exec(url.split(/[?#]/)[0] as string);
         if (!m) return null;
@@ -513,6 +516,8 @@ export function segmentMatchers(manifest: DashManifest): DashSegmentMatcher[] {
   return out;
 }
 
+const renditionOf = (rep: DashRepresentation): NonNullable<DashSegmentMatcher['rendition']> => ({ video: rep.contentType === 'video', bandwidth: rep.bandwidth, width: rep.width, height: rep.height });
+
 /** SegmentList: each SegmentURL (and byte range) with its length, from the timeline or the fixed duration. */
 function listMatcher(rep: DashRepresentation, segments: DashSegmentRef[], chunked: boolean): DashSegmentMatcher {
   const bare = (url: string) => url.split(/[?#]/)[0] as string;
@@ -526,6 +531,7 @@ function listMatcher(rep: DashRepresentation, segments: DashSegmentRef[], chunke
   });
   return {
     chunked,
+    rendition: renditionOf(rep),
     durationOf(url, rangeStart) {
       const path = bare(url);
       return (rangeStart !== undefined ? byKey.get(`${path}#${rangeStart}`) : undefined) ?? byKey.get(path) ?? null;

@@ -3,6 +3,7 @@ import { AUTO_OPEN_KEY, setAutoOpen, syncAutoOpenRule } from '@/src/lib/auto-ope
 import { PageReports } from '@/src/lib/page-reports';
 import { NET_REQUEST, NET_WATCH_PREFIX } from '@/src/lib/page-report';
 import { RequestTracker } from '@/src/lib/web-requests';
+import { ManifestBodies, TabOrder } from '@/src/lib/manifest-bodies';
 
 const MENU_ID = 'segvue-open-link';
 const LINK_PATTERNS = ['*://*/*.m3u8*', '*://*/*.m3u*', '*://*/*.mpd*', '*://*/*.MPD*', '*://*/*.M3U8*'];
@@ -57,10 +58,17 @@ export default defineBackground(() => {
       else watched.add(tabId);
     }
   });
+  // A playlist's text is fetched again (webRequest gives none), with the site's cookies where the browser sends them.
+  const bodies = new ManifestBodies((url, signal) =>
+    fetch(url, { credentials: 'include', cache: 'no-store', signal }).then((r) => (r.ok ? r.text() : null)),
+  );
+  const order = new TabOrder();
   const tracker = new RequestTracker((tabId, request) => {
     void loaded.then(() => {
       if (!watched.has(tabId)) return;
-      browser.tabs.sendMessage(tabId, { type: NET_REQUEST, request }, { frameId: 0 }).catch(() => undefined);
+      order.run(tabId, bodies.withBody(request), (r) => {
+        browser.tabs.sendMessage(tabId, { type: NET_REQUEST, request: r }, { frameId: 0 }).catch(() => undefined);
+      });
     });
   });
   const filter = { urls: ['http://*/*', 'https://*/*'], types: ['xmlhttprequest', 'media', 'other'] as Browser.webRequest.ResourceType[] };
@@ -74,6 +82,7 @@ export default defineBackground(() => {
 
   browser.tabs.onRemoved.addListener((tabId) => {
     tracker.dropTab(tabId);
+    order.drop(tabId);
     void reports.drop(tabId);
   });
   // The tab loads another page: the old page's reading no longer applies. (Its address isn't
@@ -82,6 +91,7 @@ export default defineBackground(() => {
   browser.tabs.onUpdated.addListener((tabId, change) => {
     if (change.status !== 'loading') return;
     tracker.dropTab(tabId);
+    order.drop(tabId);
     void reports.drop(tabId);
   });
 

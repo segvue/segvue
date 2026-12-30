@@ -614,13 +614,15 @@ test.describe('SegVue in Chromium', () => {
         worker.evaluate(async (id) => {
           const { chrome } = globalThis as unknown as { chrome: Chrome };
           const items = await chrome.storage.session.get(`page:${id}`);
-          const report = items[`page:${id}`] as { network?: { findings: Array<{ id: string }>; figures: { requests: number; failed: number } } | null } | undefined;
+          const report = items[`page:${id}`] as { network?: { findings: Array<{ id: string }>; figures: { requests: number; failed: number; received: { height: number | null; switches: number } | null } } | null } | undefined;
           return { network: report?.network ?? null, badge: await chrome.action.getBadgeText({ tabId: id }) };
         }, tabId);
       await expect.poll(async () => (await read()).network?.figures.failed, { timeout: 10_000 }).toBe(4);
       const { network, badge } = await read();
       expect(network?.figures.requests).toBe(10);
       expect(network?.findings.map((f) => f.id)).toContain('failedRequests');
+      // The playlists' copies, fetched again by the extension, name the rendition the segments came from.
+      expect(network?.figures.received).toMatchObject({ height: 180, switches: 0 });
       expect(badge).toBe('!');
     });
   });

@@ -3165,6 +3165,17 @@
       }
     }
   },
+  "popupNetReceived": {
+    "message": "Received $QUALITY$ · $COUNT$ quality changes (by the segments received)",
+    "placeholders": {
+      "quality": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
   "logRecovered": {
     "message": "Arrived on retry"
   },

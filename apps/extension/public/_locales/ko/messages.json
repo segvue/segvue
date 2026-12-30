@@ -3165,6 +3165,17 @@
       }
     }
   },
+  "popupNetReceived": {
+    "message": "받은 화질 $QUALITY$ · 화질 전환 $COUNT$회(받은 세그먼트 기준)",
+    "placeholders": {
+      "quality": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
   "logRecovered": {
     "message": "재시도로 받음"
   },
