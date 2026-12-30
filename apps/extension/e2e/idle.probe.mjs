@@ -104,7 +104,9 @@ let workerUp = false;
 const runs = [];
 handlers.push((m) => {
   const info = m.params?.targetInfo;
-  if (m.method === 'Target.targetCreated' && info?.type === 'service_worker' && info.url.startsWith('chrome-extension://')) {
+  if (m.method === 'Target.targetCreated' && info?.type === 'service_worker') note(`worker target ${info.url}`);
+  // SegVue's own worker (Chromium runs workers of its own extensions too).
+  if (m.method === 'Target.targetCreated' && info?.type === 'service_worker' && /^chrome-extension:\/\/[a-p]{32}\/background\.js$/.test(info.url) && (!extId || info.url.includes(extId))) {
     extId ??= new URL(info.url).host;
     workerUp = true;
     runs.push({ up: at(), down: null });
@@ -120,7 +122,7 @@ handlers.push((m) => {
 const workerTargets = new Set();
 handlers.push((m) => {
   const info = m.params?.targetInfo;
-  if (m.method === 'Target.targetCreated' && info?.type === 'service_worker') workerTargets.add(info.targetId);
+  if (m.method === 'Target.targetCreated' && info?.type === 'service_worker' && /\/background\.js$/.test(info.url)) workerTargets.add(info.targetId);
 });
 await send('Target.setDiscoverTargets', { discover: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -143,10 +145,11 @@ note('site open');
 // What the popup does, from an extension page that is closed afterwards.
 const fromPopup = async (body) => {
   const { targetId } = await send('Target.createTarget', { url: `chrome-extension://${extId}/popup.html` });
-  await sleep(1000);
+  await sleep(1500);
   const value = await evaluate(
     targetId,
     `(async () => {
+      for (let i = 0; i < 50 && !globalThis.chrome?.tabs; i += 1) await new Promise((r) => setTimeout(r, 100));
       const tab = (await chrome.tabs.query({})).find((t) => t.url === ${JSON.stringify(site)});
       const tell = (m) => chrome.tabs.sendMessage(tab.id, m, { frameId: 0 }).catch(() => null);
       ${body}
