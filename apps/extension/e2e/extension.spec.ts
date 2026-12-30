@@ -588,5 +588,40 @@ test.describe('SegVue in Chromium', () => {
       expect(report?.figures?.stallCount).toBeGreaterThanOrEqual(1);
       expect(badge).toBe('!');
     });
+
+    test("reads a site's stream requests once its sites may be seen", async ({ context, fixtureOrigin }) => {
+      const site = await context.newPage();
+      await site.goto(`${fixtureOrigin}/page/net.html`);
+      await expect(site).toHaveTitle('ready');
+      const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+      type Chrome = {
+        tabs: { query(q: object): Promise<Array<{ id?: number; url?: string }>> };
+        scripting: { executeScript(o: { target: { tabId: number }; files: string[] }): Promise<unknown> };
+        storage: { session: { get(key: string): Promise<Record<string, unknown>>; set(items: Record<string, unknown>): Promise<void> } };
+        action: { getBadgeText(o: { tabId: number }): Promise<string> };
+      };
+      // What the popup does once the sites are granted: mark the tab, and start the watch.
+      const tabId = await worker.evaluate(async (url) => {
+        const { chrome } = globalThis as unknown as { chrome: Chrome };
+        const tab = (await chrome.tabs.query({})).find((t) => t.url === url);
+        await chrome.storage.session.set({ [`net:${tab!.id!}`]: true });
+        await chrome.scripting.executeScript({ target: { tabId: tab!.id! }, files: ['page-watch.js'] });
+        return tab!.id!;
+      }, site.url());
+      await site.evaluate(() => (window as unknown as { go(): Promise<void> }).go());
+      await expect(site).toHaveTitle('loaded');
+      const read = () =>
+        worker.evaluate(async (id) => {
+          const { chrome } = globalThis as unknown as { chrome: Chrome };
+          const items = await chrome.storage.session.get(`page:${id}`);
+          const report = items[`page:${id}`] as { network?: { findings: Array<{ id: string }>; figures: { requests: number; failed: number } } | null } | undefined;
+          return { network: report?.network ?? null, badge: await chrome.action.getBadgeText({ tabId: id }) };
+        }, tabId);
+      await expect.poll(async () => (await read()).network?.figures.failed, { timeout: 10_000 }).toBe(4);
+      const { network, badge } = await read();
+      expect(network?.figures.requests).toBe(10);
+      expect(network?.findings.map((f) => f.id)).toContain('failedRequests');
+      expect(badge).toBe('!');
+    });
   });
 });

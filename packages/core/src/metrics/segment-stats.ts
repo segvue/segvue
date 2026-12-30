@@ -12,6 +12,8 @@ export interface TimedSegment {
   duration: number | null;
   /** Time spent in the browser's own queue before sending, when known. */
   queuedMs?: number;
+  /** False when the size isn't known (no Content-Length): the segment counts for timing and headroom, not throughput. */
+  bytesKnown?: boolean;
 }
 
 export interface SegmentFigures {
@@ -59,8 +61,10 @@ export class SegmentStats {
     this.downloads.push(s.downloadMs);
     if (s.queuedMs !== undefined) this.queued.push(s.queuedMs);
     if (s.downloadMs <= 0) return null;
-    this.bits += s.bytes * 8;
-    this.busy.add(s.startMs, s.startMs + s.downloadMs);
+    if (s.bytesKnown !== false) {
+      this.bits += s.bytes * 8;
+      this.busy.add(s.startMs, s.startMs + s.downloadMs);
+    }
     if (s.duration === null || s.duration <= 0) return null;
     const headroom = (s.duration * 1000) / s.downloadMs;
     this.headrooms.push(headroom);

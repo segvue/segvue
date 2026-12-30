@@ -1,4 +1,4 @@
-import { badgeFor, isPageReportMessage, pageReportKey, type PageReport } from './page-report';
+import { badgeFor, isPageReportMessage, netWatchKey, pageReportKey, type PageReport } from './page-report';
 
 /** The parts of the extension APIs the background needs for page reports, so tests can pass fakes. */
 export interface ReportsHost {
@@ -28,8 +28,10 @@ export class PageReports {
     await this.host.badge(tabId, text, color).catch(() => undefined);
   }
 
+  /** The tab closed or loads another page: its reading and its request watch go. */
   async drop(tabId: number): Promise<void> {
     await this.host.store.remove(pageReportKey(tabId)).catch(() => undefined);
+    await this.host.store.remove(netWatchKey(tabId)).catch(() => undefined);
     await this.host.badge(tabId, '', '#000000').catch(() => undefined);
   }
 }

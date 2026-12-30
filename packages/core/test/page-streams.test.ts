@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PAGE_STREAMS, pageStreams, type PageScan } from '../src';
+import { MAX_PAGE_ORIGINS, MAX_PAGE_STREAMS, pageStreams, type PageScan } from '../src';
 
 const scan = (over: Partial<PageScan>): PageScan => ({ url: 'https://site.example/watch', videos: [], resources: [], ...over });
 const res = (name: string, startTime: number) => ({ name, startTime });
@@ -42,6 +42,28 @@ describe('streams found on a page', () => {
   });
 
   it('finds nothing in a page without streams', () => {
-    expect(pageStreams([scan({ videos: [{ src: 'https://site.example/clip.mp4', playing: false, width: 0, height: 0 }], resources: [res('data:x', 1), res('https://site.example/a.css', 2)] })])).toEqual({ streams: [], videoCount: 1, mseVideos: 0, playing: false });
+    expect(pageStreams([scan({ videos: [{ src: 'https://site.example/clip.mp4', playing: false, width: 0, height: 0 }], resources: [res('data:x', 1), res('https://site.example/a.css', 2)] })])).toEqual({ streams: [], videoCount: 1, mseVideos: 0, playing: false, origins: ['https://site.example'] });
+  });
+});
+
+describe('the sites a page streams from', () => {
+  it('lists the page first, then the hosts of its playlists and segments, not its images', () => {
+    const scan: PageScan = {
+      url: 'https://news.example/live#now',
+      videos: [{ src: 'blob:https://news.example/abc', playing: true, width: 1280, height: 720 }],
+      resources: [
+        { name: 'https://img.example/logo.png', startTime: 1 },
+        { name: 'https://edge.cdn.example/live/master.m3u8', startTime: 2 },
+        { name: 'https://edge.cdn.example/live/720p/seg_1.ts', startTime: 3 },
+        { name: 'https://keys.example/k/1.key', startTime: 4 },
+        { name: 'https://edge2.cdn.example/live/720p/seg_2.m4s?tok=1', startTime: 5 },
+      ],
+    };
+    expect(pageStreams([scan]).origins).toEqual(['https://news.example', 'https://edge.cdn.example', 'https://keys.example', 'https://edge2.cdn.example']);
+  });
+
+  it('keeps no more than the limit', () => {
+    const resources = Array.from({ length: 20 }, (_, i) => ({ name: `https://e${i}.cdn.example/s/seg_${i}.ts`, startTime: i }));
+    expect(pageStreams([{ url: 'https://p.example/', videos: [], resources }]).origins).toHaveLength(MAX_PAGE_ORIGINS);
   });
 });

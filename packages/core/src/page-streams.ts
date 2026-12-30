@@ -4,6 +4,7 @@
  * and the page's Resource Timing entries) and hands them here.
  */
 import { detectProtocol, isStreamUrl } from './detect';
+import { classifyRequest } from './network';
 import type { StreamProtocol } from './types';
 
 /** A video element as the page shows it. */
@@ -48,6 +49,24 @@ export interface PageStreams {
   videoCount: number;
   mseVideos: number;
   playing: boolean;
+  /**
+   * The page's own origin first, then those its stream requests went to
+   * (playlists, segments, keys), in the order first seen: the sites to ask
+   * for, to see the page's stream requests. At most MAX_PAGE_ORIGINS.
+   */
+  origins: string[];
+}
+
+/** At most this many origins are asked for at once. */
+export const MAX_PAGE_ORIGINS = 8;
+
+function originOf(url: string): string | null {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.origin : null;
+  } catch {
+    return null;
+  }
 }
 
 /** At most this many streams are offered, newest first. */
@@ -70,6 +89,12 @@ export function pageStreams(scans: readonly PageScan[]): PageStreams {
   let videoCount = 0;
   let mseVideos = 0;
   let playing = false;
+  const origins: string[] = [];
+  const addOrigin = (url: string) => {
+    const o = originOf(url);
+    if (o && !origins.includes(o) && origins.length < MAX_PAGE_ORIGINS) origins.push(o);
+  };
+  for (const scan of scans) addOrigin(scan.url);
   for (const scan of scans) {
     for (const v of scan.videos) {
       videoCount += 1;
@@ -80,10 +105,12 @@ export function pageStreams(scans: readonly PageScan[]): PageStreams {
       }
       const protocol = isStreamUrl(v.src) ? detectProtocol(v.src) : null;
       if (!protocol) continue;
+      addOrigin(v.src);
       const k = key(v.src);
       found.set(k, { url: k, protocol, from: 'video', lastLoaded: null, loads: 1 });
     }
     for (const r of scan.resources) {
+      if (classifyRequest(r.name, '') !== null) addOrigin(r.name);
       if (!isStreamUrl(r.name)) continue;
       const protocol = detectProtocol(r.name);
       if (!protocol) continue;
@@ -113,7 +140,7 @@ export function pageStreams(scans: readonly PageScan[]): PageStreams {
     .filter((s) => !hidden.has(s))
     .sort((a, b) => rank(a) - rank(b) || (b.lastLoaded ?? 0) - (a.lastLoaded ?? 0))
     .slice(0, MAX_PAGE_STREAMS);
-  return { streams, videoCount, mseVideos, playing };
+  return { streams, videoCount, mseVideos, playing, origins };
 }
 
 /** A video's own source comes first; then the playlists the network shows. */

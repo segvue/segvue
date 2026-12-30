@@ -103,6 +103,54 @@ describe('the watch on a site page', () => {
   });
 });
 
+describe('the page watch with stream requests', () => {
+  const seg = (i: number, status = 200) => ({
+    url: `https://cdn.example/live/seg_${i}.ts`,
+    status,
+    mimeType: 'video/mp2t',
+    startedAt: 1_000_000 + i * 2000,
+    time: 300,
+    timings: { blocked: 0, send: 0, wait: 80, receive: 220 },
+    bytes: 0,
+    bytesUnknown: true,
+  });
+
+  it('adds the panel reading of the requests, and the badge follows the worse of the two', () => {
+    const v = new FakeVideo();
+    v.play();
+    v.currentTime = 3;
+    v.bufferEnd = 20;
+    const { w, last } = setup([v]);
+    expect(last().network).toBeNull();
+    for (let i = 0; i < 6; i += 1) w.addRequest(seg(i));
+    for (let i = 6; i < 10; i += 1) w.addRequest(seg(i, 404));
+    pass(2000, () => {
+      v.currentTime += 0.5;
+      v.bufferEnd += 0.5;
+    });
+    const net = last().network!;
+    expect(net.figures).toMatchObject({ requests: 10, failed: 4, medianTtfbMs: 80 });
+    expect(net.findings.map((f) => f.id)).toContain('failedRequests');
+    expect(['warn', 'bad']).toContain(net.state);
+    // The playback itself has nothing to say; the network makes the mark.
+    expect(last().findings).toEqual([]);
+    expect(badgeFor(last()).text).toBe('!');
+  });
+
+  it('forgets the requests on another page address', () => {
+    const v = new FakeVideo();
+    v.play();
+    v.currentTime = 3;
+    const { w, last, go } = setup([v]);
+    w.addRequest(seg(0, 404));
+    pass(2000);
+    expect(last().network?.figures.requests).toBe(1);
+    go('https://site.example/other');
+    pass(2000);
+    expect(last().network).toBeNull();
+  });
+});
+
 describe('page reports in the background', () => {
   const report: PageReport = { page: 'https://site.example/', video: true, state: 'warn', findings: [], figures: null };
 

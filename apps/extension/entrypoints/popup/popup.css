@@ -30,6 +30,9 @@ body { width: 380px; background: var(--sv-bg); }
 .page-watch-findings { margin: var(--sv-space-1) 0 0; padding-left: var(--sv-space-4); font-size: var(--sv-fs-2); }
 .page-watch-findings li.bad::marker { color: var(--sv-bad); }
 .page-watch-findings li.warn::marker { color: var(--sv-warn); }
+.page-watch-net { margin-top: var(--sv-space-2); }
+.page-watch-net h3 { margin: 0 0 var(--sv-space-1); font-size: var(--sv-fs-2); color: var(--sv-text-2); }
+.page-watch-ask { margin-top: var(--sv-space-1); }
 .page-watch-figures, .page-watch-note { margin-top: var(--sv-space-1) !important; }
 .popup .toggle { margin-top: var(--sv-space-4); }
 .popup-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sv-space-1) var(--sv-space-4); margin-top: var(--sv-space-3); font-size: var(--sv-fs-2); }
