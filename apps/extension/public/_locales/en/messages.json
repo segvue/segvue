@@ -3161,6 +3161,9 @@
       }
     }
   },
+  "popupNetEnded": {
+    "message": "The network watch ended. You can start it again."
+  },
   "popupNetDenied": {
     "message": "Not allowed, so the network isn't watched."
   },

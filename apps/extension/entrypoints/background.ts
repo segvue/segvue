@@ -1,9 +1,8 @@
 import { isRecentMessage, playerUrl, RecentList } from '@/src/lib/recent';
 import { AUTO_OPEN_KEY, setAutoOpen, syncAutoOpenRule } from '@/src/lib/auto-open';
-import { isPageReportMessage } from '@/src/lib/page-report';
 import { readTextCapped } from '@/src/lib/manifest-bodies';
-import { isNetWatchMessage, REFETCH_KEY } from '@/src/lib/net-watch';
-import { WatchService } from '@/src/lib/watch-service';
+import { PAGE_PORT, REFETCH_KEY } from '@/src/lib/net-watch';
+import { WatchService, type HubPort } from '@/src/lib/watch-service';
 
 const MENU_ID = 'segvue-open-link';
 const LINK_PATTERNS = ['*://*/*.m3u8*', '*://*/*.m3u*', '*://*/*.mpd*', '*://*/*.MPD*', '*://*/*.M3U8*'];
@@ -26,47 +25,31 @@ export default defineBackground(() => {
     return true;
   });
 
-  // The page watch: the background's copy of what each tab's page watches (the page's own watch is the
-  // authority, and is asked again as the worker starts, beside each tab's valid network watch id kept in
-  // session storage), the stream requests of the tabs the person asked
-  // to watch, the playlists fetched again (webRequest gives no body; with the site's cookies where the
-  // browser sends them) and the toolbar marks. One owner (watch-service.ts), one event at a time.
+  // The page watch: one port per watched page, from its watch in the tab's top frame. The background keeps
+  // nothing else (watch-service.ts): a network watch lives on its port, the stream requests of that watch are
+  // passed on over it, with the playlists fetched again (webRequest gives no body; with the site's cookies
+  // where the browser sends them), and the toolbar mark follows what arrives on it.
   const service = new WatchService({
-    session: browser.storage.session,
-    tabs: () => browser.tabs.query({}).then((tabs) => tabs.map((t) => t.id).filter((id): id is number => id !== undefined)),
     setting: () => browser.storage.local.get(REFETCH_KEY).then((items) => items[REFETCH_KEY]),
     contains: (origins) => browser.permissions.contains({ origins }),
-    sendToTab: (tabId, message, doc) => browser.tabs.sendMessage(tabId, message, doc ? { documentId: doc } : { frameId: 0 }),
     badge: async (tabId, text, color) => {
       await browser.action.setBadgeText({ tabId, text });
       if (text) await browser.action.setBadgeBackgroundColor({ tabId, color });
     },
     fetchText: (url, signal) => fetch(url, { credentials: 'include', cache: 'no-store', signal }).then((r) => readTextCapped(r)),
-    now: () => Date.now(),
-    newId: () => crypto.randomUUID(),
   });
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && REFETCH_KEY in changes) service.setting(changes[REFETCH_KEY]?.newValue);
   });
-  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (sender.id !== browser.runtime.id) return false;
-    if (isNetWatchMessage(message)) {
-      // Only SegVue's own pages (the popup) say what the person did; a page's watch never does.
-      if (!sender.url?.startsWith(browser.runtime.getURL('/'))) return false;
-      // Answered once the state holds it; a stop with whether the page said it stopped.
-      void service.message(message).then(
-        (answer) => sendResponse(answer),
-        () => sendResponse(false),
-      );
-      return true;
+  browser.runtime.onConnect.addListener((port) => {
+    const sender = port.sender as (Browser.runtime.MessageSender & { documentLifecycle?: string }) | undefined;
+    const tabId = sender?.tab?.id;
+    // Only SegVue's own page watch, in a tab's top frame, in the document that is the tab's page now.
+    if (port.name !== PAGE_PORT || sender?.id !== browser.runtime.id || tabId === undefined || (sender.frameId ?? 0) !== 0 || (sender.documentLifecycle !== undefined && sender.documentLifecycle !== 'active')) {
+      if (port.name === PAGE_PORT) port.disconnect();
+      return;
     }
-    // A reading from the page's watch: from a tab's top frame, in a document that is the tab's page now.
-    const s = sender as { documentId?: string; documentLifecycle?: string };
-    const tabId = sender.tab?.id;
-    if (isPageReportMessage(message) && tabId !== undefined && (sender.frameId ?? 0) === 0 && (s.documentLifecycle === undefined || s.documentLifecycle === 'active')) {
-      void service.report(tabId, message.report, s.documentId);
-    }
-    return false;
+    service.connect(port as unknown as HubPort, tabId);
   });
   // webRequest only shows requests to sites SegVue was granted, from a page it was granted; the listeners
   // are added here at once so that a request wakes the worker.
@@ -80,13 +63,7 @@ export default defineBackground(() => {
   browser.webRequest.onCompleted.addListener((d) => tracker.completed(d), filter);
   browser.webRequest.onErrorOccurred.addListener((d) => tracker.errorOccurred(d), filter);
 
-  browser.tabs.onRemoved.addListener((tabId) => void service.closed(tabId));
-  // The tab loads another page: what the background held of the old page (its reading, its network watch,
-  // a stop the person asked for on it) goes, as the old page's watch does. (Its address isn't visible without the tabs permission; a site that changes
-  // address without loading is followed by the watch itself, which sends a new reading.)
-  browser.tabs.onUpdated.addListener((tabId, change) => {
-    if (change.status === 'loading') void service.loading(tabId);
-  });
+  // A tab that closes or loads another page drops its page watch's port, which ends all of it here.
 
   browser.runtime.onInstalled.addListener(() => {
     browser.contextMenus.removeAll().then(() => {
@@ -115,7 +92,7 @@ export default defineBackground(() => {
   // the grant here rather than in the popup.
   browser.permissions.onAdded.addListener(() => {
     void syncAutoOpenRule();
-    void service.granted();
+    service.granted();
   });
   browser.permissions.onRemoved.addListener(async () => {
     void service.revoked();

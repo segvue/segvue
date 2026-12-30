@@ -2,12 +2,10 @@ import type { Level, NetRequest, NetworkSummary, Summary, VerdictFinding, Verdic
 
 /**
  * What the watch on a site's page sends: the same verdict the SegVue player
- * gives, read from the page's own video, with a few figures. The popup
- * shows it as it comes; the background keeps the newest one per tab in
- * memory only, for the toolbar badge.
+ * gives, read from the page's own video, with a few figures. The page's
+ * watch keeps it (the popup asks for it) and sends it over its port to the
+ * background, which only sets the toolbar badge from it.
  */
-
-export const PAGE_REPORT = 'segvue:pageReport';
 
 /** The permission pattern for an origin's site: any port, as Chrome's grant prompt names the host. */
 export function sitePattern(origin: string): string | null {
@@ -18,21 +16,6 @@ export function sitePattern(origin: string): string | null {
     return null;
   }
 }
-export const NET_REQUEST = 'segvue:netRequest';
-
-export interface NetRequestMessage {
-  type: typeof NET_REQUEST;
-  request: NetRequest;
-  /** The network watch the request was seen under; the page's watch starts its network reading over on a new one. */
-  watch: string;
-}
-
-export function isNetRequestMessage(m: unknown): m is NetRequestMessage {
-  if (!m || typeof m !== 'object') return false;
-  const { type, request } = m as Partial<NetRequestMessage>;
-  return type === NET_REQUEST && typeof (m as { watch?: unknown }).watch === 'string' && !!request && typeof request === 'object' && typeof request.url === 'string' && typeof request.status === 'number' && typeof request.startedAt === 'number';
-}
-
 /** How many findings a report carries: the popup shows the first few. */
 const MAX_FINDINGS = 3;
 
@@ -102,19 +85,13 @@ export interface PageReport {
   figures: PageFigures | null;
   /** Null until a stream request was seen (none are without the sites' permission). */
   network?: NetReport | null;
-  /** The document that sent it, set by the background from the sender, never by the page. */
-  documentId?: string;
 }
 
-export interface PageReportMessage {
-  type: typeof PAGE_REPORT;
-  report: PageReport;
-}
-
-export function isPageReportMessage(m: unknown): m is PageReportMessage {
-  if (!m || typeof m !== 'object') return false;
-  const { type, report } = m as Partial<PageReportMessage>;
-  return type === PAGE_REPORT && !!report && typeof report === 'object' && typeof report.page === 'string' && typeof report.state === 'string' && Array.isArray(report.findings);
+/** Whether something a page's port sent is a reading. */
+export function isPageReport(x: unknown): x is PageReport {
+  if (!x || typeof x !== 'object') return false;
+  const r = x as Partial<PageReport>;
+  return typeof r.page === 'string' && typeof r.state === 'string' && Array.isArray(r.findings);
 }
 
 const SEVERITY: Record<VerdictState, number> = { waiting: 0, unknown: 0, ok: 0, warn: 1, bad: 2, failed: 2 };

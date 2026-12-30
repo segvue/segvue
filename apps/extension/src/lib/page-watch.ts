@@ -3,7 +3,6 @@ import { netReport, pageReport, type NetReport, type PageReport } from './page-r
 import { VideoWatch } from './video-watch';
 
 export { GOAL_KEY } from './goal-key';
-export { NET_REQUEST, isNetRequestMessage, PAGE_REPORT } from './page-report';
 
 /**
  * Watching a site's own player from its page: the page's main <video> goes

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageWatcher } from '../src/lib/page-watch';
-import { badgeFor, isPageReportMessage, PAGE_REPORT, type PageReport } from '../src/lib/page-report';
+import { badgeFor, isPageReport, type PageReport } from '../src/lib/page-report';
 import { FakeVideo, fakeDocument } from './fake-video';
 
 let t = 0;
@@ -370,10 +370,10 @@ describe('the watch keeps pages apart', () => {
 describe('page reports', () => {
   const report: PageReport = { page: 'https://site.example/', video: true, state: 'warn', findings: [], figures: null };
 
-  it('accepts only well-formed reports from a tab', () => {
-    expect(isPageReportMessage({ type: PAGE_REPORT, report })).toBe(true);
-    expect(isPageReportMessage({ type: PAGE_REPORT, report: { page: 1 } })).toBe(false);
-    expect(isPageReportMessage({ type: 'other', report })).toBe(false);
+  it('accepts only well-formed reports from a page', () => {
+    expect(isPageReport(report)).toBe(true);
+    expect(isPageReport({ page: 1 })).toBe(false);
+    expect(isPageReport(null)).toBe(false);
   });
 
   it('marks only a warning or worse', () => {
