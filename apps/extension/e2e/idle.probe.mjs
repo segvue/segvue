@@ -56,14 +56,18 @@ const profile = await mkdtemp(join(tmpdir(), 'segvue-profile-'));
 const chrome = spawn(chromium.executablePath(), [
   `--user-data-dir=${profile}`,
   '--remote-debugging-port=0',
+  // As Playwright starts it: the runner's AppArmor stops Chrome's own sandbox.
+  '--no-sandbox',
   '--no-first-run',
   '--no-default-browser-check',
   `--disable-extensions-except=${ext}`,
   `--load-extension=${ext}`,
   'about:blank',
 ]);
-const wsUrl = await new Promise((resolve) => {
+const wsUrl = await new Promise((resolve, reject) => {
   let err = '';
+  chrome.on('exit', (code) => reject(new Error(`Chromium exited (${code}): ${err.slice(-1500)}`)));
+  setTimeout(() => reject(new Error(`no DevTools address: ${err.slice(-1500)}`)), 30_000);
   chrome.stderr.on('data', (d) => {
     err += d;
     if (process.env.IDLE_VERBOSE) process.stderr.write(d);
