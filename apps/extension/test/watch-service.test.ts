@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { NetRequest } from '@segvue/core';
 import { WatchService, type WatchHost } from '../src/lib/watch-service';
 import { PageControl, type Watching } from '../src/lib/page-control';
-import { watchId, type NetView } from '../src/lib/tab-watch';
-import { isNetWatchMessage, NET_ENDED, NET_START, NET_WATCH_MESSAGE, STOP_WATCH } from '../src/lib/net-watch';
+import { liveKey, watchId, type NetView } from '../src/lib/tab-watch';
+import { isNetWatchMessage, NET_ENDED, NET_START, NET_WATCH_MESSAGE, STOP_WATCH, WATCH_STATUS } from '../src/lib/net-watch';
 import { NET_REQUEST, type PageReport } from '../src/lib/page-report';
 
 const P = ['https://site.example/*', 'https://cdn.example/*'];
@@ -61,8 +61,33 @@ function chrome() {
   const aborted: string[] = [];
   let now = 1_000_000;
   let ids = 0;
-  const faults = { setting: null as null | Promise<unknown>, contains: null as null | Promise<boolean>, tabs: null as null | Promise<number[]>, send: false };
+  const session = new Map<string, unknown>();
+  const faults = {
+    setting: null as null | Promise<unknown>,
+    contains: null as null | Promise<boolean>,
+    tabs: null as null | Promise<number[]>,
+    send: false,
+    sessionGet: false,
+    sessionSet: false,
+    sessionRemove: false,
+    /** Messages of these types reach the page, but its answer is lost. */
+    lose: new Set<string>(),
+  };
   const host: WatchHost = {
+    session: {
+      get: async (key) => {
+        if (faults.sessionGet) throw new Error('session');
+        return key === null ? Object.fromEntries(session) : session.has(key) ? { [key]: session.get(key) } : {};
+      },
+      set: async (items) => {
+        if (faults.sessionSet) throw new Error('quota');
+        for (const [k, v] of Object.entries(items)) session.set(k, v);
+      },
+      remove: async (keys) => {
+        if (faults.sessionRemove) throw new Error('session');
+        (Array.isArray(keys) ? keys : [keys]).forEach((k) => session.delete(k));
+      },
+    },
     tabs: async () => (faults.tabs ? faults.tabs : [...pages.keys()]),
     setting: async () => (faults.setting ? faults.setting : undefined),
     contains: async (patterns) => (faults.contains ? faults.contains : patterns.every((p) => granted.has(p))),
@@ -71,7 +96,9 @@ function chrome() {
       const page = pages.get(tabId);
       if (faults.send || !page || page.mode === 'gone') throw new Error('Receiving end does not exist');
       if (page.mode === 'hang') return new Promise(() => undefined);
-      return page.control.handle(message)?.answer;
+      const answer = page.control.handle(message)?.answer;
+      if (faults.lose.has((message as { type: string }).type)) return new Promise(() => undefined);
+      return answer;
     },
     badge: async (tabId, text) => void badges.set(tabId, text),
     fetchText: (url, signal) =>
@@ -83,6 +110,7 @@ function chrome() {
     now: () => now,
     newId: () => `w${(ids += 1)}`,
     answerTimeoutMs: 15,
+    retryDelays: [20, 40],
   };
   /** One stream request through webRequest's events, started at `at` (ms since 1970). */
   const request = (s: WatchService, tabId: number, id: string, url: string, at = now) => {
@@ -97,7 +125,7 @@ function chrome() {
     return page;
   };
   const passed = () => sent.filter((x) => x.message.type === NET_REQUEST);
-  return { host, pages, open, granted, sent, passed, badges, fetched, aborted, faults, request, at: (t: number) => (now = t), clock: () => now };
+  return { host, session, pages, open, granted, sent, passed, badges, fetched, aborted, faults, request, at: (t: number) => (now = t), clock: () => now };
 }
 
 async function watching(c: ReturnType<typeof chrome>, tabId = 7) {
@@ -388,6 +416,133 @@ describe('the service worker starting again (evaluation 29–31)', () => {
   });
 });
 
+describe('ends and starts the page may not have heard (evaluation 32)', () => {
+  const later = (ms = 80) => new Promise((r) => setTimeout(r, ms));
+
+  it('keeps in session storage only the id of the network watch, while it is valid', async () => {
+    const c = chrome();
+    const s = await watching(c);
+    expect(Object.fromEntries(c.session)).toEqual({ [liveKey(7)]: 'w1' });
+    await s.message({ ...msg, op: 'stop', tabId: 7 });
+    expect(c.session.size).toBe(0);
+  });
+
+  it('fetches nothing after a grant given again, until the person asks again (32.1)', async () => {
+    const c = chrome();
+    const s = await watching(c);
+    // The end never reaches the page, however often it is told.
+    c.faults.send = true;
+    c.granted.delete(P[1]!);
+    await s.revoked();
+    await later();
+    c.faults.send = false;
+    c.granted.add(P[1]!);
+    expect(c.pages.get(7)!.control.status().net?.id).toBe('w1');
+    const again = new WatchService(c.host);
+    await again.loaded;
+    c.request(again, 7, 'm1', 'https://cdn.example/live/a.m3u8', c.clock() + 10);
+    await flush();
+    await later(20);
+    expect([c.fetched.length, c.passed().length, watchId(again.state(7))]).toEqual([0, 0, null]);
+    // The page is told its watch ended.
+    expect(c.pages.get(7)!.control.status().net).toBeNull();
+  });
+
+  it('tells the page again an end it missed, while the worker runs', async () => {
+    const c = chrome();
+    const s = await watching(c);
+    c.faults.send = true;
+    c.granted.delete(P[1]!);
+    await s.revoked();
+    c.faults.send = false;
+    await later();
+    expect(c.pages.get(7)!.control.status().net).toBeNull();
+  });
+
+  it("tells the page again a network watch it reports that isn't the tab's", async () => {
+    const c = chrome();
+    const s = await watching(c);
+    c.faults.send = true;
+    c.granted.delete(P[1]!);
+    await s.revoked();
+    await later();
+    c.faults.send = false;
+    await s.report(7, reading({ watch: 'w1', failed: 0 }), 'D1');
+    await flush();
+    expect(c.pages.get(7)!.control.status().net).toBeNull();
+  });
+
+  it('asks the page again when its answer to a start is lost, and goes by what it holds (32.2)', async () => {
+    const c = chrome();
+    const page = c.open(7);
+    const s = new WatchService(c.host);
+    c.faults.lose.add(NET_START);
+    await s.message({ ...msg, op: 'ask', tabId: 7, patterns: P });
+    await s.message({ ...msg, op: 'answer', tabId: 7, granted: true });
+    expect([watchId(s.state(7)), page.control.status().net?.id]).toEqual(['w1', 'w1']);
+  });
+
+  it('cancels a start it could not confirm, on the page and in storage, so a restart watches nothing (32.2)', async () => {
+    const c = chrome();
+    const page = c.open(7);
+    const s = new WatchService(c.host);
+    c.faults.lose.add(NET_START);
+    c.faults.lose.add(WATCH_STATUS);
+    await s.message({ ...msg, op: 'ask', tabId: 7, patterns: P });
+    await s.message({ ...msg, op: 'answer', tabId: 7, granted: true });
+    expect(s.state(7)?.net.s).toBe('none');
+    expect([page.control.status().net, c.session.size]).toEqual([null, 0]);
+    c.faults.lose.clear();
+    const again = new WatchService(c.host);
+    await again.loaded;
+    expect(watchId(again.state(7))).toBeNull();
+  });
+
+  it('starts no watch whose id it could not keep', async () => {
+    const c = chrome();
+    c.open(7);
+    const s = new WatchService(c.host);
+    c.faults.sessionSet = true;
+    await s.message({ ...msg, op: 'ask', tabId: 7, patterns: P });
+    await s.message({ ...msg, op: 'answer', tabId: 7, granted: true });
+    expect(s.state(7)?.net.s).toBe('none');
+    expect(c.sent.some((x) => x.message.type === NET_START)).toBe(false);
+  });
+
+  it('takes up no network watch when the kept ids cannot be read, and tells the page it ended', async () => {
+    const c = chrome();
+    await watching(c);
+    c.faults.sessionGet = true;
+    const again = new WatchService(c.host);
+    await again.loaded;
+    expect(watchId(again.state(7))).toBeNull();
+    expect(c.pages.get(7)!.control.status().net).toBeNull();
+  });
+
+  it('watches nothing after a restart when the kept id could not be removed but the page heard the end', async () => {
+    const c = chrome();
+    const s = await watching(c);
+    c.faults.sessionRemove = true;
+    c.granted.delete(P[1]!);
+    await s.revoked();
+    c.faults.sessionRemove = false;
+    c.granted.add(P[1]!);
+    const again = new WatchService(c.host);
+    await again.loaded;
+    expect(watchId(again.state(7))).toBeNull();
+  });
+
+  it('removes a kept id it could not remove before, a little later', async () => {
+    const c = chrome();
+    const s = await watching(c);
+    c.faults.sessionRemove = true;
+    await s.message({ ...msg, op: 'stop', tabId: 7 });
+    c.faults.sessionRemove = false;
+    await later();
+    expect(c.session.size).toBe(0);
+  });
+});
+
 describe('whatever happens, in whatever order', () => {
   // A seeded run of events, faults and restarts; after each, the background never watches more than the page holds.
   const seeds = Array.from({ length: 40 }, (_, i) => i + 1);
@@ -406,6 +561,11 @@ describe('whatever happens, in whatever order', () => {
       for (let k = 0; k < 60; k += 1) {
         const tabId = tabs[rand(tabs.length)]!;
         c.faults.send = rand(5) === 0;
+        c.faults.sessionSet = rand(8) === 0;
+        c.faults.sessionRemove = rand(8) === 0;
+        c.faults.sessionGet = rand(10) === 0;
+        c.faults.lose.clear();
+        if (rand(6) === 0) c.faults.lose.add(rand(2) ? NET_START : NET_ENDED);
         c.pages.get(tabId)!.mode = rand(8) === 0 ? 'hang' : 'answers';
         c.at(c.clock() + rand(500));
         switch (rand(12)) {
