@@ -598,6 +598,7 @@ test.describe('SegVue in Chromium', () => {
         tabs: { query(q: object): Promise<Array<{ id?: number; url?: string }>>; sendMessage(id: number, m: object, o: object): Promise<unknown> };
         scripting: { executeScript(o: { target: { tabId: number }; files: string[] }): Promise<unknown> };
         action: { getBadgeText(o: { tabId: number }): Promise<string> };
+        storage: { session: { get(keys: null): Promise<Record<string, unknown>> } };
       };
       type Status = { stopped: boolean; net: { id: string; patterns: string[] } | null; report: { page: string; network?: { watch?: string; findings: Array<{ id: string }>; figures: { requests: number; failed: number; received: { height: number | null; switches: number } | null } } | null } | null };
       const tabId = await worker.evaluate(async (url) => {
@@ -628,6 +629,10 @@ test.describe('SegVue in Chromium', () => {
       const { watch: watchId } = await view();
       expect(watchId).toBeTruthy();
       expect((await read()).status?.net).toMatchObject({ id: watchId, patterns: ['http://127.0.0.1/*'] });
+      // Session storage keeps only the network watch's id (no address, no sites, no reading).
+      const session = (w = worker) =>
+        w.evaluate(async () => (globalThis as unknown as { chrome: Chrome }).chrome.storage.session.get(null));
+      expect(await session()).toEqual({ [`netWatch:${tabId}`]: watchId });
       await site.evaluate(() => (window as unknown as { go(): Promise<void> }).go());
       await expect(site).toHaveTitle('loaded');
       await expect.poll(async () => (await read()).network?.figures.failed, { timeout: 10_000 }).toBe(4);
@@ -671,6 +676,7 @@ test.describe('SegVue in Chromium', () => {
       expect((await read(again)).status).toMatchObject({ stopped: true, net: null, report: null });
       await expect.poll(async () => (await read(again)).badge).toBe('');
       expect(await view()).toEqual({ net: 'off', watch: null });
+      expect(await session(again)).toEqual({});
       // Nothing comes back from the stopped page, and a worker started again leaves it stopped (evaluation 31).
       await site.evaluate(() => (window as unknown as { go(): Promise<void> }).go());
       await site.waitForTimeout(3000);

@@ -27,10 +27,12 @@ export default defineBackground(() => {
   });
 
   // The page watch: the background's copy of what each tab's page watches (the page's own watch is the
-  // authority, and is asked again as the worker starts), the stream requests of the tabs the person asked
+  // authority, and is asked again as the worker starts, beside each tab's valid network watch id kept in
+  // session storage), the stream requests of the tabs the person asked
   // to watch, the playlists fetched again (webRequest gives no body; with the site's cookies where the
   // browser sends them) and the toolbar marks. One owner (watch-service.ts), one event at a time.
   const service = new WatchService({
+    session: browser.storage.session,
     tabs: () => browser.tabs.query({}).then((tabs) => tabs.map((t) => t.id).filter((id): id is number => id !== undefined)),
     setting: () => browser.storage.local.get(REFETCH_KEY).then((items) => items[REFETCH_KEY]),
     contains: (origins) => browser.permissions.contains({ origins }),

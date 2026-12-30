@@ -16,6 +16,16 @@ import { badgeFor, type PageReport } from './page-report';
  * gives the next state and the steps the background must take.
  */
 
+/**
+ * Session-storage key of the one thing kept outside the page: the id of the
+ * tab's network watch while it is valid (no address, no sites, no reading).
+ * Written before the page is handed the watch, removed when it ends; as the
+ * service worker starts again, a page's network watch goes on only when its
+ * id is the one kept here.
+ */
+export const LIVE_PREFIX = 'netWatch:';
+export const liveKey = (tabId: number): string => `${LIVE_PREFIX}${tabId}`;
+
 /** An ask older than this is no longer the person's: a grant made later elsewhere doesn't start the watch. */
 export const ASK_TTL_MS = 10 * 60_000;
 
