@@ -576,8 +576,8 @@ describe('Chrome changes permissions while a watch starts (36)', () => {
     w.granted.add(P[1]!);
     w.service.granted();
     await w.settle();
-    // Started by the grant: the popup's late answer finds nothing to answer.
-    expect(w.tell(7, { type: NET_ANSWER, granted: true })).toBe(false);
+    // Started by the grant, the ask still the person's to answer: their yes keeps the watch (a no would end it).
+    expect(w.tell(7, { type: NET_ANSWER, granted: true })).toBe(true);
     expect([w.status(7).phase, w.service.watching(7)?.id]).toEqual(['on', w.status(7).net?.id]);
   });
 
@@ -1037,4 +1037,31 @@ describe('what each side keeps, and what each owner holds, follow the contract (
       }
     });
   }
+});
+
+describe('a no to the prompt ends a watch that a grant made elsewhere started first', () => {
+  it('ends the watch, on both sides, when the person then says no; a yes keeps it', async () => {
+    for (const yes of [false, true]) {
+      const w = world();
+      w.granted.delete(P[1]!);
+      w.open(7);
+      await w.settle();
+      w.tell(7, { type: NET_ASK, patterns: P });
+      // The sites are granted in another tab while this popup's prompt is still open: the watch starts.
+      w.granted.add(P[1]!);
+      w.service.granted();
+      await w.settle();
+      expect(w.status(7).phase).toBe('on');
+      w.tell(7, { type: NET_ANSWER, granted: yes });
+      await w.settle();
+      w.request(7, 'r1', 'https://cdn.example/l/1.m3u8');
+      await w.later(30);
+      await w.settle();
+      if (yes) expect([w.status(7).phase, w.service.watching(7)?.id]).toEqual(['on', w.status(7).net?.id]);
+      else {
+        expect([w.status(7).phase, w.status(7).net, w.service.watching(7)]).toEqual(['denied', null, null]);
+        expect(w.posted.length).toBe(0);
+      }
+    }
+  });
 });
