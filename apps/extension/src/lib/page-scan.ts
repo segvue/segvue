@@ -96,6 +96,14 @@ export async function pageStatus(tabId: number): Promise<PageStatus | null> {
   return isPageStatus(status) ? status : null;
 }
 
+/**
+ * Opens the page session view of the tab's watch in a window of its own, so the page stays the visible tab of its
+ * window and its watch keeps reading at full speed.
+ */
+export async function openPageSession(tabId: number): Promise<void> {
+  await browser.windows.create({ url: browser.runtime.getURL(`/page-session.html?tab=${tabId}`), type: 'popup', width: 1000, height: 800 });
+}
+
 /** A report to share of what the page's watch read; null when no watch runs there (or it doesn't answer). */
 export async function pageShareReport(tabId: number): Promise<ShareReport | null> {
   const r = (await tellPage(tabId, { type: PAGE_REPORT })) as Partial<ShareReport> | null | undefined;

@@ -5,7 +5,7 @@ import { initLanguage, t, type MessageKey } from '@/src/lib/i18n';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { playerUrl, removeRecent } from '@/src/lib/recent';
-import { netAnswer, netAsk, pageShareReport, pageStatus, resumeWatch, scanTab, stopWatch, watchTab, type TabScan } from '@/src/lib/page-scan';
+import { netAnswer, netAsk, openPageSession, pageShareReport, pageStatus, resumeWatch, scanTab, stopWatch, watchTab, type TabScan } from '@/src/lib/page-scan';
 import type { NetPhase, PageStatus } from '@/src/lib/net-watch';
 import { sitePattern, type NetReport, type PageReport } from '@/src/lib/page-report';
 import { cardMode, viewOf, type StopResult } from '@/src/lib/tab-watch';
@@ -254,9 +254,14 @@ function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] 
       {report && <NetworkPart net={report.network} phase={phase} origins={origins ?? []} onAsk={askNet} />}
       {report && <p class="page-watch-note muted">{t('popupWatchSince')}</p>}
       {report && (report.video || report.network) && tab.id !== undefined && (
-        <button type="button" class="link page-watch-copy" onClick={copyReport}>
-          {t(copied === 'copied' ? 'vCopied' : copied === 'failed' ? 'popupReportFailed' : 'vCopy')}
-        </button>
+        <p class="page-watch-actions">
+          <button type="button" class="link page-watch-copy" onClick={copyReport}>
+            {t(copied === 'copied' ? 'vCopied' : copied === 'failed' ? 'popupReportFailed' : 'vCopy')}
+          </button>
+          <button type="button" class="link page-watch-open" onClick={() => void openPageSession(tab.id!).then(() => window.close())}>
+            {t('popupOpenSession')}
+          </button>
+        </p>
       )}
       {mode === 'stopFailed' && <p class="page-watch-note muted">{t('popupWatchStopFailed')}</p>}
       {off === false && tab.id !== undefined && (

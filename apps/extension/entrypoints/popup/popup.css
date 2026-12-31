@@ -34,8 +34,9 @@ body { width: 380px; background: var(--sv-bg); }
 .page-watch-net h3 { margin: 0 0 var(--sv-space-1); font-size: var(--sv-fs-2); color: var(--sv-text-2); }
 .page-watch-ask { margin-top: var(--sv-space-1); }
 .page-watch-figures, .page-watch-note { margin-top: var(--sv-space-1) !important; }
-.page-watch-stop, .page-watch-copy { margin-top: var(--sv-space-1); font-size: var(--sv-fs-2); }
-.page-watch-copy { margin-right: var(--sv-space-3); }
+.page-watch-stop { margin-top: var(--sv-space-1); font-size: var(--sv-fs-2); }
+.page-watch-actions { display: flex; gap: var(--sv-space-3); margin: var(--sv-space-1) 0 0; }
+.page-watch-actions .link { font-size: var(--sv-fs-2); }
 .page-streams-more { margin-top: var(--sv-space-1); font-size: var(--sv-fs-2); }
 .page-streams-more summary { cursor: pointer; color: var(--sv-text-muted); }
 .popup .toggle { margin-top: var(--sv-space-4); }

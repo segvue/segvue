@@ -1,0 +1,6 @@
+.session-page { max-width: 1200px; margin: 0 auto; padding: 0 clamp(var(--sv-space-3), 2vw, var(--sv-space-6)) 48px; }
+.session-page header.top { display: flex; gap: var(--sv-space-3); align-items: center; padding: var(--sv-space-3) 0; margin-bottom: var(--sv-space-4); border-bottom: 1px solid var(--sv-border); min-width: 0; }
+.session-page header.top h1 { margin: 0; font-size: var(--sv-fs-4, 1.1rem); white-space: nowrap; }
+.session-page .session-address { font-family: var(--sv-mono); font-size: var(--sv-fs-2); color: var(--sv-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.session-page .spacer { flex: 1; }
+.session-page .panel, .session-page .verdict-row { margin-top: var(--sv-space-4); }

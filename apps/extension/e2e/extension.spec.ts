@@ -553,7 +553,7 @@ test.describe('SegVue in Chromium', () => {
   test.describe('with the test site granted', () => {
     test.use({ hostAccess: true });
 
-    test("watches a site's own player and marks a stall on the toolbar badge", async ({ context, fixtureOrigin }) => {
+    test("watches a site's own player and marks a stall on the toolbar badge", async ({ context, fixtureOrigin, openPage }) => {
       const site = await context.newPage();
       await site.goto(`${fixtureOrigin}/page/watch.html`);
       await expect(site).toHaveTitle('ready', { timeout: 15_000 });
@@ -590,6 +590,24 @@ test.describe('SegVue in Chromium', () => {
       const { report, badge } = await read();
       expect(report?.figures?.stallCount).toBeGreaterThanOrEqual(1);
       expect(badge).toBe('!');
+
+      // The popup's Copy report: the page's watch gives a report of its reading, with no query in any address.
+      const shared = (await worker.evaluate(
+        (id) => (globalThis as unknown as { chrome: Chrome }).chrome.tabs.sendMessage(id, { type: 'segvue:pageReport' }, { frameId: 0 }),
+        tabId,
+      )) as { source: string; readings: Array<{ kind: string; findings: Array<{ id: string }> }> } | null;
+      expect(shared?.source).toBe('page');
+      expect(shared?.readings.map((r) => r.kind)).toEqual(['playback']);
+      expect(shared?.readings[0]?.findings.map((f) => f.id)).toContain('rebuffering');
+
+      // The page session view: the same reading, drawn from the views the page's watch sends over its port.
+      const view = await openPage(`page-session.html?tab=${tabId}`);
+      await expect(view.locator('.verdict .verdict-headline')).toBeVisible({ timeout: 10_000 });
+      await expect(view.locator('.session-address')).toHaveText(`${fixtureOrigin}/page/watch.html`);
+      await view.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      await view.getByRole('button', { name: 'Copy report' }).click();
+      const copied = await view.evaluate(() => navigator.clipboard.readText());
+      expect(copied).toContain("Observed in: the site's own player");
     });
 
     test("reads a site's stream requests once its sites may be seen, and stops on request", async ({ context, fixtureOrigin, openPage }) => {

@@ -1,4 +1,5 @@
 import { parseGoal, Session, type GoalChoice, type NetRequest, type RawEvent, type ShareReport } from '@segvue/core';
+import type { SessionToViewer } from './net-watch';
 import { netReport, pageReport, reportPage, type NetReport, type PageReport } from './page-report';
 import { VideoWatch } from './video-watch';
 
@@ -32,6 +33,8 @@ export function mainVideo(videos: readonly HTMLVideoElement[]): HTMLVideoElement
 }
 
 const CHECK_MS = 1000;
+/** A page session view gets the session's views this often. */
+export const VIEWER_MS = 1000;
 const REPORT_MS = 2000;
 /** Open shadow roots are searched only when the document itself has no video, and no more often than this: it means visiting every element. */
 export const SHADOW_CHECK_MS = 5000;
@@ -89,6 +92,8 @@ export class PageWatcher {
   private lastCheckWall = -Infinity;
   /** The network watch the requests read belong to, from the background; a request of another one starts the reading over. */
   private netWatch: string | null = null;
+  /** The page session view open on this watch, if one is: where its views go, and its timer. */
+  private viewer: { send: (message: SessionToViewer) => void; timer: ReturnType<typeof setInterval> } | null = null;
   /** The requests that came lately, with when they came. */
   private recent: Array<{ request: NetRequest; came: number }> = [];
 
@@ -110,6 +115,9 @@ export class PageWatcher {
   /** Ends the watch for good: nothing more is read or sent. */
   stop(): void {
     this.stopped = true;
+    const viewer = this.viewer;
+    this.detachViewer();
+    viewer?.send({ type: 'ended' });
     this.unlisten?.();
     this.unlisten = null;
     this.recent = [];
@@ -219,6 +227,41 @@ export class PageWatcher {
       address: this.page ? reportPage(this.page) : null,
       startedAt: this.video !== null ? this.startedWall : null,
     });
+  }
+
+  /**
+   * A page session view opened on this watch: it gets everything once, then what changed, every VIEWER_MS, until the
+   * returned function is called. A newer view takes the place of an older one (the older is told the watch ended).
+   */
+  attachViewer(send: (message: SessionToViewer) => void): () => void {
+    if (this.stopped) {
+      send({ type: 'ended' });
+      return () => undefined;
+    }
+    const older = this.viewer;
+    this.detachViewer();
+    older?.send({ type: 'ended' });
+    this.session.resendViews();
+    const viewer = { send, timer: setInterval(() => this.sendViews(), VIEWER_MS) };
+    this.viewer = viewer;
+    this.sendViews();
+    return () => {
+      if (this.viewer === viewer) this.detachViewer();
+    };
+  }
+
+  private detachViewer(): void {
+    if (this.viewer) clearInterval(this.viewer.timer);
+    this.viewer = null;
+  }
+
+  private sendViews(): void {
+    const viewer = this.viewer;
+    if (!viewer || this.stopped) return;
+    this.flush();
+    viewer.send({ type: 'page', page: this.page ? reportPage(this.page) : '', video: this.video !== null, network: this.netWatch !== null, startedAt: this.video !== null ? this.startedWall : null });
+    viewer.send({ type: 'view', view: this.session.playerView() });
+    viewer.send({ type: 'net', view: this.session.networkView() });
   }
 
   /** The reading last sent, or null before the first. */

@@ -136,6 +136,12 @@ export class Session {
     return view;
   }
 
+  /** The next views carry everything again (a new viewer, which holds nothing yet). */
+  resendViews(): void {
+    this.playerSent = null;
+    this.networkSent = null;
+  }
+
   /** What the request list draws, since the last view. */
   networkView(): NetworkView {
     const view = this.network.view(this.networkSent);

@@ -3455,6 +3455,27 @@
   "popupReportFailed": {
     "message": "Nothing to copy yet"
   },
+  "psTitle": {
+    "message": "Page session"
+  },
+  "psConnecting": {
+    "message": "Connecting to the page's watch…"
+  },
+  "psEnded": {
+    "message": "The watch on that page has ended (stopped, or the page closed or reloaded). Open the popup on the page to start it again."
+  },
+  "psBasis": {
+    "message": "Read from the site's own player on its page."
+  },
+  "psNetworkOff": {
+    "message": "The network watch is off. Start it from the popup to read the page's stream requests here too."
+  },
+  "psRequests": {
+    "message": "Stream requests"
+  },
+  "popupOpenSession": {
+    "message": "Open in a window"
+  },
   "rpNoCheck": {
     "message": "No manifest check in this session"
   },

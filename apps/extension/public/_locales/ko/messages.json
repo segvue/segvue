@@ -3455,6 +3455,27 @@
   "popupReportFailed": {
     "message": "아직 복사할 내용이 없어요"
   },
+  "psTitle": {
+    "message": "페이지 세션"
+  },
+  "psConnecting": {
+    "message": "페이지 관찰에 연결하는 중…"
+  },
+  "psEnded": {
+    "message": "그 페이지의 관찰이 끝났어요(그만 보기, 또는 페이지를 닫거나 새로 고침). 페이지에서 팝업을 열면 다시 시작해요."
+  },
+  "psBasis": {
+    "message": "사이트의 플레이어를 그 페이지에서 읽은 결과예요."
+  },
+  "psNetworkOff": {
+    "message": "네트워크 관찰이 꺼져 있어요. 팝업에서 켜면 페이지의 스트림 요청도 여기서 읽어요."
+  },
+  "psRequests": {
+    "message": "스트림 요청"
+  },
+  "popupOpenSession": {
+    "message": "창에서 자세히 보기"
+  },
   "rpNoCheck": {
     "message": "이 세션에서는 매니페스트를 검사하지 않았어요"
   },

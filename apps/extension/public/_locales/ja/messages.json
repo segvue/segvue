@@ -3455,6 +3455,27 @@
   "popupReportFailed": {
     "message": "まだコピーする内容がありません"
   },
+  "psTitle": {
+    "message": "ページのセッション"
+  },
+  "psConnecting": {
+    "message": "ページの観測に接続しています…"
+  },
+  "psEnded": {
+    "message": "そのページの観測は終わりました(停止、またはページを閉じたか再読み込み)。ページでポップアップを開くと再開します。"
+  },
+  "psBasis": {
+    "message": "サイト自身のプレーヤーをそのページで読んだ結果です。"
+  },
+  "psNetworkOff": {
+    "message": "ネットワーク観測はオフです。ポップアップでオンにすると、ページのストリーム要求もここで読みます。"
+  },
+  "psRequests": {
+    "message": "ストリーム要求"
+  },
+  "popupOpenSession": {
+    "message": "ウィンドウで詳しく見る"
+  },
   "rpNoCheck": {
     "message": "このセッションではマニフェストを検査していません"
   },

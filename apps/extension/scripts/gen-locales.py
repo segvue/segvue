@@ -1280,6 +1280,19 @@ MESSAGES = {
         {"time": 1, "errors": 2, "warnings": 3, "notes": 4, "segments": 5},
     ),
     "popupReportFailed": ("Nothing to copy yet", "아직 복사할 내용이 없어요", "まだコピーする内容がありません", None),
+    # The page session view: a site's own player, opened from the popup in a window of its own
+    "psTitle": ("Page session", "페이지 세션", "ページのセッション", None),
+    "psConnecting": ("Connecting to the page's watch…", "페이지 관찰에 연결하는 중…", "ページの観測に接続しています…", None),
+    "psEnded": (
+        "The watch on that page has ended (stopped, or the page closed or reloaded). Open the popup on the page to start it again.",
+        "그 페이지의 관찰이 끝났어요(그만 보기, 또는 페이지를 닫거나 새로 고침). 페이지에서 팝업을 열면 다시 시작해요.",
+        "そのページの観測は終わりました(停止、またはページを閉じたか再読み込み)。ページでポップアップを開くと再開します。",
+        None,
+    ),
+    "psBasis": ("Read from the site's own player on its page.", "사이트의 플레이어를 그 페이지에서 읽은 결과예요.", "サイト自身のプレーヤーをそのページで読んだ結果です。", None),
+    "psNetworkOff": ("The network watch is off. Start it from the popup to read the page's stream requests here too.", "네트워크 관찰이 꺼져 있어요. 팝업에서 켜면 페이지의 스트림 요청도 여기서 읽어요.", "ネットワーク観測はオフです。ポップアップでオンにすると、ページのストリーム要求もここで読みます。", None),
+    "psRequests": ("Stream requests", "스트림 요청", "ストリーム要求", None),
+    "popupOpenSession": ("Open in a window", "창에서 자세히 보기", "ウィンドウで詳しく見る", None),
     "rpNoCheck": ("No manifest check in this session", "이 세션에서는 매니페스트를 검사하지 않았어요", "このセッションではマニフェストを検査していません", None),
     "rpNoScore": (
         "No overall score: each verdict is a reading against the goal named with it, from what was observed above.",

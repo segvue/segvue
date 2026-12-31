@@ -1,4 +1,4 @@
-import { MAX_SEEDS, type NetRequest } from '@segvue/core';
+import { MAX_SEEDS, type NetRequest, type NetworkView, type PlayerView } from '@segvue/core';
 import type { PageReport } from './page-report';
 
 /**
@@ -26,6 +26,21 @@ export const RESUME_WATCH = 'segvue:resumeWatch';
 export const WATCH_STATUS = 'segvue:watchStatus';
 /** The popup asks the page's watch for a report to share (core ShareReport), on the person's press of Copy report. */
 export const PAGE_REPORT = 'segvue:pageReport';
+
+/**
+ * The port a page session view (page-session.html, opened from the popup) connects to the page's watch with
+ * (tabs.connect to the top frame). The watch sends the views of its core Session while the port is open; the view
+ * page holds nothing but what came over it.
+ */
+export const SESSION_PORT = 'segvue:session';
+
+export type SessionToViewer =
+  /** The page being watched (no query), whether a video and a network watch are being read, and since when (wall clock) the video. */
+  | { type: 'page'; page: string; video: boolean; network: boolean; startedAt: number | null }
+  | { type: 'view'; view: PlayerView }
+  | { type: 'net'; view: NetworkView }
+  /** The watch stopped (the person stopped it, or the page went away): nothing more comes. */
+  | { type: 'ended' };
 
 /**
  * What crosses each boundary of the network watch, and what each side may
