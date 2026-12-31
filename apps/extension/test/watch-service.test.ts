@@ -692,3 +692,100 @@ describe("a start's answer is judged against the person's latest decision (37)",
     }
   });
 });
+
+describe('a start is a transaction that never outlives the ask (38)', () => {
+  it("aborts a start still being checked when an unanswered ask runs out, whatever Chrome grants after (38.1)", async () => {
+    const w = world();
+    w.granted.delete(P[1]!);
+    w.open(7);
+    await w.settle();
+    w.tell(7, { type: NET_ASK, patterns: P });
+    w.advance(ASK_TTL_MS - 100);
+    const held = Promise.withResolvers<boolean>();
+    w.faults.contains = held.promise;
+    // A grant for another site, just before the ask runs out: the page begins a start, and Chrome's check hangs.
+    w.service.granted();
+    await w.settle();
+    expect(w.status(7).phase).toBe('starting');
+    w.advance(101);
+    w.granted.add(P[1]!);
+    w.faults.contains = null;
+    w.service.granted();
+    held.resolve(false);
+    await w.settle();
+    w.request(7, 'r1', 'https://cdn.example/l/1.m3u8');
+    await w.later(30);
+    await w.settle();
+    expect([w.status(7).phase, w.status(7).net, w.service.watching(7)]).toEqual(['none', null, null]);
+    expect([w.fetched.length, w.posted.length]).toEqual([0, 0]);
+  });
+
+  it("finishes a start Chrome said yes to before the ask's time ran out", async () => {
+    const w = world();
+    w.open(7);
+    await w.settle();
+    w.tell(7, { type: NET_ASK, patterns: P });
+    w.advance(ASK_TTL_MS - 100);
+    const held = Promise.withResolvers<boolean>();
+    w.faults.contains = held.promise;
+    w.tell(7, { type: NET_ANSWER, granted: true });
+    await w.settle();
+    w.advance(101);
+    w.faults.contains = null;
+    held.resolve(true);
+    await w.settle();
+    w.request(7, 'r1', 'https://cdn.example/l/1.m3u8');
+    await w.later(30);
+    await w.settle();
+    expect([w.status(7).phase, w.service.watching(7)?.id]).toEqual(['on', w.status(7).net?.id]);
+    expect([w.fetched.length, w.posted.length]).toEqual([1, 1]);
+  });
+
+  it('forgets no abort however many starts time out while the first check hangs, and takes no more than a few at once (38.2)', async () => {
+    const w = world();
+    w.open(7);
+    await w.settle();
+    const held = Promise.withResolvers<boolean>();
+    w.faults.contains = held.promise;
+    for (let i = 0; i < 18; i += 1) {
+      w.tell(7, { type: NET_ASK, patterns: P });
+      w.tell(7, { type: NET_ANSWER, granted: true });
+      await w.settle();
+      w.advance(START_TIMEOUT_MS + 1);
+      await w.settle();
+    }
+    held.resolve(true);
+    await w.settle();
+    w.request(7, 'r1', 'https://cdn.example/l/1.m3u8');
+    await w.later(30);
+    await w.settle();
+    // Starts beyond the few taken at once were refused; none of the aborted ones began.
+    expect([w.status(7).phase === 'on', w.status(7).net, w.service.watching(7)]).toEqual([false, null, null]);
+    expect([w.fetched.length, w.posted.length]).toEqual([0, 0]);
+    // Once the checks are back, the person can start it again.
+    await w.ask(7);
+    expect([w.status(7).phase, w.service.watching(7)?.id]).toEqual(['on', w.status(7).net?.id]);
+  });
+
+  it('keeps the requests of a start until it is committed, and passes on none of an aborted one', async () => {
+    for (const commit of [true, false]) {
+      const w = world();
+      w.open(7);
+      await w.settle();
+      w.tell(7, { type: NET_ASK, patterns: P });
+      w.tell(7, { type: NET_ANSWER, granted: true });
+      const pair = w.page(7).pairs.at(-1)!;
+      pair.step(); // the start reaches the background
+      await microtasks(); // Chrome's check: ready, the page not told yet
+      w.request(7, 'r1', 'https://cdn.example/l/1.m3u8');
+      await microtasks();
+      expect([w.fetched.length, w.posted.length]).toEqual([0, 0]);
+      if (!commit) w.tell(7, { type: NET_ANSWER, granted: false });
+      await w.settle();
+      await w.later(30);
+      await w.settle();
+      expect([w.fetched.length, w.posted.length]).toEqual(commit ? [1, 1] : [0, 0]);
+      expect(w.page(7).seen.requests.length).toBe(commit ? 1 : 0);
+    }
+  });
+});

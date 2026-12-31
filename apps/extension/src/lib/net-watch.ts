@@ -38,17 +38,34 @@ export function isNetWatch(x: unknown): x is NetWatch {
   return typeof n.id === 'string' && Array.isArray(n.patterns) && n.patterns.length > 0 && n.patterns.every((p) => typeof p === 'string') && typeof n.since === 'number';
 }
 
-/** Page → background, over the port. */
+/**
+ * Page → background, over the port.
+ *
+ * Starting a network watch is one transaction, in two phases: the page
+ * begins it ('net'), the background checks Chrome and says it is ready
+ * ('netReady') without doing anything yet, and the page commits it
+ * ('netCommit') only if the person's ask still stands at that moment, or
+ * aborts it ('netStop'). The background acts (passes requests on, fetches
+ * copies) only for a committed watch. Every way the ask can end (a no, its
+ * time running out, the person stopping, the page going) aborts the open
+ * transaction, so an answer that comes late finds nothing to start.
+ */
 export type PageToHub =
   | { type: 'report'; report: PageReport }
-  /** Start this network watch (the person asked; Chrome is checked first). */
+  /** Begin starting this network watch: the background checks Chrome's grant for its sites. */
   | { type: 'net'; watch: NetWatch }
-  /** The page gave the network watch up (it waited too long for an answer). */
+  /** The ask still stands: start the watch the background said it was ready for. */
+  | { type: 'netCommit'; id: string }
+  /** Abort the start, or end the watch if it runs. */
   | { type: 'netStop'; id: string };
 
 /** Background → page, over the port. */
 export type HubToPage =
+  /** Chrome grants the sites: ready to start, waiting for the page to commit. */
+  | { type: 'netReady'; id: string }
+  /** Committed: the watch runs. */
   | { type: 'netOk'; id: string }
+  /** The start ended without a watch (Chrome doesn't grant the sites, or the start can't be taken now). */
   | { type: 'netRefused'; id: string }
   /** Chrome no longer grants the watch's sites: the network watch ended (the port stays, for the video watch). */
   | { type: 'netEnded'; id: string }
