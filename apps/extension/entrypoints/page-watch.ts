@@ -73,7 +73,7 @@ export default defineUnlistedScript(() => {
       const id = setTimeout(callback, ms);
       return () => clearTimeout(id);
     },
-    manifests: () => loadedManifests((performance.getEntriesByType('resource') as PerformanceResourceTiming[]).map((e) => ({ name: e.name, startTime: e.startTime }))),
+    manifests: () => loadedManifests((performance.getEntriesByType('resource') as PerformanceResourceTiming[]).map((e) => ({ name: e.name, startTime: e.startTime })), Number.POSITIVE_INFINITY),
   });
   control = c;
   g.__segvuePageWatch = { again: () => c.again() };

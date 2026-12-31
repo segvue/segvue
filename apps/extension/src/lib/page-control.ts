@@ -1,6 +1,6 @@
 import { MAX_SEEDS, type NetRequest } from '@segvue/core';
-import { isNetWatch, NET_ANSWER, NET_ASK, RESUME_WATCH, STOP_WATCH, WATCH_STATUS, type HubToPage, type NetPhase, type NetWatch, type PageStatus, type PageToHub } from './net-watch';
-import type { PageReport } from './page-report';
+import { isNetWatch, keptWatch, NET_ANSWER, NET_ASK, RESUME_WATCH, STOP_WATCH, WATCH_STATUS, type HubToPage, type NetPhase, type NetWatch, type PageStatus, type PageToHub, type StartOrder } from './net-watch';
+import { sitePattern, type PageReport } from './page-report';
 
 /** What the page's watch does with what it reads (PageWatcher, or a fake in tests). */
 export interface Watching {
@@ -27,7 +27,7 @@ export interface PageHost {
   newId(): string;
   /** Runs `callback` once after `ms`; gives back the call that cancels it. */
   after(ms: number, callback: () => void): () => void;
-  /** The playlists the page loaded so far (loadedManifests), for a watch to read again once committed. */
+  /** The playlists the page loaded so far, first loaded first (loadedManifests), for a watch to read again once committed. */
   manifests?(): string[];
 }
 
@@ -58,7 +58,7 @@ export class PageControl {
    * background said it was ready and the page committed. `stale`: the person or Chrome said yes again
    * since it began, so a refusal it gets judged permissions from before that, and the ask is tried again.
    */
-  private start: { watch: NetWatch; committing: boolean; stale: boolean } | null = null;
+  private start: { order: StartOrder; committing: boolean; stale: boolean } | null = null;
   /**
    * The person's ask, until it is answered: by a start, by their no or Chrome's, or by its time running out.
    * A grant Chrome reports for other sites doesn't use it up. `answered`: Chrome said yes to the prompt.
@@ -103,7 +103,7 @@ export class PageControl {
   }
 
   status(): PageStatus {
-    const net = this.net && { ...this.net, patterns: [...this.net.patterns] };
+    const net = this.net && keptWatch(this.net);
     return { stopped: this.stopped, phase: this.stopped ? 'none' : this.phase, net, endedAt: this.endedAt, report: this.watcher?.current() ?? null };
   }
 
@@ -214,12 +214,13 @@ export class PageControl {
       this.phase = this.idlePhase('none');
       return;
     }
-    const seed = this.host.manifests?.() ?? [];
-    const watch: NetWatch = { id: this.host.newId(), patterns: [...asking.patterns], since: this.host.now(), ...(seed.length ? { seed: seed.slice(0, MAX_SEEDS) } : {}) };
-    const start = { watch, committing: false, stale: false };
+    // Only playlists on the sites asked for, chosen before the limit, so others can't crowd them out (EVALUATION 40).
+    const seed = (this.host.manifests?.() ?? []).filter((u) => asking.patterns.includes(sitePattern(u) ?? '')).slice(0, MAX_SEEDS);
+    const order: StartOrder = { id: this.host.newId(), patterns: [...asking.patterns], since: this.host.now(), seed };
+    const start = { order, committing: false, stale: false };
     this.start = start;
     this.phase = 'starting';
-    if (!this.post({ type: 'net', watch })) {
+    if (!this.post({ type: 'net', order })) {
       this.start = null;
       this.phase = this.idlePhase('none');
       return;
@@ -237,25 +238,26 @@ export class PageControl {
     const start = this.start;
     switch (m.type) {
       case 'netReady':
-        if (start?.watch.id !== m.id || start.committing) return;
+        if (start?.order.id !== m.id || start.committing) return;
         // Committed on the ask standing now; any end of the ask has already aborted the start.
         if (!this.asking || this.stopped || !this.watcher) return this.abortStart();
         start.committing = true;
         this.post({ type: 'netCommit', id: m.id });
         return;
       case 'netOk':
-        if (start?.watch.id !== m.id || !start.committing || !this.watcher) return;
+        if (start?.order.id !== m.id || !start.committing || !this.watcher) return;
         this.stopWait?.();
         this.stopWait = null;
         this.start = null;
         this.endAsk();
-        this.net = start.watch;
+        // What the page keeps of the start: its kept fields; the order, seed included, goes with the start.
+        this.net = keptWatch(start.order);
         this.phase = 'on';
         this.endedAt = null;
         this.watcher.startNetwork(this.net.id);
         return;
       case 'netRefused':
-        if (start?.watch.id !== m.id) return;
+        if (start?.order.id !== m.id) return;
         this.stopWait?.();
         this.stopWait = null;
         this.start = null;
@@ -290,7 +292,7 @@ export class PageControl {
     this.stopWait?.();
     this.stopWait = null;
     this.start = null;
-    this.post({ type: 'netStop', id: start.watch.id });
+    this.post({ type: 'netStop', id: start.order.id });
   }
 
   /**
