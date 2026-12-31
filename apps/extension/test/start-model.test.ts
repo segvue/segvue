@@ -104,6 +104,8 @@ function model(cdnGranted: boolean) {
     },
     now: () => now,
     newId: () => `w${(ids += 1)}`,
+    // A playlist the page loaded before: read again only once a start is committed (rule 1 covers it).
+    manifests: () => ['https://cdn.example/master.m3u8'],
     after: (ms, fn) => {
       const t = { at: now + ms, fn, dead: false };
       timers.push(t);

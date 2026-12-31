@@ -65,6 +65,8 @@ function world() {
     posted,
     faults,
     awake,
+    /** The playlists the page loaded before (what the page's watch reads from Resource Timing). */
+    seeds: [] as string[],
     clock: () => now,
     /** The popup injects the page watch into the tab's page (a new document when `fresh`). */
     open(tabId: number): Doc {
@@ -105,6 +107,7 @@ function world() {
         },
         now: () => now,
         newId: () => `w${(ids += 1)}`,
+        manifests: () => w.seeds,
         after: (ms, fn) => {
           const t = { at: now + ms, every: null, fn, dead: false };
           timers.push(t);
@@ -872,5 +875,52 @@ describe('a start or a watch takes what it holds with it, however it ends (39)',
     expect(hung).toBeLessThanOrEqual(OPEN_STARTS);
     expect(w.service.checks(7)).toBeLessThanOrEqual(OPEN_STARTS);
     expect([w.status(7).net, w.service.watching(7)]).toEqual([null, null]);
+  });
+});
+
+describe('playlists the page loaded before the watch are read again once it is committed', () => {
+  const MASTER = 'https://cdn.example/v/master.m3u8';
+  const MEDIA = 'https://cdn.example/v/720p.m3u8?tok=1';
+
+  it('reads each once, after the commit, and passes it on as a seed', async () => {
+    const w = world();
+    w.seeds = [MASTER, MEDIA, 'https://elsewhere.example/x.m3u8'];
+    w.open(7);
+    await w.settle();
+    w.tell(7, { type: NET_ASK, patterns: P });
+    w.tell(7, { type: NET_ANSWER, granted: true });
+    const pair = w.page(7).pairs.at(-1)!;
+    pair.stepTo('hub');
+    await microtasks();
+    pair.stepTo('page'); // ready: the page commits
+    await microtasks();
+    expect(w.fetched).toEqual([]);
+    await w.settle();
+    await w.later(30);
+    await w.settle();
+    // A site the watch wasn't granted is never read.
+    expect(w.fetched).toEqual([MASTER, MEDIA]);
+    expect(w.page(7).seen.requests.map(([url]) => url)).toEqual([MASTER, MEDIA]);
+  });
+
+  it('reads none when the start is aborted before its commit, or the setting is off', async () => {
+    for (const how of ['no', 'setting'] as const) {
+      const w = world();
+      w.seeds = [MASTER];
+      if (how === 'setting') w.service.setting(false);
+      w.open(7);
+      await w.settle();
+      w.tell(7, { type: NET_ASK, patterns: P });
+      w.tell(7, { type: NET_ANSWER, granted: true });
+      if (how === 'no') {
+        w.page(7).pairs.at(-1)!.stepTo('hub');
+        await microtasks();
+        w.tell(7, { type: NET_ANSWER, granted: false });
+      }
+      await w.settle();
+      await w.later(30);
+      await w.settle();
+      expect([w.fetched, w.posted.length, w.status(7).phase]).toEqual([[], 0, how === 'no' ? 'denied' : 'on']);
+    }
   });
 });

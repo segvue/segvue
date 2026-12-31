@@ -1,7 +1,7 @@
 import type { NetRequest } from '@segvue/core';
 import { ManifestBodies, TabOrder, type FetchText } from './manifest-bodies';
 import { isNetWatch, parseRefetch, type HubToPage, type NetWatch, type PageToHub } from './net-watch';
-import { isPageReport, type BadgeReading } from './page-report';
+import { isPageReport, sitePattern, type BadgeReading } from './page-report';
 import { badgeOf, badgeReading } from './tab-watch';
 import { RequestTracker } from './web-requests';
 
@@ -206,7 +206,7 @@ export class WatchService {
     if (!isNetWatch(watch) || conn.starts.has(watch.id)) return;
     // One watch per port; and a page that keeps starting while Chrome's checks hang gets no more of them.
     if (conn.net || conn.starts.size >= OPEN_STARTS || conn.checking >= OPEN_STARTS) return this.post(conn, { type: 'netRefused', id: watch.id });
-    const start: Start = { watch: { id: watch.id, patterns: [...watch.patterns], since: watch.since }, ready: false, revokes: 0, held: [] };
+    const start: Start = { watch: { id: watch.id, patterns: [...watch.patterns], since: watch.since, ...(watch.seed ? { seed: [...watch.seed] } : {}) }, ready: false, revokes: 0, held: [] };
     conn.starts.set(watch.id, start);
     void this.check(conn, start);
   }
@@ -259,6 +259,26 @@ export class WatchService {
     this.post(conn, { type: 'netOk', id });
     void this.badge(conn);
     for (const r of start.held) void this.passOn(conn.tabId, r, id);
+    void this.seed(conn, start.watch);
+  }
+
+  /**
+   * The playlists the page loaded before the watch, read again once (as the setting allows) and passed on as
+   * seeds: the page won't load a VOD playlist or a live stream's multivariant one again, and without them the
+   * renditions received can't be told. Only addresses on the watch's granted sites; a copy that can't be had is
+   * left out. They go through the watch's own queue, so they end with it.
+   */
+  private async seed(conn: Connection, watch: NetWatch): Promise<void> {
+    const urls = (watch.seed ?? []).filter((u) => watch.patterns.includes(sitePattern(u) ?? ''));
+    if (!urls.length) return;
+    await this.settingRead;
+    if (!this.refetch || conn.net?.id !== watch.id || !this.current(conn)) return;
+    for (const url of urls) {
+      const r: NetRequest = { url, status: 200, mimeType: '', startedAt: watch.since, time: 0, timings: {}, bytes: 0, bytesUnknown: true, seed: true };
+      this.order.run(conn.tabId, this.bodies.withBody(r, conn.tabId), (got) => {
+        if (got.content !== undefined && this.wanted(conn, got, watch.id)) this.post(conn, { type: 'request', watch: watch.id, request: got });
+      });
+    }
   }
 
   /** The page aborts a start (it ends, whatever stage it is at), or ends the watch that runs. */

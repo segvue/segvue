@@ -83,3 +83,24 @@ describe('the quality of the segments received', () => {
     expect(m.summary()).toMatchObject({ receivedBitrate: 5_000_000, receivedHeight: 1080, receivedSwitches: 1, receivedDownswitches: 0 });
   });
 });
+
+describe('playlists read again from before a network watch (seeds)', () => {
+  it('tells the quality received from playlists the page loaded before, and counts none of them', () => {
+    const m = new NetworkModel();
+    m.push([
+      req('https://cdn.example/live/master.m3u8', { content: MASTER, seed: true, bytes: 0, time: 0 }),
+      req('https://cdn.example/live/720p/index.m3u8?tok=b', { content: media('a'), seed: true, bytes: 0, time: 0 }),
+      req('https://cdn.example/live/720p/a_0.ts'),
+    ]);
+    const s = m.summary();
+    expect(s).toMatchObject({ receivedBitrate: 2_800_000, receivedHeight: 720, requestCount: 1 });
+    expect(m.snapshot().manifests).toEqual([]);
+    expect(m.snapshot().requests.map((r) => r.duration)).toEqual([4]);
+  });
+
+  it('reads nothing from a seed without a body, or one that is a segment', () => {
+    const m = new NetworkModel();
+    m.push([req('https://cdn.example/live/master.m3u8', { seed: true }), req('https://cdn.example/live/720p/a_0.ts', { seed: true })]);
+    expect([m.summary().requestCount, m.snapshot().requests.length, m.snapshot().manifests.length]).toEqual([0, 0, 0]);
+  });
+});
