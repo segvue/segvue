@@ -1,5 +1,5 @@
 import Hls, { type ErrorData, type HlsConfig, type FragLoadedData, type Fragment, type Level, type LoaderStats, type Part } from 'hls.js';
-import { EME_KEY_SYSTEM, carryQuery, hasRequestOptions, setCapped, type MediaKind, type PlayerTrack, type Rendition, type TrackKind } from '@segvue/core';
+import { EME_KEY_SYSTEM, MEDIA_HOLE_S, carryQuery, hasRequestOptions, setCapped, type MediaKind, type PlayerTrack, type Rendition, type TrackKind } from '@segvue/core';
 import type { Engine, EngineContext } from './engine';
 import { RetryBudget } from './recovery';
 
@@ -77,6 +77,8 @@ export function createHlsEngine(ctx: EngineContext): Engine {
     // MV3 pages cannot start blob: workers; load the bundled worker file instead.
     workerPath: browser.runtime.getURL('/hls.worker.js'),
     backBufferLength: BACK_BUFFER_S,
+    // What hls.js treats as continuous media is the core's hole rule, so the timeline marks no hole the player bridges.
+    maxBufferHole: MEDIA_HOLE_S,
     ...(hasRequestOptions(ctx.request)
       ? {
           xhrSetup: (xhr: XMLHttpRequest, url: string) => {

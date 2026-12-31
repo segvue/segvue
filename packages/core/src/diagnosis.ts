@@ -42,6 +42,7 @@ export type StatKey =
   | 'latencyTrend'
   | 'playbackRate'
   | 'playlistLate'
+  | 'gaps'
   | 'liveChanges'
   | 'parts'
   | 'tracks'
@@ -373,6 +374,16 @@ export const PLAYBACK_RULES: AnyRule<Summary>[] = [
     when: (s) => s.live === true,
     measure: (s) => s.playlistLateCount,
     values: (s) => [{ count: s.playlistLateCount }, { duration: s.maxPlaylistGapMs ?? 0 }],
+  }),
+  // A hole between segments that follow on: media the packager left out, which the player has to skip or stall at.
+  // The timeline marks the same holes (MEDIA_HOLE_S), so its count and the notes agree.
+  playLimited({
+    key: 'gaps',
+    message: 'noteMediaGaps',
+    direction: 'above',
+    limits: { general: { warn: 1, bad: 3 }, vod: { warn: 1, bad: 3 }, live: { warn: 1, bad: 3 } },
+    measure: (s) => s.mediaGapCount ?? null,
+    values: (s) => [{ count: s.mediaGapCount ?? 0 }, { seconds: s.maxMediaGapS ?? 0 }],
   }),
   // The playlist reloads on time but brings no new segment: the encoder or packager stopped.
   playLimited({

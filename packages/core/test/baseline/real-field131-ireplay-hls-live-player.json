@@ -1,0 +1,195 @@
+{
+  "figures": {
+    "tokenExpiresAt": null,
+    "tokenSource": null,
+    "tokenExpired": false,
+    "segmentCount": 24,
+    "partCount": 0,
+    "chunkedCount": 0,
+    "subtitleSegmentCount": 0,
+    "totalBytes": 62735706,
+    "avgThroughputBps": 58540544.25,
+    "medianTtfbMs": 178.8,
+    "p95TtfbMs": 191,
+    "p95DownloadMs": 1086.4,
+    "minHeadroom": 5.476951164,
+    "p10Headroom": 5.577244841,
+    "slowShare": 0,
+    "slowCount": 0,
+    "startupMs": 0.1,
+    "firstFrameMs": 2364,
+    "fatalError": null,
+    "startupState": "started",
+    "stallCount": 0,
+    "totalStallMs": 0,
+    "currentStallMs": 0,
+    "seekCount": 1,
+    "totalSeekMs": 48.6,
+    "errorCount": 0,
+    "authFailCount": 0,
+    "authFailStatus": null,
+    "fatalErrorCount": 0,
+    "abandonedCount": 0,
+    "abandonedBytes": 0,
+    "abandonedMs": 0,
+    "tooEarlyCount": 0,
+    "switchCount": 2,
+    "downswitchCount": 0,
+    "manualSwitchCount": 0,
+    "avgPlayedBitrate": 6874771.651,
+    "bitrateRatio": 0.9738344668,
+    "peakBitrateRatio": 0.8184326841,
+    "droppedFrames": 0,
+    "totalFrames": 487,
+    "recentDropRate": 0,
+    "live": true,
+    "liveLatency": 1497.606945,
+    "targetLatency": 21,
+    "latencyBasis": "edge",
+    "clockLatency": null,
+    "streamStartBehind": 1501,
+    "latencyTrend": -10.76140444,
+    "playbackRate": 1,
+    "bufferAhead": 45.045406,
+    "bufferTrend": 1.389134368,
+    "bufferedToEnd": false,
+    "videoWidth": 1920,
+    "videoHeight": 1080,
+    "playlistLateCount": 0,
+    "maxPlaylistGapMs": 7363.9,
+    "partTarget": null,
+    "lowLatencyMode": true,
+    "playlistStallCount": 0,
+    "maxNoNewSegmentMs": 7363.9,
+    "playlistSkippedSegments": 0,
+    "playlistResetCount": 0,
+    "keySystem": null,
+    "licenseCount": 0,
+    "licenseMs": null,
+    "maxLicenseMs": null,
+    "licenseFailCount": 0,
+    "keyIssue": null,
+    "keyFileCount": 0,
+    "keyFileMs": null,
+    "maxKeyFileMs": null,
+    "keyFileFailCount": 0,
+    "audioTrackCount": 1,
+    "subtitleTrackCount": 0,
+    "audioTrack": "English",
+    "subtitleTrack": null,
+    "trackSwitchCount": 0,
+    "maxTrackSwitchMs": null,
+    "trackFailCount": 0,
+    "adBreakCount": 0,
+    "adBoundaryStallCount": 0,
+    "mediaGapCount": 1,
+    "maxMediaGapS": 3.319977324
+  },
+  "assessment": {
+    "levels": {
+      "latency": "bad",
+      "gaps": "warn"
+    },
+    "notes": [
+      {
+        "level": "bad",
+        "key": "latency",
+        "message": "noteLatencyHigh",
+        "values": [
+          {
+            "seconds": 1497.6069453333332
+          },
+          {
+            "seconds": 21
+          }
+        ],
+        "limit": {
+          "times": 2
+        }
+      },
+      {
+        "level": "warn",
+        "key": "gaps",
+        "message": "noteMediaGaps",
+        "values": [
+          {
+            "count": 1
+          },
+          {
+            "seconds": 3.319977324262993
+          }
+        ],
+        "limit": {
+          "count": 1
+        }
+      }
+    ]
+  },
+  "verdict": {
+    "state": "warn",
+    "findings": [
+      {
+        "id": "latency",
+        "level": "warn",
+        "headline": {
+          "message": "vLatencyStreamStart",
+          "values": [
+            {
+              "seconds": 1497.6069453333332
+            },
+            {
+              "seconds": 1501
+            }
+          ]
+        },
+        "suspects": [
+          "packager"
+        ],
+        "cleared": [
+          "network",
+          "cdn",
+          "player"
+        ],
+        "evidence": [
+          {
+            "message": "vEvTarget",
+            "values": [
+              {
+                "seconds": 21
+              }
+            ]
+          }
+        ],
+        "actions": [
+          "vActStreamStart"
+        ],
+        "stats": [
+          "latency",
+          "latencyTrend"
+        ]
+      },
+      {
+        "id": "note",
+        "level": "warn",
+        "headline": {
+          "message": "noteMediaGaps",
+          "values": [
+            {
+              "count": 1
+            },
+            {
+              "seconds": 3.319977324262993
+            }
+          ]
+        },
+        "suspects": [],
+        "cleared": [],
+        "evidence": [],
+        "actions": [],
+        "stats": [
+          "gaps"
+        ]
+      }
+    ]
+  }
+}

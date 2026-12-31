@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.3.1 (unreleased)
+
+- **The timeline no longer marks holes that aren't there:** on MPEG-TS streams, segment timestamps round to audio frames, so one segment can end 50 ms after the next begins and the next overlap by as much; the timeline counted these as problems while the verdict said the stream plays well. A hole is now marked only when more than 0.1 s is missing, the amount players still treat as continuous media (SegVue's player sets hls.js to the same), and the verdict notes the same holes ("holes in the media timeline", with the largest), so the timeline's count and the notes agree.
+- Saved sessions and exports keep their format; files from 1.3.1 add two optional figures. Going back means 1.3.0's code as 1.3.2.
+
 ## 1.3.0 (2026-12-31)
 
 - **The popup lists the streams of the page you are on:** HLS and DASH playlists that the page's video plays or that the page loaded, newest first. Playlists that may be ones a multivariant playlist lists are folded under "more playlists" rather than hidden, since a separate stream (an ad before the feature) can share a folder. One click opens a stream in the SegVue player. New permissions: `activeTab` and `scripting`, used only when the popup opens.

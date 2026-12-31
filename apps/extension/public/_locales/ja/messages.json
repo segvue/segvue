@@ -3649,6 +3649,17 @@
       }
     }
   },
+  "noteMediaGaps": {
+    "message": "メディアタイムラインの空白$COUNT$か所 (最大$LONGEST$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "longest": {
+        "content": "$2"
+      }
+    }
+  },
   "noteSlowShare": {
     "message": "遅いセグメント$SHARE$",
     "placeholders": {
