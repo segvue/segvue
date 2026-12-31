@@ -24,6 +24,10 @@ export interface FakePair {
   queued(): number;
   /** Delivers the first message on its way, if any (from either side, in send order). */
   step(): boolean;
+  /** Delivers the first message on its way to one side, if any: each direction keeps its order, but not against the other. */
+  stepTo(to: 'page' | 'hub'): boolean;
+  /** Messages on their way to one side. */
+  queuedTo(to: 'page' | 'hub'): number;
 }
 
 export function fakePair(): FakePair {
@@ -65,6 +69,14 @@ export function fakePair(): FakePair {
       for (const cb of listeners[next.to]) cb(next.m);
       return true;
     },
+    stepTo: (to) => {
+      const i = queue.findIndex((q) => q.to === to);
+      if (i < 0 || closed) return false;
+      const [next] = queue.splice(i, 1);
+      for (const cb of listeners[to]) cb(next!.m);
+      return true;
+    },
+    queuedTo: (to) => queue.filter((q) => q.to === to).length,
     flush: () => {
       let n = 0;
       while (pair.step()) n += 1;
