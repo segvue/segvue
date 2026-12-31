@@ -1,6 +1,6 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { Summary } from '@segvue/core';
-import { evaluatePlayback, groupNotes, resolveGoal, WATCH } from '@segvue/core';
+import { groupNotes, readPlayer, resolveGoal, WATCH } from '@segvue/core';
 import { memo } from '../lib/memo';
 import { goalSetting } from '../lib/settings';
 import { playerGroups } from '../lib/stat-items';
@@ -25,8 +25,7 @@ export const SummaryCards = memo(function SummaryCards({
   const choice = goalSetting.value.value;
   if (!s) return null;
   const autoPick = resolveGoal('auto', s.live);
-  const goal = resolveGoal(choice, s.live);
-  const evaluation = evaluatePlayback(s, goal);
+  const { goal, evaluation } = readPlayer(s, choice);
   const { assessment } = evaluation;
   const groups = groupNotes(evaluation).map((g) => ({ headline: g.finding ? lineText(g.finding.headline) : null, level: g.finding?.level ?? null, notes: g.notes }));
   const figures = playerGroups(s, goal);

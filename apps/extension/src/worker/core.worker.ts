@@ -1,39 +1,14 @@
 /// <reference lib="webworker" />
-import {
-  Aggregator,
-  buildExport,
-  carryQuery,
-  inspectDash,
-  inspectHls,
-  NetworkModel,
-  networkRequestsCsv,
-  type Fetcher,
-  type FromWorker,
-  type Inspection,
-  type NetworkSent,
-  type RequestOptions,
-  type ViewSent,
-  type ToWorker,
-} from '@segvue/core';
+import { carryQuery, inspectDash, inspectHls, Session, type Fetcher, type FromWorker, type RequestOptions, type ToWorker } from '@segvue/core';
 import { fetchBytes, fetchText } from './fetch-text';
 
 /**
  * Core worker: metric computation, manifest checks and export files all run
  * here, so the UI thread only drives playback and draws.
  */
-const aggregator = new Aggregator();
-// DevTools panel: requests made by the inspected page.
-const network = new NetworkModel();
+// One session: the player page's events, and in the DevTools panel the requests made by the inspected page.
+const session = new Session();
 const scope = self as unknown as DedicatedWorkerGlobalScope;
-let inspection: Inspection | null = null;
-/**
- * Bumped on every new session, reset or new check. A check that finishes after
- * the number moved on belongs to an older page or stream and is dropped.
- */
-let generation = 0;
-/** What the last views carried; null sends everything next time. */
-let playerSent: ViewSent | null = null;
-let networkSent: NetworkSent | null = null;
 /** Cancels the requests of the check in progress, when a newer one or a reset makes it pointless. */
 let inspectAbort: AbortController | null = null;
 
@@ -69,21 +44,13 @@ function throttled(send: () => void): { mark(): void; now(): void } {
   };
 }
 
-const playerView = throttled(() => {
-  const view = aggregator.view(playerSent);
-  playerSent = aggregator.partVersions;
-  reply({ type: 'view', view });
-});
-const networkView = throttled(() => {
-  const view = network.view(networkSent);
-  networkSent = network.sent;
-  reply({ type: 'net', view });
-});
+const playerView = throttled(() => reply({ type: 'view', view: session.playerView() }));
+const networkView = throttled(() => reply({ type: 'net', view: session.networkView() }));
 
 function fetcherFor(signal: AbortSignal, request?: RequestOptions): Fetcher {
   return async (url) => {
     // In the DevTools panel, reuse manifests the page already loaded.
-    const captured = network.bodyFor(url);
+    const captured = session.bodyFor(url);
     if (captured !== undefined) return { ok: true, status: 200, text: captured };
     return fetchText(withQuery(url, request), { signal, request });
   };
@@ -103,19 +70,12 @@ async function handle(msg: ToWorker): Promise<void> {
   switch (msg.type) {
     case 'reset':
       cancelInspection();
-      aggregator.reset();
-      inspection = null;
-      generation += 1;
-      playerSent = null;
+      session.resetPlayer();
       playerView.now();
       return;
     case 'events':
-      aggregator.push(msg.events);
-      if (msg.events.some((e) => e.type === 'session')) {
+      if (session.addEvents(msg.events)) {
         cancelInspection();
-        inspection = null;
-        generation += 1;
-        playerSent = null;
         playerView.now();
       } else {
         playerView.mark();
@@ -125,8 +85,7 @@ async function handle(msg: ToWorker): Promise<void> {
       cancelInspection();
       const abort = new AbortController();
       inspectAbort = abort;
-      generation += 1;
-      const mine = generation;
+      const ticket = session.checkBegins();
       reply({ type: 'inspecting' });
       streamUrl = msg.url;
       const fetcher = fetcherFor(abort.signal, msg.request);
@@ -134,28 +93,23 @@ async function handle(msg: ToWorker): Promise<void> {
         fetchBytes(withQuery(url, msg.request), range, { signal: abort.signal, request: msg.request });
       const result = msg.protocol === 'hls' ? await inspectHls(msg.url, fetcher, Date.now, bytes) : await inspectDash(msg.url, fetcher, Date.now, bytes);
       if (inspectAbort === abort) inspectAbort = null;
-      if (mine !== generation) return;
-      inspection = result;
-      reply({ type: 'inspection', inspection: result });
+      if (session.checkDone(ticket, result)) reply({ type: 'inspection', inspection: result });
       return;
     }
     case 'export':
-      reply({ type: 'export', file: buildExport(msg.kind, aggregator.snapshot(), msg.meta, inspection), purpose: msg.purpose });
+      reply({ type: 'export', file: session.exportFile(msg.kind, msg.meta), purpose: msg.purpose });
       return;
     case 'net':
-      network.push(msg.requests);
+      session.addRequests(msg.requests);
       networkView.mark();
       return;
     case 'netReset':
       cancelInspection();
-      network.reset();
-      inspection = null;
-      generation += 1;
-      networkSent = null;
+      session.resetNetwork();
       networkView.now();
       return;
     case 'netExport':
-      reply({ type: 'export', file: networkRequestsCsv(network.snapshot().requests, msg.fullUrls), purpose: 'download' });
+      reply({ type: 'export', file: session.requestsCsv(msg.fullUrls), purpose: 'download' });
       return;
   }
 }

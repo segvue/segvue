@@ -9,6 +9,7 @@ export { applyColumnsDelta, sampleColumns, segmentColumns } from './columns';
 export { TimelineCollector } from './metrics/timeline';
 export { entryAnswer, problemCount, problemCountBetween, recoveredBy, recoveredLogIds, timelineCsv, timelineProblems, type TimelineProblem } from './timeline-view';
 export { MpdParseCache } from './mpd-cache';
+export { readNetwork, readPlayer, Session, type NetworkReading, type PlayerReading } from './session';
 export { evaluateNetwork, evaluatePlayback, groupNotes, type Evaluation, type NoteGroup } from './evaluate';
 export { classifyAbandoned, classifyResponse, emptyResponseCounts, RESPONSE_CLASSES, RESPONSE_TONE, type ResponseClass, type ResponseCounts, type ResponseInput } from './response';
 export { slope, BusyTime } from './trend';
