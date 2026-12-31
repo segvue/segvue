@@ -35,6 +35,13 @@ MANIFEST AND SEGMENT CHECKS
 • DRM signalling, audio and subtitle tracks, WebVTT, and ad markers (DATERANGE, CUE-OUT, SCTE-35).
 • Tells you when another website's player would be blocked by CORS.
 
+THE PAGE YOU'RE ON
+• Open the popup on any page: it lists the HLS and DASH streams the page plays or loaded, and opens one in the player in a click.
+• It watches how the page's own player plays (stalls, dropped frames, picture size) and marks the toolbar button when something is wrong.
+• Watch the network too: after you allow the page's sites, it reads the stream requests from then on: failures, time to first byte, CDN cache hits and the quality received.
+• Open in a window: the same reading beside the page, with the verdict, figures, charts, event log and the stream requests, as on the player page.
+• What it reads stays in that page's memory; it stops when you leave the page or press Stop.
+
 DEVTOOLS PANEL
 • Open DevTools on any page that plays a stream and pick the SegVue tab.
 • The same kind of verdict from the page's requests, for example slow first bytes that come from CDN cache misses.
