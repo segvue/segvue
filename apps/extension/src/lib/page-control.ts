@@ -1,4 +1,4 @@
-import type { NetRequest } from '@segvue/core';
+import { MAX_SEEDS, type NetRequest } from '@segvue/core';
 import { isNetWatch, NET_ANSWER, NET_ASK, RESUME_WATCH, STOP_WATCH, WATCH_STATUS, type HubToPage, type NetPhase, type NetWatch, type PageStatus, type PageToHub } from './net-watch';
 import type { PageReport } from './page-report';
 
@@ -27,6 +27,8 @@ export interface PageHost {
   newId(): string;
   /** Runs `callback` once after `ms`; gives back the call that cancels it. */
   after(ms: number, callback: () => void): () => void;
+  /** The playlists the page loaded so far (loadedManifests), for a watch to read again once committed. */
+  manifests?(): string[];
 }
 
 /**
@@ -212,7 +214,8 @@ export class PageControl {
       this.phase = this.idlePhase('none');
       return;
     }
-    const watch: NetWatch = { id: this.host.newId(), patterns: [...asking.patterns], since: this.host.now() };
+    const seed = this.host.manifests?.() ?? [];
+    const watch: NetWatch = { id: this.host.newId(), patterns: [...asking.patterns], since: this.host.now(), ...(seed.length ? { seed: seed.slice(0, MAX_SEEDS) } : {}) };
     const start = { watch, committing: false, stale: false };
     this.start = start;
     this.phase = 'starting';

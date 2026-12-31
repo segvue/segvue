@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { NetRequest } from '@segvue/core';
-import { WatchService, type HubPort, type WatchHost } from '../src/lib/watch-service';
+import { OPEN_STARTS, WatchService, type HubPort, type WatchHost } from '../src/lib/watch-service';
 import { ASK_TTL_MS, PageControl, START_TIMEOUT_MS, type Watching } from '../src/lib/page-control';
 import { NET_ANSWER, NET_ASK, RESUME_WATCH, STOP_WATCH, WATCH_STATUS, type PageStatus } from '../src/lib/net-watch';
 import type { PageReport } from '../src/lib/page-report';
@@ -65,6 +65,8 @@ function world() {
     posted,
     faults,
     awake,
+    /** The playlists the page loaded before (what the page's watch reads from Resource Timing). */
+    seeds: [] as string[],
     clock: () => now,
     /** The popup injects the page watch into the tab's page (a new document when `fresh`). */
     open(tabId: number): Doc {
@@ -105,6 +107,7 @@ function world() {
         },
         now: () => now,
         newId: () => `w${(ids += 1)}`,
+        manifests: () => w.seeds,
         after: (ms, fn) => {
           const t = { at: now + ms, every: null, fn, dead: false };
           timers.push(t);
@@ -786,6 +789,138 @@ describe('a start is a transaction that never outlives the ask (38)', () => {
       await w.settle();
       expect([w.fetched.length, w.posted.length]).toEqual(commit ? [1, 1] : [0, 0]);
       expect(w.page(7).seen.requests.length).toBe(commit ? 1 : 0);
+    }
+  });
+});
+
+describe('a start or a watch takes what it holds with it, however it ends (39)', () => {
+  /** A start whose check hangs, with one of the tab's requests begun meanwhile and not finished. */
+  async function startWithRequest(w: ReturnType<typeof world>) {
+    w.open(7);
+    await w.settle();
+    w.faults.contains = new Promise<boolean>(() => undefined);
+    w.tell(7, { type: NET_ASK, patterns: P });
+    w.tell(7, { type: NET_ANSWER, granted: true });
+    await w.settle();
+    w.service.tracker.beforeRequest({ requestId: 'x', url: 'https://cdn.example/l/1.m3u8', tabId: 7, timeStamp: w.clock() + 10 });
+    expect(w.service.tracker.watchesOf(7)).toEqual(['w1']);
+  }
+
+  it('forgets the requests of a start that timed out, or whose port dropped (39.2)', async () => {
+    for (const how of ['timeout', 'drop'] as const) {
+      const w = world();
+      await startWithRequest(w);
+      if (how === 'timeout') w.advance(START_TIMEOUT_MS + 1);
+      else w.page(7).pairs.at(-1)!.drop();
+      await w.settle();
+      expect([w.service.opening(7), w.service.tracker.watchesOf(7)]).toEqual([0, []]);
+    }
+  });
+
+  it('forgets the requests of a start Chrome refused', async () => {
+    const w = world();
+    w.granted.delete(P[1]!);
+    w.open(7);
+    await w.settle();
+    const held = Promise.withResolvers<boolean>();
+    w.faults.contains = held.promise;
+    w.tell(7, { type: NET_ASK, patterns: P });
+    w.service.granted();
+    await w.settle();
+    w.service.tracker.beforeRequest({ requestId: 'x', url: 'https://cdn.example/l/1.m3u8', tabId: 7, timeStamp: w.clock() + 10 });
+    w.faults.contains = null;
+    held.resolve(false);
+    await w.settle();
+    expect([w.status(7).phase, w.service.opening(7), w.service.tracker.watchesOf(7)]).toEqual(['asking', 0, []]);
+  });
+
+  it("keeps a new watch's requests when an older start's are forgotten", async () => {
+    const w = world();
+    await startWithRequest(w);
+    w.advance(START_TIMEOUT_MS + 1);
+    w.faults.contains = null;
+    await w.settle();
+    await w.ask(7);
+    w.service.tracker.beforeRequest({ requestId: 'y', url: 'https://cdn.example/l/2.m3u8', tabId: 7, timeStamp: w.clock() + 10 });
+    expect(w.service.tracker.watchesOf(7)).toEqual([w.status(7).net!.id]);
+  });
+
+  it("counts the commit's checks with the others, so hanging ones never pile up (39.3)", async () => {
+    const w = world();
+    w.open(7);
+    await w.settle();
+    let hung = 0;
+    const real = w.host.contains;
+    let hold = false;
+    w.host.contains = (p) => {
+      if (!hold) return real(p);
+      hung += 1;
+      return new Promise(() => undefined);
+    };
+    for (let i = 0; i < 6; i += 1) {
+      w.tell(7, { type: NET_ASK, patterns: P });
+      w.tell(7, { type: NET_ANSWER, granted: true });
+      const pair = w.page(7).pairs.at(-1)!;
+      pair.stepTo('hub'); // the start is checked: ready
+      await microtasks();
+      void w.service.revoked();
+      hold = true;
+      pair.stepTo('page'); // ready: the page commits
+      pair.stepTo('hub'); // the commit, checked again since the revoke, hangs
+      await microtasks();
+      hold = false;
+      w.advance(START_TIMEOUT_MS + 1);
+      await w.settle();
+    }
+    expect(hung).toBeLessThanOrEqual(OPEN_STARTS);
+    expect(w.service.checks(7)).toBeLessThanOrEqual(OPEN_STARTS);
+    expect([w.status(7).net, w.service.watching(7)]).toEqual([null, null]);
+  });
+});
+
+describe('playlists the page loaded before the watch are read again once it is committed', () => {
+  const MASTER = 'https://cdn.example/v/master.m3u8';
+  const MEDIA = 'https://cdn.example/v/720p.m3u8?tok=1';
+
+  it('reads each once, after the commit, and passes it on as a seed', async () => {
+    const w = world();
+    w.seeds = [MASTER, MEDIA, 'https://elsewhere.example/x.m3u8'];
+    w.open(7);
+    await w.settle();
+    w.tell(7, { type: NET_ASK, patterns: P });
+    w.tell(7, { type: NET_ANSWER, granted: true });
+    const pair = w.page(7).pairs.at(-1)!;
+    pair.stepTo('hub');
+    await microtasks();
+    pair.stepTo('page'); // ready: the page commits
+    await microtasks();
+    expect(w.fetched).toEqual([]);
+    await w.settle();
+    await w.later(30);
+    await w.settle();
+    // A site the watch wasn't granted is never read.
+    expect(w.fetched).toEqual([MASTER, MEDIA]);
+    expect(w.page(7).seen.requests.map(([url]) => url)).toEqual([MASTER, MEDIA]);
+  });
+
+  it('reads none when the start is aborted before its commit, or the setting is off', async () => {
+    for (const how of ['no', 'setting'] as const) {
+      const w = world();
+      w.seeds = [MASTER];
+      if (how === 'setting') w.service.setting(false);
+      w.open(7);
+      await w.settle();
+      w.tell(7, { type: NET_ASK, patterns: P });
+      w.tell(7, { type: NET_ANSWER, granted: true });
+      if (how === 'no') {
+        w.page(7).pairs.at(-1)!.stepTo('hub');
+        await microtasks();
+        w.tell(7, { type: NET_ANSWER, granted: false });
+      }
+      await w.settle();
+      await w.later(30);
+      await w.settle();
+      expect([w.fetched, w.posted.length, w.status(7).phase]).toEqual([[], 0, how === 'no' ? 'denied' : 'on']);
     }
   });
 });

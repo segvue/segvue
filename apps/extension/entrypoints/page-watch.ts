@@ -1,6 +1,7 @@
 import { GOAL_KEY, PageWatcher } from '@/src/lib/page-watch';
 import { PageControl, type PagePort, type Watching } from '@/src/lib/page-control';
 import { PAGE_PORT } from '@/src/lib/net-watch';
+import { loadedManifests } from '@segvue/core';
 
 /**
  * Injected into the tab the popup was opened on (scripting.executeScript, in
@@ -72,6 +73,7 @@ export default defineUnlistedScript(() => {
       const id = setTimeout(callback, ms);
       return () => clearTimeout(id);
     },
+    manifests: () => loadedManifests((performance.getEntriesByType('resource') as PerformanceResourceTiming[]).map((e) => ({ name: e.name, startTime: e.startTime }))),
   });
   control = c;
   g.__segvuePageWatch = { again: () => c.again() };

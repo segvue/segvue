@@ -212,6 +212,16 @@ export class RequestTracker {
   }
 
   /** Forgets the requests of a tab that closed or loaded another page. */
+  /** The watches the tab's requests on their way belong to (null: not decided yet), one entry per request. */
+  watchesOf(tabId: number): Array<string | null> {
+    return [...this.pending.values()].filter((p) => p.tabId === tabId).map((p) => p.watch);
+  }
+
+  /** Forgets the requests on their way that belong to one network watch of the tab (it ended). */
+  dropWatch(tabId: number, watch: string): void {
+    for (const [id, p] of this.pending) if (p.tabId === tabId && p.watch === watch) this.pending.delete(id);
+  }
+
   dropTab(tabId: number): void {
     for (const [id, p] of this.pending) if (p.tabId === tabId) this.pending.delete(id);
   }

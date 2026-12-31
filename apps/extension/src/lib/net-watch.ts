@@ -1,4 +1,4 @@
-import type { NetRequest } from '@segvue/core';
+import { MAX_SEEDS, type NetRequest } from '@segvue/core';
 import type { PageReport } from './page-report';
 
 /**
@@ -30,12 +30,21 @@ export interface NetWatch {
   id: string;
   patterns: string[];
   since: number;
+  /** The playlists the page loaded before (loadedManifests), read again once the watch is committed. */
+  seed?: string[];
 }
 
 export function isNetWatch(x: unknown): x is NetWatch {
   if (!x || typeof x !== 'object') return false;
   const n = x as Partial<NetWatch>;
-  return typeof n.id === 'string' && Array.isArray(n.patterns) && n.patterns.length > 0 && n.patterns.every((p) => typeof p === 'string') && typeof n.since === 'number';
+  return (
+    typeof n.id === 'string' &&
+    Array.isArray(n.patterns) &&
+    n.patterns.length > 0 &&
+    n.patterns.every((p) => typeof p === 'string') &&
+    typeof n.since === 'number' &&
+    (n.seed === undefined || (Array.isArray(n.seed) && n.seed.length <= MAX_SEEDS && n.seed.every((u) => typeof u === 'string')))
+  );
 }
 
 /**
