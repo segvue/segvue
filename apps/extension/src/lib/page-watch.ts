@@ -1,4 +1,4 @@
-import { Aggregator, evaluateNetwork, evaluatePlayback, NetworkModel, parseGoal, resolveGoal, resolveNetworkGoal, type GoalChoice, type NetRequest, type RawEvent } from '@segvue/core';
+import { parseGoal, Session, type GoalChoice, type NetRequest, type RawEvent } from '@segvue/core';
 import { netReport, pageReport, type NetReport, type PageReport } from './page-report';
 import { VideoWatch } from './video-watch';
 
@@ -63,9 +63,11 @@ const RECENT_MS = 3000;
  * A new video, or the page moving to another address, starts a new reading.
  */
 export class PageWatcher {
-  private readonly agg = new Aggregator();
-  /** The page's stream requests, as the background passes them on from webRequest; read like the DevTools panel's. */
-  private readonly net = new NetworkModel();
+  /**
+   * The core's session, the same as the SegVue player's worker holds: the video's events, and the page's stream
+   * requests as the background passes them on from webRequest, read like the DevTools panel's.
+   */
+  private readonly session = new Session();
   private video: HTMLVideoElement | null = null;
   private watch: VideoWatch | null = null;
   private page = '';
@@ -132,11 +134,11 @@ export class PageWatcher {
     // browser said so; otherwise the last check that still saw the old address, so the new page's first requests
     // (its playlist above all) aren't lost, at the cost of perhaps a last request of the old page.
     if (page !== this.page) {
-      this.net.reset();
+      this.session.resetNetwork();
       if (this.page) {
         this.netSince = navigated ? wall : this.lastCheckWall;
         const again = this.recent.filter((x) => x.request.startedAt >= this.netSince).map((x) => x.request);
-        if (again.length) this.net.push(again);
+        if (again.length) this.session.addRequests(again);
       }
     }
     this.lastCheckWall = wall;
@@ -150,7 +152,7 @@ export class PageWatcher {
     this.origin = this.host.now();
     const now = () => this.host.now() - this.origin;
     const src = video.currentSrc || video.src || page;
-    this.agg.push([{ type: 'session', t: 0, url: page, protocol: /\.mpd(\?|$)/i.test(src) ? 'dash' : 'hls', engine: 'page' }]);
+    this.session.addEvents([{ type: 'session', t: 0, url: page, protocol: /\.mpd(\?|$)/i.test(src) ? 'dash' : 'hls', engine: 'page' }]);
     this.watch = new VideoWatch(video, {
       now,
       emit: (e) => this.pending.push(e),
@@ -185,7 +187,7 @@ export class PageWatcher {
   }
 
   private dropNetwork(): void {
-    this.net.reset();
+    this.session.resetNetwork();
     this.recent = [];
     this.netWatch = null;
   }
@@ -196,7 +198,7 @@ export class PageWatcher {
     const came = this.wall();
     this.recent = this.recent.filter((x) => came - x.came <= RECENT_MS);
     this.recent.push({ request, came });
-    this.net.push([request]);
+    this.session.addRequests([request]);
   }
 
   /** The reading last sent, or null before the first. */
@@ -226,17 +228,16 @@ export class PageWatcher {
   }
 
   private network(): NetReport | null {
-    const snap = this.net.snapshot();
-    const s = snap.summary;
-    if (s.requestCount === 0) return null;
-    const e = evaluateNetwork(s, resolveNetworkGoal(this.goal, s.streamLive), snap.requests);
-    const report = netReport(s, e.verdict.state, e.verdict.findings);
+    const reading = this.session.readNetwork(this.goal);
+    if (reading.summary.requestCount === 0) return null;
+    const { verdict } = reading.evaluation;
+    const report = netReport(reading.summary, verdict.state, verdict.findings);
     return report && this.netWatch !== null ? { watch: this.netWatch, ...report } : report;
   }
 
   private flush(): void {
     if (!this.pending.length) return;
-    this.agg.push(this.pending);
+    this.session.addEvents(this.pending);
     this.pending = [];
   }
 
@@ -247,9 +248,8 @@ export class PageWatcher {
     let report: PageReport;
     if (!this.video) report = pageReport(this.page, null, 'waiting', []);
     else {
-      const s = this.agg.summary();
-      const e = evaluatePlayback(s, resolveGoal(this.goal, s.live));
-      report = pageReport(this.page, s, e.verdict.state, e.verdict.findings);
+      const { summary, evaluation } = this.session.readPlayer(this.goal);
+      report = pageReport(this.page, summary, evaluation.verdict.state, evaluation.verdict.findings);
     }
     report.network = this.network();
     const text = JSON.stringify(report);

@@ -1,6 +1,6 @@
 import type { ReadonlySignal, Signal } from '@preact/signals';
 import type { ManifestRow, NetworkSummary, RequestRow } from '@segvue/core';
-import { evaluateNetwork, requestFailed, requestSlow, resolveNetworkGoal } from '@segvue/core';
+import { readNetwork, requestFailed, requestSlow } from '@segvue/core';
 import { formatBitrate, formatDuration, formatInt, formatPercent, formatTimes } from '../lib/format';
 import { t } from '../lib/i18n';
 import { memo } from '../lib/memo';
@@ -59,7 +59,7 @@ interface Props {
 export const NetworkVerdict = memo(function NetworkVerdict({ summary, requests, manifests, filter, onFigures, onRequests, onManifests }: Props) {
   const s = summary.value;
   if (!s) return null;
-  const { assessment, verdict } = evaluateNetwork(s, resolveNetworkGoal(goalSetting.value.value, s.streamLive), requests.value);
+  const { assessment, verdict } = readNetwork(s, requests.value, goalSetting.value.value).evaluation;
   const { levels } = assessment;
   const d = s.delivery;
   const target = findingTarget(verdict.findings[0]?.id, requests.value, manifests.value);
