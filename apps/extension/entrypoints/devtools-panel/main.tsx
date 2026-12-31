@@ -129,6 +129,7 @@ function Panel() {
               manifests={network.manifests}
               filter={filter}
               inspection={inspection}
+              observed={network.observed}
               onFigures={() => scrollTo('dt-figures')}
               onRequests={() => scrollTo('dt-requests')}
               onManifests={() => scrollTo('dt-manifests')}

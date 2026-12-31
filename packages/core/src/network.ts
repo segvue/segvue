@@ -1,4 +1,5 @@
 import { MpdParseCache } from './mpd-cache';
+import type { Observed } from './types';
 import { LiveTracker, type LiveFigures } from './live-tracker';
 import { dashLiveWindows, DashTimeNumbering } from './dash-live';
 import { playlistKey } from './token';
@@ -175,6 +176,8 @@ export interface NetworkSnapshot {
  * the last view, the manifests when they changed, and the summary.
  */
 export interface NetworkView {
+  /** The window the requests cover, from the session (null before any request). */
+  observed?: Observed | null;
   /** True when `added` replaces the panel's list instead of extending it. */
   replace: boolean;
   added: RequestRow[];
@@ -260,6 +263,8 @@ export interface NetworkModelOptions {
 
 export class NetworkModel {
   private origin: number | null = null;
+  /** The latest end of a request, ms from `origin`: where the observed window ends. */
+  private lastEnd = 0;
   private manifests = new RingBuffer<ManifestRow>(MAX_MANIFESTS);
   private requests: RingBuffer<RequestRow>;
   private manifestVersion = 0;
@@ -386,6 +391,7 @@ export class NetworkModel {
     }
     if (this.origin === null) this.origin = e.startedAt;
     const t = e.startedAt - this.origin;
+    this.lastEnd = Math.max(this.lastEnd, t + Math.max(0, e.time));
     this.requestCount += 1;
     const answer = classifyResponse(e);
     const failed = answer === 'failed';
@@ -668,6 +674,11 @@ export class NetworkModel {
       requests: this.requests.toArray(),
       summary: this.summary(),
     };
+  }
+
+  /** The window the requests cover, from the first seen (wall clock) to the latest end; null before any. */
+  get observed(): Observed | null {
+    return this.origin === null ? null : { startedAt: this.origin, spanMs: this.lastEnd };
   }
 
   /** Counters to pass back to view() as what was sent. */
