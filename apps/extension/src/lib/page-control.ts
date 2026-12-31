@@ -57,6 +57,13 @@ export class PageControl {
   private endedAt: number | null = null;
   private stopWait: (() => void) | null = null;
   private stopAsk: (() => void) | null = null;
+  /**
+   * Counts the person's decisions (an ask, Chrome's answer to the prompt) and Chrome's grants. A start
+   * carries the count it was sent under, and its answer is judged against the decision standing when it
+   * arrives, not the one it was sent for (EVALUATION 37).
+   */
+  private decision = 0;
+  private pendingDecision = 0;
 
   constructor(
     private readonly begin: () => Watching,
@@ -106,6 +113,7 @@ export class PageControl {
         if (this.stopped || !this.watcher || this.net || this.pending || !Array.isArray(patterns) || !patterns.length || !patterns.every((p) => typeof p === 'string')) return { answer: false };
         const asking = { patterns: [...(patterns as string[])], answered: false };
         this.endAsk();
+        this.decision += 1;
         this.asking = asking;
         this.phase = 'asking';
         this.stopAsk = this.host.after(ASK_TTL_MS, () => {
@@ -120,13 +128,16 @@ export class PageControl {
       case NET_ANSWER: {
         const asking = this.asking;
         if (!asking || typeof m.granted !== 'boolean') return { answer: false };
+        this.decision += 1;
         if (m.granted) {
           // Kept until the start is answered: Chrome's grant may still be on its way to the background.
           asking.answered = true;
           this.start(asking.patterns);
         } else {
+          // A no takes back a start already sent: the background is told, and won't start it.
           this.endAsk();
-          if (!this.pending && !this.net) this.phase = 'denied';
+          this.cancelStart();
+          if (!this.net) this.phase = 'denied';
         }
         return { answer: true };
       }
@@ -192,6 +203,7 @@ export class PageControl {
     }
     const watch: NetWatch = { id: this.host.newId(), patterns: [...patterns], since: this.host.now() };
     this.pending = watch;
+    this.pendingDecision = this.decision;
     this.phase = 'starting';
     if (!this.post({ type: 'net', watch })) {
       this.pending = null;
@@ -200,10 +212,9 @@ export class PageControl {
     }
     this.stopWait = this.host.after(START_TIMEOUT_MS, () => {
       if (this.pending?.id !== watch.id) return;
-      // No answer in time: given up here, and the background is told (on the same port, so after whatever it sent).
-      this.pending = null;
-      this.phase = this.idlePhase('none');
-      this.post({ type: 'netStop', id: watch.id });
+      // No answer in time: given up here, and the background is told.
+      this.cancelStart();
+      if (!this.retryStart()) this.phase = this.idlePhase('none');
     });
   }
 
@@ -224,7 +235,8 @@ export class PageControl {
         if (this.pending?.id !== m.id) return;
         this.stopWait?.();
         this.pending = null;
-        this.phase = this.idlePhase('denied');
+        // A no to a start sent before the person's latest yes, or Chrome's latest grant, is asked again once.
+        if (!this.retryStart()) this.phase = this.idlePhase('denied');
         return;
       case 'netEnded':
         if (this.net?.id === m.id) this.endNet('ended');
@@ -234,9 +246,29 @@ export class PageControl {
         return;
       case 'granted':
         // Chrome granted some sites; the background checks that they are this ask's, and a no leaves the ask open.
-        if (this.asking) this.start(this.asking.patterns);
+        if (this.asking) {
+          this.decision += 1;
+          this.start(this.asking.patterns);
+        }
         return;
     }
+  }
+
+  /** A start that came to nothing, sent before the decision standing now: started again for it. */
+  private retryStart(): boolean {
+    if (this.pendingDecision === this.decision || !this.asking) return false;
+    this.start(this.asking.patterns);
+    return this.pending !== null;
+  }
+
+  /** Takes back the start on its way, if any: the background is told, on the same port, and won't start it. */
+  private cancelStart(): void {
+    const pending = this.pending;
+    if (!pending) return;
+    this.stopWait?.();
+    this.stopWait = null;
+    this.pending = null;
+    this.post({ type: 'netStop', id: pending.id });
   }
 
   /**

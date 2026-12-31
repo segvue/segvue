@@ -407,7 +407,7 @@ describe('stopping, and pages that go', () => {
 describe('whatever happens, in whatever order', () => {
   // Seeded runs of the person's acts, Chrome's grants, workers stopping, pages going, ports dropping and
   // messages held back; whenever every message has arrived, the background watches exactly what each page does.
-  const seeds = Array.from({ length: 60 }, (_, i) => i + 1);
+  const seeds = Array.from({ length: 150 }, (_, i) => i + 1);
   for (const seed of seeds) {
     it(`run ${seed}`, async () => {
       let x = seed * 2654435761;
@@ -419,25 +419,39 @@ describe('whatever happens, in whatever order', () => {
       const tabs = [1, 2];
       for (const t of tabs) w.open(t);
       let req = 0;
+      // The person's last word on each tab's network watch, and whether something since may have ended a yes.
+      const said = new Map<number, 'yes' | 'no' | null>();
+      const spoiled = new Set<number>();
+      const spoilAll = () => tabs.forEach((tab) => spoiled.add(tab));
       for (let k = 0; k < 80; k += 1) {
         const t = tabs[rand(tabs.length)]!;
-        switch (rand(14)) {
+        switch (rand(15)) {
           case 0:
-            w.tell(t, { type: NET_ASK, patterns: P });
+            if (w.tell(t, { type: NET_ASK, patterns: P }) === true) said.set(t, null);
             break;
-          case 1:
-            w.tell(t, { type: NET_ANSWER, granted: rand(3) > 0 });
+          case 1: {
+            const yes = rand(3) > 0;
+            // Chrome says yes only with the sites granted.
+            const answered = w.tell(t, { type: NET_ANSWER, granted: yes && P.every((p) => w.granted.has(p)) });
+            if (answered === true) {
+              said.set(t, yes && P.every((p) => w.granted.has(p)) ? 'yes' : 'no');
+              spoiled.delete(t);
+            }
             break;
+          }
           case 2:
             w.tell(t, { type: STOP_WATCH });
+            said.set(t, 'no');
             break;
           case 3:
             w.tell(t, { type: RESUME_WATCH });
+            spoiled.add(t);
             break;
           case 4:
             if (rand(2)) {
               w.granted.delete(P[1]!);
               void w.service.revoked();
+              spoilAll();
             } else {
               w.granted.add(P[1]!);
               w.service.granted();
@@ -445,13 +459,16 @@ describe('whatever happens, in whatever order', () => {
             break;
           case 5:
             w.navigate(t);
+            said.set(t, null);
             break;
           case 6:
             w.restart();
+            spoilAll();
             break;
           case 7:
             // One port drops (Chrome closes it for the back-forward cache, say).
             w.page(t).pairs.at(-1)?.drop();
+            spoiled.add(t);
             break;
           case 8:
             w.page(t).seen.failed = rand(2) * 4;
@@ -459,6 +476,11 @@ describe('whatever happens, in whatever order', () => {
             break;
           case 9:
             w.advance(rand(2) ? START_TIMEOUT_MS + 1 : ASK_TTL_MS + 1);
+            spoilAll();
+            break;
+          case 11:
+            // Chrome grants some other site (another tab's prompt, say).
+            w.service.granted();
             break;
           case 10:
             // Only some messages arrive for now.
@@ -482,6 +504,12 @@ describe('whatever happens, in whatever order', () => {
             if (here) expect(here.patterns.every((p) => w.granted.has(p))).toBe(true);
             // The mark follows the page's latest reading under the watch running now.
             if (w.badges.has(tab) && !s.stopped && s.report) expect(w.badges.get(tab)).toBe(badgeOf(here?.id ?? null, s.report).text);
+          }
+          for (const tab of tabs) {
+            // After the person's no, nothing watches the tab's network, here or on the page (37.1).
+            if (said.get(tab) === 'no') expect([w.status(tab).net, w.service.watching(tab)]).toEqual([null, null]);
+            // After Chrome's yes, with nothing since that could end it, the tab's network is watched (37.2).
+            if (said.get(tab) === 'yes' && !spoiled.has(tab)) expect(w.status(tab).phase).toBe('on');
           }
           // The worker is kept running exactly while some network watch runs.
           expect(w.awake.on).toBe(tabs.some((tab) => w.service.watching(tab) !== null));
@@ -616,5 +644,51 @@ describe('what the background keeps of a reading (36.4)', () => {
     await w.settle();
     expect(w.service.reading(7)).toEqual({ video: true, state: 'ok', network: { state: 'bad', watch: id } });
     expect(w.badges.get(7)).toBe('!');
+  });
+});
+
+describe("a start's answer is judged against the person's latest decision (37)", () => {
+  /** The page asks with the CDN not granted; a grant for another site makes it send a start, which reaches the background. */
+  async function startOnOtherGrant(w: ReturnType<typeof world>) {
+    w.granted.delete(P[1]!);
+    w.open(7);
+    await w.settle();
+    w.tell(7, { type: NET_ASK, patterns: P });
+    w.service.granted();
+    const pair = w.page(7).pairs.at(-1)!;
+    pair.step(); // the grant to the page: it sends its start
+    return pair;
+  }
+
+  it('starts nothing after a no, even when the sites are granted another way while the start waits (37.1)', async () => {
+    const w = world();
+    await startOnOtherGrant(w);
+    w.tell(7, { type: NET_ANSWER, granted: false });
+    w.granted.add(P[1]!);
+    await w.settle();
+    w.request(7, 'r1', 'https://cdn.example/l/1.m3u8');
+    await w.later(30);
+    await w.settle();
+    expect([w.status(7).phase, w.status(7).net, w.service.watching(7)]).toEqual(['denied', null, null]);
+    expect([w.fetched.length, w.posted.length]).toEqual([0, 0]);
+  });
+
+  it("starts after Chrome's yes whether the earlier check's no arrives before or after it (37.2)", async () => {
+    for (const refusalFirst of [true, false]) {
+      const w = world();
+      const pair = await startOnOtherGrant(w);
+      pair.step(); // the start to the background, which finds the CDN not granted
+      await w.later(5);
+      if (refusalFirst) await w.settle();
+      w.granted.add(P[1]!);
+      w.service.granted();
+      w.tell(7, { type: NET_ANSWER, granted: true });
+      await w.settle();
+      w.request(7, 'r1', 'https://cdn.example/l/1.m3u8');
+      await w.later(30);
+      await w.settle();
+      expect([w.status(7).phase, w.service.watching(7)?.id]).toEqual(['on', w.status(7).net?.id]);
+      expect([w.fetched.length, w.posted.length]).toEqual([1, 1]);
+    }
   });
 });
