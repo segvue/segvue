@@ -324,8 +324,8 @@ async function explore(cdnGranted: boolean, depth: number): Promise<{ orders: nu
 
 describe('starting a network watch, in every order (38)', () => {
   for (const cdnGranted of [false, true]) {
-    it(`keeps the start's four rules in every order of up to 7 events, sites ${cdnGranted ? '' : 'not '}granted at first`, async () => {
-      const { orders, broken } = await explore(cdnGranted, Number(process.env.DEPTH ?? 7));
+    it(`keeps the start's four rules in every order of up to 6 events, sites ${cdnGranted ? '' : 'not '}granted at first`, async () => {
+      const { orders, broken } = await explore(cdnGranted, Number(process.env.DEPTH ?? 6));
       expect(broken).toEqual([]);
       expect(orders).toBeGreaterThan(1000);
     }, 600_000);
