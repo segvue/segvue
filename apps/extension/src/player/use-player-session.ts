@@ -193,5 +193,7 @@ export function usePlayerSession() {
     session.current.requestExport('json', 'save');
   }, [state]);
 
-  return { video, state, start, lock, track, exportAs, inspect, save, exportTimeline };
+  /** When the playback being watched began, wall clock; null before one. */
+  const startedAt = useCallback(() => session.current?.startedAt ?? null, []);
+  return { video, state, start, lock, track, exportAs, inspect, save, exportTimeline, startedAt };
 }

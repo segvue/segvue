@@ -4,7 +4,7 @@ import { t, type MessageKey } from '../lib/i18n';
 import { Icon } from './Icon';
 import { LevelBadge, statId } from './Metric';
 
-const GOAL_LABEL: Record<Goal, MessageKey> = {
+export const GOAL_LABEL: Record<Goal, MessageKey> = {
   general: 'perspectiveGeneral',
   live: 'perspectiveLive',
   vod: 'perspectiveVod',

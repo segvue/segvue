@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageWatcher } from '../src/lib/page-watch';
 import { badgeFor, isPageReport, type PageReport } from '../src/lib/page-report';
 import { FakeVideo, fakeDocument } from './fake-video';
+import type { SessionToViewer } from '../src/lib/net-watch';
 
 let t = 0;
 beforeEach(() => {
@@ -114,6 +115,64 @@ describe('the page watch with stream requests', () => {
     timings: { blocked: 0, send: 0, wait: 80, receive: 220 },
     bytes: 0,
     bytesUnknown: true,
+  });
+
+  it('sends a page session view everything once, then changes, every second; a newer view takes its place; stop ends it', () => {
+    const v = new FakeVideo();
+    v.play();
+    v.currentTime = 3;
+    v.bufferEnd = 20;
+    const { w } = setup([v], 'https://site.example/watch?session=SECRET');
+    w.addRequest(seg(0), 'w1');
+    const first: SessionToViewer[] = [];
+    const detach = w.attachViewer((m) => first.push(m));
+    expect(first.map((m) => m.type)).toEqual(['page', 'view', 'net']);
+    expect(first[0]).toMatchObject({ page: 'https://site.example/watch', video: true, network: true, startedAt: 1_000_000 });
+    expect((first[2] as { view: { replace: boolean; added: unknown[] } }).view).toMatchObject({ replace: true, added: [{}] });
+    w.addRequest(seg(1), 'w1');
+    pass(1000, () => (v.currentTime += 0.5));
+    const net = first.filter((m) => m.type === 'net').at(-1) as { view: { replace: boolean; added: Array<{ url: string }> } };
+    expect(net.view.replace).toBe(false);
+    expect(net.view.added.map((r) => r.url)).toEqual(['https://cdn.example/live/seg_1.ts']);
+    // A second view: the first is told the watch ended for it, and the second gets everything.
+    const second: SessionToViewer[] = [];
+    w.attachViewer((m) => second.push(m));
+    expect(first.at(-1)).toEqual({ type: 'ended' });
+    expect((second[2] as { view: { replace: boolean; added: unknown[] } }).view).toMatchObject({ replace: true, added: [{}, {}] });
+    const before = first.length;
+    pass(2000, () => (v.currentTime += 0.5));
+    expect(first.length).toBe(before);
+    detach(); // The older view's own detach no longer touches the newer one.
+    pass(1000, () => (v.currentTime += 0.5));
+    expect(second.filter((m) => m.type === 'view').length).toBeGreaterThan(2);
+    w.stop();
+    expect(second.at(-1)).toEqual({ type: 'ended' });
+    const late: SessionToViewer[] = [];
+    w.attachViewer((m) => late.push(m));
+    expect(late).toEqual([{ type: 'ended' }]);
+  });
+
+  it('gives a report to share of both readings, with no query in any address, and none once stopped', () => {
+    const v = new FakeVideo();
+    v.play();
+    v.currentTime = 3;
+    v.bufferEnd = 20;
+    const { w } = setup([v], 'https://site.example/watch?session=SECRET#t=1');
+    for (let i = 0; i < 4; i += 1) w.addRequest({ ...seg(i, i === 3 ? 404 : 200), url: `https://cdn.example/l/${i}.ts?token=SECRET` }, 'w1');
+    pass(2000, () => {
+      v.currentTime += 0.5;
+      v.bufferEnd += 0.5;
+    });
+    const r = w.shareReport()!;
+    expect(r).toMatchObject({ source: 'page', address: 'https://site.example/watch', startedAt: 1_000_000 });
+    expect(r.readings.map((x) => x.kind)).toEqual(['playback', 'network']);
+    expect(r.readings[1]!.basis).toEqual({ segments: 3, requests: 4 });
+    expect(JSON.stringify(r)).not.toContain('SECRET');
+    // Without a network watch, only the video's reading.
+    w.endNetwork('w1');
+    expect(w.shareReport()!.readings.map((x) => x.kind)).toEqual(['playback']);
+    w.stop();
+    expect(w.shareReport()).toBeNull();
   });
 
   it('adds the panel reading of the requests, and the badge follows the worse of the two', () => {

@@ -9,7 +9,7 @@ SegVue is a free, open-source Chrome extension that plays HLS (`.m3u8`) and DASH
 ## Features
 
 - **Player:** play HLS or DASH by URL, with live charts of bitrate, buffer, latency and segment downloads.
-- **Verdict first:** what is wrong, where it most likely comes from (packager, origin, CDN, network, player…), the figures behind it and what to try, with evidence to copy into a ticket.
+- **Verdict first:** what is wrong, where it most likely comes from (packager, origin, CDN, network, player…), the figures behind it and what to try, with a report to copy into a ticket: where it was observed, over how much, against which goal, with no overall score and no tokens.
 - **Stream diagnosis:** pick a goal (live, smooth VOD or general) and read each figure's verdict in plain sentences.
 - **Manifest and segment checks:** HLS (RFC 8216, LL-HLS) and DASH rules, plus sampled segments read for keyframes, codecs and timing.
 - **Protected streams:** Widevine, PlayReady and ClearKey licenses, AES-128 keys, signed-address tokens and custom request headers.
@@ -74,7 +74,7 @@ The UI font is a subset of [Pretendard](https://github.com/orioncactus/pretendar
 SegVue는 HLS(`.m3u8`)·DASH(`.mpd`) 스트림을 크롬에서 재생하며 세그먼트 다운로드, 버퍼, 비트레이트, 끊김을 실시간으로 보여 주는 무료 오픈 소스 확장입니다. 측정 데이터는 브라우저 밖으로 나가지 않습니다.
 
 - **플레이어:** 주소로 HLS·DASH를 재생하고 비트레이트, 버퍼, 지연, 세그먼트 다운로드를 실시간 차트로 보여 줍니다.
-- **판정 먼저:** 무엇이 문제인지, 원인이 어디쯤인지(패키저, 오리진, CDN, 회선, 플레이어…), 근거 수치와 해 볼 것을 보여 주고 티켓용 근거를 복사할 수 있습니다.
+- **판정 먼저:** 무엇이 문제인지, 원인이 어디쯤인지(패키저, 오리진, CDN, 회선, 플레이어…), 근거 수치와 해 볼 것을 보여 주고, 티켓에 붙일 리포트(관측 출처, 범위, 판정 기준, 종합 점수와 토큰 없음)를 복사할 수 있습니다.
 - **스트림 진단:** 목표(라이브, 끊김 없는 VOD, 일반)를 고르면 지표별 판정을 문장으로 알려 줍니다.
 - **매니페스트·세그먼트 검사:** HLS(RFC 8216, LL-HLS)와 DASH 규칙을 검사하고, 고른 세그먼트의 키프레임·코덱·시간을 읽습니다.
 - **보호된 스트림:** Widevine·PlayReady·ClearKey 라이선스, AES-128 키, 서명 주소 토큰, 요청 헤더를 다룹니다.
@@ -93,7 +93,7 @@ SegVue는 무료 오픈 소스입니다. 도움이 되었다면 [PayPal로 후�
 SegVueは、HLS(`.m3u8`)・DASH(`.mpd`)ストリームをChromeで再生し、セグメントのダウンロード、バッファ、ビットレート、停止をリアルタイムで表示する無料のオープンソース拡張機能です。計測データはブラウザの外に送信されません。
 
 - **プレーヤー:** URLでHLS・DASHを再生し、ビットレート、バッファ、遅延、セグメントのダウンロードをリアルタイムのグラフで表示します。
-- **判定を先に:** 何が問題か、原因がどこにありそうか(パッケージャー、オリジン、CDN、回線、プレーヤー…)、根拠の数値と試すことを示し、チケット用に根拠をコピーできます。
+- **判定を先に:** 何が問題か、原因がどこにありそうか(パッケージャー、オリジン、CDN、回線、プレーヤー…)、根拠の数値と試すことを示し、チケットに貼れるレポート(観測元、範囲、判定基準。総合スコアとトークンなし)をコピーできます。
 - **ストリーム診断:** 目標(ライブ、途切れないVOD、一般)を選ぶと、指標ごとの判定を文章で知らせます。
 - **マニフェスト・セグメント検査:** HLS(RFC 8216、LL-HLS)とDASHのルールを検査し、選んだセグメントのキーフレーム・コーデック・時刻を読みます。
 - **保護されたストリーム:** Widevine・PlayReady・ClearKeyのライセンス、AES-128キー、署名付きアドレスのトークン、リクエストヘッダーを扱います。

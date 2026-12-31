@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
-import type { Assessment, Place, Summary, Verdict as VerdictData, VerdictFinding as Finding, VerdictLine as Line } from '@segvue/core';
+import type { Assessment, Place, ReportFinding, ReportReading, ShareReport, Summary, Verdict as VerdictData, VerdictFinding as Finding, VerdictLine as Line, VerdictState } from '@segvue/core';
 import { rebufferRatio } from '@segvue/core';
-import { formatBitrate, formatDuration, formatPercent, formatResolution, formatSeconds, splitUnit } from '../lib/format';
+import { formatBitrate, formatDuration, formatInt, formatPercent, formatResolution, formatSeconds, splitUnit } from '../lib/format';
 import { t, type MessageKey } from '../lib/i18n';
-import { formatValue } from './GuidePanel';
+import { formatValue, GOAL_LABEL } from './GuidePanel';
 import { Icon } from './Icon';
 
 const PLACE_KEY: Record<Place, MessageKey> = {
@@ -42,8 +42,8 @@ export function chipKey(state: VerdictData['state'], soon: boolean): MessageKey 
 /** On the player page, a live manifest that stopped while the buffer still plays. */
 export const aboutToStall = (verdict: VerdictData, s: Summary): boolean => verdict.findings[0]?.id === 'liveStalled' && s.stallCount === 0 && s.bufferAhead !== null;
 
-/** The findings part of the evidence text, shared by the player page and the DevTools panel. */
-export function findingsText(verdict: VerdictData, fullUrls: boolean): string[] {
+/** The findings part of a report's text: what, where, why, what to try. */
+export function findingsText(verdict: { state: VerdictState; findings: ReadonlyArray<Finding | ReportFinding> }, fullUrls: boolean): string[] {
   const lines: string[] = [];
   if (verdict.findings.length === 0) lines.push(t(quietKey(verdict.state)), '');
   for (const f of verdict.findings) {
@@ -60,15 +60,37 @@ export function findingsText(verdict: VerdictData, fullUrls: boolean): string[] 
 
 const CHIP_TONE: Record<VerdictData['state'], string> = { failed: 'danger', bad: 'danger', warn: 'warn', ok: '', waiting: '', unknown: 'warn' };
 
-/** The evidence as plain text for a ticket: what, where, why, what to try, and the key figures. */
-export function evidenceText(verdict: VerdictData, s: Summary, url: string, engine: string, fullUrls: boolean): string {
-  const shown = fullUrls ? url : url.replace(/[?#].*$/, '');
-  const lines = [`${t('vCopyTitle')} · ${new Date().toISOString()}`, `${t('vCopyStream')}: ${shown}`, `${t('vCopyPlayer')}: ${engine || 'SegVue'}`, '', ...findingsText(verdict, fullUrls)];
-  const ratio = rebufferRatio(s);
+const SOURCE_LINE = (r: ShareReport): string => (r.source === 'player' ? t('rpSourcePlayer', r.engine || 'SegVue') : r.source === 'page' ? t('rpSourcePage') : t('rpSourceDevtools'));
+
+const readingTitle = (r: ReportReading): string => t(r.kind === 'playback' ? 'rpPlayback' : 'rpNetwork', t(GOAL_LABEL[r.goal]));
+
+const basisLine = (r: ReportReading): string =>
+  r.kind === 'playback' ? t('rpBasisPlayback', [formatInt(r.basis.segments), formatInt(r.basis.stalls ?? 0)]) : t('rpBasisNetwork', [formatInt(r.basis.requests ?? 0), formatInt(r.basis.segments)]);
+
+/**
+ * A report as plain text to share (a ticket, a chat): where it was observed and over how much, each verdict with the
+ * goal it was read against and the evidence it rests on, the manifest check, and `figures` (a line of key figures, when
+ * the page has one). No address in it keeps its query or fragment, and it gives no overall score.
+ */
+export function reportText(r: ShareReport, figures?: string): string {
+  const lines = [`${t('rpTitle')} · ${new Date().toISOString()}`, SOURCE_LINE(r)];
+  if (r.address) lines.push(t('rpAddress', r.address));
+  if (r.spanMs !== null) lines.push(r.startedAt !== null ? t('rpSpan', [new Date(r.startedAt).toISOString(), formatDuration(r.spanMs)]) : t('rpSpanOnly', formatDuration(r.spanMs)));
+  for (const reading of r.readings) lines.push('', `## ${readingTitle(reading)}`, basisLine(reading), '', ...findingsText(reading, false));
+  if (figures) lines.push(figures, '');
   lines.push(
-    `${t('vCopyFigures')}: ${t('kFirstFrame')} ${formatDuration(s.startupMs)}, ${t('kStalls')} ${s.stallCount} (${formatDuration(s.totalStallMs)}${ratio !== null ? `, ${formatPercent(ratio)}` : ''}), ${t('kQuality')} ${formatResolution(s.videoWidth, s.videoHeight)} ${formatBitrate(s.avgPlayedBitrate)}${s.live ? `, ${t('kLatency')} ${formatSeconds(s.liveLatency)}` : ''}`,
+    r.check
+      ? t('rpCheck', [new Date(r.check.checkedAt).toISOString(), formatInt(r.check.errors), formatInt(r.check.warnings), formatInt(r.check.info), formatInt(r.check.segments)])
+      : t('rpNoCheck'),
+    t('rpNoScore'),
   );
   return lines.join('\n');
+}
+
+/** The player page's key figures, one line, for its report. */
+export function playerFigures(s: Summary): string {
+  const ratio = rebufferRatio(s);
+  return `${t('vCopyFigures')}: ${t('kFirstFrame')} ${formatDuration(s.startupMs)}, ${t('kStalls')} ${s.stallCount} (${formatDuration(s.totalStallMs)}${ratio !== null ? `, ${formatPercent(ratio)}` : ''}), ${t('kQuality')} ${formatResolution(s.videoWidth, s.videoHeight)} ${formatBitrate(s.avgPlayedBitrate)}${s.live ? `, ${t('kLatency')} ${formatSeconds(s.liveLatency)}` : ''}`;
 }
 
 function FindingBody({ f }: { f: Finding }) {

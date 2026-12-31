@@ -6,6 +6,7 @@ import type { Inspection } from './inspect';
 import { NetworkModel, type NetRequest, type NetworkSent, type NetworkSummary, type NetworkView } from './network';
 import type { PlayerView, RawEvent, Summary, ViewSent } from './types';
 import type { VerdictRequest } from './verdict';
+import { networkReading, playbackReading, shareReport, type ReportReading, type ReportSource, type ShareReport } from './share-report';
 
 /** A reading of the player's figures: the goal it was read against and what came of it. */
 export interface PlayerReading {
@@ -52,6 +53,8 @@ export class Session {
   /** Moves on with every new reading and every new check; a check is taken only under the number it began with. */
   private generation = 0;
   private playerSent: ViewSent | null = null;
+  /** The playback's address and the time of its latest event (ms from its start), for a report. */
+  private playback: { url: string; lastT: number } | null = null;
   private networkSent: NetworkSent | null = null;
 
   constructor(options: AggregatorOptions = {}) {
@@ -62,6 +65,10 @@ export class Session {
   /** The player's events. True when one of them started a new playback (so a new reading). */
   addEvents(events: readonly RawEvent[]): boolean {
     this.player.push(events);
+    for (const e of events) {
+      if (e.type === 'session') this.playback = { url: e.url, lastT: e.t };
+      else if (this.playback && e.t > this.playback.lastT) this.playback.lastT = e.t;
+    }
     if (!events.some((e) => e.type === 'session')) return false;
     this.newReading();
     this.playerSent = null;
@@ -76,6 +83,7 @@ export class Session {
   /** The player's reading starts over. */
   resetPlayer(): void {
     this.player.reset();
+    this.playback = null;
     this.newReading();
     this.playerSent = null;
   }
@@ -128,6 +136,12 @@ export class Session {
     return view;
   }
 
+  /** The next views carry everything again (a new viewer, which holds nothing yet). */
+  resendViews(): void {
+    this.playerSent = null;
+    this.networkSent = null;
+  }
+
   /** What the request list draws, since the last view. */
   networkView(): NetworkView {
     const view = this.network.view(this.networkSent);
@@ -141,6 +155,35 @@ export class Session {
 
   requestsCsv(fullUrls?: boolean): ExportFile {
     return networkRequestsCsv(this.network.snapshot().requests, fullUrls);
+  }
+
+  /**
+   * A report to share of what this session read: `playback` and `network` say which readings go in (a reading with
+   * nothing to read is left out). `startedAt` is when the playback began, wall clock, when the caller knows it.
+   */
+  shareReport(about: { source: ReportSource; engine: string; choice: GoalChoice; playback: boolean; network: boolean; address?: string | null; startedAt?: number | null }): ShareReport {
+    const readings: ReportReading[] = [];
+    let startedAt = about.startedAt ?? null;
+    let spanMs: number | null = null;
+    if (about.playback && this.playback) {
+      const { summary, goal, evaluation } = this.readPlayer(about.choice);
+      readings.push(playbackReading(summary, goal, evaluation.verdict));
+      spanMs = this.playback.lastT;
+    }
+    if (about.network) {
+      const { summary, requests, origin } = this.network.snapshot();
+      if (summary.requestCount > 0) {
+        const { goal, evaluation } = readNetwork(summary, requests, about.choice);
+        readings.push(networkReading(summary, goal, evaluation.verdict));
+        // The requests kept are the newest; their first is no later than the first of those kept, so the span reads from the first seen.
+        if (spanMs === null && origin !== null && requests.length) {
+          startedAt ??= origin;
+          spanMs = Math.max(...requests.map((r) => r.t + r.queuedMs + r.downloadMs));
+        }
+      }
+    }
+    const address = about.address !== undefined ? about.address : (this.playback?.url ?? null);
+    return shareReport({ source: about.source, engine: about.engine, address, startedAt, spanMs, readings, inspection: this.checked });
   }
 
   private newReading(): void {

@@ -1,7 +1,7 @@
 import { useComputed, useSignal } from '@preact/signals';
 import { render } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { detectProtocol, hasRequestOptions, onlyTinyStalls, problemCount, readPlayer, timelineProblems, isStreamUrl, KEY_SYSTEM_NAME, parseHeaderLines, type HeaderProblem, type LicenseOptions, type LicenseSystem, type RequestOptions, type StreamProtocol } from '@segvue/core';
+import { detectProtocol, hasRequestOptions, onlyTinyStalls, playbackReading, problemCount, readPlayer, shareReport, timelineProblems, isStreamUrl, KEY_SYSTEM_NAME, parseHeaderLines, type HeaderProblem, type LicenseOptions, type LicenseSystem, type RequestOptions, type StreamProtocol } from '@segvue/core';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { EventLog } from '@/src/components/EventLog';
 import { ExportMenu } from '@/src/components/ExportMenu';
@@ -11,7 +11,7 @@ import { TrackPicker } from '@/src/components/TrackPicker';
 import { PlayerCharts } from '@/src/components/PlayerCharts';
 import { TimelinePanel } from '@/src/components/TimelinePanel';
 import { SummaryCards } from '@/src/components/SummaryCards';
-import { aboutToStall, evidenceText, VerdictBanner, ViewerKpis, viewerKpis } from '@/src/components/Verdict';
+import { aboutToStall, playerFigures, reportText, VerdictBanner, ViewerKpis, viewerKpis } from '@/src/components/Verdict';
 import { Waterfall } from '@/src/components/Waterfall';
 import { fullUrlsSetting, goalSetting } from '@/src/lib/settings';
 import { SupportNote } from '@/src/components/SupportNote';
@@ -150,7 +150,8 @@ function App() {
   const judged = useComputed(() => {
     const s = playback.summary.value;
     if (!s) return null;
-    return { s, ...readPlayer(s, goalSetting.value.value).evaluation };
+    const { goal, evaluation } = readPlayer(s, goalSetting.value.value);
+    return { s, goal, ...evaluation };
   }).value;
   const [stepsOpen, setStepsOpen] = useState(false);
   const steps = playback.waterfall.value;
@@ -300,7 +301,19 @@ function App() {
         <div class="verdict-row">
           <VerdictBanner
             verdict={judged.verdict}
-            copyText={() => evidenceText(judged.verdict, judged.s, active.url, state.engineName.value, fullUrlsSetting.value.value)}
+            copyText={() => {
+              const startedAt = player.startedAt();
+              const report = shareReport({
+                source: 'player',
+                engine: state.engineName.value,
+                address: active.url,
+                startedAt,
+                spanMs: startedAt !== null ? Date.now() - startedAt : null,
+                readings: [playbackReading(judged.s, judged.goal, judged.verdict)],
+                inspection: state.inspection.value,
+              });
+              return reportText(report, playerFigures(judged.s));
+            }}
             basis={t('vBasis', state.engineName.value || 'SegVue')}
             soon={aboutToStall(judged.verdict, judged.s)}
             access={accessBox}
