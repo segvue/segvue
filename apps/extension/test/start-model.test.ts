@@ -15,7 +15,13 @@ import { fakePair, type FakePair } from './ports';
  * 1. Nothing is passed on or fetched before the page commits the start.
  * 2. A watch runs only from a committed start, on both sides alike.
  * 3. The outcome follows the person's last word.
- * 4. A start ends: nothing is left half begun.
+ * 4. A start ends: nothing is left half begun, and what it held goes with it
+ *    (requests on their way, Chrome checks).
+ *
+ * A request of the tab can begin and end at any step too, also while a
+ * start is being checked or is ready, and a final request after everything
+ * settled is passed on and fetched exactly once while a watch runs, and
+ * never otherwise.
  */
 
 const P = ['https://site.example/*', 'https://cdn.example/*'];
@@ -27,7 +33,7 @@ const microtasks = async () => {
   for (let i = 0; i < 12; i += 1) await Promise.resolve();
 };
 
-type Act = 'ask' | 'yes' | 'no' | 'grantCdn' | 'revoke' | 'other' | 'check' | 'toHub' | 'toPage' | 'timeout' | 'ttl' | 'stop' | 'drop';
+type Act = 'ask' | 'yes' | 'no' | 'grantCdn' | 'revoke' | 'other' | 'check' | 'toHub' | 'toPage' | 'timeout' | 'ttl' | 'stop' | 'drop' | 'reqBegin' | 'reqEnd';
 
 /** The person's last word on the watch, and whether anything since may have ended a yes. */
 interface Word {
@@ -98,6 +104,8 @@ function model(cdnGranted: boolean) {
     },
     now: () => now,
     newId: () => `w${(ids += 1)}`,
+    // A playlist the page loaded before: read again only once a start is committed (rule 1 covers it).
+    manifests: () => ['https://cdn.example/master.m3u8'],
     after: (ms, fn) => {
       const t = { at: now + ms, fn, dead: false };
       timers.push(t);
@@ -108,6 +116,8 @@ function model(cdnGranted: boolean) {
   const word: Word = { said: null, asked: false, spoiled: false };
   const used = new Set<Act>();
   let asks = 0;
+  const open: string[] = [];
+  let reqs = 0;
   const advance = (ms: number) => {
     now += ms;
     for (const t of [...timers]) if (!t.dead && t.at <= now) ((t.dead = true), t.fn());
@@ -139,6 +149,8 @@ function model(cdnGranted: boolean) {
       once('ttl');
       once('stop');
       once('drop');
+      once('reqBegin');
+      if (open.length) out.push('reqEnd');
       return out;
     },
     async act(a: Act): Promise<void> {
@@ -196,6 +208,20 @@ function model(cdnGranted: boolean) {
           pair?.drop();
           word.spoiled = true;
           break;
+        case 'reqBegin': {
+          // A playlist request begins now, and ends at a later step.
+          const id = `q${(reqs += 1)}`;
+          open.push(id);
+          const base = { requestId: id, url: `https://cdn.example/l/${reqs}.m3u8`, tabId: 7, timeStamp: now + 1 };
+          service.tracker.beforeRequest(base);
+          service.tracker.headersReceived({ ...base, timeStamp: now + 2, statusCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/vnd.apple.mpegurl' }] });
+          break;
+        }
+        case 'reqEnd': {
+          const id = open.shift()!;
+          service.tracker.completed({ requestId: id, url: '', tabId: 7, timeStamp: now + 3, statusCode: 200, fromCache: false });
+          break;
+        }
       }
       await microtasks();
     },
@@ -215,7 +241,7 @@ function model(cdnGranted: boolean) {
     },
     /** A playlist request in the tab, as webRequest reports it. */
     async request(): Promise<void> {
-      const base = { requestId: `r${now}`, url: 'https://cdn.example/l/1.m3u8', tabId: 7, timeStamp: now + 10 };
+      const base = { requestId: 'final', url: 'https://cdn.example/final.m3u8', tabId: 7, timeStamp: now + 10 };
       service.tracker.beforeRequest(base);
       service.tracker.headersReceived({ ...base, timeStamp: now + 20, statusCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/vnd.apple.mpegurl' }] });
       service.tracker.completed({ ...base, timeStamp: now + 30, statusCode: 200, fromCache: false });
@@ -236,8 +262,13 @@ function model(cdnGranted: boolean) {
       // Rule 4: nothing left half begun.
       if (s.phase === 'starting') fail('start left open');
       if (service.opening(7)) fail('background start left open');
+      if (service.checks(7)) fail('Chrome check left counted');
+      // A request on its way is kept only for the watch running now.
+      const kept = service.tracker.watchesOf(7).filter((w) => w !== (here?.id ?? undefined));
+      if (kept.length) fail(`requests kept for ${kept.join(',')}`);
     },
     counts: () => ({ fetched, posted }),
+    on: () => control.status().phase === 'on',
   };
   return m;
 }
@@ -248,12 +279,14 @@ async function run(cdnGranted: boolean, path: Act[]): Promise<string[]> {
   for (const a of path) await m.act(a);
   await m.settle();
   m.check(`${cdnGranted ? 'granted' : 'not granted'}: ${path.join(' ')}`);
+  const on = m.on();
   const before = m.counts();
   await m.request();
   const after = m.counts();
-  // Rule 1, again: a request after everything settled is passed on (and fetched) exactly when a watch runs.
+  // Rule 1, again: a request after everything settled is passed on and fetched once exactly when a watch runs.
   m.check(`${path.join(' ')} + request`);
-  if (after.posted - before.posted > 1) m.broken.push(`one request passed on ${after.posted - before.posted} times after ${path.join(' ')}`);
+  const want = on ? 1 : 0;
+  if (after.posted - before.posted !== want || after.fetched - before.fetched !== want) m.broken.push(`final request passed on ${after.posted - before.posted}, fetched ${after.fetched - before.fetched}, watching ${on}, after ${path.join(' ')}`);
   return m.broken;
 }
 

@@ -49,6 +49,32 @@ export interface PageStream {
   under?: string;
 }
 
+/** How many playlists a network watch reads again from before it started. */
+export const MAX_SEEDS = 8;
+
+/**
+ * The HLS playlists and DASH MPDs a page loaded (Resource Timing), each once
+ * by its full address, in the order first loaded: the multivariant playlist,
+ * which a player loads first and once, leads. At most `max`. A network watch
+ * that starts after playback began reads these again, since the page won't
+ * load them again (a VOD playlist, a live stream's multivariant one).
+ */
+export function loadedManifests(resources: readonly PageResource[], max: number = MAX_SEEDS): string[] {
+  const first = new Map<string, number>();
+  for (const r of resources) {
+    const kind = classifyRequest(r.name, '');
+    if (kind !== 'hlsManifest' && kind !== 'dashManifest') continue;
+    const url = key(r.name);
+    if (!/^https?:\/\//.test(url)) continue;
+    const seen = first.get(url);
+    if (seen === undefined || r.startTime < seen) first.set(url, r.startTime);
+  }
+  return [...first.entries()]
+    .sort((a, b) => a[1] - b[1])
+    .slice(0, max)
+    .map(([url]) => url);
+}
+
 /** What the popup reads from the scan. */
 export interface PageStreams {
   streams: PageStream[];
