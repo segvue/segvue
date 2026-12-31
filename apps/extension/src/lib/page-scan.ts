@@ -1,5 +1,6 @@
 import { pageStreams, type PageScan, type PageStreams } from '@segvue/core';
-import { isPageStatus, NET_ANSWER, NET_ASK, RESUME_WATCH, STOP_WATCH, WATCH_STATUS, type PageStatus } from './net-watch';
+import type { ShareReport } from '@segvue/core';
+import { isPageStatus, NET_ANSWER, NET_ASK, PAGE_REPORT, RESUME_WATCH, STOP_WATCH, WATCH_STATUS, type PageStatus } from './net-watch';
 import type { StopResult } from './tab-watch';
 
 /**
@@ -93,6 +94,20 @@ export async function resumeWatch(tab: { id?: number; url?: string }): Promise<b
 export async function pageStatus(tabId: number): Promise<PageStatus | null> {
   const status = await tellPage(tabId, { type: WATCH_STATUS });
   return isPageStatus(status) ? status : null;
+}
+
+/**
+ * Opens the page session view of the tab's watch in a window of its own, so the page stays the visible tab of its
+ * window and its watch keeps reading at full speed.
+ */
+export async function openPageSession(tabId: number): Promise<void> {
+  await browser.windows.create({ url: browser.runtime.getURL(`/page-session.html?tab=${tabId}`), type: 'popup', width: 1000, height: 800 });
+}
+
+/** A report to share of what the page's watch read; null when no watch runs there (or it doesn't answer). */
+export async function pageShareReport(tabId: number): Promise<ShareReport | null> {
+  const r = (await tellPage(tabId, { type: PAGE_REPORT })) as Partial<ShareReport> | null | undefined;
+  return r && r.version === 1 && Array.isArray(r.readings) ? (r as ShareReport) : null;
 }
 
 /** Tells the page's watch the person asked to watch the network too, and then Chrome's answer to the prompt. */

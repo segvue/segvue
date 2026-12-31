@@ -1,11 +1,11 @@
 import type { ReadonlySignal, Signal } from '@preact/signals';
-import type { ManifestRow, NetworkSummary, RequestRow } from '@segvue/core';
-import { evaluateNetwork, requestFailed, requestSlow, resolveNetworkGoal } from '@segvue/core';
+import type { Inspection, ManifestRow, NetworkSummary, RequestRow } from '@segvue/core';
+import { networkReading, readNetwork, requestFailed, requestSlow, shareReport } from '@segvue/core';
 import { formatBitrate, formatDuration, formatInt, formatPercent, formatTimes } from '../lib/format';
 import { t } from '../lib/i18n';
 import { memo } from '../lib/memo';
-import { fullUrlsSetting, goalSetting } from '../lib/settings';
-import { findingsText, VerdictBanner, ViewerKpis } from './Verdict';
+import { goalSetting } from '../lib/settings';
+import { reportText, VerdictBanner, ViewerKpis } from './Verdict';
 
 export type RequestFilter = 'all' | 'failed' | 'slow' | 'miss';
 
@@ -47,6 +47,8 @@ interface Props {
   requests: ReadonlySignal<RequestRow[]>;
   manifests: ReadonlySignal<ManifestRow[]>;
   filter: Signal<RequestFilter>;
+  /** The manifest check last made in the panel, for the report. */
+  inspection: ReadonlySignal<Inspection | null>;
   onFigures: () => void;
   onRequests: () => void;
   onManifests: () => void;
@@ -56,21 +58,31 @@ interface Props {
  * The panel's verdict over the tab's requests, with four delivery figures
  * under it: the first byte's tail, edge cache hits, headroom and throughput.
  */
-export const NetworkVerdict = memo(function NetworkVerdict({ summary, requests, manifests, filter, onFigures, onRequests, onManifests }: Props) {
+export const NetworkVerdict = memo(function NetworkVerdict({ summary, requests, manifests, filter, inspection, onFigures, onRequests, onManifests }: Props) {
   const s = summary.value;
   if (!s) return null;
-  const { assessment, verdict } = evaluateNetwork(s, resolveNetworkGoal(goalSetting.value.value, s.streamLive), requests.value);
+  const { goal, evaluation } = readNetwork(s, requests.value, goalSetting.value.value);
+  const { assessment, verdict } = evaluation;
   const { levels } = assessment;
   const d = s.delivery;
   const target = findingTarget(verdict.findings[0]?.id, requests.value, manifests.value);
-  const copy = () =>
-    [
-      `${t('vCopyTitle')} · DevTools · ${new Date().toISOString()}`,
-      `${t('dtRequests')}: ${formatInt(s.requestCount)}`,
-      '',
-      ...findingsText(verdict, fullUrlsSetting.value.value),
+  const copy = () => {
+    const rows = requests.value;
+    const report = shareReport({
+      source: 'devtools',
+      engine: 'devtools',
+      address: manifests.value[0]?.url ?? null,
+      startedAt: null,
+      // Request times count from the first request seen.
+      spanMs: rows.length ? Math.max(...rows.map((r) => r.t + r.queuedMs + r.downloadMs)) : null,
+      readings: [networkReading(s, goal, verdict)],
+      inspection: inspection.value,
+    });
+    return reportText(
+      report,
       `${t('vCopyFigures')}: ${t('kTtfbP95')} ${formatDuration(s.p95TtfbMs)}, ${t('kHitRatio')} ${formatPercent(d?.hitRatio)}, ${t('kHeadroom')} ${headroomText(s.p10Headroom)}, ${t('kThroughput')} ${formatBitrate(s.avgThroughputBps)}`,
-    ].join('\n');
+    );
+  };
   return (
     <div class="verdict-row">
       <VerdictBanner

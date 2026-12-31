@@ -1,7 +1,6 @@
-import { Aggregator } from './aggregator';
-import { resolveGoal, resolveNetworkGoal, type Assessment, type GoalChoice } from './diagnosis';
-import { evaluateNetwork, evaluatePlayback } from './evaluate';
-import { NetworkModel, type NetRequest } from './network';
+import type { Assessment, GoalChoice } from './diagnosis';
+import type { NetRequest } from './network';
+import { Session } from './session';
 import { cutAddress, sanitizeText } from './sanitize';
 import type { RawEvent } from './types';
 import type { Verdict } from './verdict';
@@ -172,17 +171,16 @@ function scalars(summary: object): Replay['figures'] {
 /** Feeds a capture through the core as the app does and returns what the app would show. */
 export function replayCapture(capture: Capture, options: { reuseMpdParse?: boolean } = {}): Replay {
   if (capture.source === 'player') {
-    const agg = new Aggregator(options);
-    agg.push(capture.events);
-    const s = agg.summary();
-    const { assessment, verdict } = evaluatePlayback(s, resolveGoal(capture.goal, s.live));
-    return { figures: scalars(s), assessment, verdict };
+    // Through the same session the player's worker and the page watch hold.
+    const session = new Session(options);
+    session.addEvents(capture.events);
+    const { summary, evaluation } = session.readPlayer(capture.goal);
+    return { figures: scalars(summary), assessment: evaluation.assessment, verdict: evaluation.verdict };
   }
-  const model = new NetworkModel(options);
-  model.push(capture.requests);
-  const { summary, requests } = model.snapshot();
-  const { assessment, verdict } = evaluateNetwork(summary, resolveNetworkGoal(capture.goal, summary.streamLive), requests);
-  return { figures: scalars(summary), assessment, verdict };
+  const session = new Session(options);
+  session.addRequests(capture.requests);
+  const reading = session.readNetwork(capture.goal);
+  return { figures: scalars(reading.summary), assessment: reading.evaluation.assessment, verdict: reading.evaluation.verdict };
 }
 
 /** One difference between two replays, by path, such as "verdict.findings[0].level". */

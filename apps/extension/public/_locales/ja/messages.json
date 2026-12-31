@@ -2207,7 +2207,7 @@
     "message": "ほかに"
   },
   "vCopy": {
-    "message": "根拠をコピー"
+    "message": "レポートをコピー"
   },
   "vCopied": {
     "message": "コピーしました"
@@ -3349,6 +3349,138 @@
   },
   "vCopyFigures": {
     "message": "数値"
+  },
+  "rpTitle": {
+    "message": "SegVue レポート"
+  },
+  "rpSourcePlayer": {
+    "message": "観測: SegVue自身のプレーヤー($ENGINE$)",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpSourcePage": {
+    "message": "観測: サイト自身のプレーヤー(そのページ上)"
+  },
+  "rpSourceDevtools": {
+    "message": "観測: DevTools(ページのストリーム要求のみ)"
+  },
+  "rpAddress": {
+    "message": "アドレス(クエリとフラグメントを除く): $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpSpan": {
+    "message": "観測開始 $START$、観測時間 $SPAN$",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      },
+      "span": {
+        "content": "$2"
+      }
+    }
+  },
+  "rpSpanOnly": {
+    "message": "観測時間 $SPAN$",
+    "placeholders": {
+      "span": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpPlayback": {
+    "message": "再生:「$GOAL$」の基準で判定",
+    "placeholders": {
+      "goal": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpNetwork": {
+    "message": "ストリーム要求:「$GOAL$」の基準で判定",
+    "placeholders": {
+      "goal": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpBasisPlayback": {
+    "message": "根拠: セグメント$SEGMENTS$件、停止$STALLS$回",
+    "placeholders": {
+      "segments": {
+        "content": "$1"
+      },
+      "stalls": {
+        "content": "$2"
+      }
+    }
+  },
+  "rpBasisNetwork": {
+    "message": "根拠: 要求$REQUESTS$件(うちセグメント$SEGMENTS$件)",
+    "placeholders": {
+      "requests": {
+        "content": "$1"
+      },
+      "segments": {
+        "content": "$2"
+      }
+    }
+  },
+  "rpCheck": {
+    "message": "マニフェスト検査($TIME$): エラー$ERRORS$、警告$WARNINGS$、参考$NOTES$、取得して読んだセグメント$SEGMENTS$件",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      },
+      "errors": {
+        "content": "$2"
+      },
+      "warnings": {
+        "content": "$3"
+      },
+      "notes": {
+        "content": "$4"
+      },
+      "segments": {
+        "content": "$5"
+      }
+    }
+  },
+  "popupReportFailed": {
+    "message": "まだコピーする内容がありません"
+  },
+  "psTitle": {
+    "message": "ページのセッション"
+  },
+  "psConnecting": {
+    "message": "ページの観測に接続しています…"
+  },
+  "psEnded": {
+    "message": "そのページの観測は終わりました(停止、またはページを閉じたか再読み込み)。ページでポップアップを開くと再開します。"
+  },
+  "psBasis": {
+    "message": "サイト自身のプレーヤーをそのページで読んだ結果です。"
+  },
+  "psNetworkOff": {
+    "message": "ネットワーク観測はオフです。ポップアップでオンにすると、ページのストリーム要求もここで読みます。"
+  },
+  "psRequests": {
+    "message": "ストリーム要求"
+  },
+  "popupOpenSession": {
+    "message": "ウィンドウで詳しく見る"
+  },
+  "rpNoCheck": {
+    "message": "このセッションではマニフェストを検査していません"
+  },
+  "rpNoScore": {
+    "message": "総合スコアはありません。各判定は併記した基準で、上の観測範囲だけから出したものです。"
   },
   "perspectiveAuto": {
     "message": "自動($CURRENT$)",

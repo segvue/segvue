@@ -1,5 +1,6 @@
-import { Aggregator, evaluateNetwork, evaluatePlayback, NetworkModel, parseGoal, resolveGoal, resolveNetworkGoal, type GoalChoice, type NetRequest, type RawEvent } from '@segvue/core';
-import { netReport, pageReport, type NetReport, type PageReport } from './page-report';
+import { parseGoal, Session, type GoalChoice, type NetRequest, type RawEvent, type ShareReport } from '@segvue/core';
+import type { SessionToViewer } from './net-watch';
+import { netReport, pageReport, reportPage, type NetReport, type PageReport } from './page-report';
 import { VideoWatch } from './video-watch';
 
 export { GOAL_KEY } from './goal-key';
@@ -32,6 +33,8 @@ export function mainVideo(videos: readonly HTMLVideoElement[]): HTMLVideoElement
 }
 
 const CHECK_MS = 1000;
+/** A page session view gets the session's views this often. */
+export const VIEWER_MS = 1000;
 const REPORT_MS = 2000;
 /** Open shadow roots are searched only when the document itself has no video, and no more often than this: it means visiting every element. */
 export const SHADOW_CHECK_MS = 5000;
@@ -63,13 +66,17 @@ const RECENT_MS = 3000;
  * A new video, or the page moving to another address, starts a new reading.
  */
 export class PageWatcher {
-  private readonly agg = new Aggregator();
-  /** The page's stream requests, as the background passes them on from webRequest; read like the DevTools panel's. */
-  private readonly net = new NetworkModel();
+  /**
+   * The core's session, the same as the SegVue player's worker holds: the video's events, and the page's stream
+   * requests as the background passes them on from webRequest, read like the DevTools panel's.
+   */
+  private readonly session = new Session();
   private video: HTMLVideoElement | null = null;
   private watch: VideoWatch | null = null;
   private page = '';
   private origin = 0;
+  /** Wall-clock time the video's reading began, for a report. */
+  private startedWall: number | null = null;
   private goal: GoalChoice = 'auto';
   private last = '';
   private timers: Array<ReturnType<typeof setInterval>> = [];
@@ -85,6 +92,8 @@ export class PageWatcher {
   private lastCheckWall = -Infinity;
   /** The network watch the requests read belong to, from the background; a request of another one starts the reading over. */
   private netWatch: string | null = null;
+  /** The page session view open on this watch, if one is: where its views go, and its timer. */
+  private viewer: { send: (message: SessionToViewer) => void; timer: ReturnType<typeof setInterval> } | null = null;
   /** The requests that came lately, with when they came. */
   private recent: Array<{ request: NetRequest; came: number }> = [];
 
@@ -106,6 +115,9 @@ export class PageWatcher {
   /** Ends the watch for good: nothing more is read or sent. */
   stop(): void {
     this.stopped = true;
+    const viewer = this.viewer;
+    this.detachViewer();
+    viewer?.send({ type: 'ended' });
     this.unlisten?.();
     this.unlisten = null;
     this.recent = [];
@@ -132,11 +144,11 @@ export class PageWatcher {
     // browser said so; otherwise the last check that still saw the old address, so the new page's first requests
     // (its playlist above all) aren't lost, at the cost of perhaps a last request of the old page.
     if (page !== this.page) {
-      this.net.reset();
+      this.session.resetNetwork();
       if (this.page) {
         this.netSince = navigated ? wall : this.lastCheckWall;
         const again = this.recent.filter((x) => x.request.startedAt >= this.netSince).map((x) => x.request);
-        if (again.length) this.net.push(again);
+        if (again.length) this.session.addRequests(again);
       }
     }
     this.lastCheckWall = wall;
@@ -148,9 +160,10 @@ export class PageWatcher {
     this.video = video;
     if (!video) return;
     this.origin = this.host.now();
+    this.startedWall = wall;
     const now = () => this.host.now() - this.origin;
     const src = video.currentSrc || video.src || page;
-    this.agg.push([{ type: 'session', t: 0, url: page, protocol: /\.mpd(\?|$)/i.test(src) ? 'dash' : 'hls', engine: 'page' }]);
+    this.session.addEvents([{ type: 'session', t: 0, url: page, protocol: /\.mpd(\?|$)/i.test(src) ? 'dash' : 'hls', engine: 'page' }]);
     this.watch = new VideoWatch(video, {
       now,
       emit: (e) => this.pending.push(e),
@@ -185,7 +198,7 @@ export class PageWatcher {
   }
 
   private dropNetwork(): void {
-    this.net.reset();
+    this.session.resetNetwork();
     this.recent = [];
     this.netWatch = null;
   }
@@ -196,7 +209,59 @@ export class PageWatcher {
     const came = this.wall();
     this.recent = this.recent.filter((x) => came - x.came <= RECENT_MS);
     this.recent.push({ request, came });
-    this.net.push([request]);
+    this.session.addRequests([request]);
+  }
+
+  /**
+   * A report to share of what the watch read: the video's reading and, with a network watch on, the requests'; null
+   * once stopped. Addresses in it carry no query or fragment.
+   */
+  shareReport(): ShareReport | null {
+    if (this.stopped) return null;
+    return this.session.shareReport({
+      source: 'page',
+      engine: 'page',
+      choice: this.goal,
+      playback: this.video !== null,
+      network: this.netWatch !== null,
+      address: this.page ? reportPage(this.page) : null,
+      startedAt: this.video !== null ? this.startedWall : null,
+    });
+  }
+
+  /**
+   * A page session view opened on this watch: it gets everything once, then what changed, every VIEWER_MS, until the
+   * returned function is called. A newer view takes the place of an older one (the older is told the watch ended).
+   */
+  attachViewer(send: (message: SessionToViewer) => void): () => void {
+    if (this.stopped) {
+      send({ type: 'ended' });
+      return () => undefined;
+    }
+    const older = this.viewer;
+    this.detachViewer();
+    older?.send({ type: 'ended' });
+    this.session.resendViews();
+    const viewer = { send, timer: setInterval(() => this.sendViews(), VIEWER_MS) };
+    this.viewer = viewer;
+    this.sendViews();
+    return () => {
+      if (this.viewer === viewer) this.detachViewer();
+    };
+  }
+
+  private detachViewer(): void {
+    if (this.viewer) clearInterval(this.viewer.timer);
+    this.viewer = null;
+  }
+
+  private sendViews(): void {
+    const viewer = this.viewer;
+    if (!viewer || this.stopped) return;
+    this.flush();
+    viewer.send({ type: 'page', page: this.page ? reportPage(this.page) : '', video: this.video !== null, network: this.netWatch !== null, startedAt: this.video !== null ? this.startedWall : null });
+    viewer.send({ type: 'view', view: this.session.playerView() });
+    viewer.send({ type: 'net', view: this.session.networkView() });
   }
 
   /** The reading last sent, or null before the first. */
@@ -226,17 +291,16 @@ export class PageWatcher {
   }
 
   private network(): NetReport | null {
-    const snap = this.net.snapshot();
-    const s = snap.summary;
-    if (s.requestCount === 0) return null;
-    const e = evaluateNetwork(s, resolveNetworkGoal(this.goal, s.streamLive), snap.requests);
-    const report = netReport(s, e.verdict.state, e.verdict.findings);
+    const reading = this.session.readNetwork(this.goal);
+    if (reading.summary.requestCount === 0) return null;
+    const { verdict } = reading.evaluation;
+    const report = netReport(reading.summary, verdict.state, verdict.findings);
     return report && this.netWatch !== null ? { watch: this.netWatch, ...report } : report;
   }
 
   private flush(): void {
     if (!this.pending.length) return;
-    this.agg.push(this.pending);
+    this.session.addEvents(this.pending);
     this.pending = [];
   }
 
@@ -247,9 +311,8 @@ export class PageWatcher {
     let report: PageReport;
     if (!this.video) report = pageReport(this.page, null, 'waiting', []);
     else {
-      const s = this.agg.summary();
-      const e = evaluatePlayback(s, resolveGoal(this.goal, s.live));
-      report = pageReport(this.page, s, e.verdict.state, e.verdict.findings);
+      const { summary, evaluation } = this.session.readPlayer(this.goal);
+      report = pageReport(this.page, summary, evaluation.verdict.state, evaluation.verdict.findings);
     }
     report.network = this.network();
     const text = JSON.stringify(report);

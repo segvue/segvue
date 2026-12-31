@@ -39,13 +39,16 @@ test.describe('SegVue in Chromium', () => {
     // Nothing was measured, so the empty figures and charts stay out of the way.
     await expect(page.locator('.summary-panel')).toHaveCount(0);
     await expect(page.locator('#charts-panel')).toBeHidden();
-    // The evidence copies as text for a ticket.
+    // The report copies as text for a ticket: where it was observed, the address, the verdict, and no score.
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.getByRole('button', { name: 'Copy evidence' }).click();
+    await page.getByRole('button', { name: 'Copy report' }).click();
     await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain('SegVue report');
+    expect(copied).toContain("Observed in: SegVue's own player");
     expect(copied).toContain('404');
     expect(copied).toContain('/nothing/here.m3u8');
+    expect(copied).toContain('No overall score');
     expect(pageErrors).toEqual([]);
   });
 
@@ -550,7 +553,7 @@ test.describe('SegVue in Chromium', () => {
   test.describe('with the test site granted', () => {
     test.use({ hostAccess: true });
 
-    test("watches a site's own player and marks a stall on the toolbar badge", async ({ context, fixtureOrigin }) => {
+    test("watches a site's own player and marks a stall on the toolbar badge", async ({ context, fixtureOrigin, openPage }) => {
       const site = await context.newPage();
       await site.goto(`${fixtureOrigin}/page/watch.html`);
       await expect(site).toHaveTitle('ready', { timeout: 15_000 });
@@ -587,6 +590,24 @@ test.describe('SegVue in Chromium', () => {
       const { report, badge } = await read();
       expect(report?.figures?.stallCount).toBeGreaterThanOrEqual(1);
       expect(badge).toBe('!');
+
+      // The popup's Copy report: the page's watch gives a report of its reading, with no query in any address.
+      const shared = (await worker.evaluate(
+        (id) => (globalThis as unknown as { chrome: Chrome }).chrome.tabs.sendMessage(id, { type: 'segvue:pageReport' }, { frameId: 0 }),
+        tabId,
+      )) as { source: string; readings: Array<{ kind: string; findings: Array<{ id: string }> }> } | null;
+      expect(shared?.source).toBe('page');
+      expect(shared?.readings.map((r) => r.kind)).toEqual(['playback']);
+      expect(shared?.readings[0]?.findings.map((f) => f.id)).toContain('rebuffering');
+
+      // The page session view: the same reading, drawn from the views the page's watch sends over its port.
+      const view = await openPage(`page-session.html?tab=${tabId}`);
+      await expect(view.locator('.verdict .verdict-headline')).toBeVisible({ timeout: 10_000 });
+      await expect(view.locator('.session-address')).toHaveText(`${fixtureOrigin}/page/watch.html`);
+      await view.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      await view.getByRole('button', { name: 'Copy report' }).click();
+      const copied = await view.evaluate(() => navigator.clipboard.readText());
+      expect(copied).toContain("Observed in: the site's own player");
     });
 
     test("reads a site's stream requests once its sites may be seen, and stops on request", async ({ context, fixtureOrigin, openPage }) => {

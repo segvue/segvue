@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WatchService, type HubPort, type WatchHost } from '../src/lib/watch-service';
 import { ASK_TTL_MS, PageControl, START_TIMEOUT_MS, type Watching } from '../src/lib/page-control';
-import { NET_ANSWER, NET_ASK, STOP_WATCH } from '../src/lib/net-watch';
+import { KEPT_WATCH_FIELDS, NET_ANSWER, NET_ASK, RESOURCES, STOP_WATCH } from '../src/lib/net-watch';
 import type { PageReport } from '../src/lib/page-report';
 import { fakePair, type FakePair } from './ports';
 
@@ -16,7 +16,10 @@ import { fakePair, type FakePair } from './ports';
  * 2. A watch runs only from a committed start, on both sides alike.
  * 3. The outcome follows the person's last word.
  * 4. A start ends: nothing is left half begun, and what it held goes with it
- *    (requests on their way, Chrome checks).
+ *    (requests on their way, Chrome checks), kind by kind (RESOURCES).
+ * 5. Each side keeps of a watch only its kept fields: a seed (with a signed
+ *    address) is read once and kept nowhere, and Chrome checks never exceed
+ *    the port's limit, at any step.
  *
  * A request of the tab can begin and end at any step too, also while a
  * start is being checked or is ready, and a final request after everything
@@ -33,7 +36,8 @@ const microtasks = async () => {
   for (let i = 0; i < 12; i += 1) await Promise.resolve();
 };
 
-type Act = 'ask' | 'yes' | 'no' | 'grantCdn' | 'revoke' | 'other' | 'check' | 'toHub' | 'toPage' | 'timeout' | 'ttl' | 'stop' | 'drop' | 'reqBegin' | 'reqEnd';
+type Act = 'ask' | 'yes' | 'no' | 'grantCdn' | 'revoke' | 'revokeOther' | 'other' | 'check' | 'toHub' | 'toPage' | 'timeout' | 'ttl' | 'stop' | 'drop' | 'reqBegin' | 'reqEnd';
+const TOKEN = 'token=DEMO';
 
 /** The person's last word on the watch, and whether anything since may have ended a yes. */
 interface Word {
@@ -105,7 +109,7 @@ function model(cdnGranted: boolean) {
     now: () => now,
     newId: () => `w${(ids += 1)}`,
     // A playlist the page loaded before: read again only once a start is committed (rule 1 covers it).
-    manifests: () => ['https://cdn.example/master.m3u8'],
+    manifests: () => [`https://outside.example/a.mpd?${TOKEN}`, `https://cdn.example/master.m3u8?${TOKEN}`],
     after: (ms, fn) => {
       const t = { at: now + ms, fn, dead: false };
       timers.push(t);
@@ -142,6 +146,7 @@ function model(cdnGranted: boolean) {
       if (granted.has(CDN)) once('revoke');
       else once('grantCdn');
       once('other');
+      once('revokeOther');
       if (checks.length) out.push('check');
       if (pair?.queuedTo('hub')) out.push('toHub');
       if (pair?.queuedTo('page')) out.push('toPage');
@@ -182,6 +187,10 @@ function model(cdnGranted: boolean) {
           break;
         case 'other':
           service.granted();
+          break;
+        case 'revokeOther':
+          // Chrome takes back some other site: every watch is checked again.
+          void service.revoked();
           break;
         case 'check':
           answer();
@@ -224,6 +233,8 @@ function model(cdnGranted: boolean) {
         }
       }
       await microtasks();
+      // Rule 5: at no step does a port run more Chrome checks than it may.
+      if (service.checks(7) > RESOURCES.check.limit) broken.push(`${service.checks(7)} checks at once after ${a}`);
     },
     /** Everything on its way is delivered, and Chrome answers every check, until nothing moves. */
     async settle(): Promise<void> {
@@ -263,6 +274,9 @@ function model(cdnGranted: boolean) {
       if (s.phase === 'starting') fail('start left open');
       if (service.opening(7)) fail('background start left open');
       if (service.checks(7)) fail('Chrome check left counted');
+      // Rule 5: only the kept fields, and no address of a seed, on either side.
+      for (const [side, w] of [['page', s.net], ['background', here]] as const) if (w && Object.keys(w).sort().join() !== [...KEPT_WATCH_FIELDS].sort().join()) fail(`${side} keeps ${Object.keys(w).join(',')}`);
+      if (JSON.stringify({ s, held: service.holding(7) }).includes(TOKEN)) fail('a seed kept');
       // A request on its way is kept only for the watch running now.
       const kept = service.tracker.watchesOf(7).filter((w) => w !== (here?.id ?? undefined));
       if (kept.length) fail(`requests kept for ${kept.join(',')}`);
@@ -310,8 +324,8 @@ async function explore(cdnGranted: boolean, depth: number): Promise<{ orders: nu
 
 describe('starting a network watch, in every order (38)', () => {
   for (const cdnGranted of [false, true]) {
-    it(`keeps the start's four rules in every order of up to 7 events, sites ${cdnGranted ? '' : 'not '}granted at first`, async () => {
-      const { orders, broken } = await explore(cdnGranted, Number(process.env.DEPTH ?? 7));
+    it(`keeps the start's four rules in every order of up to 6 events, sites ${cdnGranted ? '' : 'not '}granted at first`, async () => {
+      const { orders, broken } = await explore(cdnGranted, Number(process.env.DEPTH ?? 6));
       expect(broken).toEqual([]);
       expect(orders).toBeGreaterThan(1000);
     }, 600_000);

@@ -5,11 +5,11 @@ import { initLanguage, t, type MessageKey } from '@/src/lib/i18n';
 import { Brand, Icon } from '@/src/components/Icon';
 import { LanguageMenu } from '@/src/components/LanguageMenu';
 import { playerUrl, removeRecent } from '@/src/lib/recent';
-import { netAnswer, netAsk, pageStatus, resumeWatch, scanTab, stopWatch, watchTab, type TabScan } from '@/src/lib/page-scan';
+import { netAnswer, netAsk, openPageSession, pageShareReport, pageStatus, resumeWatch, scanTab, stopWatch, watchTab, type TabScan } from '@/src/lib/page-scan';
 import type { NetPhase, PageStatus } from '@/src/lib/net-watch';
 import { sitePattern, type NetReport, type PageReport } from '@/src/lib/page-report';
 import { cardMode, viewOf, type StopResult } from '@/src/lib/tab-watch';
-import { chipKey, lineText } from '@/src/components/Verdict';
+import { chipKey, lineText, reportText } from '@/src/components/Verdict';
 import { formatBitrate, formatDuration, formatMs, formatPercent, formatResolution } from '@/src/lib/format';
 import { recentStreams } from '@/src/lib/settings';
 import { compareUrl } from '@/src/lib/saved-sessions';
@@ -179,6 +179,16 @@ function NetworkPart({ net, phase, origins, onAsk }: { net: NetReport | null | u
 function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] | null }) {
   // What came of the last press of "Stop watching this page" here.
   const [stopResult, setStopResult] = useState<StopResult | null>(null);
+  // What came of the last press of Copy report: copied, or nothing to copy.
+  const [copied, setCopied] = useState<'copied' | 'failed' | null>(null);
+  const copyReport = () =>
+    void pageShareReport(tab.id!)
+      .then((r) => (r ? navigator.clipboard.writeText(reportText(r)).then(() => 'copied' as const) : ('failed' as const)))
+      .catch(() => 'failed' as const)
+      .then((result) => {
+        setCopied(result);
+        setTimeout(() => setCopied(null), 2000);
+      });
   const { status: state, started, refresh, setStarted } = usePageWatch(tab);
   // The person stopped the watch on this page: it stays stopped until they start it again.
   const off = state ? state.stopped : null;
@@ -243,6 +253,16 @@ function PageWatchCard({ tab, origins }: { tab: Tab; origins: readonly string[] 
       )}
       {report && <NetworkPart net={report.network} phase={phase} origins={origins ?? []} onAsk={askNet} />}
       {report && <p class="page-watch-note muted">{t('popupWatchSince')}</p>}
+      {report && (report.video || report.network) && tab.id !== undefined && (
+        <p class="page-watch-actions">
+          <button type="button" class="link page-watch-copy" onClick={copyReport}>
+            {t(copied === 'copied' ? 'vCopied' : copied === 'failed' ? 'popupReportFailed' : 'vCopy')}
+          </button>
+          <button type="button" class="link page-watch-open" onClick={() => void openPageSession(tab.id!).then(() => window.close())}>
+            {t('popupOpenSession')}
+          </button>
+        </p>
+      )}
       {mode === 'stopFailed' && <p class="page-watch-note muted">{t('popupWatchStopFailed')}</p>}
       {off === false && tab.id !== undefined && (
         <button type="button" class="link page-watch-stop" onClick={stop}>

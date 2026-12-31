@@ -1,6 +1,6 @@
 import type { ReadonlySignal } from '@preact/signals';
 import type { CmcdProblem, NetworkSummary, RequestRow, StatKey } from '@segvue/core';
-import { assessNetwork, evaluateNetwork, groupNotes, resolveNetworkGoal, WATCH, WATCH_DEVTOOLS } from '@segvue/core';
+import { groupNotes, readNetwork, resolveNetworkGoal, WATCH, WATCH_DEVTOOLS } from '@segvue/core';
 import { memo } from '../lib/memo';
 import { goalSetting } from '../lib/settings';
 import { deliveryGroups, networkGroups } from '../lib/stat-items';
@@ -32,8 +32,7 @@ export const NetworkStats = memo(function NetworkStats({ summary, requests }: { 
   const s = summary.value;
   const choice = goalSetting.value.value;
   if (!s) return null;
-  const goal = resolveNetworkGoal(choice, s.streamLive);
-  const evaluation = evaluateNetwork(s, goal, requests.value);
+  const { goal, evaluation } = readNetwork(s, requests.value, choice);
   const { assessment } = evaluation;
   const groups = groupNotes(evaluation).map((g) => ({ headline: g.finding ? lineText(g.finding.headline) : null, level: g.finding?.level ?? null, notes: g.notes }));
   const watch = goal === 'general' ? WATCH_DEVTOOLS : WATCH[goal];
@@ -84,7 +83,7 @@ export const DeliveryStats = memo(function DeliveryStats({ summary }: { summary:
   const s = summary.value;
   const choice = goalSetting.value.value;
   if (!s?.delivery) return null;
-  const assessment = assessNetwork(s, resolveNetworkGoal(choice, s.streamLive));
+  const { assessment } = readNetwork(s, [], choice).evaluation;
   const notes = assessment.notes.filter((n) => DELIVERY_KEYS.has(n.key));
   return (
     <>
