@@ -3394,6 +3394,17 @@
       }
     }
   },
+  "rpElapsed": {
+    "message": "전체: $START$부터 마지막 판정이 끝날 때까지 $SPAN$(판정 사이 공백 포함)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      },
+      "span": {
+        "content": "$2"
+      }
+    }
+  },
   "rpPlayback": {
     "message": "재생: \"$GOAL$\" 기준으로 판정",
     "placeholders": {

@@ -1,7 +1,7 @@
 import type { ReadonlySignal } from '@preact/signals';
 import { memo } from '../lib/memo';
-import { classifyResponse, RESPONSE_TONE, type ManifestRow } from '@segvue/core';
-import { formatClock } from '../lib/format';
+import { classifyResponse, RESPONSE_TONE, type ManifestRow, type Observed } from '@segvue/core';
+import { formatClock, sinceStart } from '../lib/format';
 import { t } from '../lib/i18n';
 import { Icon } from './Icon';
 import { StatusPill } from './StatusPill';
@@ -9,6 +9,8 @@ import { UrlCell } from './UrlCell';
 
 interface Props {
   manifests: ReadonlySignal<ManifestRow[]>;
+  /** The window the requests cover: times show from its start. */
+  observed: ReadonlySignal<Observed | null>;
   selected: string | null;
   busy: boolean;
   onCheck(m: ManifestRow): void;
@@ -19,7 +21,7 @@ interface Props {
  * button. Fixed column widths keep it inside a narrow docked panel: only the
  * URL shrinks, and the Check button drops its label when space is short.
  */
-export const ManifestTable = memo(function ManifestTable({ manifests, selected, busy, onCheck }: Props) {
+export const ManifestTable = memo(function ManifestTable({ manifests, observed, selected, busy, onCheck }: Props) {
   const rows = [...manifests.value].reverse();
   return (
     <div class="scroll manifests-wrap">
@@ -45,7 +47,7 @@ export const ManifestTable = memo(function ManifestTable({ manifests, selected, 
         <tbody>
           {rows.map((m) => (
             <tr key={m.id} class={m.url === selected ? 'selected' : RESPONSE_TONE[classifyResponse(m)] !== 'ok' ? 'warn' : ''}>
-              <td class="time">{formatClock(m.t)}</td>
+              <td class="time">{formatClock(sinceStart(m.at, observed.value))}</td>
               <td class="type">
                 {m.kind === 'dashManifest' ? 'DASH' : 'HLS'}
                 {m.playlistType && <span class="sub">{t(m.playlistType === 'master' ? 'dtMaster' : 'dtMedia')}</span>}

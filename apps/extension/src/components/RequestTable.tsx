@@ -1,9 +1,9 @@
 import { useComputed, type ReadonlySignal } from '@preact/signals';
 import { memo } from '../lib/memo';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { RequestPhases, RequestRow } from '@segvue/core';
+import type { Observed, RequestPhases, RequestRow } from '@segvue/core';
 import { requestFailed } from '@segvue/core';
-import { formatBitrate, formatBytes, formatClock, formatMs, formatTimes } from '../lib/format';
+import { formatBitrate, formatBytes, formatClock, formatMs, formatTimes, sinceStart } from '../lib/format';
 import { t } from '../lib/i18n';
 import { fitColumns, TABLE_MIN_WIDTH } from '../lib/table-columns';
 import { visibleRange } from '../lib/virtual';
@@ -44,13 +44,15 @@ const ROW_HEIGHT = 36;
 
 interface Props {
   requests: ReadonlySignal<RequestRow[]>;
+  /** The window the requests cover: times show from its start. */
+  observed: ReadonlySignal<Observed | null>;
 }
 
 /**
  * Segment requests, newest first. All rows are kept (up to the model's
  * limit), but only those in view are drawn, so long sessions stay light.
  */
-export const RequestTable = memo(function RequestTable({ requests }: Props) {
+export const RequestTable = memo(function RequestTable({ requests, observed }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const head = useRef<HTMLTableSectionElement>(null);
   const [view, setView] = useState({ top: 0, height: 420, width: 1200 });
@@ -140,7 +142,7 @@ export const RequestTable = memo(function RequestTable({ requests }: Props) {
           )}
           {rows.slice(range.start, range.end).map((r) => (
             <tr key={r.id} class={requestFailed(r) || (r.headroom ?? 2) < 1 ? 'row warn' : 'row'}>
-              <td class="time">{formatClock(r.t)}</td>
+              <td class="time">{formatClock(sinceStart(r.at, observed.value))}</td>
               <UrlCell url={r.url} />
               <td>
                 <StatusPill status={r.status} cancelled={r.cancelled} />

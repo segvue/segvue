@@ -2,6 +2,7 @@ import type { Goal } from './diagnosis';
 import type { Inspection } from './inspect';
 import type { NetworkSummary } from './network';
 import type { Observed, Summary } from './types';
+import { elapsedOf } from './window';
 import { cutAddress, stripAbsolute } from './sanitize';
 import type { Place, Verdict, VerdictLine, VerdictState } from './verdict';
 
@@ -49,11 +50,12 @@ export interface ShareReport {
   /** The stream address (the player), the page address (a site's page), or null (DevTools before a manifest). */
   address: string | null;
   /**
-   * Wall-clock time (ms since 1970) the observation began, when known, and how long it covers: the earliest start and
-   * the longest window of the readings, never a clock read when the report is made.
+   * From the earliest start to the latest end of the readings whose start is known (wall-clock ms since 1970), gaps
+   * between them included, never a clock read when the report is made; null when no reading's start is known. Each
+   * reading's own window is in its `observed`.
    */
   startedAt: number | null;
-  spanMs: number | null;
+  elapsedMs: number | null;
   /** The player's reading, the requests' reading, or both (a site's page with its network watch on). */
   readings: ReportReading[];
   /** The manifest check of this session, by severity, with how many segments it downloaded and read; null when none was made. */
@@ -98,18 +100,18 @@ export function networkReading(summary: NetworkSummary, goal: Goal, verdict: Ver
 
 /**
  * A report from its parts; every address in it loses its query and fragment. When and how long comes from the
- * readings' own windows, so a report made later about an observation that ended says the same.
+ * readings' own windows, so a report made later about an observation that ended says the same, and the elapsed time
+ * takes in every reading whose start is known.
  */
 export function shareReport(parts: { source: ReportSource; engine: string; address: string | null; readings: ReportReading[]; inspection: Inspection | null }): ShareReport {
-  const windows = parts.readings.map((r) => r.observed).filter((o): o is Observed => o !== null);
-  const starts = windows.map((o) => o.startedAt).filter((t): t is number => t !== null);
+  const elapsed = elapsedOf(parts.readings.map((r) => r.observed));
   return {
     version: 1,
     source: parts.source,
     engine: parts.engine,
     address: reportAddress(parts.address),
-    startedAt: starts.length ? Math.min(...starts) : null,
-    spanMs: windows.length ? Math.max(...windows.map((o) => o.spanMs)) : null,
+    startedAt: elapsed?.startedAt ?? null,
+    elapsedMs: elapsed?.elapsedMs ?? null,
     readings: parts.readings,
     check: reportCheck(parts.inspection),
   };
