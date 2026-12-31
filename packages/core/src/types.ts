@@ -33,6 +33,19 @@ export interface SessionEvent {
   url: string;
   protocol: StreamProtocol;
   engine: string;
+  /** Wall-clock time (ms since 1970) of t = 0, when the host knows it: where the observation's window begins. */
+  wallStart?: number;
+}
+
+/**
+ * The window a reading covers: from the first thing observed to the last, measured by the session itself from the
+ * data it took in (never by the clock of whoever shows it), so it stops growing once nothing more comes in.
+ */
+export interface Observed {
+  /** Wall-clock time (ms since 1970) the observation began; null when the host gave none. */
+  startedAt: number | null;
+  /** From the first to the last thing observed. */
+  spanMs: number;
 }
 
 export interface LadderEvent {
@@ -626,6 +639,8 @@ export interface SegmentColumns {
  * since the last view are left out; the first view after a reset has them all.
  */
 export interface PlayerView {
+  /** The window the playback's reading covers, from the session (null before a playback). */
+  observed?: Observed | null;
   ladder?: Rendition[];
   currentLevel?: Partial<Record<MediaKind, number>>;
   log?: LogEntry[];

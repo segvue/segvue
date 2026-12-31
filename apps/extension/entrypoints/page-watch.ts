@@ -1,6 +1,7 @@
 import { GOAL_KEY, PageWatcher } from '@/src/lib/page-watch';
 import { PageControl, type PagePort, type Watching } from '@/src/lib/page-control';
-import { PAGE_PORT, PAGE_REPORT, SESSION_PORT, type SessionToViewer } from '@/src/lib/net-watch';
+import { PAGE_PORT, PAGE_REPORT, SESSION_PORT, type PageStatus, type SessionToViewer } from '@/src/lib/net-watch';
+import { outbound } from '@/src/lib/outbound';
 import { loadedManifests } from '@segvue/core';
 
 /**
@@ -66,7 +67,14 @@ export default defineUnlistedScript(() => {
     connect: () => {
       if (!browser.runtime?.id) return null;
       try {
-        return browser.runtime.connect({ name: PAGE_PORT }) as unknown as PagePort;
+        const port = browser.runtime.connect({ name: PAGE_PORT }) as unknown as PagePort;
+        // Every message to the background goes out as its channel allows (outbound.ts).
+        return {
+          postMessage: (message) => port.postMessage(outbound('background', message)),
+          disconnect: () => port.disconnect(),
+          onMessage: port.onMessage,
+          onDisconnect: port.onDisconnect,
+        } as PagePort;
       } catch {
         return null;
       }
@@ -90,7 +98,7 @@ export default defineUnlistedScript(() => {
     if (port.name !== SESSION_PORT || port.sender?.id !== browser.runtime.id || !port.sender?.url?.startsWith(viewerPage)) return;
     const post = (message: SessionToViewer) => {
       try {
-        port.postMessage(message);
+        port.postMessage(outbound('viewer', message));
       } catch {
         // The view page went away; its disconnect is on its way.
       }
@@ -107,11 +115,11 @@ export default defineUnlistedScript(() => {
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (sender.id !== browser.runtime.id || sender.tab) return false;
     if ((message as { type?: unknown } | null)?.type === PAGE_REPORT) {
-      sendResponse(watcher?.shareReport() ?? null);
+      sendResponse(outbound('popupReport', watcher?.shareReport() ?? null));
       return false;
     }
     const handled = c.handle(message);
-    if (handled) sendResponse(handled.answer);
+    if (handled) sendResponse(outbound('popupStatus', handled.answer as PageStatus | boolean | null));
     return false;
   });
 });

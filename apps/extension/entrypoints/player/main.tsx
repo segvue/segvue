@@ -302,14 +302,11 @@ function App() {
           <VerdictBanner
             verdict={judged.verdict}
             copyText={() => {
-              const startedAt = player.startedAt();
               const report = shareReport({
                 source: 'player',
                 engine: state.engineName.value,
                 address: active.url,
-                startedAt,
-                spanMs: startedAt !== null ? Date.now() - startedAt : null,
-                readings: [playbackReading(judged.s, judged.goal, judged.verdict)],
+                readings: [playbackReading(judged.s, judged.goal, judged.verdict, playback.observed.value)],
                 inspection: state.inspection.value,
               });
               return reportText(report, playerFigures(judged.s));

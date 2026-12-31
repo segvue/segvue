@@ -11,3 +11,8 @@ export function sameFields<T extends object>(a: T, b: T): boolean {
 export function sameRows(a: ReadonlyArray<{ id: number }>, b: ReadonlyArray<{ id: number }>): boolean {
   return a.length === b.length && a[0]?.id === b[0]?.id && a[a.length - 1]?.id === b[b.length - 1]?.id;
 }
+
+/** True when two observed windows (or their absence) are the same. */
+export function sameWindow(a: { startedAt: number | null; spanMs: number } | null, b: { startedAt: number | null; spanMs: number } | null): boolean {
+  return a === b || (a !== null && b !== null && a.startedAt === b.startedAt && a.spanMs === b.spanMs);
+}

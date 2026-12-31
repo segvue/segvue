@@ -1,6 +1,6 @@
 import { batch, computed, signal } from '@preact/signals';
-import type { ManifestRow, NetworkSummary, NetworkView, RequestRow } from '@segvue/core';
-import { sameFields } from '../lib/same';
+import type { ManifestRow, NetworkSummary, NetworkView, Observed, RequestRow } from '@segvue/core';
+import { sameFields, sameWindow } from '../lib/same';
 import { mergeNetworkViews } from '../lib/view-merge';
 
 /**
@@ -13,6 +13,8 @@ export class NetworkStore {
   readonly manifests = signal<ManifestRow[]>([]);
   readonly requests = signal<RequestRow[]>([]);
   readonly summary = signal<NetworkSummary | null>(null);
+  /** The window the requests cover, as the core's session measured it. */
+  readonly observed = signal<Observed | null>(null);
 
   readonly hasData = computed(() => (this.summary.value?.requestCount ?? 0) > 0);
 
@@ -29,6 +31,7 @@ export class NetworkStore {
       const next = nextRequests(this.requests.value, view);
       if (next !== this.requests.value) this.requests.value = next;
       if (!this.summary.value || !sameFields(this.summary.value, view.summary)) this.summary.value = view.summary;
+      if (view.observed !== undefined && !sameWindow(this.observed.value, view.observed)) this.observed.value = view.observed;
     });
   }
 
@@ -46,6 +49,7 @@ export class NetworkStore {
       this.manifests.value = [];
       this.requests.value = [];
       this.summary.value = null;
+      this.observed.value = null;
     });
   }
 }

@@ -1,6 +1,6 @@
 import { batch, computed, signal } from '@preact/signals';
-import { applyColumnsDelta, type LogEntry, type MediaKind, type PlayerView, type Rendition, type SampleColumns, type SegmentColumns, type Summary, type TimelineEntry, type TimelineStall, type WaterfallStep } from '@segvue/core';
-import { sameFields } from '../lib/same';
+import { applyColumnsDelta, type LogEntry, type MediaKind, type Observed, type PlayerView, type Rendition, type SampleColumns, type SegmentColumns, type Summary, type TimelineEntry, type TimelineStall, type WaterfallStep } from '@segvue/core';
+import { sameFields, sameWindow } from '../lib/same';
 import { mergePlayerViews } from '../lib/view-merge';
 
 // Fresh arrays each time: chart deltas are applied to them in place.
@@ -20,6 +20,8 @@ export class PlaybackStore {
   readonly log = signal<LogEntry[]>([]);
   readonly summary = signal<Summary | null>(null);
   readonly stalled = signal(false);
+  /** The window the playback's reading covers, as the core's session measured it. */
+  readonly observed = signal<Observed | null>(null);
   readonly timeline = signal<TimelineEntry[]>([]);
   readonly stalls = signal<TimelineStall[]>([]);
   readonly waterfall = signal<WaterfallStep[]>([]);
@@ -72,6 +74,7 @@ export class PlaybackStore {
       if (view.waterfall) this.waterfall.value = view.waterfall;
       if (!this.summary.value || !sameFields(this.summary.value, view.summary)) this.summary.value = view.summary;
       this.stalled.value = view.stalled;
+      if (view.observed !== undefined && !sameWindow(this.observed.value, view.observed)) this.observed.value = view.observed;
     });
   }
 
@@ -101,6 +104,7 @@ export class PlaybackStore {
       this.waterfall.value = [];
       this.summary.value = null;
       this.stalled.value = false;
+      this.observed.value = null;
     });
   }
 }
