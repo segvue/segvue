@@ -1,3 +1,4 @@
+import type { Observed } from '@segvue/core';
 import { uiLocale } from './i18n';
 
 type Formatters = ReturnType<typeof build>;
@@ -101,6 +102,11 @@ export function formatTimes(value: number | null | undefined): string {
 export function formatNumber1(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return DASH;
   return f().ratio1.format(value);
+}
+
+/** How far into the observed window something began: `at` and the window's start in wall-clock ms; 0 with no window. */
+export function sinceStart(at: number, observed: Observed | null): number {
+  return observed?.startedAt != null ? at - observed.startedAt : 0;
 }
 
 /** Session clock as m:ss.s */

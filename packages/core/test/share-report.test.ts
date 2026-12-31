@@ -41,10 +41,10 @@ describe('a report to share', () => {
     expect(text).not.toContain('SECRET');
     expect(text).not.toContain('#frag');
     expect(r.address).toBe('https://cdn.example/master.m3u8');
-    expect([r.startedAt, r.spanMs]).toEqual([5, 10]);
+    expect([r.startedAt, r.elapsedMs]).toEqual([5, 10]);
     expect(r.readings[0]).toMatchObject({ kind: 'playback', goal: 'vod', state: 'bad', basis: { segments: 4, stalls: 1 } });
     expect(r.readings[0]!.findings[0]).toMatchObject({ suspects: ['cdn'], cleared: ['player'], actions: ['tryA'], evidence: [{ text: 'https://cdn.example/a/seg-1.ts' }] });
-    expect(Object.keys(r).sort()).toEqual(['address', 'check', 'engine', 'readings', 'source', 'spanMs', 'startedAt', 'version']);
+    expect(Object.keys(r).sort()).toEqual(['address', 'check', 'elapsedMs', 'engine', 'readings', 'source', 'startedAt', 'version']);
     expect(text).not.toMatch(/score/i);
   });
 
@@ -62,12 +62,12 @@ describe('a report to share', () => {
     s.addRequests([req(`https://cdn.example/l.m3u8?${TOKEN}`), req('https://cdn.example/1.ts', { startedAt: 1_002_000 })]);
     const both = s.shareReport({ source: 'page', engine: 'page', choice: 'auto', playback: true, network: true, address: 'https://site.example/watch' });
     expect(both.readings.map((r) => r.kind)).toEqual(['playback', 'network']);
-    // The earliest start and the longest window of the two readings, each as the session measured it.
-    expect([both.address, both.startedAt, both.spanMs]).toEqual(['https://site.example/watch', 77, 4000]);
+    // From the earliest start to the latest end of the two readings, the gap between them included.
+    expect([both.address, both.startedAt, both.elapsedMs]).toEqual(['https://site.example/watch', 77, 1_002_100 - 77]);
     expect(both.readings.map((r) => r.observed)).toEqual([{ startedAt: 77, spanMs: 4000 }, { startedAt: 1_000_000, spanMs: 2100 }]);
     const net = s.shareReport({ source: 'devtools', engine: 'devtools', choice: 'auto', playback: false, network: true, address: null });
     expect(net.readings.map((r) => r.kind)).toEqual(['network']);
-    expect([net.startedAt, net.spanMs]).toEqual([1_000_000, 2100]);
+    expect([net.startedAt, net.elapsedMs]).toEqual([1_000_000, 2100]);
     const player = s.shareReport({ source: 'player', engine: 'hls.js', choice: 'auto', playback: true, network: false });
     expect(player.address).toBe('https://cdn.example/l.m3u8');
     expect(JSON.stringify([both, net, player])).not.toContain('SECRET');
@@ -81,8 +81,8 @@ describe('the window a report covers (41.2)', () => {
     const one = s.shareReport({ source: 'page', engine: 'page', choice: 'auto', playback: true, network: false });
     // Time passes and nothing more comes in (the page closed): the same window, whatever the clock says.
     const two = s.shareReport({ source: 'page', engine: 'page', choice: 'auto', playback: true, network: false });
-    expect([one.startedAt, one.spanMs, one.readings[0]!.basis]).toEqual([1_000, 7_800, { segments: 0, stalls: 0 }]);
-    expect([two.startedAt, two.spanMs, two.readings[0]!.basis]).toEqual([one.startedAt, one.spanMs, one.readings[0]!.basis]);
+    expect([one.startedAt, one.elapsedMs, one.readings[0]!.basis]).toEqual([1_000, 7_800, { segments: 0, stalls: 0 }]);
+    expect([two.startedAt, two.elapsedMs, two.readings[0]!.basis]).toEqual([one.startedAt, one.elapsedMs, one.readings[0]!.basis]);
     // The views carry the same window to whoever draws them.
     expect(s.playerView().observed).toEqual({ startedAt: 1_000, spanMs: 7_800 });
     s.addRequests([req('https://cdn.example/1.ts')]);

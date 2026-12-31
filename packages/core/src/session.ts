@@ -164,7 +164,8 @@ export class Session {
   }
 
   requestsCsv(fullUrls?: boolean): ExportFile {
-    return networkRequestsCsv(this.network.snapshot().requests, fullUrls);
+    const { requests, observed } = this.network.snapshot();
+    return networkRequestsCsv(requests, observed?.startedAt ?? null, fullUrls);
   }
 
   /**

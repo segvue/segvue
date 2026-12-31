@@ -1269,6 +1269,7 @@ MESSAGES = {
     "rpAddress": ("Address (query and fragment left out): $URL$", "주소(쿼리와 프래그먼트 제외): $URL$", "アドレス(クエリとフラグメントを除く): $URL$", {"url": 1}),
     "rpSpan": ("Observed from $START$, over $SPAN$", "관측 시작 $START$, 관측 길이 $SPAN$", "観測開始 $START$、観測時間 $SPAN$", {"start": 1, "span": 2}),
     "rpSpanOnly": ("Observed over $SPAN$", "관측 길이 $SPAN$", "観測時間 $SPAN$", {"span": 1}),
+    "rpElapsed": ("All readings: from $START$, $SPAN$ to the last one's end, gaps between them included", "전체: $START$부터 마지막 판정이 끝날 때까지 $SPAN$(판정 사이 공백 포함)", "全体: $START$から最後の判定の終わりまで$SPAN$(判定の間の空白を含む)", {"start": 1, "span": 2}),
     "rpPlayback": ("Playback, read for the $GOAL$ goal", "재생: \"$GOAL$\" 기준으로 판정", "再生:「$GOAL$」の基準で判定", {"goal": 1}),
     "rpNetwork": ("Stream requests, read for the $GOAL$ goal", "스트림 요청: \"$GOAL$\" 기준으로 판정", "ストリーム要求:「$GOAL$」の基準で判定", {"goal": 1}),
     "rpBasisPlayback": ("Read from $SEGMENTS$ segments and $STALLS$ stalls", "근거: 세그먼트 $SEGMENTS$개, 끊김 $STALLS$회", "根拠: セグメント$SEGMENTS$件、停止$STALLS$回", {"segments": 1, "stalls": 2}),

@@ -122,3 +122,4 @@ export { carryQuery, playlistKey, tokenExpiry, type TokenExpiry } from './token'
 export { LiveTracker, STALL_FACTOR, type LiveChange, type LiveFigures } from './live-tracker';
 export * from './verdict';
 export * from './capture';
+export { elapsedOf, observedOf, widen, type Span } from './window';

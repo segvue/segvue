@@ -1,5 +1,6 @@
 import { MpdParseCache } from './mpd-cache';
 import type { Observed } from './types';
+import { observedOf, widen, type Span } from './window';
 import { LiveTracker, type LiveFigures } from './live-tracker';
 import { dashLiveWindows, DashTimeNumbering } from './dash-live';
 import { playlistKey } from './token';
@@ -63,8 +64,8 @@ export interface NetRequest {
 export interface RequestRow {
   /** Stable id for list keys. */
   id: number;
-  /** Milliseconds since the first request seen. */
-  t: number;
+  /** When the request began, wall-clock ms (since 1970); shown against the window's start. */
+  at: number;
   kind: RequestKind;
   url: string;
   status: number;
@@ -98,7 +99,8 @@ export interface RequestRow {
 export interface ManifestRow {
   /** Stable id for list keys. */
   id: number;
-  t: number;
+  /** When the request began, wall-clock ms (since 1970). */
+  at: number;
   kind: 'hlsManifest' | 'dashManifest';
   url: string;
   status: number;
@@ -165,7 +167,8 @@ interface Rendition {
 }
 
 export interface NetworkSnapshot {
-  origin: number | null;
+  /** The window the requests cover; null before any. */
+  observed: Observed | null;
   manifests: ManifestRow[];
   requests: RequestRow[];
   summary: NetworkSummary;
@@ -262,9 +265,8 @@ export interface NetworkModelOptions {
 }
 
 export class NetworkModel {
-  private origin: number | null = null;
-  /** The latest end of a request, ms from `origin`: where the observed window ends. */
-  private lastEnd = 0;
+  /** The earliest start and latest end of the requests taken in, whatever order they arrived in. */
+  private span: Span | null = null;
   private manifests = new RingBuffer<ManifestRow>(MAX_MANIFESTS);
   private requests: RingBuffer<RequestRow>;
   private manifestVersion = 0;
@@ -389,9 +391,8 @@ export class NetworkModel {
       else this.indexMpd(e.url, e.content, null);
       return;
     }
-    if (this.origin === null) this.origin = e.startedAt;
-    const t = e.startedAt - this.origin;
-    this.lastEnd = Math.max(this.lastEnd, t + Math.max(0, e.time));
+    const t = e.startedAt;
+    this.span = widen(this.span, t, t + Math.max(0, e.time));
     this.requestCount += 1;
     const answer = classifyResponse(e);
     const failed = answer === 'failed';
@@ -435,7 +436,7 @@ export class NetworkModel {
         fromCache,
         ...(live && !noMedia ? { livePlaylist: { maxAge: maxAgeOf(headers), targetDuration: live.targetDuration } } : {}),
       });
-      this.manifests.push({ id: ++this.seq, t, kind, url: e.url, status: e.status, ...(answer === 'cancelled' ? { cancelled: true as const } : {}), bytes, playlistType });
+      this.manifests.push({ id: ++this.seq, at: t, kind, url: e.url, status: e.status, ...(answer === 'cancelled' ? { cancelled: true as const } : {}), bytes, playlistType });
       this.manifestVersion += 1;
       return;
     }
@@ -467,7 +468,7 @@ export class NetworkModel {
 
     this.requests.push({
       id: ++this.seq,
-      t,
+      at: t,
       kind,
       url: e.url,
       status: e.status,
@@ -596,7 +597,7 @@ export class NetworkModel {
     }
     const live = !parsed.endList && parsed.playlistType?.toUpperCase() !== 'VOD' ? { targetDuration: parsed.targetDuration } : null;
     this.noteLive(live !== null);
-    // Requests arrive in start order; a cached copy says nothing about the server, so it's left out by the caller's t.
+    // Loads may arrive in any order (the tracker drops a load older than the newest it has); a cached copy says nothing about the server, so it's left out by the caller's t.
     if (live && t !== null && parsed.segments.length) {
       this.live.observe(t, playlistKey(url), parsed.mediaSequence, parsed.mediaSequence + parsed.segments.length - 1, parsed.targetDuration);
     }
@@ -669,16 +670,16 @@ export class NetworkModel {
 
   snapshot(): NetworkSnapshot {
     return {
-      origin: this.origin,
+      observed: this.observed,
       manifests: this.manifests.toArray(),
       requests: this.requests.toArray(),
       summary: this.summary(),
     };
   }
 
-  /** The window the requests cover, from the first seen (wall clock) to the latest end; null before any. */
+  /** The window the requests cover, from the earliest start (wall clock) to the latest end; null before any. */
   get observed(): Observed | null {
-    return this.origin === null ? null : { startedAt: this.origin, spanMs: this.lastEnd };
+    return observedOf(this.span);
   }
 
   /** Counters to pass back to view() as what was sent. */

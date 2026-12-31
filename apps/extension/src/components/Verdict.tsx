@@ -64,19 +64,25 @@ const SOURCE_LINE = (r: ShareReport): string => (r.source === 'player' ? t('rpSo
 
 const readingTitle = (r: ReportReading): string => t(r.kind === 'playback' ? 'rpPlayback' : 'rpNetwork', t(GOAL_LABEL[r.goal]));
 
+/** The window a reading covers, as its own line: when it began and over how long, or how long only when its start isn't known. */
+const windowLine = (r: ReportReading): string[] =>
+  r.observed === null ? [] : [r.observed.startedAt !== null ? t('rpSpan', [new Date(r.observed.startedAt).toISOString(), formatDuration(r.observed.spanMs)]) : t('rpSpanOnly', formatDuration(r.observed.spanMs))];
+
 const basisLine = (r: ReportReading): string =>
   r.kind === 'playback' ? t('rpBasisPlayback', [formatInt(r.basis.segments), formatInt(r.basis.stalls ?? 0)]) : t('rpBasisNetwork', [formatInt(r.basis.requests ?? 0), formatInt(r.basis.segments)]);
 
 /**
- * A report as plain text to share (a ticket, a chat): where it was observed and over how much, each verdict with the
+ * A report as plain text to share (a ticket, a chat): where it was observed, each verdict with the window it covers, the
  * goal it was read against and the evidence it rests on, the manifest check, and `figures` (a line of key figures, when
  * the page has one). No address in it keeps its query or fragment, and it gives no overall score.
  */
 export function reportText(r: ShareReport, figures?: string): string {
   const lines = [`${t('rpTitle')} · ${new Date().toISOString()}`, SOURCE_LINE(r)];
   if (r.address) lines.push(t('rpAddress', r.address));
-  if (r.spanMs !== null) lines.push(r.startedAt !== null ? t('rpSpan', [new Date(r.startedAt).toISOString(), formatDuration(r.spanMs)]) : t('rpSpanOnly', formatDuration(r.spanMs)));
-  for (const reading of r.readings) lines.push('', `## ${readingTitle(reading)}`, basisLine(reading), '', ...findingsText(reading, false));
+  // With one reading its own window says it all; with more, the time from the first start to the last end comes first.
+  const placed = r.readings.filter((reading) => reading.observed?.startedAt != null).length;
+  if (placed > 1 && r.startedAt !== null && r.elapsedMs !== null) lines.push(t('rpElapsed', [new Date(r.startedAt).toISOString(), formatDuration(r.elapsedMs)]));
+  for (const reading of r.readings) lines.push('', `## ${readingTitle(reading)}`, ...windowLine(reading), basisLine(reading), '', ...findingsText(reading, false));
   if (figures) lines.push(figures, '');
   lines.push(
     r.check

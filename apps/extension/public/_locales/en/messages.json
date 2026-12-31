@@ -3394,6 +3394,17 @@
       }
     }
   },
+  "rpElapsed": {
+    "message": "All readings: from $START$, $SPAN$ to the last one's end, gaps between them included",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      },
+      "span": {
+        "content": "$2"
+      }
+    }
+  },
   "rpPlayback": {
     "message": "Playback, read for the $GOAL$ goal",
     "placeholders": {

@@ -38,13 +38,14 @@ export interface SessionEvent {
 }
 
 /**
- * The window a reading covers: from the first thing observed to the last, measured by the session itself from the
- * data it took in (never by the clock of whoever shows it), so it stops growing once nothing more comes in.
+ * The window a reading covers: from the earliest start of anything observed to the latest end, measured by the session
+ * itself from the data it took in (never by the clock of whoever shows it, nor by the order things arrived in), so it
+ * stops growing once nothing more comes in and is the same however requests made side by side finish.
  */
 export interface Observed {
   /** Wall-clock time (ms since 1970) the observation began; null when the host gave none. */
   startedAt: number | null;
-  /** From the first to the last thing observed. */
+  /** From the earliest start to the latest end observed. */
   spanMs: number;
 }
 

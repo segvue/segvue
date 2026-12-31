@@ -2,7 +2,10 @@
  * How a live playlist moves from one load to the next: its newest segment
  * stops changing (stalled), segments leave the window before a load sees them
  * (skipped), or the numbering starts again (reset). Works on media sequence
- * numbers, so it needs no clock of the server's.
+ * numbers, so it needs no clock of the server's. Loads made side by side may
+ * arrive in any order: a load that began before the newest one seen of the
+ * same playlist is out of date and is dropped, so it can't read as a reset or
+ * a stall.
  */
 
 /** A playlist whose newest segment stays the same this many target durations is stalled. */
@@ -44,12 +47,14 @@ export class LiveTracker {
   private resets = 0;
 
   /**
-   * One load of a live playlist: `first` is its media sequence, `last` the
-   * sequence of its newest segment, `targetDuration` in seconds.
+   * One load of a live playlist, begun at `t` (ms, any fixed origin): `first`
+   * is its media sequence, `last` the sequence of its newest segment,
+   * `targetDuration` in seconds.
    */
   observe(t: number, key: string, first: number, last: number, targetDuration: number | null): LiveChange[] {
     if (!Number.isFinite(first) || !Number.isFinite(last) || last < first) return [];
     const prev = this.lists.get(key);
+    if (prev && t < prev.t) return [];
     const target = targetDuration !== null && targetDuration > 0 ? targetDuration * 1000 : null;
     const out: LiveChange[] = [];
     if (!prev) {

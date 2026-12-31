@@ -198,9 +198,9 @@ export function buildExport(kind: ExportKind, snapshot: Snapshot, meta: ExportMe
   return { kind, mime: 'application/json', suffix: 'session.json', text: JSON.stringify(meta.fullUrls ? doc : withoutQueries(doc), null, 2) + '\n' };
 }
 
-/** CSV of the DevTools panel's stream requests. */
+/** CSV of the DevTools panel's stream requests; t_ms counts from `startedAt`, the start of the window they cover. */
 export function networkRequestsCsv(rows: ReadonlyArray<{
-  t: number;
+  at: number;
   kind: string;
   url: string;
   status: number;
@@ -212,7 +212,8 @@ export function networkRequestsCsv(rows: ReadonlyArray<{
   headroom: number | null;
   cache?: string;
   http?: string;
-}>, fullUrls = false): ExportFile {
+}>, startedAt: number | null, fullUrls = false): ExportFile {
+  const base = startedAt ?? (rows.length ? Math.min(...rows.map((r) => r.at)) : 0);
   return {
     kind: 'segmentsCsv',
     mime: 'text/csv',
@@ -220,7 +221,7 @@ export function networkRequestsCsv(rows: ReadonlyArray<{
     text: toCsv(
       ['t_ms', 'kind', 'status', 'bytes', 'ttfb_ms', 'download_ms', 'throughput_bps', 'duration_s', 'headroom', 'cdn_cache', 'http', 'url'],
       rows.map((r) => [
-        round(r.t, 1),
+        round(r.at - base, 1),
         r.kind,
         r.status,
         r.bytes,
