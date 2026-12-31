@@ -55,7 +55,7 @@ describe('Session', () => {
     const s = new Session();
     s.addEvents([start('https://a/1.m3u8')]);
     s.checkDone(s.checkBegins(), inspection('https://a/1.m3u8'));
-    expect(s.addEvents([{ type: 'stall', t: 1 } as RawEvent])).toBe(false);
+    expect(s.addEvents([{ type: 'track', t: 1, phase: 'list', kind: 'audio', count: 2 }])).toBe(false);
     s.addRequests([req('https://a/1.m3u8')]);
     expect(s.inspection?.url).toBe('https://a/1.m3u8');
   });
