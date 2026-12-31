@@ -1,5 +1,5 @@
 import type { ReadonlySignal, Signal } from '@preact/signals';
-import type { Inspection, ManifestRow, NetworkSummary, RequestRow } from '@segvue/core';
+import type { Inspection, ManifestRow, NetworkSummary, Observed, RequestRow } from '@segvue/core';
 import { networkReading, readNetwork, requestFailed, requestSlow, shareReport } from '@segvue/core';
 import { formatBitrate, formatDuration, formatInt, formatPercent, formatTimes } from '../lib/format';
 import { t } from '../lib/i18n';
@@ -49,6 +49,8 @@ interface Props {
   filter: Signal<RequestFilter>;
   /** The manifest check last made in the panel, for the report. */
   inspection: ReadonlySignal<Inspection | null>;
+  /** The window the requests cover, as the core's session measured it, for the report. */
+  observed: ReadonlySignal<Observed | null>;
   onFigures: () => void;
   onRequests: () => void;
   onManifests: () => void;
@@ -58,7 +60,7 @@ interface Props {
  * The panel's verdict over the tab's requests, with four delivery figures
  * under it: the first byte's tail, edge cache hits, headroom and throughput.
  */
-export const NetworkVerdict = memo(function NetworkVerdict({ summary, requests, manifests, filter, inspection, onFigures, onRequests, onManifests }: Props) {
+export const NetworkVerdict = memo(function NetworkVerdict({ summary, requests, manifests, filter, inspection, observed, onFigures, onRequests, onManifests }: Props) {
   const s = summary.value;
   if (!s) return null;
   const { goal, evaluation } = readNetwork(s, requests.value, goalSetting.value.value);
@@ -67,15 +69,11 @@ export const NetworkVerdict = memo(function NetworkVerdict({ summary, requests, 
   const d = s.delivery;
   const target = findingTarget(verdict.findings[0]?.id, requests.value, manifests.value);
   const copy = () => {
-    const rows = requests.value;
     const report = shareReport({
       source: 'devtools',
       engine: 'devtools',
       address: manifests.value[0]?.url ?? null,
-      startedAt: null,
-      // Request times count from the first request seen.
-      spanMs: rows.length ? Math.max(...rows.map((r) => r.t + r.queuedMs + r.downloadMs)) : null,
-      readings: [networkReading(s, goal, verdict)],
+      readings: [networkReading(s, goal, verdict, observed.value)],
       inspection: inspection.value,
     });
     return reportText(

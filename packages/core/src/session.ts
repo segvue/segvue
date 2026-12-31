@@ -4,7 +4,7 @@ import { evaluateNetwork, evaluatePlayback, type Evaluation } from './evaluate';
 import { buildExport, networkRequestsCsv, type ExportFile, type ExportKind, type ExportMeta } from './export';
 import type { Inspection } from './inspect';
 import { NetworkModel, type NetRequest, type NetworkSent, type NetworkSummary, type NetworkView } from './network';
-import type { PlayerView, RawEvent, Summary, ViewSent } from './types';
+import type { Observed, PlayerView, RawEvent, Summary, ViewSent } from './types';
 import type { VerdictRequest } from './verdict';
 import { networkReading, playbackReading, shareReport, type ReportReading, type ReportSource, type ShareReport } from './share-report';
 
@@ -53,8 +53,8 @@ export class Session {
   /** Moves on with every new reading and every new check; a check is taken only under the number it began with. */
   private generation = 0;
   private playerSent: ViewSent | null = null;
-  /** The playback's address and the time of its latest event (ms from its start), for a report. */
-  private playback: { url: string; lastT: number } | null = null;
+  /** The playback's address, when it began (wall clock, when the host said) and its latest event (ms from its start). */
+  private playback: { url: string; wallStart: number | null; lastT: number } | null = null;
   private networkSent: NetworkSent | null = null;
 
   constructor(options: AggregatorOptions = {}) {
@@ -66,7 +66,7 @@ export class Session {
   addEvents(events: readonly RawEvent[]): boolean {
     this.player.push(events);
     for (const e of events) {
-      if (e.type === 'session') this.playback = { url: e.url, lastT: e.t };
+      if (e.type === 'session') this.playback = { url: e.url, wallStart: e.wallStart ?? null, lastT: e.t };
       else if (this.playback && e.t > this.playback.lastT) this.playback.lastT = e.t;
     }
     if (!events.some((e) => e.type === 'session')) return false;
@@ -133,7 +133,17 @@ export class Session {
   playerView(): PlayerView {
     const view = this.player.view(this.playerSent);
     this.playerSent = this.player.partVersions;
-    return view;
+    return { ...view, observed: this.observedPlayback() };
+  }
+
+  /** The window the playback's reading covers: from its start to its latest event. Null before a playback. */
+  observedPlayback(): Observed | null {
+    return this.playback ? { startedAt: this.playback.wallStart, spanMs: this.playback.lastT } : null;
+  }
+
+  /** The window the requests cover. Null before any request. */
+  observedNetwork(): Observed | null {
+    return this.network.observed;
   }
 
   /** The next views carry everything again (a new viewer, which holds nothing yet). */
@@ -146,7 +156,7 @@ export class Session {
   networkView(): NetworkView {
     const view = this.network.view(this.networkSent);
     this.networkSent = this.network.sent;
-    return view;
+    return { ...view, observed: this.network.observed };
   }
 
   exportFile(kind: ExportKind, meta: ExportMeta): ExportFile {
@@ -159,31 +169,23 @@ export class Session {
 
   /**
    * A report to share of what this session read: `playback` and `network` say which readings go in (a reading with
-   * nothing to read is left out). `startedAt` is when the playback began, wall clock, when the caller knows it.
+   * nothing to read is left out). Each reading carries the window it covers, as this session measured it.
    */
-  shareReport(about: { source: ReportSource; engine: string; choice: GoalChoice; playback: boolean; network: boolean; address?: string | null; startedAt?: number | null }): ShareReport {
+  shareReport(about: { source: ReportSource; engine: string; choice: GoalChoice; playback: boolean; network: boolean; address?: string | null }): ShareReport {
     const readings: ReportReading[] = [];
-    let startedAt = about.startedAt ?? null;
-    let spanMs: number | null = null;
     if (about.playback && this.playback) {
       const { summary, goal, evaluation } = this.readPlayer(about.choice);
-      readings.push(playbackReading(summary, goal, evaluation.verdict));
-      spanMs = this.playback.lastT;
+      readings.push(playbackReading(summary, goal, evaluation.verdict, this.observedPlayback()));
     }
     if (about.network) {
-      const { summary, requests, origin } = this.network.snapshot();
+      const { summary, requests } = this.network.snapshot();
       if (summary.requestCount > 0) {
         const { goal, evaluation } = readNetwork(summary, requests, about.choice);
-        readings.push(networkReading(summary, goal, evaluation.verdict));
-        // The requests kept are the newest; their first is no later than the first of those kept, so the span reads from the first seen.
-        if (spanMs === null && origin !== null && requests.length) {
-          startedAt ??= origin;
-          spanMs = Math.max(...requests.map((r) => r.t + r.queuedMs + r.downloadMs));
-        }
+        readings.push(networkReading(summary, goal, evaluation.verdict, this.network.observed));
       }
     }
     const address = about.address !== undefined ? about.address : (this.playback?.url ?? null);
-    return shareReport({ source: about.source, engine: about.engine, address, startedAt, spanMs, readings, inspection: this.checked });
+    return shareReport({ source: about.source, engine: about.engine, address, readings, inspection: this.checked });
   }
 
   private newReading(): void {

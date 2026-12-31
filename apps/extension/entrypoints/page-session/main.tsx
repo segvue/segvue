@@ -31,7 +31,7 @@ const tabId = Number(new URLSearchParams(location.search).get('tab'));
 
 type Link = 'connecting' | 'open' | 'ended';
 const link = signal<Link>('connecting');
-const page = signal<{ page: string; video: boolean; network: boolean; startedAt: number | null } | null>(null);
+const page = signal<{ page: string; video: boolean; network: boolean } | null>(null);
 const playback = new PlaybackStore();
 const network = new NetworkStore();
 const noEngine = signal('');
@@ -80,15 +80,15 @@ function App() {
   const copy = () => {
     const now = page.value;
     const readings: ReportReading[] = [];
-    if (judged) readings.push(playbackReading(judged.s, judged.goal, judged.verdict));
+    if (judged) readings.push(playbackReading(judged.s, judged.goal, judged.verdict, playback.observed.value));
     const ns = network.summary.value;
     if (now?.network && ns && ns.requestCount > 0) {
       const { goal, evaluation } = readNetwork(ns, network.requests.value, goalSetting.value.value);
-      readings.push(networkReading(ns, goal, evaluation.verdict));
+      readings.push(networkReading(ns, goal, evaluation.verdict, network.observed.value));
     }
-    const startedAt = now?.startedAt ?? null;
+    // When and how long come from the windows the page's session measured, so a copy after the watch ended says the same.
     return reportText(
-      shareReport({ source: 'page', engine: 'page', address: now?.page || null, startedAt, spanMs: startedAt !== null ? Date.now() - startedAt : null, readings, inspection: null }),
+      shareReport({ source: 'page', engine: 'page', address: now?.page || null, readings, inspection: null }),
       judged ? playerFigures(judged.s) : undefined,
     );
   };
@@ -130,7 +130,7 @@ function App() {
       {netOn && (
         <>
           <ErrorBoundary>
-            <NetworkVerdict summary={network.summary} requests={network.requests} manifests={network.manifests} filter={filter} inspection={inspection} onFigures={() => undefined} onRequests={() => undefined} onManifests={() => undefined} />
+            <NetworkVerdict summary={network.summary} requests={network.requests} manifests={network.manifests} filter={filter} inspection={inspection} observed={network.observed} onFigures={() => undefined} onRequests={() => undefined} onManifests={() => undefined} />
           </ErrorBoundary>
           <div class="panel">
             <h2>{t('psRequests')}</h2>

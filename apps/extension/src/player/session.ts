@@ -106,7 +106,7 @@ export class Session {
   now = (): number => performance.now() - this.perfOrigin;
 
   async start(): Promise<void> {
-    this.emit({ type: 'session', t: 0, url: this.url, protocol: this.protocol, engine: '' });
+    this.emit({ type: 'session', t: 0, url: this.url, protocol: this.protocol, engine: '', wallStart: this.wallOrigin });
     this.probeCors('manifest', this.url);
     this.watch.start();
     this.timers.push(window.setInterval(() => this.flush(), FLUSH_MS));

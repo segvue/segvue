@@ -4,6 +4,7 @@ import type { NetworkView, PlayerView } from '@segvue/core';
 export function mergePlayerViews(prev: PlayerView | null, next: PlayerView): PlayerView {
   if (!prev) return next;
   const out: PlayerView = { ...prev, summary: next.summary, stalled: next.stalled };
+  if (next.observed !== undefined) out.observed = next.observed;
   if (next.ladder) out.ladder = next.ladder;
   if (next.currentLevel) out.currentLevel = next.currentLevel;
   if (next.log) out.log = next.log;
@@ -27,5 +28,6 @@ export function mergeNetworkViews(prev: NetworkView | null, next: NetworkView): 
     firstRequestId: next.firstRequestId,
     manifests: next.manifests ?? prev.manifests,
     summary: next.summary,
+    ...(next.observed !== undefined ? { observed: next.observed } : prev.observed !== undefined ? { observed: prev.observed } : {}),
   };
 }

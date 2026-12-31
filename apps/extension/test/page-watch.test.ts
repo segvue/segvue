@@ -127,7 +127,9 @@ describe('the page watch with stream requests', () => {
     const first: SessionToViewer[] = [];
     const detach = w.attachViewer((m) => first.push(m));
     expect(first.map((m) => m.type)).toEqual(['page', 'view', 'net']);
-    expect(first[0]).toMatchObject({ page: 'https://site.example/watch', video: true, network: true, startedAt: 1_000_000 });
+    expect(first[0]).toMatchObject({ page: 'https://site.example/watch', video: true, network: true });
+    // The window the reading covers comes with the view, as the page's session measured it.
+    expect((first[1] as { view: { observed: unknown } }).view.observed).toEqual({ startedAt: 1_000_000, spanMs: expect.any(Number) });
     expect((first[2] as { view: { replace: boolean; added: unknown[] } }).view).toMatchObject({ replace: true, added: [{}] });
     w.addRequest(seg(1), 'w1');
     pass(1000, () => (v.currentTime += 0.5));

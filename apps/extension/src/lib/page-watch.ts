@@ -75,8 +75,6 @@ export class PageWatcher {
   private watch: VideoWatch | null = null;
   private page = '';
   private origin = 0;
-  /** Wall-clock time the video's reading began, for a report. */
-  private startedWall: number | null = null;
   private goal: GoalChoice = 'auto';
   private last = '';
   private timers: Array<ReturnType<typeof setInterval>> = [];
@@ -160,10 +158,9 @@ export class PageWatcher {
     this.video = video;
     if (!video) return;
     this.origin = this.host.now();
-    this.startedWall = wall;
     const now = () => this.host.now() - this.origin;
     const src = video.currentSrc || video.src || page;
-    this.session.addEvents([{ type: 'session', t: 0, url: page, protocol: /\.mpd(\?|$)/i.test(src) ? 'dash' : 'hls', engine: 'page' }]);
+    this.session.addEvents([{ type: 'session', t: 0, wallStart: wall, url: page, protocol: /\.mpd(\?|$)/i.test(src) ? 'dash' : 'hls', engine: 'page' }]);
     this.watch = new VideoWatch(video, {
       now,
       emit: (e) => this.pending.push(e),
@@ -225,7 +222,6 @@ export class PageWatcher {
       playback: this.video !== null,
       network: this.netWatch !== null,
       address: this.page ? reportPage(this.page) : null,
-      startedAt: this.video !== null ? this.startedWall : null,
     });
   }
 
@@ -259,7 +255,7 @@ export class PageWatcher {
     const viewer = this.viewer;
     if (!viewer || this.stopped) return;
     this.flush();
-    viewer.send({ type: 'page', page: this.page ? reportPage(this.page) : '', video: this.video !== null, network: this.netWatch !== null, startedAt: this.video !== null ? this.startedWall : null });
+    viewer.send({ type: 'page', page: this.page ? reportPage(this.page) : '', video: this.video !== null, network: this.netWatch !== null });
     viewer.send({ type: 'view', view: this.session.playerView() });
     viewer.send({ type: 'net', view: this.session.networkView() });
   }

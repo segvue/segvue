@@ -1,7 +1,7 @@
 import type { Goal } from './diagnosis';
 import type { Inspection } from './inspect';
 import type { NetworkSummary } from './network';
-import type { Summary } from './types';
+import type { Observed, Summary } from './types';
 import { cutAddress, stripAbsolute } from './sanitize';
 import type { Place, Verdict, VerdictLine, VerdictState } from './verdict';
 
@@ -30,6 +30,8 @@ export interface ReportReading {
   state: VerdictState;
   /** What the verdict is read from: how much was seen. Requests are counted for the network reading only, stalls for playback. */
   basis: { segments: number; requests?: number; stalls?: number };
+  /** The window this reading covers, as the session measured it from the data it took in. */
+  observed: Observed | null;
   findings: ReportFinding[];
 }
 
@@ -46,7 +48,10 @@ export interface ShareReport {
   engine: string;
   /** The stream address (the player), the page address (a site's page), or null (DevTools before a manifest). */
   address: string | null;
-  /** Wall-clock time (ms since 1970) the observation began, when known, and how long it covers. */
+  /**
+   * Wall-clock time (ms since 1970) the observation began, when known, and how long it covers: the earliest start and
+   * the longest window of the readings, never a clock read when the report is made.
+   */
   startedAt: number | null;
   spanMs: number | null;
   /** The player's reading, the requests' reading, or both (a site's page with its network watch on). */
@@ -82,32 +87,29 @@ export function reportCheck(inspection: Inspection | null): ShareReport['check']
 export const reportAddress = (url: string | null | undefined): string | null => (url ? stripAbsolute(cutAddress(url)) : null);
 
 /** The player's reading, as a report carries it. */
-export function playbackReading(summary: Summary, goal: Goal, verdict: Verdict): ReportReading {
-  return { kind: 'playback', goal, state: verdict.state, basis: { segments: summary.segmentCount, stalls: summary.stallCount }, findings: reportFindings(verdict) };
+export function playbackReading(summary: Summary, goal: Goal, verdict: Verdict, observed: Observed | null): ReportReading {
+  return { kind: 'playback', goal, state: verdict.state, basis: { segments: summary.segmentCount, stalls: summary.stallCount }, observed: observed ? { ...observed } : null, findings: reportFindings(verdict) };
 }
 
 /** The stream requests' reading, as a report carries it. */
-export function networkReading(summary: NetworkSummary, goal: Goal, verdict: Verdict): ReportReading {
-  return { kind: 'network', goal, state: verdict.state, basis: { segments: summary.segmentCount, requests: summary.requestCount }, findings: reportFindings(verdict) };
+export function networkReading(summary: NetworkSummary, goal: Goal, verdict: Verdict, observed: Observed | null): ReportReading {
+  return { kind: 'network', goal, state: verdict.state, basis: { segments: summary.segmentCount, requests: summary.requestCount }, observed: observed ? { ...observed } : null, findings: reportFindings(verdict) };
 }
 
-/** A report from its parts; every address in it loses its query and fragment. */
-export function shareReport(parts: {
-  source: ReportSource;
-  engine: string;
-  address: string | null;
-  startedAt: number | null;
-  spanMs: number | null;
-  readings: ReportReading[];
-  inspection: Inspection | null;
-}): ShareReport {
+/**
+ * A report from its parts; every address in it loses its query and fragment. When and how long comes from the
+ * readings' own windows, so a report made later about an observation that ended says the same.
+ */
+export function shareReport(parts: { source: ReportSource; engine: string; address: string | null; readings: ReportReading[]; inspection: Inspection | null }): ShareReport {
+  const windows = parts.readings.map((r) => r.observed).filter((o): o is Observed => o !== null);
+  const starts = windows.map((o) => o.startedAt).filter((t): t is number => t !== null);
   return {
     version: 1,
     source: parts.source,
     engine: parts.engine,
     address: reportAddress(parts.address),
-    startedAt: parts.startedAt,
-    spanMs: parts.spanMs,
+    startedAt: starts.length ? Math.min(...starts) : null,
+    spanMs: windows.length ? Math.max(...windows.map((o) => o.spanMs)) : null,
     readings: parts.readings,
     check: reportCheck(parts.inspection),
   };

@@ -35,8 +35,8 @@ export const PAGE_REPORT = 'segvue:pageReport';
 export const SESSION_PORT = 'segvue:session';
 
 export type SessionToViewer =
-  /** The page being watched (no query), whether a video and a network watch are being read, and since when (wall clock) the video. */
-  | { type: 'page'; page: string; video: boolean; network: boolean; startedAt: number | null }
+  /** The page being watched (no query), and whether a video and a network watch are being read. */
+  | { type: 'page'; page: string; video: boolean; network: boolean }
   | { type: 'view'; view: PlayerView }
   | { type: 'net'; view: NetworkView }
   /** The watch stopped (the person stopped it, or the page went away): nothing more comes. */

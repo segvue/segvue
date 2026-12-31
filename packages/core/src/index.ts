@@ -50,6 +50,7 @@ export {
   type RenditionReport,
 } from './inspect';
 export { CHECKS, finding, type CheckArg, type CheckCode, type CheckSpec } from './checks';
+export { cutAddress, stripAbsolute } from './sanitize';
 export { buildExport, networkRequestsCsv, stripQueries, toCsv, EXPORT_FORMAT_VERSION, type ExportFile, type ExportKind, type ExportMeta } from './export';
 export {
   NetworkModel,
