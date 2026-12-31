@@ -103,11 +103,23 @@ for (const c of CASES) {
       const extensionId = new URL(worker.url()).host;
       // What Chrome hands webRequest for the stream's site: the x-cache values, in the order given.
       await worker.evaluate((h) => {
-        const g = globalThis as unknown as { __xc: Record<string, number>; chrome: { webRequest: { onHeadersReceived: { addListener(f: (d: { responseHeaders?: Array<{ name: string; value?: string }> }) => void, filter: object, extra: string[]): void } } } };
+        const g = globalThis as unknown as { __xc: Record<string, number>; __since: number; __done: Record<string, number>; __hx: Record<string, string>; chrome: { webRequest: { onHeadersReceived: { addListener(f: (d: { requestId: string; timeStamp: number; responseHeaders?: Array<{ name: string; value?: string }> }) => void, filter: object, extra: string[]): void }; onCompleted: { addListener(f: (d: { requestId: string; timeStamp: number; fromCache: boolean; statusCode: number }) => void, filter: object): void } } } };
         g.__xc = {};
+        g.__done = {};
+        g.__hx = {};
+        g.__since = Infinity;
+        g.chrome.webRequest.onCompleted.addListener(
+          (d) => {
+            if (d.timeStamp < g.__since) return;
+            const key = `fromCache=${d.fromCache} status=${d.statusCode} x-cache=${g.__hx[d.requestId] ?? '(none)'}`;
+            g.__done[key] = (g.__done[key] ?? 0) + 1;
+          },
+          { urls: [`https://${h}/*`] },
+        );
         g.chrome.webRequest.onHeadersReceived.addListener(
           (d) => {
             const v = (d.responseHeaders ?? []).filter((x) => x.name.toLowerCase() === 'x-cache').map((x) => x.value).join(' | ');
+            g.__hx[d.requestId] = v || '(none)';
             g.__xc[v || '(none)'] = (g.__xc[v || '(none)'] ?? 0) + 1;
           },
           { urls: [`https://${h}/*`] },
@@ -167,6 +179,7 @@ for (const c of CASES) {
         }
       });
       result.seen = seen;
+      await worker.evaluate(() => void ((globalThis as unknown as { __since: number }).__since = Date.now()));
       // Requests from now on: seek back so the player loads segments again even when the buffer was full.
       await site.evaluate(() => {
         const v = document.querySelector('video');
@@ -183,6 +196,7 @@ for (const c of CASES) {
       result.video = r && { state: r.state, findings: r.findings.map((f) => f.id), figures: r.figures };
       result.network = r?.network ? { state: r.network.state, findings: r.network.findings.map((f) => f.id), figures: r.network.figures } : null;
       seen.marks['webRequest x-cache'] = (await worker.evaluate(() => (globalThis as unknown as { __xc: Record<string, number> }).__xc).catch(() => null)) as never;
+      seen.marks['webRequest completed since start'] = (await worker.evaluate(() => (globalThis as unknown as { __done: Record<string, number> }).__done).catch(() => null)) as never;
       result.badge = await tool.evaluate((id) => (globalThis as unknown as { chrome: Chrome }).chrome.action.getBadgeText({ tabId: id }), tabId);
     } catch (e) {
       result.note = e instanceof Error ? e.message.split('\n')[0] : String(e);
