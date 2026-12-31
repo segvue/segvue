@@ -3649,6 +3649,17 @@
       }
     }
   },
+  "noteMediaGaps": {
+    "message": "$COUNT$ holes in the media timeline (largest $LONGEST$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "longest": {
+        "content": "$2"
+      }
+    }
+  },
   "noteSlowShare": {
     "message": "Slow segments $SHARE$",
     "placeholders": {

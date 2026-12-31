@@ -17,8 +17,8 @@ export const FIELD_STREAMS: FieldStream[] = [
   // A test channel that loops VOD as a live playlist with a moving window (published for player testing by iReplay.tv).
   { id: 'ireplay-hls-live', url: 'https://ireplay.tv/test/blender.m3u8', covers: 'HLS live (moving window, failover variants, I-frame playlist)', live: true },
   { id: 'akamai-live-hls', url: 'https://cph-p2p-msl.akamaized.net/hls/live/2000341/test/master.m3u8', covers: 'HLS live on Akamai', live: true },
-  { id: 'unified-tos-hls', url: 'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8', covers: 'HLS with several audio languages and subtitles' },
-  { id: 'unified-tos-dash', url: 'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.mpd', covers: 'DASH with several audio languages and subtitles' },
+  { id: 'unified-tos-hls', url: 'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8', covers: 'HLS from Unified Origin (its master now lists only muxed-audio variants, no alternate audio or subtitles)' },
+  { id: 'unified-tos-dash', url: 'https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.mpd', covers: 'DASH from Unified Origin (now one audio track and no text track)' },
   { id: 'dashif-multi-lang', url: 'https://dash.akamaized.net/dash264/TestCases/10a/1/iis_forest_short_poem_multi_lang_480p_single_adapt_aaclc_sidx.mpd', covers: 'DASH audio in several languages, sidx' },
   { id: 'akamai-bbb-dash', url: 'https://dash.akamaized.net/akamai/bbb_30fps/bbb_30fps.mpd', covers: 'DASH VOD ladder on Akamai' },
   { id: 'shaka-angel-one', url: 'https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd', covers: 'DASH with several audio and text tracks on Google Cloud Storage' },

@@ -3649,6 +3649,17 @@
       }
     }
   },
+  "noteMediaGaps": {
+    "message": "미디어 타임라인 공백 $COUNT$곳 (최대 $LONGEST$)",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "longest": {
+        "content": "$2"
+      }
+    }
+  },
   "noteSlowShare": {
     "message": "느린 세그먼트 $SHARE$",
     "placeholders": {

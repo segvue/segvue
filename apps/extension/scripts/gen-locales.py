@@ -1337,6 +1337,7 @@ MESSAGES = {
         "マニフェスト更新の遅れ$COUNT$回 (最大$GAP$)",
         {"count": 1, "gap": 2},
     ),
+    "noteMediaGaps": ("$COUNT$ holes in the media timeline (largest $LONGEST$)", "미디어 타임라인 공백 $COUNT$곳 (최대 $LONGEST$)", "メディアタイムラインの空白$COUNT$か所 (最大$LONGEST$)", {"count": 1, "longest": 2}),
     "noteSlowShare": ("Slow segments $SHARE$", "느린 세그먼트 $SHARE$", "遅いセグメント$SHARE$", {"share": 1}),
     "noteHeadroomLow": ("Headroom, lowest 10%: $RATIO$", "여유율 하위 10% $RATIO$", "余裕率 下位10% $RATIO$", {"ratio": 1}),
     "noteDownswitches": ("$COUNT$ quality drops", "화질 하락 $COUNT$번", "画質低下$COUNT$回", {"count": 1}),

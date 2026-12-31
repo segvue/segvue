@@ -6,7 +6,7 @@ export { loadedManifests, MAX_PAGE_ORIGINS, MAX_PAGE_STREAMS, MAX_SEEDS, pageStr
 export { median, percentile, RollingValues } from './stats';
 export { RingBuffer, setCapped } from './ring';
 export { applyColumnsDelta, sampleColumns, segmentColumns } from './columns';
-export { TimelineCollector } from './metrics/timeline';
+export { MEDIA_HOLE_S, TimelineCollector } from './metrics/timeline';
 export { entryAnswer, problemCount, problemCountBetween, recoveredBy, recoveredLogIds, timelineCsv, timelineProblems, type TimelineProblem } from './timeline-view';
 export { MpdParseCache } from './mpd-cache';
 export { networkReading, playbackReading, reportAddress, reportFindings, shareReport, type ReportFinding, type ReportReading, type ReportSource, type ShareReport } from './share-report';

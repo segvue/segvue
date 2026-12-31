@@ -1,9 +1,14 @@
 import { RingBuffer } from '../ring';
-import type { MediaKind, RawEvent, TimelineEntry, TimelineStall, WaterfallStep, WaterfallStepId } from '../types';
+import type { MediaKind, RawEvent, Summary, TimelineEntry, TimelineStall, WaterfallStep, WaterfallStepId } from '../types';
 import type { MetricContext } from './context';
 
-/** Seconds of difference between one segment's end and the next one's start that count as a hole. */
-const GAP_TOLERANCE = 0.05;
+/**
+ * The one rule for a hole in the media timeline, read by the timeline and by the summary alike: seconds missing between
+ * one segment's end and the next one's start beyond what players still treat as continuous media (hls.js's
+ * maxBufferHole, 0.1 s by default; SegVue's player pins it from here). A smaller difference is the container's
+ * timestamps rounding to audio frames (an MPEG-TS AAC frame is about 21–23 ms), not missing media.
+ */
+export const MEDIA_HOLE_S = 0.1;
 const MAX_STALLS = 200;
 
 const finite = (v: number | null | undefined): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -21,6 +26,9 @@ export class TimelineCollector {
   private readonly lastOk = new Map<MediaKind, { sn: number; end: number }>();
   private readonly steps = new Map<WaterfallStepId, WaterfallStep>();
   private drm = false;
+  /** Holes by MEDIA_HOLE_S over the whole session (the entries keep only the newest): how many, and the largest, seconds. */
+  private holes = 0;
+  private largestHole: number | null = null;
   private audioPlaylist = false;
   private dash = false;
 
@@ -93,6 +101,11 @@ export class TimelineCollector {
     const prev = this.lastOk.get(e.kind);
     const hole = prev && sn !== null && sn === prev.sn + 1 ? start - prev.end : 0;
     if (sn !== null) this.lastOk.set(e.kind, { sn, end: start + e.duration });
+    const gapBefore = hole > MEDIA_HOLE_S ? hole : null;
+    if (gapBefore !== null) {
+      this.holes += 1;
+      this.largestHole = Math.max(this.largestHole ?? 0, gapBefore);
+    }
     const downloadMs = Math.max(0, e.tEnd - e.tRequest);
     this.push({
       t: e.tEnd,
@@ -107,7 +120,7 @@ export class TimelineCollector {
       downloadMs,
       status: 'ok',
       httpStatus: null,
-      gapBefore: hole > GAP_TOLERANCE ? hole : null,
+      gapBefore,
       part: e.part === true,
       // Same rule as the download figures: a part or a chunked segment's time includes waiting for the encoder.
       headroom: !e.part && !e.chunked && e.kind !== 'subtitle' && downloadMs > 0 ? (e.duration * 1000) / downloadMs : null,
@@ -140,6 +153,11 @@ export class TimelineCollector {
   private push(entry: TimelineEntry): void {
     this.entries.push(entry);
     this.ctx.changed('timeline');
+  }
+
+  /** The holes in the media timeline, by the same rule the timeline marks them with. */
+  figures(): Pick<Summary, 'mediaGapCount' | 'maxMediaGapS'> {
+    return { mediaGapCount: this.holes, maxMediaGapS: this.largestHole };
   }
 
   get stalls(): TimelineStall[] {

@@ -452,6 +452,10 @@ export interface Summary {
   playbackRate: number | null;
   playlistLateCount: number;
   maxPlaylistGapMs: number | null;
+  /** Holes in the media timeline between segments that follow on, past MEDIA_HOLE_S (the timeline marks the same ones); absent in files before 1.3.1. */
+  mediaGapCount?: number;
+  /** The largest of those holes, seconds; null with none. */
+  maxMediaGapS?: number | null;
   /** Live playlists whose newest segment stopped changing for a while (see LiveTracker). */
   playlistStallCount: number;
   maxNoNewSegmentMs: number | null;
@@ -576,7 +580,7 @@ export interface TimelineEntry {
   downloadMs: number;
   status: 'ok' | 'failed' | 'aborted';
   httpStatus: number | null;
-  /** Seconds missing between the previous segment of the same kind and this one, when their numbers follow on. */
+  /** Seconds missing between the previous segment of the same kind and this one, when their numbers follow on and the hole is past MEDIA_HOLE_S. */
   gapBefore: number | null;
   part: boolean;
   /** Seconds of media per second of download, as the summary counts it: null for parts, segments read while being made, subtitles and failures. */

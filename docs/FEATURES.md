@@ -81,7 +81,7 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - In the DevTools panel, DASH headroom needs `SegmentTemplate` or `SegmentList` representations; `SegmentBase` durations sit in the media file's index, which the panel doesn't read.
 - Dropped frames depend on the browser's `getVideoPlaybackQuality()`, and live latency on what hls.js and dash.js report. The clock-based HLS latency is only as right as this computer's clock and the encoder's dates.
 - History is kept within fixed limits so long sessions stay light: the last 3,000 chart points, 500 log entries and 2,000 DevTools requests, and in the DevTools panel up to 50 manifest texts or 16 million characters, whichever comes first.
-- The timeline keeps the last 3,000 segment requests and 200 stalls. A hole is marked only between segments whose sequence numbers follow on, so a seek isn't taken for a gap. For DASH the manifest step is the MPD, and there are no playlist steps.
+- The timeline keeps the last 3,000 segment requests and 200 stalls. A hole is marked only between segments whose sequence numbers follow on, so a seek isn't taken for a gap, and only when more than 0.1 s is missing: smaller differences are the container's timestamps rounding to audio frames, which players play through. The verdict notes the same holes, so the timeline's count and the notes agree. For DASH the manifest step is the MPD, and there are no playlist steps.
 - The segment chart gets a point only when a segment finishes downloading. Once the buffer is full, the player downloads one segment at a time as playback uses it, so the chart can stay still for several seconds.
 - The popup's network watch sees only requests made after you pressed the button, to sites Chrome lets SegVue see. webRequest gives no response body, byte count or DNS, connection and TLS split, so a request without Content-Length is left out of throughput, and the quality received is read from the segments, not from what the player showed. A playlist that can't be fetched again (a one-time signed address, a header only the player sends) is counted without its contents.
 - The cross-origin check sends requests with an opaque origin (`Origin: null`). A server that allows only certain sites shows as refused, though those sites can still play it.
@@ -113,7 +113,7 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - **내보내기·개인정보:** 내보낸 파일, 저장한 세션, 비교 페이지에서 연 세션 파일은 주소의 쿼리와 프래그먼트(토큰이 주로 있는 곳)를 뺍니다. 설정의 **내보낸 파일에 토큰 남기기**를 켜면 남깁니다(경로 안의 토큰은 남습니다). 재생목록에 직접 적힌 키는 항상 가립니다.
 - **라이트·다크 테마:** 설정의 **테마**에서 고르거나 시스템 설정을 따르고, 열린 페이지가 모두 함께 바뀝니다. DevTools 패널에서 **시스템 설정 따르기**는 DevTools 테마를 따라갑니다.
 - **설정(정보·후원 페이지):** 테마, 자동 열기, **내보낸 파일에 토큰 남기기**, **최근 주소 기억하기**, **지켜보는 페이지의 재생 목록 다시 받기**. 설정을 저장하지 못하면 저장된 값으로 되돌리고 한 줄로 알립니다.
-- **제약:** 긴 세션도 가볍도록 기록에 상한이 있습니다(차트 최근 3,000점, 로그 500개, DevTools 요청 2,000개, DevTools 매니페스트 원문 50개 또는 1,600만 자). 세그먼트 차트는 다운로드가 끝날 때만 점이 생겨서, 버퍼가 가득 차면 몇 초씩 그대로일 수 있습니다. 좁은 DevTools 패널에서는 요청 표가 단계·여유율·처리량·다운로드 시간 열을 이 순서로 빼고, 더 좁으면 가로로 스크롤합니다.
+- **제약:** 긴 세션도 가볍도록 기록에 상한이 있습니다(차트 최근 3,000점, 로그 500개, DevTools 요청 2,000개, DevTools 매니페스트 원문 50개 또는 1,600만 자). 세그먼트 차트는 다운로드가 끝날 때만 점이 생겨서, 버퍼가 가득 차면 몇 초씩 그대로일 수 있습니다. 좁은 DevTools 패널에서는 요청 표가 단계·여유율·처리량·다운로드 시간 열을 이 순서로 빼고, 더 좁으면 가로로 스크롤합니다. 타임라인의 공백은 번호가 이어지는 세그먼트 사이에서 0.1초보다 많이 빌 때만 표시합니다. 그보다 작은 차이는 컨테이너 타임스탬프가 오디오 프레임 단위로 반올림된 것이라 플레이어가 그대로 재생하고, 판정도 같은 공백을 메모로 적습니다.
 
 ## 日本語
 
@@ -140,4 +140,4 @@ Everything SegVue measures and checks, and its known limits. The [README](../REA
 - **書き出し・プライバシー:** 書き出したファイル、保存したセッション、比較ページで開いたセッションファイルは、アドレスのクエリとフラグメント(トークンが主にある部分)を除きます。設定の**書き出したファイルにトークンを残す**をオンにすると残します(パス内のトークンは残ります)。プレイリストに直接書かれたキーは常に隠します。
 - **ライト・ダークテーマ:** 設定の**テーマ**で選ぶかシステムに合わせ、開いているページがすべて切り替わります。DevToolsパネルでは**システムに合わせる**がDevToolsのテーマに従います。
 - **設定(情報・支援ページ):** テーマ、自動で開く、**書き出したファイルにトークンを残す**、**最近のアドレスを記憶**、**見ているページのプレイリストを再取得**。設定を保存できなかったときは保存済みの値に戻し、1行で知らせます。
-- **制限:** 長いセッションでも軽く動くよう、記録に上限があります(グラフは直近3,000点、ログ500件、DevToolsのリクエスト2,000件、DevToolsのマニフェスト本文50件または1,600万文字)。セグメントのグラフはダウンロードが終わったときだけ点が増えるため、バッファが満杯だと数秒間変わらないことがあります。狭いDevToolsパネルでは、リクエスト表がフェーズ・余裕率・スループット・ダウンロード時間の列をこの順に省き、さらに狭いと横にスクロールします。
+- **制限:** 長いセッションでも軽く動くよう、記録に上限があります(グラフは直近3,000点、ログ500件、DevToolsのリクエスト2,000件、DevToolsのマニフェスト本文50件または1,600万文字)。セグメントのグラフはダウンロードが終わったときだけ点が増えるため、バッファが満杯だと数秒間変わらないことがあります。狭いDevToolsパネルでは、リクエスト表がフェーズ・余裕率・スループット・ダウンロード時間の列をこの順に省き、さらに狭いと横にスクロールします。 タイムラインの空白は、番号が続くセグメントの間で0.1秒より多く欠けたときだけ示します。それより小さい差はコンテナのタイムスタンプがオーディオフレーム単位に丸められたもので、プレーヤーはそのまま再生し、判定も同じ空白をメモに書きます。

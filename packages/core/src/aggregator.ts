@@ -173,6 +173,7 @@ export class Aggregator {
       ...this.playlists.figures(),
       ...this.drm.figures(),
       ...this.tracks.figures(),
+      ...this.timeline.figures(),
     };
   }
 
