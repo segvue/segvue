@@ -3394,6 +3394,17 @@
       }
     }
   },
+  "rpElapsed": {
+    "message": "全体: $START$から最後の判定の終わりまで$SPAN$(判定の間の空白を含む)",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      },
+      "span": {
+        "content": "$2"
+      }
+    }
+  },
   "rpPlayback": {
     "message": "再生:「$GOAL$」の基準で判定",
     "placeholders": {

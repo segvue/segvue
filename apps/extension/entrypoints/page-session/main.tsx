@@ -135,7 +135,7 @@ function App() {
           <div class="panel">
             <h2>{t('psRequests')}</h2>
             <ErrorBoundary>
-              <RequestTable requests={network.requests} />
+              <RequestTable requests={network.requests} observed={network.observed} />
             </ErrorBoundary>
           </div>
         </>

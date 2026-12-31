@@ -4,7 +4,7 @@ import { memo } from '@/src/lib/memo';
 import { useCallback, useEffect } from 'preact/hooks';
 import type { AlignedData } from 'uplot';
 import type { ChartColumns } from '@/src/lib/panel-link';
-import { classifyResponse, type RequestRow } from '@segvue/core';
+import { classifyResponse, type Observed, type RequestRow } from '@segvue/core';
 import { ErrorBoundary } from '@/src/components/ErrorBoundary';
 import { InspectionPanel } from '@/src/components/InspectionPanel';
 import { Brand, Icon } from '@/src/components/Icon';
@@ -16,7 +16,7 @@ import { RequestTable } from '@/src/components/RequestTable';
 import { FILTERS, FilterChips, NetworkVerdict, type RequestFilter } from '@/src/components/NetworkVerdict';
 import { SegmentChart } from '@/src/components/SegmentChart';
 import { useNetworkCapture } from '@/src/devtools/use-network-capture';
-import { formatInt } from '@/src/lib/format';
+import { formatInt, sinceStart } from '@/src/lib/format';
 import { currentLanguage, initLanguage, t } from '@/src/lib/i18n';
 import { announcePanel } from '@/src/lib/panel-link';
 import '@/src/styles.css';
@@ -28,10 +28,11 @@ import { SaveFailedNote } from '@/src/components/SaveFailedNote';
 initTheme({ devtoolsTheme: browser.devtools?.panels?.themeName });
 
 /** Segment download chart; redraws only when requests change. */
-const RequestChart = memo(function RequestChart({ requests }: { requests: ReadonlySignal<RequestRow[]> }) {
+const RequestChart = memo(function RequestChart({ requests, observed }: { requests: ReadonlySignal<RequestRow[]>; observed: ReadonlySignal<Observed | null> }) {
   const data = useComputed(() => {
-    const rows = requests.value.filter((r) => classifyResponse(r) === 'media');
-    return [rows.map((r) => r.t / 1000), rows.map((r) => r.downloadMs), rows.map((r) => r.headroom)] as AlignedData;
+    // By when each began, from the window's start: requests made side by side may have arrived in another order.
+    const rows = requests.value.filter((r) => classifyResponse(r) === 'media').sort((a, b) => a.at - b.at);
+    return [rows.map((r) => sinceStart(r.at, observed.value) / 1000), rows.map((r) => r.downloadMs), rows.map((r) => r.headroom)] as AlignedData;
   });
   return <SegmentChart data={data.value} />;
 });
@@ -145,7 +146,7 @@ function Panel() {
               <div class="panel" id="dt-manifests">
                 <h2>{t('dtManifests')}</h2>
                 <ErrorBoundary>
-                  <ManifestTable manifests={network.manifests} selected={selectedUrl} busy={inspecting.value} onCheck={check} />
+                  <ManifestTable manifests={network.manifests} observed={network.observed} selected={selectedUrl} busy={inspecting.value} onCheck={check} />
                 </ErrorBoundary>
               </div>
               {(selectedUrl || inspection.value) && (
@@ -166,7 +167,7 @@ function Panel() {
               {/* Rebuilt on language change, since chart labels are set when it is created. */}
               <div class="panel" key={currentLanguage()}>
                 <ErrorBoundary>
-                  {playerChart ? <SegmentChart data={playerChart as unknown as AlignedData} /> : <RequestChart requests={network.requests} />}
+                  {playerChart ? <SegmentChart data={playerChart as unknown as AlignedData} /> : <RequestChart requests={network.requests} observed={network.observed} />}
                 </ErrorBoundary>
                 <p class="hint">{playerChart ? t('dtPlayerHistory') : t('dtHeadroomHint')}</p>
               </div>
@@ -177,7 +178,7 @@ function Panel() {
                 </div>
                 <FilterChips requests={network.requests} filter={filter} />
                 <ErrorBoundary>
-                  {shown.value.length > 0 || filter.value === 'all' ? <RequestTable requests={shown} /> : <p class="hint">{t('fNone')}</p>}
+                  {shown.value.length > 0 || filter.value === 'all' ? <RequestTable requests={shown} observed={network.observed} /> : <p class="hint">{t('fNone')}</p>}
                 </ErrorBoundary>
               </div>
             </div>

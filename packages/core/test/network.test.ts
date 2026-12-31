@@ -48,10 +48,10 @@ describe('NetworkModel', () => {
     ]);
     const snap = model.snapshot();
     expect(snap.manifests).toEqual([
-      expect.objectContaining({ kind: 'hlsManifest', playlistType: 'media', t: 0 }),
+      expect.objectContaining({ kind: 'hlsManifest', playlistType: 'media', at: 1_000_000 }),
     ]);
     expect(snap.requests.map((r) => r.headroom)).toEqual([2, 0.8, null]);
-    expect(snap.requests[0]).toMatchObject({ t: 500, ttfbMs: 41, throughputBps: 4_000_000, duration: 4 });
+    expect(snap.requests[0]).toMatchObject({ at: 1_000_500, ttfbMs: 41, throughputBps: 4_000_000, duration: 4 });
     expect(snap.summary).toMatchObject({ requestCount: 4, segmentCount: 2, failedCount: 1, slowCount: 1, minHeadroom: 0.8 });
     expect(model.bodyFor('https://cdn.example/v/720p.m3u8')).toContain('#EXTM3U');
   });
@@ -63,16 +63,16 @@ describe('NetworkModel', () => {
     model.push([req({ url: 'https://a/s.ts' })]);
     model.reset();
     expect(model.snapshot().requests).toHaveLength(0);
-    expect(model.snapshot().origin).toBeNull();
+    expect(model.snapshot().observed).toBeNull();
   });
 
   it('exports requests as CSV', () => {
     const model = new NetworkModel();
     model.push([req({ url: 'https://a/s.ts?a=1,b' })]);
-    const csv = networkRequestsCsv(model.snapshot().requests, true).text.split('\r\n');
+    const csv = networkRequestsCsv(model.snapshot().requests, model.snapshot().observed!.startedAt, true).text.split('\r\n');
     expect(csv[0]).toBe('t_ms,kind,status,bytes,ttfb_ms,download_ms,throughput_bps,duration_s,headroom,cdn_cache,http,url');
     expect(csv[1]).toBe('0,segment,200,1000,41,100,80000,,,,,"https://a/s.ts?a=1,b"');
     // By default the query, where signed tokens sit, is left out.
-    expect(networkRequestsCsv(model.snapshot().requests).text.split('\r\n')[1]).toBe('0,segment,200,1000,41,100,80000,,,,,https://a/s.ts');
+    expect(networkRequestsCsv(model.snapshot().requests, model.snapshot().observed!.startedAt).text.split('\r\n')[1]).toBe('0,segment,200,1000,41,100,80000,,,,,https://a/s.ts');
   });
 });

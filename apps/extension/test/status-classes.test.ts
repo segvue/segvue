@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FILTERS } from '../src/components/NetworkVerdict';
 
 const row = (status: number, cancelled = false): RequestRow =>
-  ({ id: 1, t: 0, kind: 'segment', url: 'https://cdn.example/s.ts', status, bytes: 1, ttfbMs: 0, queuedMs: 0, downloadMs: 10, throughputBps: null, duration: 4, headroom: 0.5, cached: false, timed: true, ...(cancelled ? { cancelled: true } : {}) }) as RequestRow;
+  ({ id: 1, at: 0, kind: 'segment', url: 'https://cdn.example/s.ts', status, bytes: 1, ttfbMs: 0, queuedMs: 0, downloadMs: 10, throughputBps: null, duration: 4, headroom: 0.5, cached: false, timed: true, ...(cancelled ? { cancelled: true } : {}) }) as RequestRow;
 
 describe('the panel colours and filters by the core status table', () => {
   it('shows red and filters as failed exactly what the table calls a failure', () => {
