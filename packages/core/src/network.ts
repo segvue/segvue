@@ -51,6 +51,12 @@ export interface NetRequest {
    * is left out of throughput, but still counts for timing and headroom.
    */
   bytesUnknown?: boolean;
+  /**
+   * A copy of a playlist the page loaded before the network was watched:
+   * only read (its renditions and segment lengths), never counted as a
+   * request, a delivery or a manifest row.
+   */
+  seed?: boolean;
 }
 
 export interface RequestRow {
@@ -370,6 +376,14 @@ export class NetworkModel {
   private add(e: NetRequest): void {
     const kind = this.keyUrls.has(stripQuery(e.url)) ? 'key' : classifyRequest(e.url, e.mimeType, e.bytes);
     if (!kind) return;
+    if (e.seed) {
+      // Read for what it declares, with no time of its own: it says nothing about the network.
+      if (e.content === undefined || (kind !== 'hlsManifest' && kind !== 'dashManifest')) return;
+      this.keepBody(e.url, e.content);
+      if (kind === 'hlsManifest') this.indexPlaylist(e.url, e.content, null);
+      else this.indexMpd(e.url, e.content, null);
+      return;
+    }
     if (this.origin === null) this.origin = e.startedAt;
     const t = e.startedAt - this.origin;
     this.requestCount += 1;

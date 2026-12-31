@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_PAGE_ORIGINS, MAX_PAGE_STREAMS, pageStreams, type PageScan } from '../src';
+import { loadedManifests, MAX_PAGE_ORIGINS, MAX_PAGE_STREAMS, MAX_SEEDS, pageStreams, type PageScan } from '../src';
 
 const scan = (over: Partial<PageScan>): PageScan => ({ url: 'https://site.example/watch', videos: [], resources: [], ...over });
 const res = (name: string, startTime: number) => ({ name, startTime });
@@ -76,5 +76,21 @@ describe('the sites a page streams from', () => {
   it('keeps no more than the limit', () => {
     const resources = Array.from({ length: 20 }, (_, i) => ({ name: `https://e${i}.cdn.example/s/seg_${i}.ts`, startTime: i }));
     expect(pageStreams([{ url: 'https://p.example/', videos: [], resources }]).origins).toHaveLength(MAX_PAGE_ORIGINS);
+  });
+});
+
+describe('the playlists a page loaded, for a watch to read again', () => {
+  it('lists each playlist and MPD once by full address, the first loaded first, at most MAX_SEEDS', () => {
+    const resources = [
+      { name: 'https://cdn.example/v/index_720.m3u8?tok=1', startTime: 30 },
+      { name: 'https://cdn.example/v/master.m3u8?tok=1', startTime: 10 },
+      { name: 'https://cdn.example/v/index_720.m3u8?tok=1', startTime: 90 },
+      { name: 'https://cdn.example/v/seg_1.ts', startTime: 40 },
+      { name: 'https://other.example/a.mpd#t=1', startTime: 50 },
+      { name: 'blob:https://site.example/x', startTime: 1 },
+    ];
+    expect(loadedManifests(resources)).toEqual(['https://cdn.example/v/master.m3u8?tok=1', 'https://cdn.example/v/index_720.m3u8?tok=1', 'https://other.example/a.mpd']);
+    const many = Array.from({ length: 20 }, (_, i) => ({ name: `https://cdn.example/${i}.m3u8`, startTime: i }));
+    expect(loadedManifests(many)).toHaveLength(MAX_SEEDS);
   });
 });

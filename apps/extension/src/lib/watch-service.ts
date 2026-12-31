@@ -1,7 +1,7 @@
 import type { NetRequest } from '@segvue/core';
 import { ManifestBodies, TabOrder, type FetchText } from './manifest-bodies';
 import { isNetWatch, parseRefetch, type HubToPage, type NetWatch, type PageToHub } from './net-watch';
-import { isPageReport, type BadgeReading } from './page-report';
+import { isPageReport, sitePattern, type BadgeReading } from './page-report';
 import { badgeOf, badgeReading } from './tab-watch';
 import { RequestTracker } from './web-requests';
 
@@ -37,20 +37,37 @@ interface Connection {
   report: BadgeReading | null;
   /** The network watch started on this port; it never outlives it. */
   net: NetWatch | null;
-  /** The port's messages are taken one after another, in the order the page sent them. */
+  /** The page's readings are taken one after another, in the order the page sent them. */
   chain: Promise<void>;
-  /** Network watches the page took back; a start among them is never begun, even if Chrome's check is under way. */
-  stopped: Set<string>;
+  /**
+   * The starts the page began on this port and hasn't committed or aborted, each until it ends: removed only
+   * when it does, never to make room, so an abort can't be forgotten while its start is still being checked.
+   */
+  starts: Map<string, Start>;
+  /** Chrome checks running for this port, every one counted until it returns (see ask). */
+  checking: number;
 }
 
-/** How many taken-back starts a port remembers. */
-const STOPPED_KEPT = 16;
+/** A network watch being started: checked with Chrome, then ready for the page to commit. */
+interface Start {
+  watch: NetWatch;
+  ready: boolean;
+  /** Chrome's revokes counted when Chrome last confirmed the sites; a revoke since is checked again at the commit. */
+  revokes: number;
+  /** Requests of the tab that began after the watch's start time, kept until it is committed (passed on) or not (dropped). */
+  held: NetRequest[];
+}
+
+/** How many starts a port may have open, and Chrome checks under way, at once; a start (or a commit's check) beyond either is refused. */
+export const OPEN_STARTS = 4;
+/** How many requests a start keeps until it is committed. */
+const HELD_KEPT = 200;
 
 /**
  * The background's side of the page watch. It keeps nothing beyond its
  * open ports: each tab has at most one, from its page's watch, and only
  * what arrives on that port counts. A network watch is started on a port
- * (once Chrome confirms its sites) and ends with it: when the page goes,
+ * as a transaction the page commits (see PageToHub) and ends with it: when the page goes,
  * the port drops; when the worker stops, the page sees the port drop. So
  * nothing is stored, restored or told again, and a message from a page
  * that went can't reach the tab's page now.
@@ -65,13 +82,15 @@ export class WatchService {
   private readonly order = new TabOrder();
   /** Counts Chrome's permission changes, so a check that a change overtook is made again. */
   private permissions = 0;
+  /** Counts Chrome taking sites back, so a start Chrome confirmed before a revoke is checked again when committed. */
+  private revokes = 0;
   private awakeNow = false;
 
   constructor(private readonly host: WatchHost) {
     this.bodies = new ManifestBodies(host.fetchText);
     this.tracker = new RequestTracker(
       (tabId, request, watch) => void this.passOn(tabId, request, watch),
-      (tabId) => this.conns.get(tabId)?.net?.id ?? null,
+      (tabId) => this.attributed(tabId),
     );
     // Copies are fetched only once the setting was read, and not when it can't be.
     this.settingRead = host.setting().then(
@@ -85,18 +104,23 @@ export class WatchService {
     return this.conns.get(tabId)?.net ?? null;
   }
 
+  /** How many starts the tab's port has open (begun, not yet committed or aborted). */
+  opening(tabId: number): number {
+    return this.conns.get(tabId)?.starts.size ?? 0;
+  }
+
+  /** How many Chrome checks the tab's port has under way. */
+  checks(tabId: number): number {
+    return this.conns.get(tabId)?.checking ?? 0;
+  }
+
   /** A page watch opened its port, from the tab's top frame. It replaces any port the tab had (another page). */
   connect(port: HubPort, tabId: number): void {
     const old = this.conns.get(tabId);
     if (old) this.close(old, true);
-    const conn: Connection = { tabId, port, report: null, net: null, chain: Promise.resolve(), stopped: new Set() };
+    const conn: Connection = { tabId, port, report: null, net: null, chain: Promise.resolve(), starts: new Map(), checking: 0 };
     this.conns.set(tabId, conn);
-    port.onMessage.addListener((m) => {
-      // A stop is taken at once, not after the start it takes back, which may still wait for Chrome's check (EVALUATION 37).
-      const stop = m as { type?: unknown; id?: unknown } | null;
-      if (stop?.type === 'netStop' && typeof stop.id === 'string') return this.stopNow(conn, stop.id);
-      conn.chain = conn.chain.then(() => this.fromPage(conn, m as PageToHub)).catch(() => undefined);
-    });
+    port.onMessage.addListener((m) => this.fromPage(conn, m as PageToHub));
     port.onDisconnect.addListener(() => this.close(conn, false));
   }
 
@@ -105,14 +129,18 @@ export class WatchService {
     return this.conns.get(tabId)?.report ?? null;
   }
 
-  /** Chrome took sites back: every network watch whose sites aren't all granted any more ends, all of them before anything else. A start being checked now checks again. */
+  /**
+   * Chrome took sites back: every network watch whose sites aren't all granted any more ends, all of them
+   * before anything else. A start being checked checks again, and one ready for its commit is checked again then.
+   */
   async revoked(): Promise<void> {
     this.permissions += 1;
+    this.revokes += 1;
     const watched = [...this.conns.values()].filter((c) => c.net);
     const ids = watched.map((c) => c.net!.id);
     const checks = await Promise.all(watched.map((c) => this.host.contains(c.net!.patterns).catch(() => false)));
     const ended = watched.filter((c, i) => !checks[i] && c.net?.id === ids[i]);
-    for (const c of ended) this.endNet(c);
+    for (const c of ended) this.end(c, c.net!.id);
     for (const c of ended) {
       this.post(c, { type: 'netEnded', id: ids[watched.indexOf(c)]! });
       void this.badge(c);
@@ -144,58 +172,161 @@ export class WatchService {
     return this.conns.get(conn.tabId) === conn;
   }
 
-  private async fromPage(conn: Connection, m: PageToHub): Promise<void> {
+  /** One message from the page. A start's steps are taken as they arrive; readings, in order, after one another. */
+  private fromPage(conn: Connection, m: PageToHub): void {
     if (!this.current(conn) || !m || typeof m !== 'object') return;
     switch (m.type) {
       case 'report':
-        if (!isPageReport(m.report)) return;
-        conn.report = badgeReading(m.report);
-        return this.badge(conn);
-      case 'net': {
-        const watch = m.watch;
-        if (isNetWatch(watch) && conn.stopped.has(watch.id)) return;
-        if (!isNetWatch(watch) || conn.net) {
-          if (isNetWatch(watch)) this.post(conn, { type: 'netRefused', id: watch.id });
-          return;
-        }
-        // Chrome's answer holds only if no permission changed while it was asked; otherwise it is asked again.
-        let granted = false;
-        for (let tries = 0; tries < 3; tries += 1) {
-          const seen = this.permissions;
-          granted = await this.host.contains(watch.patterns).catch(() => false);
-          // The port may have dropped, or another watch started, while Chrome was asked.
-          if (!this.current(conn) || conn.net || conn.stopped.has(watch.id)) return;
-          if (seen === this.permissions) break;
-          // Permissions that keep changing: no start; the person can ask again.
-          granted = false;
-        }
-        if (!granted) return this.post(conn, { type: 'netRefused', id: watch.id });
-        conn.net = { id: watch.id, patterns: [...watch.patterns], since: watch.since };
-        this.keepAwake();
-        this.post(conn, { type: 'netOk', id: watch.id });
-        return this.badge(conn);
-      }
+        conn.chain = conn.chain.then(() => this.read(conn, m.report)).catch(() => undefined);
+        return;
+      case 'net':
+        return this.begin(conn, m.watch);
+      case 'netCommit':
+        if (typeof m.id === 'string') void this.commit(conn, m.id);
+        return;
       case 'netStop':
+        if (typeof m.id === 'string') this.abort(conn, m.id);
         return;
     }
   }
 
-  /** The page took a network watch back: ended if it runs, and never begun if its start is still being checked. */
-  private stopNow(conn: Connection, id: string): void {
-    if (!this.current(conn)) return;
-    conn.stopped.add(id);
-    while (conn.stopped.size > STOPPED_KEPT) conn.stopped.delete(conn.stopped.values().next().value as string);
-    if (conn.net?.id === id) {
-      this.endNet(conn);
-      void this.badge(conn);
+  private async read(conn: Connection, report: unknown): Promise<void> {
+    if (!this.current(conn) || !isPageReport(report)) return;
+    conn.report = badgeReading(report);
+    return this.badge(conn);
+  }
+
+  /** The start is still open on the port now. */
+  private open(conn: Connection, start: Start): boolean {
+    return this.current(conn) && conn.starts.get(start.watch.id) === start;
+  }
+
+  /** The page began a start: it is taken down at once, then Chrome is checked. */
+  private begin(conn: Connection, watch: unknown): void {
+    if (!isNetWatch(watch) || conn.starts.has(watch.id)) return;
+    // One watch per port; and a page that keeps starting while Chrome's checks hang gets no more of them.
+    if (conn.net || conn.starts.size >= OPEN_STARTS || conn.checking >= OPEN_STARTS) return this.post(conn, { type: 'netRefused', id: watch.id });
+    const start: Start = { watch: { id: watch.id, patterns: [...watch.patterns], since: watch.since, ...(watch.seed ? { seed: [...watch.seed] } : {}) }, ready: false, revokes: 0, held: [] };
+    conn.starts.set(watch.id, start);
+    void this.check(conn, start);
+  }
+
+  /** Chrome's grant for the start's sites. It holds only if no permission changed while Chrome was asked; otherwise it is asked again. */
+  private async check(conn: Connection, start: Start): Promise<void> {
+    if (!(await this.confirm(conn, start))) return;
+    start.ready = true;
+    this.post(conn, { type: 'netReady', id: start.watch.id });
+  }
+
+  /**
+   * Whether Chrome grants the start's sites, refusing it if not. Chrome's answer holds only if no permission
+   * changed while it was asked; otherwise it is asked again. False too when the start was aborted meanwhile.
+   */
+  private async confirm(conn: Connection, start: Start): Promise<boolean> {
+    let granted = false;
+    for (let tries = 0; tries < 3; tries += 1) {
+      const seen = this.permissions;
+      const revokes = this.revokes;
+      const answer = this.ask(conn, start.watch.patterns);
+      // No room for another check on this port: the start is refused.
+      if (!answer) break;
+      granted = await answer;
+      // Aborted, the port gone, while Chrome was asked: nothing more to do.
+      if (!this.open(conn, start)) return false;
+      start.revokes = revokes;
+      if (seen === this.permissions) break;
+      // Permissions that keep changing: no start; the person can ask again.
+      granted = false;
+    }
+    if (granted && !conn.net) return true;
+    this.refuse(conn, start.watch.id);
+    return false;
+  }
+
+  /**
+   * The page commits a start it was told is ready: the watch runs from now, and what it held is passed on.
+   * If Chrome took sites back since it confirmed the start's, it is confirmed again first.
+   */
+  private async commit(conn: Connection, id: string): Promise<void> {
+    const start = conn.starts.get(id);
+    if (!start?.ready || conn.net) return this.refuse(conn, id);
+    if (start.revokes !== this.revokes && !(await this.confirm(conn, start))) return;
+    if (!this.open(conn, start) || conn.net) return;
+    conn.starts.delete(id);
+    // The start's id carries on as the watch's: what it holds now is the watch's, and ends with it.
+    conn.net = start.watch;
+    this.keepAwake();
+    this.post(conn, { type: 'netOk', id });
+    void this.badge(conn);
+    for (const r of start.held) void this.passOn(conn.tabId, r, id);
+    void this.seed(conn, start.watch);
+  }
+
+  /**
+   * The playlists the page loaded before the watch, read again once (as the setting allows) and passed on as
+   * seeds: the page won't load a VOD playlist or a live stream's multivariant one again, and without them the
+   * renditions received can't be told. Only addresses on the watch's granted sites; a copy that can't be had is
+   * left out. They go through the watch's own queue, so they end with it.
+   */
+  private async seed(conn: Connection, watch: NetWatch): Promise<void> {
+    const urls = (watch.seed ?? []).filter((u) => watch.patterns.includes(sitePattern(u) ?? ''));
+    if (!urls.length) return;
+    await this.settingRead;
+    if (!this.refetch || conn.net?.id !== watch.id || !this.current(conn)) return;
+    for (const url of urls) {
+      const r: NetRequest = { url, status: 200, mimeType: '', startedAt: watch.since, time: 0, timings: {}, bytes: 0, bytesUnknown: true, seed: true };
+      this.order.run(conn.tabId, this.bodies.withBody(r, conn.tabId), (got) => {
+        if (got.content !== undefined && this.wanted(conn, got, watch.id)) this.post(conn, { type: 'request', watch: watch.id, request: got });
+      });
     }
   }
 
-  /** The network watch ends here: its requests, the copies on their way and those waiting go. */
-  private endNet(conn: Connection): void {
-    if (!conn.net) return;
+  /** The page aborts a start (it ends, whatever stage it is at), or ends the watch that runs. */
+  private abort(conn: Connection, id: string): void {
+    const running = conn.net?.id === id;
+    this.end(conn, id);
+    if (running) void this.badge(conn);
+  }
+
+  /** The start ends without a watch, and the page is told. */
+  private refuse(conn: Connection, id: string): void {
+    this.end(conn, id);
+    this.post(conn, { type: 'netRefused', id });
+  }
+
+  /**
+   * A Chrome check for this port, or null when the port already has OPEN_STARTS under way. Every check a
+   * port makes goes through here, and counts until it returns, whether or not anything still waits for it.
+   */
+  private ask(conn: Connection, patterns: string[]): Promise<boolean> | null {
+    if (conn.checking >= OPEN_STARTS) return null;
+    conn.checking += 1;
+    return this.host
+      .contains(patterns)
+      .catch(() => false)
+      .finally(() => (conn.checking -= 1));
+  }
+
+  /** The watch a tab's new requests belong to: the one running, or else the latest start open. */
+  private attributed(tabId: number): string | null {
+    const conn = this.conns.get(tabId);
+    if (!conn) return null;
+    if (conn.net) return conn.net.id;
+    let last: string | null = null;
+    for (const id of conn.starts.keys()) last = id;
+    return last;
+  }
+
+  /**
+   * A start or a running watch ends here, by whatever way it ends (committed elsewhere, aborted, refused,
+   * revoked, the port gone): everything it holds goes with it, at once. Its requests still on their way, those
+   * it kept for its commit, and for a running watch the copies being fetched and those waiting. Safe to call again.
+   */
+  private end(conn: Connection, id: string): void {
+    conn.starts.delete(id);
+    this.tracker.dropWatch(conn.tabId, id);
+    if (conn.net?.id !== id) return;
     conn.net = null;
-    this.tracker.dropTab(conn.tabId);
     this.order.drop(conn.tabId);
     this.bodies.dropTab(conn.tabId);
     this.keepAwake();
@@ -213,7 +344,10 @@ export class WatchService {
   private close(conn: Connection, disconnect: boolean): void {
     if (!this.current(conn)) return;
     this.conns.delete(conn.tabId);
-    this.endNet(conn);
+    for (const id of [...conn.starts.keys()]) this.end(conn, id);
+    if (conn.net) this.end(conn, conn.net.id);
+    // Whatever the tab's requests were kept for, nothing on this port wants them now.
+    this.tracker.dropTab(conn.tabId);
     // Chrome doesn't tell the side that disconnects; this side does its part here.
     if (disconnect) {
       try {
@@ -238,6 +372,12 @@ export class WatchService {
 
   private async passOn(tabId: number, request: NetRequest, watch: string): Promise<void> {
     const conn = this.conns.get(tabId);
+    // A start not committed yet keeps its requests here, and does nothing with them.
+    const start = conn && this.current(conn) ? conn.starts.get(watch) : undefined;
+    if (start) {
+      if (request.startedAt >= start.watch.since && start.held.length < HELD_KEPT) start.held.push(request);
+      return;
+    }
     if (!this.wanted(conn, request, watch)) return;
     await this.settingRead;
     if (!this.wanted(conn, request, watch)) return;
