@@ -29,9 +29,12 @@ export interface PageHost {
   after(ms: number, callback: () => void): () => void;
 }
 
-/** An ask older than this is no longer the person's: it ends, and a grant made later elsewhere doesn't start the watch. */
+/**
+ * An ask Chrome hasn't answered yet ends after this: a grant made later elsewhere doesn't start the watch, and a
+ * start begun for it is aborted. Once Chrome says yes, the ask is decided and stands until its start ends.
+ */
 export const ASK_TTL_MS = 10 * 60_000;
-/** How long the page waits for the background to start a network watch before giving it up. */
+/** How long the page waits for a start to end (refused, or committed and confirmed) before aborting it. */
 export const START_TIMEOUT_MS = 5000;
 
 /**
@@ -48,7 +51,12 @@ export class PageControl {
   private port: PagePort | null = null;
   private phase: NetPhase = 'none';
   private net: NetWatch | null = null;
-  private pending: NetWatch | null = null;
+  /**
+   * The start open now (see PageToHub): begun for the ask, and never outliving it. `committing`: the
+   * background said it was ready and the page committed. `stale`: the person or Chrome said yes again
+   * since it began, so a refusal it gets judged permissions from before that, and the ask is tried again.
+   */
+  private start: { watch: NetWatch; committing: boolean; stale: boolean } | null = null;
   /**
    * The person's ask, until it is answered: by a start, by their no or Chrome's, or by its time running out.
    * A grant Chrome reports for other sites doesn't use it up. `answered`: Chrome said yes to the prompt.
@@ -57,13 +65,6 @@ export class PageControl {
   private endedAt: number | null = null;
   private stopWait: (() => void) | null = null;
   private stopAsk: (() => void) | null = null;
-  /**
-   * Counts the person's decisions (an ask, Chrome's answer to the prompt) and Chrome's grants. A start
-   * carries the count it was sent under, and its answer is judged against the decision standing when it
-   * arrives, not the one it was sent for (EVALUATION 37).
-   */
-  private decision = 0;
-  private pendingDecision = 0;
 
   constructor(
     private readonly begin: () => Watching,
@@ -110,16 +111,17 @@ export class PageControl {
     switch (m?.type) {
       case NET_ASK: {
         const patterns = m.patterns;
-        if (this.stopped || !this.watcher || this.net || this.pending || !Array.isArray(patterns) || !patterns.length || !patterns.every((p) => typeof p === 'string')) return { answer: false };
+        if (this.stopped || !this.watcher || this.net || this.start || !Array.isArray(patterns) || !patterns.length || !patterns.every((p) => typeof p === 'string')) return { answer: false };
         const asking = { patterns: [...(patterns as string[])], answered: false };
         this.endAsk();
-        this.decision += 1;
         this.asking = asking;
         this.phase = 'asking';
         this.stopAsk = this.host.after(ASK_TTL_MS, () => {
-          if (this.asking !== asking) return;
+          if (this.asking !== asking || asking.answered) return;
+          // The ask ends, and with it a start begun for a grant Chrome reported meanwhile.
           this.endAsk();
-          if (this.phase === 'asking') this.phase = 'none';
+          this.abortStart();
+          if (!this.net) this.phase = 'none';
         });
         // Opened now, so a grant Chrome reports after the popup closed reaches this page.
         this.ensurePort();
@@ -128,15 +130,16 @@ export class PageControl {
       case NET_ANSWER: {
         const asking = this.asking;
         if (!asking || typeof m.granted !== 'boolean') return { answer: false };
-        this.decision += 1;
         if (m.granted) {
-          // Kept until the start is answered: Chrome's grant may still be on its way to the background.
+          // Decided: kept until its start ends, since Chrome's grant may still be on its way to the background.
           asking.answered = true;
-          this.start(asking.patterns);
+          this.stopAsk?.();
+          this.stopAsk = null;
+          this.yes();
         } else {
-          // A no takes back a start already sent: the background is told, and won't start it.
+          // A no ends the ask, and aborts the start begun for it, whatever stage it is at.
           this.endAsk();
-          this.cancelStart();
+          this.abortStart();
           if (!this.net) this.phase = 'denied';
         }
         return { answer: true };
@@ -186,7 +189,7 @@ export class PageControl {
   private lost(port: PagePort): void {
     if (port !== this.port) return;
     this.port = null;
-    if (this.net || this.pending) this.endNet('ended');
+    if (this.net || this.start) this.endNet('ended');
     if (!this.asking || this.stopped) return;
     // An ask Chrome already answered ends with the start it was for; one still open listens for Chrome's grant on a new port.
     if (this.asking.answered) return this.endAsk();
@@ -194,49 +197,66 @@ export class PageControl {
     this.ensurePort();
   }
 
-  private start(patterns: string[]): void {
-    if (this.stopped || !this.watcher || this.net || this.pending) return;
+  /** The person or Chrome said yes for the ask: a start begins, or the one open learns its refusal may be out of date. */
+  private yes(): void {
+    if (this.start) this.start.stale = true;
+    else this.beginStart();
+  }
+
+  /** Begins a start for the ask (see PageToHub). */
+  private beginStart(): void {
+    const asking = this.asking;
+    if (!asking || this.stopped || !this.watcher || this.net || this.start) return;
     const port = this.ensurePort();
     if (!port) {
       this.phase = this.idlePhase('none');
       return;
     }
-    const watch: NetWatch = { id: this.host.newId(), patterns: [...patterns], since: this.host.now() };
-    this.pending = watch;
-    this.pendingDecision = this.decision;
+    const watch: NetWatch = { id: this.host.newId(), patterns: [...asking.patterns], since: this.host.now() };
+    const start = { watch, committing: false, stale: false };
+    this.start = start;
     this.phase = 'starting';
     if (!this.post({ type: 'net', watch })) {
-      this.pending = null;
+      this.start = null;
       this.phase = this.idlePhase('none');
       return;
     }
     this.stopWait = this.host.after(START_TIMEOUT_MS, () => {
-      if (this.pending?.id !== watch.id) return;
-      // No answer in time: given up here, and the background is told.
-      this.cancelStart();
-      if (!this.retryStart()) this.phase = this.idlePhase('none');
+      if (this.start !== start) return;
+      // No end in time: aborted here, and the background is told.
+      this.abortStart();
+      this.failed(start, 'none');
     });
   }
 
   private fromHub(port: PagePort, m: HubToPage): void {
     if (port !== this.port || !m || typeof m !== 'object') return;
+    const start = this.start;
     switch (m.type) {
+      case 'netReady':
+        if (start?.watch.id !== m.id || start.committing) return;
+        // Committed on the ask standing now; any end of the ask has already aborted the start.
+        if (!this.asking || this.stopped || !this.watcher) return this.abortStart();
+        start.committing = true;
+        this.post({ type: 'netCommit', id: m.id });
+        return;
       case 'netOk':
-        if (this.pending?.id !== m.id || !this.watcher) return;
+        if (start?.watch.id !== m.id || !start.committing || !this.watcher) return;
         this.stopWait?.();
+        this.stopWait = null;
+        this.start = null;
         this.endAsk();
-        this.net = this.pending;
-        this.pending = null;
+        this.net = start.watch;
         this.phase = 'on';
         this.endedAt = null;
         this.watcher.startNetwork(this.net.id);
         return;
       case 'netRefused':
-        if (this.pending?.id !== m.id) return;
+        if (start?.watch.id !== m.id) return;
         this.stopWait?.();
-        this.pending = null;
-        // A no to a start sent before the person's latest yes, or Chrome's latest grant, is asked again once.
-        if (!this.retryStart()) this.phase = this.idlePhase('denied');
+        this.stopWait = null;
+        this.start = null;
+        this.failed(start, 'denied');
         return;
       case 'netEnded':
         if (this.net?.id === m.id) this.endNet('ended');
@@ -246,29 +266,28 @@ export class PageControl {
         return;
       case 'granted':
         // Chrome granted some sites; the background checks that they are this ask's, and a no leaves the ask open.
-        if (this.asking) {
-          this.decision += 1;
-          this.start(this.asking.patterns);
-        }
+        if (this.asking) this.yes();
         return;
     }
   }
 
-  /** A start that came to nothing, sent before the decision standing now: started again for it. */
-  private retryStart(): boolean {
-    if (this.pendingDecision === this.decision || !this.asking) return false;
-    this.start(this.asking.patterns);
-    return this.pending !== null;
+  /** A start ended without a watch. One that a yes came after is begun again; otherwise the page shows `phase`. */
+  private failed(start: { stale: boolean }, phase: NetPhase): void {
+    if (start.stale && this.asking) {
+      this.beginStart();
+      if (this.start) return;
+    }
+    this.phase = this.idlePhase(phase);
   }
 
-  /** Takes back the start on its way, if any: the background is told, on the same port, and won't start it. */
-  private cancelStart(): void {
-    const pending = this.pending;
-    if (!pending) return;
+  /** Aborts the start open now, if any: the background is told, on the same port, and drops it whatever stage it is at. */
+  private abortStart(): void {
+    const start = this.start;
+    if (!start) return;
     this.stopWait?.();
     this.stopWait = null;
-    this.pending = null;
-    this.post({ type: 'netStop', id: pending.id });
+    this.start = null;
+    this.post({ type: 'netStop', id: start.watch.id });
   }
 
   /**
@@ -292,7 +311,7 @@ export class PageControl {
     this.stopWait = null;
     const had = this.net;
     this.net = null;
-    this.pending = null;
+    this.start = null;
     if (had) this.watcher?.endNetwork(had.id);
     this.phase = phase;
     if (phase === 'ended') this.endedAt = this.host.now();
