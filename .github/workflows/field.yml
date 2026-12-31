@@ -36,6 +36,9 @@ jobs:
           # Also in the log, where it can be read without downloading the artifact.
           cat apps/extension/field-report/field-report.md || true
           cat apps/extension/field-report/field-report.json || true
+          cat apps/extension/field-report/page-report.md >> "$GITHUB_STEP_SUMMARY" || true
+          cat apps/extension/field-report/page-report.md || true
+          cat apps/extension/field-report/page-report.json || true
       - name: Captures
         if: always()
         # The core's input for each stream, for the replay tests; printed so it can be read from the log.
