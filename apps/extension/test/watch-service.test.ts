@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { NetRequest } from '@segvue/core';
 import { OPEN_STARTS, WatchService, type HubPort, type WatchHost } from '../src/lib/watch-service';
 import { ASK_TTL_MS, PageControl, START_TIMEOUT_MS, type Watching } from '../src/lib/page-control';
-import { NET_ANSWER, NET_ASK, RESUME_WATCH, STOP_WATCH, WATCH_STATUS, type PageStatus } from '../src/lib/net-watch';
+import { KEPT_WATCH_FIELDS, NET_ANSWER, NET_ASK, RESOURCES, RESUME_WATCH, STOP_WATCH, WATCH_STATUS, type PageStatus } from '../src/lib/net-watch';
 import type { PageReport } from '../src/lib/page-report';
 import { badgeOf } from '../src/lib/tab-watch';
 import { fakePair, type FakePair } from './ports';
@@ -923,4 +923,118 @@ describe('playlists the page loaded before the watch are read again once it is c
       expect([w.fetched, w.posted.length, w.status(7).phase]).toEqual([[], 0, how === 'no' ? 'denied' : 'on']);
     }
   });
+});
+
+describe('what each side keeps, and what each owner holds, follow the contract (40)', () => {
+  const TOKEN = 'token=DEMO';
+  const MASTER = `https://cdn.example/v/master.m3u8?${TOKEN}`;
+
+  it('keeps of a watch only its kept fields, on the page, in the popup and here; a seed is read once and kept nowhere (40.2)', async () => {
+    for (const refetch of [true, false]) {
+      const w = world();
+      if (!refetch) w.service.setting(false);
+      w.seeds = [MASTER, `https://outside.example/a.mpd?${TOKEN}`];
+      w.open(7);
+      await w.settle();
+      await w.ask(7);
+      await w.later(30);
+      await w.settle();
+      const status = w.status(7);
+      expect(Object.keys(status.net!).sort()).toEqual([...KEPT_WATCH_FIELDS].sort());
+      expect(Object.keys(w.service.watching(7)!).sort()).toEqual([...KEPT_WATCH_FIELDS].sort());
+      const kept = JSON.stringify({ net: status.net, here: w.service.holding(7), popup: w.tell(7, { type: WATCH_STATUS }) });
+      expect(kept).not.toContain(TOKEN);
+      expect(w.fetched).toEqual(refetch ? [MASTER] : []);
+    }
+  });
+
+  it('chooses the seed among the playlists on the sites asked for, so others never crowd them out (40.3)', async () => {
+    const w = world();
+    w.seeds = [...Array.from({ length: 8 }, (_, i) => `https://outside.example/${i}.mpd`), 'https://cdn.example/v/master.m3u8'];
+    w.open(7);
+    await w.settle();
+    await w.ask(7);
+    await w.later(30);
+    await w.settle();
+    expect(w.fetched).toEqual(['https://cdn.example/v/master.m3u8']);
+  });
+
+  it("checks a running watch once at a time after revokes, counted with the port's other checks (40.4)", async () => {
+    const w = world();
+    w.open(7);
+    await w.settle();
+    await w.ask(7);
+    let asked = 0;
+    const answer = Promise.withResolvers<boolean>();
+    w.host.contains = () => {
+      asked += 1;
+      return answer.promise;
+    };
+    const revokes = Array.from({ length: 6 }, () => w.service.revoked());
+    await microtasks();
+    expect([asked, w.service.checks(7)]).toEqual([1, 1]);
+    // Revokes that came while it was checked make one check more after it, for the latest.
+    answer.resolve(true);
+    await microtasks();
+    expect(asked).toBe(2);
+    await Promise.all(revokes);
+    expect([w.service.checks(7), w.status(7).phase]).toEqual([0, 'on']);
+  });
+
+  it('ends a watch that a revoke cannot check (no room), rather than keep it unchecked', async () => {
+    const w = world();
+    w.open(7);
+    await w.settle();
+    await w.ask(7);
+    w.host.contains = () => new Promise(() => undefined);
+    // Starts the page made fill the port's room with checks that hang.
+    for (let i = 0; i < RESOURCES.check.limit; i += 1) void w.service.revoked();
+    await microtasks();
+    expect(w.service.checks(7)).toBe(1);
+  });
+
+  /** Ways a start or a watch ends; after each, the tab's port holds nothing of it, kind by kind (RESOURCES). */
+  // [how, whether it ends a running watch too (a no and a start's time limit end only a start)]
+  const endings: Array<[string, boolean, (w: ReturnType<typeof world>) => Promise<void>]> = [
+    ['no', false, async (w) => void w.tell(7, { type: NET_ANSWER, granted: false })],
+    ['timeout', false, async (w) => w.advance(START_TIMEOUT_MS + 1)],
+    ['stop', true, async (w) => void w.tell(7, { type: STOP_WATCH })],
+    ['port drop', true, async (w) => w.page(7).pairs.at(-1)!.drop()],
+    ['revoke', true, async (w) => {
+      w.granted.delete(P[1]!);
+      await w.service.revoked();
+    }],
+  ];
+  for (const [how, running, finish] of endings) {
+    it(`holds nothing of a start or a watch once it ends (${how})`, async () => {
+      for (const committed of running ? [false, true] : [false]) {
+        const w = world();
+        w.seeds = [MASTER];
+        w.open(7);
+        await w.settle();
+        const answer = Promise.withResolvers<boolean>();
+        if (!committed) w.faults.contains = answer.promise;
+        w.tell(7, { type: NET_ASK, patterns: P });
+        w.tell(7, { type: NET_ANSWER, granted: true });
+        await w.settle();
+        w.service.tracker.beforeRequest({ requestId: 'x', url: 'https://cdn.example/l/1.m3u8', tabId: 7, timeStamp: w.clock() + 10 });
+        await finish(w);
+        w.faults.contains = null;
+        answer.resolve(true);
+        await w.settle();
+        await w.later(30);
+        await w.settle();
+        const held = w.service.holding(7);
+        const by: Record<keyof typeof RESOURCES, number> = {
+          check: held.check,
+          tracked: held.tracked.length,
+          held: held.starts.reduce((n, s) => n + s.held, 0),
+          seed: held.starts.reduce((n, s) => n + s.seed, 0),
+          copy: 0,
+        };
+        expect([w.status(7).net, held.net, held.starts]).toEqual([null, null, []]);
+        for (const kind of Object.keys(RESOURCES) as Array<keyof typeof RESOURCES>) expect([kind, by[kind]]).toEqual([kind, 0]);
+      }
+    });
+  }
 });

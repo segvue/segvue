@@ -25,27 +25,71 @@ export const STOP_WATCH = 'segvue:stopWatch';
 export const RESUME_WATCH = 'segvue:resumeWatch';
 export const WATCH_STATUS = 'segvue:watchStatus';
 
-/** A network watch as the page starts it: its id, the sites Chrome granted for it, and since when (ms since 1970). */
+/**
+ * What crosses each boundary of the network watch, and what each side may
+ * keep (EVALUATION 40). Three shapes, each made only by its own function:
+ *
+ * - StartOrder: what the page sends to begin a start. One-time: its seed
+ *   (addresses the page loaded, signed ones too) is read once at the commit
+ *   and kept nowhere after.
+ * - NetWatch: what both sides keep of a watch, and what the popup is shown:
+ *   its id, the sites Chrome granted for it, and since when. Nothing else.
+ */
+export interface StartOrder {
+  id: string;
+  patterns: string[];
+  /** ms since 1970. */
+  since: number;
+  /** The playlists the page loaded before on the watch's sites (loadedManifests), read again once committed. */
+  seed: string[];
+}
+
+/** A network watch as either side keeps it, and as the popup is shown it. */
 export interface NetWatch {
   id: string;
   patterns: string[];
   since: number;
-  /** The playlists the page loaded before (loadedManifests), read again once the watch is committed. */
-  seed?: string[];
 }
+
+/** The only fields a kept or shown watch has. */
+export const KEPT_WATCH_FIELDS: readonly (keyof NetWatch)[] = ['id', 'patterns', 'since'];
+
+/** The kept watch of a start order or of another kept watch: a copy of its kept fields, and nothing else of it. */
+export function keptWatch(x: { id: string; patterns: readonly string[]; since: number }): NetWatch {
+  return { id: x.id, patterns: [...x.patterns], since: x.since };
+}
+
+const isPatterns = (p: unknown): p is string[] => Array.isArray(p) && p.length > 0 && p.every((x) => typeof x === 'string');
 
 export function isNetWatch(x: unknown): x is NetWatch {
   if (!x || typeof x !== 'object') return false;
   const n = x as Partial<NetWatch>;
-  return (
-    typeof n.id === 'string' &&
-    Array.isArray(n.patterns) &&
-    n.patterns.length > 0 &&
-    n.patterns.every((p) => typeof p === 'string') &&
-    typeof n.since === 'number' &&
-    (n.seed === undefined || (Array.isArray(n.seed) && n.seed.length <= MAX_SEEDS && n.seed.every((u) => typeof u === 'string')))
-  );
+  return typeof n.id === 'string' && isPatterns(n.patterns) && typeof n.since === 'number';
 }
+
+export function isStartOrder(x: unknown): x is StartOrder {
+  if (!isNetWatch(x)) return false;
+  const seed = (x as Partial<StartOrder>).seed;
+  return Array.isArray(seed) && seed.length <= MAX_SEEDS && seed.every((u) => typeof u === 'string');
+}
+
+/**
+ * What a port's work holds while a watch starts and runs: who owns each, how
+ * many it may hold, and when it goes. The code takes its limits from here,
+ * and the tests check every kind against it.
+ */
+export const RESOURCES = {
+  /** Chrome's permission checks: the start's, the commit's again after a revoke, and a revoke's. */
+  check: { owner: 'port', limit: 4, until: 'Chrome answers' },
+  /** The tab's requests on their way, noted for a start or a watch. */
+  tracked: { owner: 'start or watch', limit: null, until: 'it ends' },
+  /** Requests a start keeps until its commit passes them on. */
+  held: { owner: 'start', limit: 200, until: 'its commit passes them on, or it ends' },
+  /** Addresses the page loaded before, read again at the commit. */
+  seed: { owner: 'start', limit: MAX_SEEDS, until: 'its commit reads them, or it ends' },
+  /** Copies of playlists being fetched or waiting. */
+  copy: { owner: 'watch', limit: null, until: 'it ends' },
+} as const;
 
 /**
  * Page → background, over the port.
@@ -62,7 +106,7 @@ export function isNetWatch(x: unknown): x is NetWatch {
 export type PageToHub =
   | { type: 'report'; report: PageReport }
   /** Begin starting this network watch: the background checks Chrome's grant for its sites. */
-  | { type: 'net'; watch: NetWatch }
+  | { type: 'net'; order: StartOrder }
   /** The ask still stands: start the watch the background said it was ready for. */
   | { type: 'netCommit'; id: string }
   /** Abort the start, or end the watch if it runs. */
