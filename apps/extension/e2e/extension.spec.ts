@@ -39,13 +39,16 @@ test.describe('SegVue in Chromium', () => {
     // Nothing was measured, so the empty figures and charts stay out of the way.
     await expect(page.locator('.summary-panel')).toHaveCount(0);
     await expect(page.locator('#charts-panel')).toBeHidden();
-    // The evidence copies as text for a ticket.
+    // The report copies as text for a ticket: where it was observed, the address, the verdict, and no score.
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.getByRole('button', { name: 'Copy evidence' }).click();
+    await page.getByRole('button', { name: 'Copy report' }).click();
     await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toContain('SegVue report');
+    expect(copied).toContain("Observed in: SegVue's own player");
     expect(copied).toContain('404');
     expect(copied).toContain('/nothing/here.m3u8');
+    expect(copied).toContain('No overall score');
     expect(pageErrors).toEqual([]);
   });
 

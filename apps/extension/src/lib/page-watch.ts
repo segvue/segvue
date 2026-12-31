@@ -1,5 +1,5 @@
-import { parseGoal, Session, type GoalChoice, type NetRequest, type RawEvent } from '@segvue/core';
-import { netReport, pageReport, type NetReport, type PageReport } from './page-report';
+import { parseGoal, Session, type GoalChoice, type NetRequest, type RawEvent, type ShareReport } from '@segvue/core';
+import { netReport, pageReport, reportPage, type NetReport, type PageReport } from './page-report';
 import { VideoWatch } from './video-watch';
 
 export { GOAL_KEY } from './goal-key';
@@ -72,6 +72,8 @@ export class PageWatcher {
   private watch: VideoWatch | null = null;
   private page = '';
   private origin = 0;
+  /** Wall-clock time the video's reading began, for a report. */
+  private startedWall: number | null = null;
   private goal: GoalChoice = 'auto';
   private last = '';
   private timers: Array<ReturnType<typeof setInterval>> = [];
@@ -150,6 +152,7 @@ export class PageWatcher {
     this.video = video;
     if (!video) return;
     this.origin = this.host.now();
+    this.startedWall = wall;
     const now = () => this.host.now() - this.origin;
     const src = video.currentSrc || video.src || page;
     this.session.addEvents([{ type: 'session', t: 0, url: page, protocol: /\.mpd(\?|$)/i.test(src) ? 'dash' : 'hls', engine: 'page' }]);
@@ -199,6 +202,23 @@ export class PageWatcher {
     this.recent = this.recent.filter((x) => came - x.came <= RECENT_MS);
     this.recent.push({ request, came });
     this.session.addRequests([request]);
+  }
+
+  /**
+   * A report to share of what the watch read: the video's reading and, with a network watch on, the requests'; null
+   * once stopped. Addresses in it carry no query or fragment.
+   */
+  shareReport(): ShareReport | null {
+    if (this.stopped) return null;
+    return this.session.shareReport({
+      source: 'page',
+      engine: 'page',
+      choice: this.goal,
+      playback: this.video !== null,
+      network: this.netWatch !== null,
+      address: this.page ? reportPage(this.page) : null,
+      startedAt: this.video !== null ? this.startedWall : null,
+    });
   }
 
   /** The reading last sent, or null before the first. */

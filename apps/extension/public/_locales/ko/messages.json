@@ -2207,7 +2207,7 @@
     "message": "그 밖에"
   },
   "vCopy": {
-    "message": "근거 복사"
+    "message": "리포트 복사"
   },
   "vCopied": {
     "message": "복사했어요"
@@ -3349,6 +3349,117 @@
   },
   "vCopyFigures": {
     "message": "수치"
+  },
+  "rpTitle": {
+    "message": "SegVue 리포트"
+  },
+  "rpSourcePlayer": {
+    "message": "관측: SegVue 자체 플레이어($ENGINE$)",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpSourcePage": {
+    "message": "관측: 사이트의 플레이어, 그 페이지에서"
+  },
+  "rpSourceDevtools": {
+    "message": "관측: DevTools, 페이지의 스트림 요청만"
+  },
+  "rpAddress": {
+    "message": "주소(쿼리와 프래그먼트 제외): $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpSpan": {
+    "message": "관측 시작 $START$, 관측 길이 $SPAN$",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      },
+      "span": {
+        "content": "$2"
+      }
+    }
+  },
+  "rpSpanOnly": {
+    "message": "관측 길이 $SPAN$",
+    "placeholders": {
+      "span": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpPlayback": {
+    "message": "재생: \"$GOAL$\" 기준으로 판정",
+    "placeholders": {
+      "goal": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpNetwork": {
+    "message": "스트림 요청: \"$GOAL$\" 기준으로 판정",
+    "placeholders": {
+      "goal": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpBasisPlayback": {
+    "message": "근거: 세그먼트 $SEGMENTS$개, 끊김 $STALLS$회",
+    "placeholders": {
+      "segments": {
+        "content": "$1"
+      },
+      "stalls": {
+        "content": "$2"
+      }
+    }
+  },
+  "rpBasisNetwork": {
+    "message": "근거: 요청 $REQUESTS$개(세그먼트 $SEGMENTS$개)",
+    "placeholders": {
+      "requests": {
+        "content": "$1"
+      },
+      "segments": {
+        "content": "$2"
+      }
+    }
+  },
+  "rpCheck": {
+    "message": "매니페스트 검사($TIME$): 오류 $ERRORS$, 경고 $WARNINGS$, 참고 $NOTES$, 내려받아 읽은 세그먼트 $SEGMENTS$개",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      },
+      "errors": {
+        "content": "$2"
+      },
+      "warnings": {
+        "content": "$3"
+      },
+      "notes": {
+        "content": "$4"
+      },
+      "segments": {
+        "content": "$5"
+      }
+    }
+  },
+  "popupReportFailed": {
+    "message": "아직 복사할 내용이 없어요"
+  },
+  "rpNoCheck": {
+    "message": "이 세션에서는 매니페스트를 검사하지 않았어요"
+  },
+  "rpNoScore": {
+    "message": "종합 점수는 없어요. 각 판정은 함께 적힌 기준으로, 위에서 관측한 범위만 보고 내린 거예요."
   },
   "perspectiveAuto": {
     "message": "자동($CURRENT$)",

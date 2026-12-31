@@ -2207,7 +2207,7 @@
     "message": "Also"
   },
   "vCopy": {
-    "message": "Copy evidence"
+    "message": "Copy report"
   },
   "vCopied": {
     "message": "Copied"
@@ -3349,6 +3349,117 @@
   },
   "vCopyFigures": {
     "message": "Figures"
+  },
+  "rpTitle": {
+    "message": "SegVue report"
+  },
+  "rpSourcePlayer": {
+    "message": "Observed in: SegVue's own player ($ENGINE$)",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpSourcePage": {
+    "message": "Observed in: the site's own player, on its page"
+  },
+  "rpSourceDevtools": {
+    "message": "Observed in: DevTools, the page's stream requests only"
+  },
+  "rpAddress": {
+    "message": "Address (query and fragment left out): $URL$",
+    "placeholders": {
+      "url": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpSpan": {
+    "message": "Observed from $START$, over $SPAN$",
+    "placeholders": {
+      "start": {
+        "content": "$1"
+      },
+      "span": {
+        "content": "$2"
+      }
+    }
+  },
+  "rpSpanOnly": {
+    "message": "Observed over $SPAN$",
+    "placeholders": {
+      "span": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpPlayback": {
+    "message": "Playback, read for the $GOAL$ goal",
+    "placeholders": {
+      "goal": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpNetwork": {
+    "message": "Stream requests, read for the $GOAL$ goal",
+    "placeholders": {
+      "goal": {
+        "content": "$1"
+      }
+    }
+  },
+  "rpBasisPlayback": {
+    "message": "Read from $SEGMENTS$ segments and $STALLS$ stalls",
+    "placeholders": {
+      "segments": {
+        "content": "$1"
+      },
+      "stalls": {
+        "content": "$2"
+      }
+    }
+  },
+  "rpBasisNetwork": {
+    "message": "Read from $REQUESTS$ requests, $SEGMENTS$ of them segments",
+    "placeholders": {
+      "requests": {
+        "content": "$1"
+      },
+      "segments": {
+        "content": "$2"
+      }
+    }
+  },
+  "rpCheck": {
+    "message": "Manifest check ($TIME$): $ERRORS$ errors, $WARNINGS$ warnings, $NOTES$ notes; $SEGMENTS$ segments downloaded and read",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      },
+      "errors": {
+        "content": "$2"
+      },
+      "warnings": {
+        "content": "$3"
+      },
+      "notes": {
+        "content": "$4"
+      },
+      "segments": {
+        "content": "$5"
+      }
+    }
+  },
+  "popupReportFailed": {
+    "message": "Nothing to copy yet"
+  },
+  "rpNoCheck": {
+    "message": "No manifest check in this session"
+  },
+  "rpNoScore": {
+    "message": "No overall score: each verdict is a reading against the goal named with it, from what was observed above."
   },
   "perspectiveAuto": {
     "message": "Auto ($CURRENT$)",

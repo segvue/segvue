@@ -21,7 +21,7 @@ PLAYER
 • Request headers and cookies for protected streams, and a license server for Widevine or ClearKey DRM. Kept in the tab's memory only.
 
 STREAM DIAGNOSIS
-• A verdict first: what is wrong, what it means for viewers, where it most likely comes from (encoder or packager, origin, CDN, network, player, DRM, the address or a token) and what to try. Copy evidence puts it in a ticket.
+• A verdict first: what is wrong, what it means for viewers, where it most likely comes from (encoder or packager, origin, CDN, network, player, DRM, the address or a token) and what to try. Copy report puts it in a ticket, with where and over how much it was observed, and no tokens.
 • Pick a goal (low-latency live, smooth VOD, or general). The key figures for it come first, and the guide says in plain sentences what is outside its limits right now.
 • Startup, time to first byte, throughput, headroom, stalls, dropped frames, quality switches, latency and errors.
 • Live HLS playlists and DASH MPDs that stop, skip segments or restart, and signed addresses refused with 401 or 403 or past their expiry.

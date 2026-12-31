@@ -1,6 +1,6 @@
 import { GOAL_KEY, PageWatcher } from '@/src/lib/page-watch';
 import { PageControl, type PagePort, type Watching } from '@/src/lib/page-control';
-import { PAGE_PORT } from '@/src/lib/net-watch';
+import { PAGE_PORT, PAGE_REPORT } from '@/src/lib/net-watch';
 import { loadedManifests } from '@segvue/core';
 
 /**
@@ -18,6 +18,8 @@ export default defineUnlistedScript(() => {
     return;
   }
   let control: PageControl | null = null;
+  /** The watcher running now, for a report the popup asks for; null once stopped. */
+  let watcher: PageWatcher | null = null;
   const begin = (): Watching => {
     const w: PageWatcher = new PageWatcher({
       doc: document,
@@ -41,6 +43,7 @@ export default defineUnlistedScript(() => {
       },
     });
     w.start();
+    watcher = w;
     void browser.storage.local.get(GOAL_KEY).then((items) => w.setGoal(items[GOAL_KEY]), () => undefined);
     const onGoal = (changes: Record<string, { newValue?: unknown }>, area: string) => {
       if (area === 'local' && GOAL_KEY in changes) w.setGoal(changes[GOAL_KEY]?.newValue);
@@ -54,6 +57,7 @@ export default defineUnlistedScript(() => {
       report: (force) => w.report(force),
       stop: () => {
         w.stop();
+        if (watcher === w) watcher = null;
         browser.storage.onChanged.removeListener(onGoal);
       },
     };
@@ -82,6 +86,10 @@ export default defineUnlistedScript(() => {
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (sender.id !== browser.runtime.id || sender.tab) return false;
+    if ((message as { type?: unknown } | null)?.type === PAGE_REPORT) {
+      sendResponse(watcher?.shareReport() ?? null);
+      return false;
+    }
     const handled = c.handle(message);
     if (handled) sendResponse(handled.answer);
     return false;

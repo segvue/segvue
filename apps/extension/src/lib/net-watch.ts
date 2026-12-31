@@ -24,6 +24,8 @@ export const NET_ANSWER = 'segvue:netAnswer';
 export const STOP_WATCH = 'segvue:stopWatch';
 export const RESUME_WATCH = 'segvue:resumeWatch';
 export const WATCH_STATUS = 'segvue:watchStatus';
+/** The popup asks the page's watch for a report to share (core ShareReport), on the person's press of Copy report. */
+export const PAGE_REPORT = 'segvue:pageReport';
 
 /**
  * What crosses each boundary of the network watch, and what each side may
